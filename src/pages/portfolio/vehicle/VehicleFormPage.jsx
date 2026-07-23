@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import {
-    Car, ChevronRight, Save, ArrowLeft, ChevronDown, Loader2, Image, ImagePlus, FileText
+    Car, ChevronRight, Save, ChevronDown, Loader2, Image, ImagePlus, FileText,
+    RefreshCw, AlertTriangle, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
@@ -9,16 +10,35 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import CAR_DATA from "@/data/carData"
-import { YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS, KM_OPTIONS, YIL_OPTIONS } from "@/data/vehicleData"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import VehicleDamageSchema from "@/components/portfolio/VehicleDamageSchema"
+import FormShell from "@/pages/demands/_shared/FormShell"
+// Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
+// formla AYNI kaynaktan besleniyor: kategori, marka/model/yıl, KM, yakıt,
+// vites, renk, boya/değişen sınıfı ve seçenek metinleri buradan geliyor.
+// Amaç: talep ile portföy kaydı aynı değerleri kullanınca eşleştirme motoru
+// doğru çalışsın. Sadece galericiye özel alanlar (plaka, şasi, detaylı hasar
+// şeması, fiyat, muayene/ağır bakım) bu dosyada ayrıca tanımlı.
+import {
+    ARAC_KATEGORILERI, BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
+    YILLAR, KM_OPTIONS, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS, katLabelOf,
+} from "@/pages/demands/vehicle/vehicleConfig"
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
     { value: "reserved",  label: "Rezerve" },
     { value: "sold",      label: "Satıldı" },
+]
+
+// Portföy (satıcı/galerici) tarafında boya_degisen_tipi aynı değerlerle
+// (talep formuyla birebir aynı) tutuluyor — sadece etiket metni "olabilir"
+// gibi olasılıksal değil, aracın gerçek/bilinen durumunu yansıtacak şekilde.
+const BOYA_DEGISEN_TIPI_OPTIONS = [
+    { value: "boyasiz_degisensiz",     label: "Boyasız & Değişensiz", cls: "bg-gray-700 text-white border-gray-700" },
+    { value: "boya_degisen_olabilir",  label: "Boyalı / Değişen Var", cls: "bg-amber-500 text-white border-amber-500" },
+    { value: "agir_hasarli",           label: "Ağır Hasar Kaydı Var", cls: "bg-red-600 text-white border-red-600" },
 ]
 
 // 81 il plaka kodu — plaka girilince il otomatik seçilsin diye.
@@ -28,7 +48,59 @@ function sanitizePrice(val) {
     return String(val).replace(/[^0-9]/g, "")
 }
 
-function SelectField({ label, value, onChange, options, required, placeholder = "Seçin..." }) {
+// ── Otomatik başlık/açıklama — talep formundaki buildVehicleTitle /
+// buildVehicleDescription ile AYNI yapı, sadece "arıyorum" yerine "satılık" /
+// satıcı ağzıyla. Kasıtlı olarak vehicleConfig.js'e taşınmadı — o dosya
+// talep formunun referans kaynağı, burada sadece tüketiliyor.
+function buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }) {
+    if (!selBrand) return ""
+    return ["2. El", katLabelOf(kategori), selBrand, selModel, selVersion].filter(Boolean).join(" ") + " satılık"
+}
+
+function buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVersion, features, price }) {
+    if (!selBrand) return ""
+    const katLbl = katLabelOf(kategori)
+    const bt = features.boya_degisen_tipi || "boyasiz_degisensiz"
+    const btLabel = BOYA_DEGISEN_TIPI_OPTIONS.find(o => o.value === bt)?.label || ""
+
+    const satirlar = []
+    satirlar.push(`2. El ${katLbl} kategorisinde ${selBrand}${selModel ? " " + selModel : ""}${selVersion ? " " + selVersion : ""} satışa sunulmuştur.`)
+
+    const teknik = []
+    if (features.yil) teknik.push(`Model yılı: ${features.yil}`)
+    if (features.km) teknik.push(`Kilometre: ${features.km}`)
+    if (features.yakit) teknik.push(`Yakıt: ${features.yakit}`)
+    if (features.vites) teknik.push(`Vites: ${features.vites}`)
+    if (features.renk) teknik.push(`Renk: ${features.renk}`)
+    if (teknik.length) satirlar.push("Teknik özellikler — " + teknik.join(", ") + ".")
+
+    let hasarStr = `Boya & değişen durumu: ${btLabel}`
+    if (bt === "boya_degisen_olabilir") {
+        const ek = []
+        if (features.boya_durumu) ek.push(`boya: ${features.boya_durumu}`)
+        if (features.degisen_parca) ek.push(`değişen: ${features.degisen_parca}`)
+        if ((features.mevcut_agir_sorunlar || []).length) ek.push(`dikkat: ${features.mevcut_agir_sorunlar.join(", ")}`)
+        if (ek.length) hasarStr += " (" + ek.join("; ") + ")"
+    }
+    satirlar.push(hasarStr + ".")
+
+    if (features.muayene_tarihi) satirlar.push(`Muayene geçerlilik tarihi: ${features.muayene_tarihi}.`)
+    if (features.agir_bakim_yapildi) satirlar.push("Araçta periyodik ağır bakımlar yapılmıştır.")
+    if (features.eksper_raporu_mevcut) satirlar.push("Eksper raporu mevcuttur.")
+    if (features.tramer_bilgisi_paylasiyorum) {
+        satirlar.push(`Tramer kaydı paylaşılmaktadır${features.tramer_tutari ? ` (${Number(features.tramer_tutari).toLocaleString("tr-TR")} ₺)` : ""}.`)
+    }
+    if (features.katilim_finansi_uyumlu) satirlar.push("Katılım finansı ile satışa uygundur.")
+    if (price) satirlar.push(`Satış fiyatı: ${Number(price).toLocaleString("tr-TR")} ₺.`)
+
+    return satirlar.join(" ")
+}
+
+function SectionHeader({ children }) {
+    return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
+}
+
+function SelectField({ label, value, onChange, options, required, error, placeholder = "Seçin..." }) {
     return (
         <div className="flex flex-col gap-1 text-left">
             <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
@@ -36,7 +108,7 @@ function SelectField({ label, value, onChange, options, required, placeholder = 
             </label>
             <div className="relative">
                 <select value={value || ""} onChange={e => onChange(e.target.value)}
-                        className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
+                        className={`w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all focus:bg-white focus:ring-1 focus:ring-purple-400 ${error ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`}>
                     <option value="">{placeholder}</option>
                     {options.map(o => (
                         <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
@@ -46,7 +118,27 @@ function SelectField({ label, value, onChange, options, required, placeholder = 
                 </select>
                 <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
+            {error && <p className="text-[10px] text-red-600 font-bold">{error}</p>}
         </div>
+    )
+}
+
+function CheckboxField({ checked, onChange, label, sub, color = "purple" }) {
+    const colors = {
+        purple: { wrap: checked ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-purple-600 border-purple-600" : "border-gray-300", text: checked ? "text-purple-800" : "text-gray-800", sub: checked ? "text-purple-600" : "text-gray-400" },
+        green:  { wrap: checked ? "bg-green-50 border-green-300"  : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-green-600 border-green-600"   : "border-gray-300", text: checked ? "text-green-800"  : "text-gray-800", sub: checked ? "text-green-600"  : "text-gray-400" },
+    }
+    const c = colors[color] || colors.purple
+    return (
+        <label onClick={onChange} className={`flex items-start gap-2.5 p-2.5 border rounded cursor-pointer transition-all select-none ${c.wrap}`}>
+            <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${c.box}`}>
+                {checked && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
+            </div>
+            <div>
+                <p className={`text-xs font-bold ${c.text}`}>{label}</p>
+                {sub && <p className={`text-[10px] mt-0.5 ${c.sub}`}>{sub}</p>}
+            </div>
+        </label>
     )
 }
 
@@ -60,7 +152,10 @@ export default function VehicleFormPage() {
     const loc = useTurkiyeLocation()
     const [saving, setSaving] = useState(false)
     const [loadingItem, setLoadingItem] = useState(isEdit)
+    const [currentStep, setCurrentStep] = useState(1)
+    const [errors, setErrors] = useState({})
 
+    const [kategori, setKategori] = useState("otomobil")
     const [selBrand, setSelBrand] = useState("")
     const [selModel, setSelModel] = useState("")
     const [selVersion, setSelVersion] = useState("")
@@ -81,6 +176,7 @@ export default function VehicleFormPage() {
 
     const getImageUrl = (img) => img?.url || img?.path || img?.full_url || img
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
+    const boyaTipi = form.features.boya_degisen_tipi || "boyasiz_degisensiz"
 
     useEffect(() => {
         if (authLoading) return
@@ -98,6 +194,9 @@ export default function VehicleFormPage() {
                 setModerationStatus(item.moderation_status || null)
                 setModerationNote(item.moderation_note || null)
                 setOwnershipVerifiedAt(item.ownership_verified_at || null)
+                if (item.features?.arac_tipi && ARAC_KATEGORILERI.find(k => k.value === item.features.arac_tipi)) {
+                    setKategori(item.features.arac_tipi)
+                }
                 if (item.features?.marka) {
                     setSelBrand(item.features.marka)
                     if (item.features.model) setSelModel(item.features.model)
@@ -125,18 +224,40 @@ export default function VehicleFormPage() {
             .finally(() => setLoadingItem(false))
     }, [id, authLoading, isAuthenticated])
 
-    // Otomatik başlık
+    // Otomatik başlık & açıklama — talep formundaki mantığın birebir aynısı.
     useEffect(() => {
-        if (selBrand) {
-            const parts = [selBrand, selModel, selVersion].filter(Boolean)
-            const yil = form.features.yil || ""
-            setForm(f => ({ ...f, title: [...parts, yil].filter(Boolean).join(" ") }))
-        }
-    }, [selBrand, selModel, selVersion, form.features.yil])
+        if (!selBrand) return
+        setForm(f => ({
+            ...f,
+            title: buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }),
+            description: buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVersion, features: f.features, price: f.price }),
+        }))
+    }, [kategori, selBrand, selModel, selVersion, form.features, form.price])
 
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        if (!selBrand) { toast({ message: "Araç markası zorunludur.", type: "error" }); return }
+    const validateStep = (step) => {
+        const e = {}
+        if (step === 1) {
+            if (!selBrand) e.brand = "Araç markası zorunludur."
+            if (!form.features.yil) e.yil = "Model yılı seçmelisiniz."
+            if (!form.features.km) e.km = "KM durumu seçmelisiniz."
+        }
+        if (step === 3) {
+            if (!form.price || Number(form.price) <= 0) e.price = "Satış fiyatı girilmelidir."
+            if (!form.title.trim()) e.title = "İlan başlığı boş bırakılamaz."
+        }
+        setErrors(e)
+        if (Object.keys(e).length > 0) {
+            toast({ message: Object.values(e)[0], type: "error" })
+            return false
+        }
+        return true
+    }
+
+    const nextStep = () => { if (validateStep(currentStep)) setCurrentStep(s => Math.min(s + 1, 3)) }
+    const prevStep = () => setCurrentStep(s => Math.max(s - 1, 1))
+
+    const handleSubmit = async () => {
+        if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selBrand || !form.features.yil || !form.features.km ? 1 : 3); return }
         setSaving(true)
         try {
             const payload = {
@@ -148,6 +269,7 @@ export default function VehicleFormPage() {
                     : form.district || null,
                 features: {
                     ...form.features,
+                    arac_tipi: kategori,
                     marka: selBrand, model: selModel || null, versiyon: selVersion || null,
                     il: loc.selectedProvince?.name || form.features.il || "",
                     ilce: loc.selectedDistrict?.name || form.features.ilce || "",
@@ -209,365 +331,437 @@ export default function VehicleFormPage() {
 
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
-                    <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                        <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-200 bg-gray-50">
-                            <div className="w-8 h-8 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                <Car size={15} />
-                            </div>
-                            <div>
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700">Vasıta Portföyü</p>
-                                <h1 className="text-sm font-bold text-gray-800">{isEdit ? "Aracı Düzenle" : "Yeni Araç Ekle"}</h1>
-                            </div>
-                        </div>
+                            {/* Form — talep formuyla (demands/create/vehicle) AYNI 3 adımlı
+                                kabuk (FormShell) kullanılıyor: Model & Donanım / Durum & Geçmiş
+                                / Fiyat & Yayın. Amaç: iki formun aynı yapıdan okunması ve
+                                eşleştirme motoruna aynı formatta veri gitmesi. */}
+                            <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <FormShell
+                                    icon={Car}
+                                    title={isEdit ? "Aracı Düzenle" : "Yeni Araç Ekle"}
+                                    subtitle="Talep formuyla aynı alanlar — eşleştirme doğruluğunu artırır"
+                                    badge={{ label: "Vasıta Danışmanı", cls: "bg-purple-50 text-purple-700 border-purple-200" }}
+                                    steps={[
+                                        { step: 1, title: "Model & Donanım" },
+                                        { step: 2, title: "Durum & Geçmiş" },
+                                        { step: 3, title: "Fiyat & Yayın" },
+                                    ]}
+                                    currentStep={currentStep}
+                                    onPrev={prevStep}
+                                    onNext={nextStep}
+                                    resetKey="vehicle-portfolio-form"
+                                >
+                                    {/* ── ADIM 1: Marka & Model ── */}
+                                    {currentStep === 1 && (
+                                        <div className="space-y-4">
+                                            <div>
+                                                <SectionHeader>ARAÇ KATEGORİSİ & MARKA</SectionHeader>
+                                                <div className="flex flex-col gap-1 text-left mb-3">
+                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Araç Kategorisi <span className="text-red-500">*</span></label>
+                                                    <div className="relative">
+                                                        <select value={kategori} onChange={e => { setKategori(e.target.value); setSelBrand(""); setSelModel(""); setSelVersion("") }}
+                                                                className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
+                                                            {ARAC_KATEGORILERI.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
+                                                        </select>
+                                                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                                    </div>
+                                                </div>
 
-                        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                    <SelectField label="Marka" required error={errors.brand}
+                                                                 value={selBrand}
+                                                                 onChange={v => { setSelBrand(v); setSelModel(""); setSelVersion("") }}
+                                                                 options={CAR_DATA.map(b => b.marka)}
+                                                                 placeholder="Marka Seçin" />
+                                                    <SelectField label="Model"
+                                                                 value={selModel}
+                                                                 onChange={v => { setSelModel(v); setSelVersion("") }}
+                                                                 options={carModels.map(m => m.ad)}
+                                                                 placeholder={selBrand ? "Model Seçin" : "Önce Marka"} />
+                                                    <SelectField label="Donanım / Motor"
+                                                                 value={selVersion}
+                                                                 onChange={v => { const ver = carVersions.find(x => x.ad === v); setSelVersion(v); setFeature("yakit", ver?.yakit || form.features.yakit || ""); setFeature("vites", ver?.vites || form.features.vites || "") }}
+                                                                 options={carVersions.map(v => ({ value: v.ad, label: `${v.ad} — ${v.yakit}, ${v.vites}` }))}
+                                                                 placeholder={selModel ? "Donanım Seçin" : "Önce Model"} />
+                                                </div>
+                                            </div>
 
-                            {/* Kaskad marka/model */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">ARAÇ BİLGİLERİ</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    <SelectField label="Marka" required
-                                                 value={selBrand}
-                                                 onChange={v => { setSelBrand(v); setSelModel(""); setSelVersion("") }}
-                                                 options={CAR_DATA.map(b => b.marka)}
-                                                 placeholder="Marka Seçin" />
-                                    <SelectField label="Model"
-                                                 value={selModel}
-                                                 onChange={v => { setSelModel(v); setSelVersion("") }}
-                                                 options={carModels.map(m => m.ad)}
-                                                 placeholder={selBrand ? "Model Seçin" : "Önce Marka"} />
-                                    <SelectField label="Donanım / Motor"
-                                                 value={selVersion}
-                                                 onChange={setSelVersion}
-                                                 options={carVersions.map(v => ({ value: v.ad, label: `${v.ad} — ${v.yakit}, ${v.vites}` }))}
-                                                 placeholder={selModel ? "Donanım Seçin" : "Önce Model"} />
-                                </div>
-                            </div>
+                                            <div>
+                                                <SectionHeader>TEKNİK ÖZELLİKLER</SectionHeader>
+                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                                    <SelectField label="Model Yılı" required error={errors.yil} value={form.features.yil} onChange={v => setFeature("yil", v)} options={YILLAR} />
+                                                    <SelectField label="KM Durumu" required error={errors.km} value={form.features.km} onChange={v => setFeature("km", v)} options={KM_OPTIONS} />
+                                                    <SelectField label="Yakıt Tipi" value={form.features.yakit} onChange={v => setFeature("yakit", v)} options={YAKIT_OPTIONS} />
+                                                    <SelectField label="Vites" value={form.features.vites} onChange={v => setFeature("vites", v)} options={VITES_OPTIONS} />
+                                                    <SelectField label="Renk" value={form.features.renk} onChange={v => setFeature("renk", v)} options={RENK_OPTIONS} />
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Plaka İli</label>
+                                                        <div className="relative">
+                                                            <select value={loc.selectedProvince?.id || ""}
+                                                                    disabled={!loc.provinces?.length}
+                                                                    onChange={e => { const p = (loc.provinces || []).find(p => p.id === Number(e.target.value)); loc.setSelectedProvince(p || null); loc.setSelectedDistrict(null) }}
+                                                                    className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all disabled:opacity-50">
+                                                                <option value="">{loc.provinces?.length ? "İl Seçin" : "Yükleniyor..."}</option>
+                                                                {(loc.provinces || []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                                            </select>
+                                                            <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
 
-                            {/* Teknik özellikler */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TEKNİK ÖZELLİKLER</p>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                    <SelectField label="Model Yılı" value={form.features.yil} onChange={v => setFeature("yil", v)} options={YIL_OPTIONS} />
-                                    <SelectField label="KM Durumu" value={form.features.km} onChange={v => setFeature("km", v)} options={KM_OPTIONS} />
-                                    <SelectField label="Yakıt Tipi" value={form.features.yakit} onChange={v => setFeature("yakit", v)} options={YAKIT_OPTIONS} />
-                                    <SelectField label="Vites" value={form.features.vites} onChange={v => setFeature("vites", v)} options={VITES_OPTIONS} />
-                                    <SelectField label="Renk" value={form.features.renk} onChange={v => setFeature("renk", v)} options={RENK_OPTIONS} />
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Plaka İli</label>
-                                        <div className="relative">
-                                            <select value={loc.selectedProvince?.id || ""}
-                                                    disabled={!loc.provinces?.length}
-                                                    onChange={e => { const p = (loc.provinces || []).find(p => p.id === Number(e.target.value)); loc.setSelectedProvince(p || null); loc.setSelectedDistrict(null) }}
-                                                    className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all disabled:opacity-50">
-                                                <option value="">{loc.provinces?.length ? "İl Seçin" : "Yükleniyor..."}</option>
-                                                {(loc.provinces || []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                            </select>
-                                            <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Plaka & Şasi */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">PLAKA & ŞASİ</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                            Plaka <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
-                                        </label>
-                                        <input type="text" placeholder="34 ABC 123" maxLength={10}
-                                               value={form.features.plaka || ""}
-                                               onChange={e => {
-                                                   const raw = e.target.value.toUpperCase().replace(/[^A-ZÇĞİÖŞÜ0-9 ]/g, "")
-                                                   setFeature("plaka", raw)
-                                                   const kod = parseInt(raw.trim().split(/[\s-]/)[0], 10)
-                                                   if (kod >= 1 && kod <= 81 && loc.provinces?.length) {
-                                                       const ilAdi = PLAKA_IL[kod]
-                                                       if (ilAdi) {
-                                                           const p = loc.provinces.find(p => p.name.toLowerCase().includes(ilAdi.toLowerCase()) || ilAdi.toLowerCase().includes(p.name.toLowerCase()))
-                                                           if (p) { loc.setSelectedProvince(p); loc.setSelectedDistrict(null) }
-                                                       }
-                                                   }
-                                               }}
-                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
-                                        <p className="text-[9px] text-gray-400">
-                                            Örn: 34 ABC 123 — il otomatik seçilir
-                                            {loc.selectedProvince && form.features.plaka && (
-                                                <span className="ml-1 text-purple-700 font-bold">→ {loc.selectedProvince.name}</span>
-                                            )}
-                                        </p>
-                                    </div>
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                            Şasi Numarası <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
-                                        </label>
-                                        <input type="text" placeholder="WBA12345678901234" maxLength={17}
-                                               value={form.features.sasi_no || ""}
-                                               onChange={e => setFeature("sasi_no", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
-                                        <p className="text-[9px] text-gray-400">17 haneli VIN/şasi kodu</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Fiyat & Durum */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">FİYAT & DURUM</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                            Satış Fiyatı (₺) <span className="text-red-500">*</span>
-                                        </label>
-                                        <div className="relative">
-                                            <input type="text" inputMode="numeric" placeholder="örn. 1.250.000"
-                                                   value={form.price ? Number(form.price).toLocaleString("tr-TR") : ""}
-                                                   onChange={e => setForm(f => ({ ...f, price: sanitizePrice(e.target.value) }))}
-                                                   className="w-full px-3 py-2.5 pr-7 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
-                                        </div>
-                                    </div>
-                                    <SelectField label="Stok Durumu" required value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUS_OPTIONS} />
-                                </div>
-                            </div>
-
-                            {/* İlan Detayları */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">İLAN DETAYLARI</p>
-                                <div className="space-y-3">
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                            Başlık <span className="text-red-500">*</span>
-                                        </label>
-                                        <input type="text" placeholder="Otomatik oluşturulur veya kendiniz yazabilirsiniz"
-                                               value={form.title}
-                                               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                    </div>
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Açıklama</label>
-                                        <textarea rows={3} placeholder="Araç hakkında ek bilgiler..."
-                                                  value={form.description}
-                                                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                                                  className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all resize-none placeholder:text-gray-400" />
-                                    </div>
-                                    <div className="flex flex-col gap-1 text-left">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                            Garanti & Taahhüt Cümlesi
-                                            <span className="text-gray-400 font-normal normal-case ml-1">(düzenlenebilir)</span>
-                                        </label>
-                                        <textarea rows={2}
-                                                  value={form.features.garanti_cumlesi ?? "Bu araç firmamızın garantisi altındadır; tüm bilgiler ekspertiz raporuna dayalı olup araç teslimde belirtilen özelliklere uygun olacaktır."}
-                                                  onChange={e => setFeature("garanti_cumlesi", e.target.value)}
-                                                  className="px-3 py-2.5 bg-purple-50/40 border border-purple-100 hover:border-purple-200 focus:border-purple-400 focus:bg-white text-xs font-medium text-gray-700 rounded outline-none transition-all resize-none" />
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* ARAÇ HASAR ŞEMASI */}
-                            <VehicleDamageSchema
-                                value={form.features.parca_durumlari || {}}
-                                onChange={v => setFeature("parca_durumlari", v)}
-                            />
-
-                            {/* EKSPERTİZ & ARAÇ GEÇMİŞİ */}
-                            <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">EKSPERTİZ & ARAÇ GEÇMİŞİ</p>
-                                <div className="space-y-2.5">
-                                    <label
-                                        onClick={() => setFeature("eksper_raporu_mevcut", !form.features.eksper_raporu_mevcut)}
-                                        className={`flex items-start gap-3 p-3 border rounded cursor-pointer transition-all select-none ${form.features.eksper_raporu_mevcut ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-gray-300"}`}>
-                                        <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${form.features.eksper_raporu_mevcut ? "bg-purple-600 border-purple-600" : "border-gray-300"}`}>
-                                            {form.features.eksper_raporu_mevcut && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
-                                        </div>
-                                        <div>
-                                            <p className={`text-xs font-bold ${form.features.eksper_raporu_mevcut ? "text-purple-800" : "text-gray-800"}`}>Eksper Raporu Mevcut</p>
-                                            <p className={`text-[10px] mt-0.5 ${form.features.eksper_raporu_mevcut ? "text-purple-600" : "text-gray-400"}`}>Yetkili eksper tarafından hazırlanan rapor elinizde var</p>
-                                        </div>
-                                    </label>
-                                    <label
-                                        onClick={() => { setFeature("tramer_bilgisi_paylasiyorum", !form.features.tramer_bilgisi_paylasiyorum); if (form.features.tramer_bilgisi_paylasiyorum) setFeature("tramer_tutari", "") }}
-                                        className={`flex items-start gap-3 p-3 border rounded cursor-pointer transition-all select-none ${form.features.tramer_bilgisi_paylasiyorum ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-gray-300"}`}>
-                                        <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${form.features.tramer_bilgisi_paylasiyorum ? "bg-purple-600 border-purple-600" : "border-gray-300"}`}>
-                                            {form.features.tramer_bilgisi_paylasiyorum && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
-                                        </div>
-                                        <div>
-                                            <p className={`text-xs font-bold ${form.features.tramer_bilgisi_paylasiyorum ? "text-purple-800" : "text-gray-800"}`}>Tramer Bilgisini Paylaşıyorum</p>
-                                            <p className={`text-[10px] mt-0.5 ${form.features.tramer_bilgisi_paylasiyorum ? "text-purple-600" : "text-gray-400"}`}>Kaza geçmişi ve tramer kaydı şeffaf paylaşılsın</p>
-                                        </div>
-                                    </label>
-                                    {form.features.tramer_bilgisi_paylasiyorum && (
-                                        <div className="ml-7 flex flex-col gap-1">
-                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tutarı (₺)</label>
-                                            <div className="relative">
-                                                <input type="text" inputMode="numeric"
-                                                       value={form.features.tramer_tutari ? Number(form.features.tramer_tutari).toLocaleString("tr-TR") : ""}
-                                                       onChange={e => setFeature("tramer_tutari", sanitizePrice(e.target.value))}
-                                                       placeholder="ör. 45.000"
-                                                       className="w-full px-3 py-2.5 pr-8 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                            <div>
+                                                <SectionHeader>PLAKA & ŞASİ <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                            Plaka <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
+                                                        </label>
+                                                        <input type="text" placeholder="34 ABC 123" maxLength={10}
+                                                               value={form.features.plaka || ""}
+                                                               onChange={e => {
+                                                                   const raw = e.target.value.toUpperCase().replace(/[^A-ZÇĞİÖŞÜ0-9 ]/g, "")
+                                                                   setFeature("plaka", raw)
+                                                                   const kod = parseInt(raw.trim().split(/[\s-]/)[0], 10)
+                                                                   if (kod >= 1 && kod <= 81 && loc.provinces?.length) {
+                                                                       const ilAdi = PLAKA_IL[kod]
+                                                                       if (ilAdi) {
+                                                                           const p = loc.provinces.find(p => p.name.toLowerCase().includes(ilAdi.toLowerCase()) || ilAdi.toLowerCase().includes(p.name.toLowerCase()))
+                                                                           if (p) { loc.setSelectedProvince(p); loc.setSelectedDistrict(null) }
+                                                                       }
+                                                                   }
+                                                               }}
+                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
+                                                        <p className="text-[9px] text-gray-400">
+                                                            Örn: 34 ABC 123 — il otomatik seçilir
+                                                            {loc.selectedProvince && form.features.plaka && (
+                                                                <span className="ml-1 text-purple-700 font-bold">→ {loc.selectedProvince.name}</span>
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                            Şasi Numarası <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
+                                                        </label>
+                                                        <input type="text" placeholder="WBA12345678901234" maxLength={17}
+                                                               value={form.features.sasi_no || ""}
+                                                               onChange={e => setFeature("sasi_no", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
+                                                        <p className="text-[9px] text-gray-400">17 haneli VIN/şasi kodu</p>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     )}
-                                    <label
-                                        onClick={() => setFeature("katilim_finansi_uyumlu", !form.features.katilim_finansi_uyumlu)}
-                                        className={`flex items-start gap-3 p-3 border rounded cursor-pointer transition-all select-none ${form.features.katilim_finansi_uyumlu ? "bg-green-50 border-green-300" : "bg-white border-gray-200 hover:border-gray-300"}`}>
-                                        <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${form.features.katilim_finansi_uyumlu ? "bg-green-600 border-green-600" : "border-gray-300"}`}>
-                                            {form.features.katilim_finansi_uyumlu && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
-                                        </div>
-                                        <div>
-                                            <p className={`text-xs font-bold ${form.features.katilim_finansi_uyumlu ? "text-green-800" : "text-gray-800"}`}>Katılım Finansı ile Satışa Uygun</p>
-                                            <p className={`text-[10px] mt-0.5 ${form.features.katilim_finansi_uyumlu ? "text-green-600" : "text-gray-400"}`}>Faizsiz finansman kuruluşlarıyla çalışmaya uygunuz</p>
-                                        </div>
-                                    </label>
-                                </div>
-                            </div>
 
-                            {/* Butonlar */}
-                            <div className="flex gap-3 pt-4 border-t border-gray-100">
-                                <Link to="/portfolio/vehicle"
-                                      className="flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded transition-colors">
-                                    <ArrowLeft size={13} /> Geri
-                                </Link>
-                                <button type="submit" disabled={saving}
-                                        className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-50 text-white py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                    {saving ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</> : <><Save size={13} /> {isEdit ? "Güncelle" : "Portföye Ekle"}</>}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {/* Sağ: Bilgi + İpuçları */}
-                    <div className="xl:col-span-1 flex flex-col gap-4">
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
-                            <div className="p-4">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
-                                        <Car size={20} />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-bold text-gray-800">{isEdit ? "Aracı Düzenle" : "Yeni Araç"}</p>
-                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">Vasıta Portföyü</p>
-                                    </div>
-                                </div>
-                                <p className="text-[11px] text-gray-500 font-medium leading-relaxed">
-                                    Marka, model ve donanım seçtiğinizde başlık otomatik oluşturulur; isterseniz kendiniz düzenleyebilirsiniz.
-                                </p>
-                                {form.title && (
-                                    <div className="mt-4 pt-4 border-t border-gray-100">
-                                        <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">İlan Başlığı</p>
-                                        <p className="text-xs font-bold text-gray-800 leading-snug">{form.title}</p>
-                                    </div>
-                                )}
-                                {form.price && (
-                                    <div className="mt-3 flex items-center justify-between text-[11px]">
-                                        <span className="text-gray-500 font-bold">Satış Fiyatı</span>
-                                        <span className="font-bold text-gray-800">{Number(form.price).toLocaleString("tr-TR")} ₺</span>
-                                    </div>
-                                )}
-                                <div className="mt-3 flex items-center justify-between text-[11px]">
-                                    <span className="text-gray-500 font-bold">Stok Durumu</span>
-                                    <span className="font-bold text-gray-800">{STATUS_OPTIONS.find(s => s.value === form.status)?.label || "—"}</span>
-                                </div>
-
-                                {isEdit && moderationStatus && (
-                                    <div className="mt-3 flex items-center justify-between text-[11px]">
-                                        <span className="text-gray-500 font-bold">Onay Durumu</span>
-                                        <span className={`font-bold px-2 py-0.5 rounded text-[10px] ${
-                                            moderationStatus === "approved" ? "bg-green-50 text-green-700" :
-                                                moderationStatus === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"
-                                        }`} title={moderationStatus === "rejected" ? moderationNote : undefined}>
-                      {moderationStatus === "approved" ? "Onaylandı" : moderationStatus === "rejected" ? "Reddedildi" : "İncelemede"}
-                    </span>
-                                    </div>
-                                )}
-                                {isEdit && moderationStatus === "rejected" && moderationNote && (
-                                    <p className="mt-1.5 text-[10px] text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
-                                        Sebep: {moderationNote}
-                                    </p>
-                                )}
-
-                                {isEdit && !ownershipVerifiedAt && (
-                                    <div className="mt-3 flex items-center justify-between text-[11px] bg-amber-50 border border-amber-100 rounded px-2.5 py-2">
-                    <span className="text-amber-700 font-bold text-[10px] leading-relaxed">
-                      Sahiplik belgesi (ruhsat) yüklenip onaylanmadan bu araçla teklif verilemez.
-                    </span>
-                                    </div>
-                                )}
-
-                                {isEdit && (
-                                    <div className="mt-4 pt-4 border-t border-gray-100">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Araç Fotoğrafları ({images.length})</p>
-                                            <button onClick={() => setShowGallery(true)}
-                                                    className="flex items-center gap-1 text-[9px] font-bold text-purple-700 hover:text-purple-800 uppercase tracking-wider transition-colors">
-                                                <ImagePlus size={11} /> Galeriyi Yönet
-                                            </button>
-                                        </div>
-                                        {images.length > 0 ? (
-                                            <div className="grid grid-cols-3 gap-2">
-                                                {images.slice(0, 6).map((img, i) => (
-                                                    <div key={img.id || i} onClick={() => setShowGallery(true)}
-                                                         className="aspect-square rounded overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
-                                                        <img src={getImageUrl(img)} alt={`Araç fotoğrafı ${i + 1}`} className="w-full h-full object-cover" />
+                                    {/* ── ADIM 2: Durum & Geçmiş ── */}
+                                    {currentStep === 2 && (
+                                        <div className="space-y-4">
+                                            <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-3">
+                                                <SectionHeader>BOYA & DEĞİŞEN DURUMU <span className="normal-case font-medium text-gray-400">— talep formuyla aynı sınıflandırma</span></SectionHeader>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    {BOYA_DEGISEN_TIPI_OPTIONS.map(opt => {
+                                                        const sel = boyaTipi === opt.value
+                                                        return (
+                                                            <button key={opt.value} type="button"
+                                                                    onClick={() => { setFeature("boya_degisen_tipi", opt.value); setFeature("boya_durumu", ""); setFeature("degisen_parca", ""); setFeature("mevcut_agir_sorunlar", []) }}
+                                                                    className={`py-1.5 px-2 text-center border rounded text-[10px] font-bold transition-all leading-tight ${sel ? opt.cls : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"}`}>
+                                                                {opt.label}
+                                                            </button>
+                                                        )
+                                                    })}
+                                                </div>
+                                                {boyaTipi === "boya_degisen_olabilir" && (
+                                                    <div className="space-y-3 pt-1">
+                                                        <div className="flex flex-col gap-1.5">
+                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Boya Durumu</label>
+                                                            <div className="flex gap-2">{BOYA_OPTIONS.map(opt => { const sel = form.features.boya_durumu === opt; return <button key={opt} type="button" onClick={() => setFeature("boya_durumu", sel ? "" : opt)} className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-600 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{opt}</button> })}</div>
+                                                        </div>
+                                                        <div className="flex flex-col gap-1.5">
+                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Değişen Parça</label>
+                                                            <div className="flex gap-2">{DEGISEN_OPTIONS.map(opt => { const sel = form.features.degisen_parca === opt; return <button key={opt} type="button" onClick={() => setFeature("degisen_parca", sel ? "" : opt)} className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-600 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{opt}</button> })}</div>
+                                                        </div>
+                                                        <div className="border-t border-gray-200 pt-3">
+                                                            <p className="text-[9px] font-bold uppercase tracking-wider text-red-600 mb-2">Bu Araçta Olan Ciddi Durumlar</p>
+                                                            <div className="flex flex-wrap gap-1.5">
+                                                                {KABUL_EDILEMEZ.map(opt => { const sel = (form.features.mevcut_agir_sorunlar || []).includes(opt); return <button key={opt} type="button" onClick={() => { const curr = form.features.mevcut_agir_sorunlar || []; setFeature("mevcut_agir_sorunlar", sel ? curr.filter(v => v !== opt) : [...curr, opt]) }} className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-red-600 text-white border-red-600" : "bg-white text-gray-600 border-gray-200 hover:border-red-300 hover:bg-red-50"}`}>{opt}</button> })}
+                                                            </div>
+                                                        </div>
                                                     </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <button onClick={() => setShowGallery(true)}
-                                                    className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded py-5 transition-all">
-                                                <Image size={18} className="text-gray-400" />
-                                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Fotoğraf Ekle</p>
-                                            </button>
-                                        )}
-                                    </div>
-                                )}
-
-                                {isEdit && (
-                                    <div className="mt-4 pt-4 border-t border-gray-100">
-                                        <div className="flex items-center justify-between mb-2">
-                                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Eksper Dökümanları ({documents.length})</p>
-                                            <button onClick={() => setShowDocs(true)}
-                                                    className="flex items-center gap-1 text-[9px] font-bold text-purple-700 hover:text-purple-800 uppercase tracking-wider transition-colors">
-                                                <FileText size={11} /> Belgeleri Yönet
-                                            </button>
-                                        </div>
-                                        {documents.length > 0 ? (
-                                            <div className="flex flex-col gap-1.5">
-                                                {documents.slice(0, 4).map(doc => (
-                                                    <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded">
-                                                        <FileText size={12} className="text-gray-400 flex-shrink-0" />
-                                                        <p className="text-[10px] font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
+                                                )}
+                                                {boyaTipi === "agir_hasarli" && (
+                                                    <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded p-3">
+                                                        <AlertTriangle size={13} className="text-red-500 flex-shrink-0 mt-0.5" />
+                                                        <p className="text-[10px] text-red-700 font-semibold leading-relaxed">Araç ağır hasar kaydıyla listelenecek. Ekspertiz raporu eklemeniz önerilir.</p>
                                                     </div>
-                                                ))}
-                                                {documents.length > 4 && (
-                                                    <p className="text-[9px] text-gray-400 font-bold text-center">+{documents.length - 4} belge daha</p>
                                                 )}
                                             </div>
-                                        ) : (
-                                            <button onClick={() => setShowDocs(true)}
-                                                    className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded py-5 transition-all">
-                                                <FileText size={18} className="text-gray-400" />
-                                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Belge Ekle</p>
-                                            </button>
+
+                                            <div>
+                                                <SectionHeader>DETAYLI HASAR ŞEMASI <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
+                                                <VehicleDamageSchema
+                                                    value={form.features.parca_durumlari || {}}
+                                                    onChange={v => setFeature("parca_durumlari", v)}
+                                                />
+                                            </div>
+
+                                            <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-3">
+                                                <SectionHeader>EKSPERTİZ & ARAÇ GEÇMİŞİ</SectionHeader>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Muayene Geçerlilik Tarihi</label>
+                                                        <input type="date"
+                                                               value={form.features.muayene_tarihi || ""}
+                                                               onChange={e => setFeature("muayene_tarihi", e.target.value)}
+                                                               className="px-3 py-2.5 bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all" />
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-2.5">
+                                                    <CheckboxField
+                                                        checked={!!form.features.agir_bakim_yapildi}
+                                                        onChange={() => setFeature("agir_bakim_yapildi", !form.features.agir_bakim_yapildi)}
+                                                        label="Ağır Bakımları Yapılmış"
+                                                        sub="Periyodik büyük bakım (triger/debriyaj/rot-balans vb.) yapıldı" />
+                                                    <CheckboxField
+                                                        checked={!!form.features.eksper_raporu_mevcut}
+                                                        onChange={() => setFeature("eksper_raporu_mevcut", !form.features.eksper_raporu_mevcut)}
+                                                        label="Eksper Raporu Mevcut"
+                                                        sub="Yetkili eksper tarafından hazırlanan rapor elinizde var" />
+                                                    <CheckboxField
+                                                        checked={!!form.features.tramer_bilgisi_paylasiyorum}
+                                                        onChange={() => { setFeature("tramer_bilgisi_paylasiyorum", !form.features.tramer_bilgisi_paylasiyorum); if (form.features.tramer_bilgisi_paylasiyorum) setFeature("tramer_tutari", "") }}
+                                                        label="Tramer Bilgisini Paylaşıyorum"
+                                                        sub="Kaza geçmişi ve tramer kaydı şeffaf paylaşılsın" />
+                                                    {form.features.tramer_bilgisi_paylasiyorum && (
+                                                        <div className="ml-7 flex flex-col gap-1">
+                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tutarı (₺)</label>
+                                                            <div className="relative">
+                                                                <input type="text" inputMode="numeric"
+                                                                       value={form.features.tramer_tutari ? Number(form.features.tramer_tutari).toLocaleString("tr-TR") : ""}
+                                                                       onChange={e => setFeature("tramer_tutari", sanitizePrice(e.target.value))}
+                                                                       placeholder="ör. 45.000"
+                                                                       className="w-full px-3 py-2.5 pr-8 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
+                                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                    <CheckboxField
+                                                        checked={!!form.features.katilim_finansi_uyumlu}
+                                                        onChange={() => setFeature("katilim_finansi_uyumlu", !form.features.katilim_finansi_uyumlu)}
+                                                        label="Katılım Finansı ile Satışa Uygun"
+                                                        sub="Faizsiz finansman kuruluşlarıyla çalışmaya uygunuz"
+                                                        color="green" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* ── ADIM 3: Fiyat & Yayın ── */}
+                                    {currentStep === 3 && (
+                                        <div className="space-y-4">
+                                            <div>
+                                                <SectionHeader>FİYAT & DURUM <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                            Satış Fiyatı (₺) <span className="text-red-500">*</span>
+                                                        </label>
+                                                        <div className="relative">
+                                                            <input type="text" inputMode="numeric" placeholder="örn. 1.250.000"
+                                                                   value={form.price ? Number(form.price).toLocaleString("tr-TR") : ""}
+                                                                   onChange={e => setForm(f => ({ ...f, price: sanitizePrice(e.target.value) }))}
+                                                                   className={`w-full px-3 py-2.5 pr-7 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.price ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                                        </div>
+                                                        {errors.price && <p className="text-[10px] text-red-600 font-bold">{errors.price}</p>}
+                                                    </div>
+                                                    <SelectField label="Stok Durumu" required value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUS_OPTIONS} />
+                                                </div>
+                                            </div>
+
+                                            <div>
+                                                <SectionHeader>İLAN BAŞLIĞI & AÇIKLAMA</SectionHeader>
+                                                <div className="flex items-center gap-2 mb-1.5">
+                                                    <input type="text" value={form.title}
+                                                           onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                                                           placeholder="Marka seçince otomatik oluşur..."
+                                                           className={`flex-1 px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                                    {selBrand && (
+                                                        <button type="button"
+                                                                onClick={() => setForm(f => ({ ...f, title: buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }) }))}
+                                                                className="flex-shrink-0 flex items-center gap-1 px-2.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded text-[10px] font-bold transition-colors whitespace-nowrap">
+                                                            <RefreshCw size={10} /> Yenile
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                                <p className="text-[9px] font-bold text-gray-400 mb-1.5">Açıklama seçimlerinize göre otomatik oluşturulur — dilerseniz düzenleyebilirsiniz.</p>
+                                                <textarea rows={4} placeholder="Araç hakkında ek bilgiler..."
+                                                          value={form.description}
+                                                          onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+                                                          className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
+
+                                                <div className="flex flex-col gap-1 text-left mt-3">
+                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        Garanti & Taahhüt Cümlesi
+                                                        <span className="text-gray-400 font-normal normal-case ml-1">(düzenlenebilir)</span>
+                                                    </label>
+                                                    <textarea rows={2}
+                                                              value={form.features.garanti_cumlesi ?? "Bu araç firmamızın garantisi altındadır; tüm bilgiler ekspertiz raporuna dayalı olup araç teslimde belirtilen özelliklere uygun olacaktır."}
+                                                              onChange={e => setFeature("garanti_cumlesi", e.target.value)}
+                                                              className="px-3 py-2.5 bg-purple-50/40 border border-purple-100 hover:border-purple-200 focus:border-purple-400 focus:bg-white text-xs font-medium text-gray-700 rounded outline-none transition-all resize-none" />
+                                                </div>
+                                            </div>
+
+                                            <div className="pt-4 border-t border-gray-100">
+                                                <button type="button" onClick={handleSubmit} disabled={saving}
+                                                        className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                                    {saving
+                                                        ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</>
+                                                        : <><Save size={13} /> {isEdit ? "Güncelle" : "Portföye Ekle"}</>}
+                                                </button>
+                                                <div className="flex items-start gap-2.5 mt-3.5 bg-purple-50/50 border border-purple-100 rounded p-3">
+                                                    <AlertCircle size={14} className="text-purple-600 mt-0.5 flex-shrink-0" />
+                                                    <p className="text-[10px] text-purple-800 font-semibold leading-relaxed">
+                                                        Kaydettiğinizde bu araç, kriterlerine uyan aktif araç taleplerine göre otomatik eşleştirilir.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </FormShell>
+                            </div>
+
+                            {/* Sağ: Bilgi + İpuçları */}
+                            <div className="xl:col-span-1 flex flex-col gap-4">
+                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                    <div className="h-[3px] bg-purple-600" />
+                                    <div className="p-4">
+                                        <div className="flex items-center gap-3 mb-3">
+                                            <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
+                                                <Car size={20} />
+                                            </div>
+                                            <div>
+                                                <p className="text-sm font-bold text-gray-800">{isEdit ? "Aracı Düzenle" : "Yeni Araç"}</p>
+                                                <p className="text-[11px] text-gray-500 font-medium mt-0.5">Vasıta Portföyü</p>
+                                            </div>
+                                        </div>
+                                        <p className="text-[11px] text-gray-500 font-medium leading-relaxed">
+                                            Marka, model ve donanım seçtiğinizde başlık otomatik oluşturulur; isterseniz kendiniz düzenleyebilirsiniz.
+                                        </p>
+                                        {form.title && (
+                                            <div className="mt-4 pt-4 border-t border-gray-100">
+                                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">İlan Başlığı</p>
+                                                <p className="text-xs font-bold text-gray-800 leading-snug">{form.title}</p>
+                                            </div>
+                                        )}
+                                        {form.price && (
+                                            <div className="mt-3 flex items-center justify-between text-[11px]">
+                                                <span className="text-gray-500 font-bold">Satış Fiyatı</span>
+                                                <span className="font-bold text-gray-800">{Number(form.price).toLocaleString("tr-TR")} ₺</span>
+                                            </div>
+                                        )}
+                                        <div className="mt-3 flex items-center justify-between text-[11px]">
+                                            <span className="text-gray-500 font-bold">Stok Durumu</span>
+                                            <span className="font-bold text-gray-800">{STATUS_OPTIONS.find(s => s.value === form.status)?.label || "—"}</span>
+                                        </div>
+
+                                        {isEdit && moderationStatus && (
+                                            <div className="mt-3 flex items-center justify-between text-[11px]">
+                                                <span className="text-gray-500 font-bold">Onay Durumu</span>
+                                                <span className={`font-bold px-2 py-0.5 rounded text-[10px] ${
+                                                    moderationStatus === "approved" ? "bg-green-50 text-green-700" :
+                                                        moderationStatus === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"
+                                                }`} title={moderationStatus === "rejected" ? moderationNote : undefined}>
+                              {moderationStatus === "approved" ? "Onaylandı" : moderationStatus === "rejected" ? "Reddedildi" : "İncelemede"}
+                            </span>
+                                            </div>
+                                        )}
+                                        {isEdit && moderationStatus === "rejected" && moderationNote && (
+                                            <p className="mt-1.5 text-[10px] text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
+                                                Sebep: {moderationNote}
+                                            </p>
+                                        )}
+
+                                        {isEdit && !ownershipVerifiedAt && (
+                                            <div className="mt-3 flex items-center justify-between text-[11px] bg-amber-50 border border-amber-100 rounded px-2.5 py-2">
+                            <span className="text-amber-700 font-bold text-[10px] leading-relaxed">
+                              Sahiplik belgesi (ruhsat) yüklenip onaylanmadan bu araçla teklif verilemez.
+                            </span>
+                                            </div>
+                                        )}
+
+                                        {isEdit && (
+                                            <div className="mt-4 pt-4 border-t border-gray-100">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Araç Fotoğrafları ({images.length})</p>
+                                                    <button onClick={() => setShowGallery(true)}
+                                                            className="flex items-center gap-1 text-[9px] font-bold text-purple-700 hover:text-purple-800 uppercase tracking-wider transition-colors">
+                                                        <ImagePlus size={11} /> Galeriyi Yönet
+                                                    </button>
+                                                </div>
+                                                {images.length > 0 ? (
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        {images.slice(0, 6).map((img, i) => (
+                                                            <div key={img.id || i} onClick={() => setShowGallery(true)}
+                                                                 className="aspect-square rounded overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
+                                                                <img src={getImageUrl(img)} alt={`Araç fotoğrafı ${i + 1}`} className="w-full h-full object-cover" />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <button onClick={() => setShowGallery(true)}
+                                                            className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded py-5 transition-all">
+                                                        <Image size={18} className="text-gray-400" />
+                                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Fotoğraf Ekle</p>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {isEdit && (
+                                            <div className="mt-4 pt-4 border-t border-gray-100">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Eksper Dökümanları ({documents.length})</p>
+                                                    <button onClick={() => setShowDocs(true)}
+                                                            className="flex items-center gap-1 text-[9px] font-bold text-purple-700 hover:text-purple-800 uppercase tracking-wider transition-colors">
+                                                        <FileText size={11} /> Belgeleri Yönet
+                                                    </button>
+                                                </div>
+                                                {documents.length > 0 ? (
+                                                    <div className="flex flex-col gap-1.5">
+                                                        {documents.slice(0, 4).map(doc => (
+                                                            <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded">
+                                                                <FileText size={12} className="text-gray-400 flex-shrink-0" />
+                                                                <p className="text-[10px] font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
+                                                            </div>
+                                                        ))}
+                                                        {documents.length > 4 && (
+                                                            <p className="text-[9px] text-gray-400 font-bold text-center">+{documents.length - 4} belge daha</p>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <button onClick={() => setShowDocs(true)}
+                                                            className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded py-5 transition-all">
+                                                        <FileText size={18} className="text-gray-400" />
+                                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Belge Ekle</p>
+                                                    </button>
+                                                )}
+                                            </div>
                                         )}
                                     </div>
-                                )}
+                                </div>
+
+                                <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">İpucu</p>
+                                    <h3 className="font-bold text-sm text-white leading-snug mb-1">Eksiksiz bilgi, hızlı eşleşme</h3>
+                                    <p className="text-gray-400 text-[10px] font-medium leading-relaxed">
+                                        Yakıt, vites, renk ve KM durumu gibi detayları doldurmak; aracınızın gelen taleplerle otomatik eşleşme şansını artırır.
+                                    </p>
+                                </div>
                             </div>
-                        </div>
 
-                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white">
-                            <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">İpucu</p>
-                            <h3 className="font-bold text-sm text-white leading-snug mb-1">Eksiksiz bilgi, hızlı eşleşme</h3>
-                            <p className="text-gray-400 text-[10px] font-medium leading-relaxed">
-                                Yakıt, vites, renk ve plaka ili gibi detayları doldurmak; aracınızın gelen taleplerle otomatik eşleşme şansını artırır.
-                            </p>
                         </div>
-                    </div>
-                        </div>
-
                     </div>
                 </div>
             </main>
