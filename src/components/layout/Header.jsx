@@ -4,6 +4,7 @@ import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
+  Package, Lock,
 } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import {
@@ -127,6 +128,16 @@ export default function Header({
     navigate("/")
   }
 
+  // Anasayfadaki "yapım aşaması" erişim kodu ekranını (bkz. HomePage.jsx,
+  // GATE_CODE) yeniden kilitler — sessionStorage bayrağını temizleyip
+  // anasayfaya sert bir yönlendirme yapıyoruz ki gate her zaman en baştan
+  // (React state'i sıfırlanmış şekilde) çalışsın.
+  const handleCloseSite = () => {
+    sessionStorage.removeItem("toffera_site_unlocked")
+    setIsAccountOpen(false)
+    window.location.href = "/"
+  }
+
   const handleLogoClick = (e) => {
     if (onLogoClick) {
       e.preventDefault()
@@ -187,6 +198,17 @@ export default function Header({
 
             {/* Kullanıcı Menüsü ve Butonlar */}
             <div className="flex items-center gap-4 ml-auto">
+              {/* Siteyi Kapat — giriş durumundan bağımsız, her zaman görünür.
+                  Yapım aşaması erişim kodu ekranını (bkz. HomePage.jsx) yeniden
+                  kilitler; ziyaretçi de, giriş yapmış kullanıcı da erişebilsin. */}
+              <button
+                  onClick={handleCloseSite}
+                  title="Siteyi kapat (erişim kodu ekranını yeniden göster)"
+                  className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/20 transition-colors"
+              >
+                <Lock size={18} />
+              </button>
+
               {!isAuthenticated && (
                   <div className="hidden lg:flex items-center gap-4 text-sm font-medium text-white">
                     <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
@@ -351,6 +373,13 @@ export default function Header({
                                 <LayoutDashboard size={16} className="text-gray-400" /> Panelim
                               </Link>
                               <Link
+                                  to="/portfolio"
+                                  onClick={() => setIsAccountOpen(false)}
+                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                              >
+                                <Package size={16} className="text-gray-400" /> Portföyüm
+                              </Link>
+                              <Link
                                   to="/account"
                                   onClick={() => setIsAccountOpen(false)}
                                   className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
@@ -366,6 +395,13 @@ export default function Header({
                               </Link>
                             </div>
                             <div className="border-t border-gray-100 py-1.5 px-1.5">
+                              <button
+                                  onClick={handleCloseSite}
+                                  title="Yapım aşaması erişim kodu ekranını yeniden göster"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
+                              >
+                                <Lock size={15} /> Siteyi Kapat
+                              </button>
                               <button
                                   onClick={handleLogout}
                                   className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors"
