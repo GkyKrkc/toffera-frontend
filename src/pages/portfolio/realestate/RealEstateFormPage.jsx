@@ -5,6 +5,7 @@ import {
     ChevronDown, Loader2, MapPin, Image, ImagePlus, FileText
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -177,29 +178,38 @@ export default function RealEstateFormPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                    <Link to="/portfolio" className="hover:text-amber-600 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Mülk"}</span>
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                <div className="flex items-center gap-3 mb-6">
-                    <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded flex items-center justify-center text-amber-700">
-                        <Building2 size={17} />
-                    </div>
-                    <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">Gayrimenkul Portföyü</p>
-                        <h1 className="text-lg font-bold text-gray-800">{isEdit ? "Mülkü Düzenle" : "Yeni Mülk Ekle"}</h1>
-                    </div>
-                </div>
+                    {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak,
+                        /dashboard'daki sol taraftaki grid ile aynı genişlikte (md:col-span-1) */}
+                    <PortfolioSidebar />
 
-                <form onSubmit={handleSubmit}>
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {/* Sağ: geniş içerik grid'i */}
+                    <div className="md:col-span-3">
+
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
+                            <Link to="/portfolio" className="hover:text-amber-600 transition-colors">Portföy</Link>
+                            <ChevronRight size={10} />
+                            <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
+                            <ChevronRight size={10} />
+                            <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Mülk"}</span>
+                        </div>
+
+                        <div className="flex items-center gap-3 mb-6">
+                            <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded flex items-center justify-center text-amber-700">
+                                <Building2 size={17} />
+                            </div>
+                            <div>
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">Gayrimenkul Portföyü</p>
+                                <h1 className="text-lg font-bold text-gray-800">{isEdit ? "Mülkü Düzenle" : "Yeni Mülk Ekle"}</h1>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handleSubmit}>
+                    <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                         {/* Sol Kolon */}
-                        <div className="lg:col-span-8 space-y-5">
+                        <div className="xl:col-span-2 space-y-5">
 
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
                                 <SectionHeader>MÜLK TÜRÜ</SectionHeader>
@@ -276,7 +286,7 @@ export default function RealEstateFormPage() {
                         </div>
 
                         {/* Sağ Kolon */}
-                        <div className="lg:col-span-4 space-y-5">
+                        <div className="xl:col-span-1 space-y-5">
 
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
                                 <SectionHeader>FİYAT & DURUM</SectionHeader>
@@ -421,6 +431,9 @@ export default function RealEstateFormPage() {
                         </div>
                     </div>
                 </form>
+
+                    </div>
+                </div>
             </main>
 
             {showGallery && (

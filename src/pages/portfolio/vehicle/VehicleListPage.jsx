@@ -5,6 +5,7 @@ import {
     RefreshCw, Fuel, Calendar, Ruler, ChevronDown, X, Image
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -183,35 +184,44 @@ export default function VehicleListPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
-                {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">Vasıta</span>
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                {/* Başlık */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                <Car size={14} />
-                            </div>
-                            <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
+                    {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak,
+                        /dashboard'daki sol taraftaki grid ile aynı genişlikte (md:col-span-1) */}
+                    <PortfolioSidebar />
+
+                    {/* Sağ: geniş içerik grid'i */}
+                    <div className="md:col-span-3">
+
+                        {/* Breadcrumb */}
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
+                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                            <ChevronRight size={10} />
+                            <span className="text-gray-700">Vasıta</span>
                         </div>
-                        <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
-                    </div>
-                    <Link to="/portfolio/vehicle/add"
-                          className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                        <Plus size={13} /> Araç Ekle
-                    </Link>
-                </div>
 
-                {/* İki Kolonlu Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        {/* Başlık */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                            <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
+                                        <Car size={14} />
+                                    </div>
+                                    <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
+                                </div>
+                                <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
+                            </div>
+                            <Link to="/portfolio/vehicle/add"
+                                  className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                <Plus size={13} /> Araç Ekle
+                            </Link>
+                        </div>
+
+                        {/* İki Kolonlu Grid */}
+                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                     {/* Sol: Filtre + Liste */}
-                    <div className="lg:col-span-8 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                    <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
                             <div className="relative flex-1">
                                 <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -280,7 +290,7 @@ export default function VehicleListPage() {
                     </div>
 
                     {/* Sağ: Özet + CTA */}
-                    <div className="lg:col-span-4 flex flex-col gap-4">
+                    <div className="xl:col-span-1 flex flex-col gap-4">
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
@@ -320,6 +330,9 @@ export default function VehicleListPage() {
                                 <Plus size={12} /> Araç Ekle
                             </Link>
                         </div>
+                    </div>
+                        </div>
+
                     </div>
                 </div>
             </main>
