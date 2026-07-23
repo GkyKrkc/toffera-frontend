@@ -183,12 +183,36 @@ export default function VehicleListPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
+                {/* Breadcrumb + Başlık — artık grid'in ÜSTÜNDE, tam genişlikte
+                    (dashboard'daki "Merhaba, Aslıhan" üst bloğuyla aynı mimari). */}
+                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
+                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                    <ChevronRight size={10} />
+                    <span className="text-gray-700">Vasıta</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
+                                <Car size={14} />
+                            </div>
+                            <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
+                        </div>
+                        <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
+                    </div>
+                    <Link to="/portfolio/vehicle/add"
+                          className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                        <Plus size={13} /> Araç Ekle
+                    </Link>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
                     {/* Sol: Özet + CTA — dashboard'daki sol taraftaki grid ile aynı
-                        genişlikte (md:col-span-1). Kategori menüsü yerine burada
-                        artık bu sayfaya özel stok özeti ve hızlı ekleme kartı var. */}
-                    <div className="md:col-span-1 flex flex-col gap-4">
+                        genişlikte (md:col-span-1). h-full + CTA kartına flex-1 ile
+                        sağ taraftaki liste kartıyla aynı yüksekliğe kadar iniyor. */}
+                    <div className="md:col-span-1 flex flex-col gap-4 h-full">
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
@@ -217,45 +241,21 @@ export default function VehicleListPage() {
                             </div>
                         </div>
 
-                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white">
+                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white flex-1 flex flex-col">
                             <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">Pazaryeri</p>
                             <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni araç ekle</h3>
                             <p className="text-gray-400 text-[10px] font-medium leading-relaxed mb-4">
                                 Stoğunuza yeni araç ekleyin, gelen taleplere otomatik eşleşin.
                             </p>
                             <Link to="/portfolio/vehicle/add"
-                                  className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all">
+                                  className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all mt-auto">
                                 <Plus size={12} /> Araç Ekle
                             </Link>
                         </div>
                     </div>
 
-                    {/* Sağ: geniş liste alanı (md:col-span-3) — artık tam genişlikte */}
+                    {/* Sağ: geniş liste alanı (md:col-span-3) */}
                     <div className="md:col-span-3">
-
-                        {/* Breadcrumb */}
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                            <ChevronRight size={10} />
-                            <span className="text-gray-700">Vasıta</span>
-                        </div>
-
-                        {/* Başlık */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                            <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                        <Car size={14} />
-                                    </div>
-                                    <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
-                                </div>
-                                <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
-                            </div>
-                            <Link to="/portfolio/vehicle/add"
-                                  className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                <Plus size={13} /> Araç Ekle
-                            </Link>
-                        </div>
 
                         {/* Filtre + Liste */}
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">

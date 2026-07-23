@@ -163,12 +163,36 @@ export default function RealEstateListPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
+                {/* Breadcrumb + Başlık — artık grid'in ÜSTÜNDE, tam genişlikte
+                    (dashboard'daki "Merhaba, Aslıhan" üst bloğuyla aynı mimari). */}
+                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
+                    <Link to="/portfolio" className="hover:text-amber-700 transition-colors">Portföy</Link>
+                    <ChevronRight size={10} />
+                    <span className="text-gray-700">Gayrimenkul</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <div className="flex items-center gap-2 mb-1">
+                            <div className="w-7 h-7 bg-amber-50 rounded flex items-center justify-center text-amber-700">
+                                <Building2 size={14} />
+                            </div>
+                            <h1 className="text-xl font-bold text-gray-800">Gayrimenkul Portföyü</h1>
+                        </div>
+                        <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız mülkleri yönetin.</p>
+                    </div>
+                    <Link to="/portfolio/realestate/add"
+                          className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                        <Plus size={13} /> Mülk Ekle
+                    </Link>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
                     {/* Sol: Özet + CTA — dashboard'daki sol taraftaki grid ile aynı
-                        genişlikte (md:col-span-1). Vasıta sayfasıyla tutarlı: kategori
-                        menüsü yerine bu sayfaya özel stok özeti ve hızlı ekleme kartı. */}
-                    <div className="md:col-span-1 flex flex-col gap-4">
+                        genişlikte (md:col-span-1). h-full + CTA kartına flex-1 ile
+                        sağ taraftaki liste kartıyla aynı yüksekliğe kadar iniyor. */}
+                    <div className="md:col-span-1 flex flex-col gap-4 h-full">
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-amber-600" />
                             <div className="p-4">
@@ -197,14 +221,14 @@ export default function RealEstateListPage() {
                             </div>
                         </div>
 
-                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white">
+                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white flex-1 flex flex-col">
                             <p className="text-[9px] font-bold uppercase tracking-wider text-amber-400 mb-1.5">Pazaryeri</p>
                             <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni mülk ekle</h3>
                             <p className="text-gray-400 text-[10px] font-medium leading-relaxed mb-4">
                                 Stoğunuza yeni mülk ekleyin, gelen taleplere otomatik eşleşin.
                             </p>
                             <Link to="/portfolio/realestate/add"
-                                  className="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all">
+                                  className="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all mt-auto">
                                 <Plus size={12} /> Mülk Ekle
                             </Link>
                         </div>
@@ -212,28 +236,6 @@ export default function RealEstateListPage() {
 
                     {/* Sağ: geniş liste alanı (md:col-span-3) */}
                     <div className="md:col-span-3">
-
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                            <Link to="/portfolio" className="hover:text-amber-700 transition-colors">Portföy</Link>
-                            <ChevronRight size={10} />
-                            <span className="text-gray-700">Gayrimenkul</span>
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                            <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-7 h-7 bg-amber-50 rounded flex items-center justify-center text-amber-700">
-                                        <Building2 size={14} />
-                                    </div>
-                                    <h1 className="text-xl font-bold text-gray-800">Gayrimenkul Portföyü</h1>
-                                </div>
-                                <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız mülkleri yönetin.</p>
-                            </div>
-                            <Link to="/portfolio/realestate/add"
-                                  className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                <Plus size={13} /> Mülk Ekle
-                            </Link>
-                        </div>
 
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
