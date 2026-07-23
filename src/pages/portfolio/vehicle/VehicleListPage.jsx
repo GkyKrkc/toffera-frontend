@@ -5,7 +5,6 @@ import {
     RefreshCw, Fuel, Calendar, Ruler, ChevronDown, X, Image
 } from "lucide-react"
 import Header from "@/components/layout/Header"
-import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -186,111 +185,10 @@ export default function VehicleListPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                    {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak,
-                        /dashboard'daki sol taraftaki grid ile aynı genişlikte (md:col-span-1) */}
-                    <PortfolioSidebar />
-
-                    {/* Sağ: geniş içerik grid'i */}
-                    <div className="md:col-span-3">
-
-                        {/* Breadcrumb */}
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                            <ChevronRight size={10} />
-                            <span className="text-gray-700">Vasıta</span>
-                        </div>
-
-                        {/* Başlık */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                            <div>
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                        <Car size={14} />
-                                    </div>
-                                    <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
-                                </div>
-                                <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
-                            </div>
-                            <Link to="/portfolio/vehicle/add"
-                                  className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                <Plus size={13} /> Araç Ekle
-                            </Link>
-                        </div>
-
-                        {/* İki Kolonlu Grid */}
-                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-                    {/* Sol: Filtre + Liste */}
-                    <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
-                            <div className="relative flex-1">
-                                <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                <input type="text" placeholder="Marka, model veya başlık ara..."
-                                       value={search} onChange={e => setSearch(e.target.value)}
-                                       className="w-full pl-8 pr-8 py-2 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-colors placeholder:text-gray-400" />
-                                {search && <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={12} /></button>}
-                            </div>
-                            <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded border border-gray-200 flex-shrink-0 flex-wrap">
-                                {[
-                                    { key: "",          label: `Tümü (${counts.total})` },
-                                    { key: "available", label: `Satışta (${counts.available})` },
-                                    { key: "reserved",  label: `Rezerve (${counts.reserved})` },
-                                    { key: "sold",      label: `Satıldı (${counts.sold})` },
-                                ].map(f => (
-                                    <button key={f.key} onClick={() => setStatus(f.key)}
-                                            className={`px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all whitespace-nowrap ${
-                                                statusFilter === f.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
-                                            }`}>
-                                        {f.label}
-                                    </button>
-                                ))}
-                            </div>
-                            <button onClick={() => fetchItems(true)} className="w-8 h-8 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0">
-                                <RefreshCw size={13} />
-                            </button>
-                        </div>
-
-                        {loading && items.length === 0 ? (
-                            <div className="p-4 space-y-2">
-                                {[1, 2, 3, 4].map(i => <div key={i} className="h-14 bg-gray-100 rounded animate-pulse" />)}
-                            </div>
-                        ) : filtered.length === 0 ? (
-                            <div className="text-center py-16 px-4">
-                                <div className="w-12 h-12 bg-purple-50 rounded flex items-center justify-center mx-auto mb-3 text-purple-300">
-                                    <Car size={22} />
-                                </div>
-                                <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Araç Bulunamadı</p>
-                                <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
-                                    {search ? "Arama kriterlerinize uygun araç yok." : "Henüz portföyünüze araç eklemediniz."}
-                                </p>
-                                <Link to="/portfolio/vehicle/add"
-                                      className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
-                                    <Plus size={12} /> İlk Aracı Ekle
-                                </Link>
-                            </div>
-                        ) : (
-                            <div>
-                                {filtered.map(item => (
-                                    <VehicleRow key={item.id} item={item}
-                                                onEdit={id => navigate(`/portfolio/vehicle/${id}/edit`)}
-                                                onDelete={handleDelete}
-                                                onStatusChange={handleStatusChange}
-                                                onImage={setImageItem} />
-                                ))}
-                                {hasMore && (
-                                    <div className="p-3">
-                                        <button onClick={() => fetchItems(false)}
-                                                className="w-full py-2.5 text-[10px] font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
-                                            Daha Fazla Yükle
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* Sağ: Özet + CTA */}
-                    <div className="xl:col-span-1 flex flex-col gap-4">
+                    {/* Sol: Özet + CTA — dashboard'daki sol taraftaki grid ile aynı
+                        genişlikte (md:col-span-1). Kategori menüsü yerine burada
+                        artık bu sayfaya özel stok özeti ve hızlı ekleme kartı var. */}
+                    <div className="md:col-span-1 flex flex-col gap-4">
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
@@ -331,8 +229,102 @@ export default function VehicleListPage() {
                             </Link>
                         </div>
                     </div>
+
+                    {/* Sağ: geniş liste alanı (md:col-span-3) — artık tam genişlikte */}
+                    <div className="md:col-span-3">
+
+                        {/* Breadcrumb */}
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
+                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                            <ChevronRight size={10} />
+                            <span className="text-gray-700">Vasıta</span>
                         </div>
 
+                        {/* Başlık */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                            <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
+                                        <Car size={14} />
+                                    </div>
+                                    <h1 className="text-xl font-bold text-gray-800">Vasıta Portföyü</h1>
+                                </div>
+                                <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
+                            </div>
+                            <Link to="/portfolio/vehicle/add"
+                                  className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                <Plus size={13} /> Araç Ekle
+                            </Link>
+                        </div>
+
+                        {/* Filtre + Liste */}
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
+                                <div className="relative flex-1">
+                                    <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                    <input type="text" placeholder="Marka, model veya başlık ara..."
+                                           value={search} onChange={e => setSearch(e.target.value)}
+                                           className="w-full pl-8 pr-8 py-2 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-colors placeholder:text-gray-400" />
+                                    {search && <button onClick={() => setSearch("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><X size={12} /></button>}
+                                </div>
+                                <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded border border-gray-200 flex-shrink-0 flex-wrap">
+                                    {[
+                                        { key: "",          label: `Tümü (${counts.total})` },
+                                        { key: "available", label: `Satışta (${counts.available})` },
+                                        { key: "reserved",  label: `Rezerve (${counts.reserved})` },
+                                        { key: "sold",      label: `Satıldı (${counts.sold})` },
+                                    ].map(f => (
+                                        <button key={f.key} onClick={() => setStatus(f.key)}
+                                                className={`px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all whitespace-nowrap ${
+                                                    statusFilter === f.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
+                                                }`}>
+                                            {f.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <button onClick={() => fetchItems(true)} className="w-8 h-8 flex items-center justify-center rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0">
+                                    <RefreshCw size={13} />
+                                </button>
+                            </div>
+
+                            {loading && items.length === 0 ? (
+                                <div className="p-4 space-y-2">
+                                    {[1, 2, 3, 4].map(i => <div key={i} className="h-14 bg-gray-100 rounded animate-pulse" />)}
+                                </div>
+                            ) : filtered.length === 0 ? (
+                                <div className="text-center py-16 px-4">
+                                    <div className="w-12 h-12 bg-purple-50 rounded flex items-center justify-center mx-auto mb-3 text-purple-300">
+                                        <Car size={22} />
+                                    </div>
+                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Araç Bulunamadı</p>
+                                    <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
+                                        {search ? "Arama kriterlerinize uygun araç yok." : "Henüz portföyünüze araç eklemediniz."}
+                                    </p>
+                                    <Link to="/portfolio/vehicle/add"
+                                          className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        <Plus size={12} /> İlk Aracı Ekle
+                                    </Link>
+                                </div>
+                            ) : (
+                                <div>
+                                    {filtered.map(item => (
+                                        <VehicleRow key={item.id} item={item}
+                                                    onEdit={id => navigate(`/portfolio/vehicle/${id}/edit`)}
+                                                    onDelete={handleDelete}
+                                                    onStatusChange={handleStatusChange}
+                                                    onImage={setImageItem} />
+                                    ))}
+                                    {hasMore && (
+                                        <div className="p-3">
+                                            <button onClick={() => fetchItems(false)}
+                                                    className="w-full py-2.5 text-[10px] font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
+                                                Daha Fazla Yükle
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </main>
