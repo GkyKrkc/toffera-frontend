@@ -115,10 +115,14 @@ export default function PortfolioDashboard() {
                             })}
                         </div>
 
-                        {/* Kategori kartları — dinamik, hesap grubuna göre değişir */}
+                        {/* Kategori kartları — dinamik, hesap grubuna göre değişir.
+                            Küçük/kompakt kart tasarımı: tek satırda ikon+isim+sayaç,
+                            ince bir kontenjan çubuğu ve alt kısımda iki küçük aksiyon
+                            butonu. 3 sütunlu grid sayesinde az kategoride bile kartlar
+                            devasa boş beyaz alan bırakmıyor. */}
                         {loading ? (
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                                {[1, 2].map(i => <div key={i} className="h-56 bg-white border border-gray-200 rounded-sm animate-pulse" />)}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+                                {[1, 2, 3].map(i => <div key={i} className="h-32 bg-white border border-gray-200 rounded-sm animate-pulse" />)}
                             </div>
                         ) : categories.length === 0 ? (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-10 text-center">
@@ -131,7 +135,7 @@ export default function PortfolioDashboard() {
                                 </p>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                 {categories.map((cat, i) => {
                                     const palette = PALETTE[i % PALETTE.length]
                                     const Icon    = resolveIcon(cat.icon)
@@ -140,54 +144,47 @@ export default function PortfolioDashboard() {
 
                                     return (
                                         <div key={cat.id}
-                                             className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden hover:border-gray-300 transition-all flex flex-col">
-                                            <div className="h-[3px]" style={{ background: palette.accent }} />
+                                             className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden hover:border-gray-300 hover:shadow transition-all flex flex-col">
 
-                                            <div className={`px-5 pt-5 pb-5 ${palette.bg}`}>
-                                                <div className="flex items-start justify-between">
-                                                    <div className={`w-11 h-11 rounded bg-white border ${palette.border} flex items-center justify-center ${palette.color} shadow-sm`}>
-                                                        <Icon size={20} />
+                                            <div className="p-3.5 flex-1">
+                                                <div className="flex items-center justify-between gap-2 mb-2.5">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <div className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 ${palette.bg} ${palette.color}`}>
+                                                            <Icon size={15} />
+                                                        </div>
+                                                        <p className="text-xs font-bold text-gray-800 truncate">{cat.name}</p>
                                                     </div>
-                                                    <div className="text-right">
-                                                        <p className={`text-3xl font-bold leading-none ${palette.color}`}>{cat.current}</p>
-                                                        <p className="text-[8px] font-bold text-gray-500 uppercase tracking-wider mt-1">
-                                                            {cat.limit === null ? "Sınırsız" : `/ ${cat.limit}`}
-                                                        </p>
+                                                    <div className="flex items-baseline gap-0.5 flex-shrink-0">
+                                                        <span className={`text-base font-bold leading-none ${palette.color}`}>{cat.current}</span>
+                                                        <span className="text-[9px] font-bold text-gray-400">
+                                                            {cat.limit === null ? "/ ∞" : `/${cat.limit}`}
+                                                        </span>
                                                     </div>
-                                                </div>
-
-                                                <div className="mt-3">
-                                                    <p className={`text-sm font-bold ${palette.color}`}>{cat.name}</p>
-                                                    <p className="text-[11px] text-gray-500 font-medium mt-0.5">
-                                                        {cat.can_add ? "Yeni kayıt ekleyebilirsiniz" : "Kontenjan doldu"}
-                                                    </p>
                                                 </div>
 
                                                 {cat.limit !== null && (
-                                                    <div className="mt-3">
-                                                        <div className="flex items-center justify-between mb-1.5">
-                                                            <span className="text-[8px] font-bold text-gray-500 uppercase tracking-wider">Kullanılan kontenjan</span>
-                                                            <span className={`text-[10px] font-bold ${palette.color}`}>%{pct}</span>
-                                                        </div>
-                                                        <div className="w-full bg-white/60 rounded-full h-1.5 overflow-hidden">
-                                                            <div className="h-1.5 rounded-full transition-all duration-1000" style={{ width: `${pct}%`, background: palette.accent }} />
-                                                        </div>
+                                                    <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden mb-2">
+                                                        <div className="h-1.5 rounded-full transition-all duration-1000" style={{ width: `${pct}%`, background: palette.accent }} />
                                                     </div>
                                                 )}
+
+                                                <p className={`text-[10px] font-medium ${cat.can_add ? "text-gray-400" : "text-amber-600"}`}>
+                                                    {cat.can_add ? "Yeni kayıt ekleyebilirsiniz" : "Kontenjan doldu"}
+                                                </p>
                                             </div>
 
-                                            <div className="flex gap-2 p-3 bg-white border-t border-gray-100 mt-auto">
+                                            <div className="flex gap-1.5 px-3 pb-3">
                                                 <Link to={route}
-                                                      className="flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[9px] font-bold uppercase tracking-wider text-gray-600 hover:text-gray-900 border border-gray-200 hover:border-gray-300 rounded transition-all bg-gray-50 hover:bg-gray-100">
-                                                    <Package size={12} /> Listeyi Gör
+                                                      className="flex-1 flex items-center justify-center gap-1 py-1.5 text-[9px] font-bold uppercase tracking-wider text-gray-600 hover:text-gray-900 border border-gray-200 hover:border-gray-300 rounded transition-all bg-gray-50 hover:bg-gray-100">
+                                                    <Package size={10} /> Liste
                                                 </Link>
                                                 <Link to={cat.can_add ? `${route}/add` : route}
                                                       aria-disabled={!cat.can_add}
-                                                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-[9px] font-bold uppercase tracking-wider text-white rounded transition-all shadow-sm ${
+                                                      className={`flex-1 flex items-center justify-center gap-1 py-1.5 text-[9px] font-bold uppercase tracking-wider text-white rounded transition-all ${
                                                           cat.can_add ? "hover:opacity-90" : "opacity-40 pointer-events-none"
                                                       }`}
                                                       style={{ background: palette.accent }}>
-                                                    <Plus size={12} /> Yeni Ekle
+                                                    <Plus size={10} /> Ekle
                                                 </Link>
                                             </div>
                                         </div>
