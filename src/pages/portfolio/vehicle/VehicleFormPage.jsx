@@ -23,8 +23,12 @@ import FormShell from "@/pages/demands/_shared/FormShell"
 // şeması, fiyat, muayene/ağır bakım) bu dosyada ayrıca tanımlı.
 import {
     ARAC_KATEGORILERI, BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
-    YILLAR, KM_OPTIONS, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS, katLabelOf,
+    YILLAR, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS, katLabelOf,
 } from "@/pages/demands/vehicle/vehicleConfig"
+// Not: KM alanı talep formunda "0-10.000 km" gibi bir ARALIK (KM_OPTIONS) ile
+// seçiliyor çünkü alıcı bir tercih aralığı belirtiyor. Galerici ise elindeki
+// aracın GERÇEK kilometresini bildiği için burada net bir sayı giriyor —
+// bu yüzden KM_OPTIONS bilerek kullanılmıyor.
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
@@ -68,7 +72,7 @@ function buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVer
 
     const teknik = []
     if (features.yil) teknik.push(`Model yılı: ${features.yil}`)
-    if (features.km) teknik.push(`Kilometre: ${features.km}`)
+    if (features.km) teknik.push(`Kilometre: ${Number(features.km).toLocaleString("tr-TR")} km`)
     if (features.yakit) teknik.push(`Yakıt: ${features.yakit}`)
     if (features.vites) teknik.push(`Vites: ${features.vites}`)
     if (features.renk) teknik.push(`Renk: ${features.renk}`)
@@ -88,7 +92,10 @@ function buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVer
     if (features.agir_bakim_yapildi) satirlar.push("Araçta periyodik ağır bakımlar yapılmıştır.")
     if (features.eksper_raporu_mevcut) satirlar.push("Eksper raporu mevcuttur.")
     if (features.tramer_bilgisi_paylasiyorum) {
-        satirlar.push(`Tramer kaydı paylaşılmaktadır${features.tramer_tutari ? ` (${Number(features.tramer_tutari).toLocaleString("tr-TR")} ₺)` : ""}.`)
+        const tramerEk = []
+        if (features.tramer_tutari) tramerEk.push(`${Number(features.tramer_tutari).toLocaleString("tr-TR")} ₺`)
+        if (features.tramer_tarihi) tramerEk.push(`${features.tramer_tarihi} tarihli`)
+        satirlar.push(`Tramer kaydı paylaşılmaktadır${tramerEk.length ? ` (${tramerEk.join(", ")})` : ""}.`)
     }
     if (features.katilim_finansi_uyumlu) satirlar.push("Katılım finansı ile satışa uygundur.")
     if (price) satirlar.push(`Satış fiyatı: ${Number(price).toLocaleString("tr-TR")} ₺.`)
@@ -239,7 +246,7 @@ export default function VehicleFormPage() {
         if (step === 1) {
             if (!selBrand) e.brand = "Araç markası zorunludur."
             if (!form.features.yil) e.yil = "Model yılı seçmelisiniz."
-            if (!form.features.km) e.km = "KM durumu seçmelisiniz."
+            if (!form.features.km) e.km = "Kilometre bilgisi girilmelidir."
         }
         if (step === 3) {
             if (!form.price || Number(form.price) <= 0) e.price = "Satış fiyatı girilmelidir."
@@ -390,7 +397,19 @@ export default function VehicleFormPage() {
                                                 <SectionHeader>TEKNİK ÖZELLİKLER</SectionHeader>
                                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                                                     <SelectField label="Model Yılı" required error={errors.yil} value={form.features.yil} onChange={v => setFeature("yil", v)} options={YILLAR} />
-                                                    <SelectField label="KM Durumu" required error={errors.km} value={form.features.km} onChange={v => setFeature("km", v)} options={KM_OPTIONS} />
+                                                    <div className="flex flex-col gap-1 text-left">
+                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                            Kilometre <span className="text-red-500">*</span>
+                                                        </label>
+                                                        <div className="relative">
+                                                            <input type="text" inputMode="numeric" placeholder="örn. 78.500"
+                                                                   value={form.features.km ? Number(form.features.km).toLocaleString("tr-TR") : ""}
+                                                                   onChange={e => setFeature("km", sanitizePrice(e.target.value))}
+                                                                   className={`w-full px-3 py-2.5 pr-9 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.km ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">km</span>
+                                                        </div>
+                                                        {errors.km && <p className="text-[10px] text-red-600 font-bold">{errors.km}</p>}
+                                                    </div>
                                                     <SelectField label="Yakıt Tipi" value={form.features.yakit} onChange={v => setFeature("yakit", v)} options={YAKIT_OPTIONS} />
                                                     <SelectField label="Vites" value={form.features.vites} onChange={v => setFeature("vites", v)} options={VITES_OPTIONS} />
                                                     <SelectField label="Renk" value={form.features.renk} onChange={v => setFeature("renk", v)} options={RENK_OPTIONS} />
@@ -529,19 +548,28 @@ export default function VehicleFormPage() {
                                                         sub="Yetkili eksper tarafından hazırlanan rapor elinizde var" />
                                                     <CheckboxField
                                                         checked={!!form.features.tramer_bilgisi_paylasiyorum}
-                                                        onChange={() => { setFeature("tramer_bilgisi_paylasiyorum", !form.features.tramer_bilgisi_paylasiyorum); if (form.features.tramer_bilgisi_paylasiyorum) setFeature("tramer_tutari", "") }}
+                                                        onChange={() => { setFeature("tramer_bilgisi_paylasiyorum", !form.features.tramer_bilgisi_paylasiyorum); if (form.features.tramer_bilgisi_paylasiyorum) { setFeature("tramer_tutari", ""); setFeature("tramer_tarihi", "") } }}
                                                         label="Tramer Bilgisini Paylaşıyorum"
                                                         sub="Kaza geçmişi ve tramer kaydı şeffaf paylaşılsın" />
                                                     {form.features.tramer_bilgisi_paylasiyorum && (
-                                                        <div className="ml-7 flex flex-col gap-1">
-                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tutarı (₺)</label>
-                                                            <div className="relative">
-                                                                <input type="text" inputMode="numeric"
-                                                                       value={form.features.tramer_tutari ? Number(form.features.tramer_tutari).toLocaleString("tr-TR") : ""}
-                                                                       onChange={e => setFeature("tramer_tutari", sanitizePrice(e.target.value))}
-                                                                       placeholder="ör. 45.000"
-                                                                       className="w-full px-3 py-2.5 pr-8 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                                        <div className="ml-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                            <div className="flex flex-col gap-1">
+                                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tutarı (₺)</label>
+                                                                <div className="relative">
+                                                                    <input type="text" inputMode="numeric"
+                                                                           value={form.features.tramer_tutari ? Number(form.features.tramer_tutari).toLocaleString("tr-TR") : ""}
+                                                                           onChange={e => setFeature("tramer_tutari", sanitizePrice(e.target.value))}
+                                                                           placeholder="ör. 45.000"
+                                                                           className="w-full px-3 py-2.5 pr-8 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
+                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex flex-col gap-1">
+                                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tarihi</label>
+                                                                <input type="date"
+                                                                       value={form.features.tramer_tarihi || ""}
+                                                                       onChange={e => setFeature("tramer_tarihi", e.target.value)}
+                                                                       className="w-full px-3 py-2.5 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all" />
                                                             </div>
                                                         </div>
                                                     )}

@@ -25,13 +25,17 @@ const DURUMLAR = [
 ]
 
 export default function VehicleDamageSchema({ value = {}, onChange }) {
-    const { boyaliSayisi, degisenSayisi } = useMemo(() => {
-        let b = 0, d = 0
+    // "Boyalı" (tam boya) ve "Lokal" (lokal boya) FARKLI durumlardır — ayrı
+    // sayaçlarda tutulup ayrı gösterilmeli, tek bir "boyalı" rakamı altında
+    // birleştirilmemeli.
+    const { boyaliSayisi, lokalSayisi, degisenSayisi } = useMemo(() => {
+        let b = 0, l = 0, d = 0
         Object.values(value).forEach(v => {
-            if (v === "boyali" || v === "lokal_boyali") b++
+            if (v === "boyali") b++
+            if (v === "lokal_boyali") l++
             if (v === "degisen") d++
         })
-        return { boyaliSayisi: b, degisenSayisi: d }
+        return { boyaliSayisi: b, lokalSayisi: l, degisenSayisi: d }
     }, [value])
 
     const set = (key, durum) => {
@@ -95,19 +99,26 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
                 })}
             </div>
 
-            {/* Özet sayaçlar */}
-            {(boyaliSayisi > 0 || degisenSayisi > 0) && (
+            {/* Özet sayaçlar — Boya, Lokal ve Değişen birbirinden farklı
+                durumlar olduğu için ayrı ayrı ve numaralı gösteriliyor. */}
+            {(boyaliSayisi > 0 || lokalSayisi > 0 || degisenSayisi > 0) && (
                 <div className="mt-3 flex flex-wrap gap-2 pt-3 border-t border-gray-100">
                     {boyaliSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-purple-50 border border-purple-100 px-3 py-1.5 rounded">
                             <div className="w-2 h-2 rounded-full bg-purple-600" />
-                            <span className="text-[11px] font-bold text-purple-800">{boyaliSayisi} boyalı parça</span>
+                            <span className="text-[11px] font-bold text-purple-800">1. Boya: {boyaliSayisi} parça</span>
+                        </div>
+                    )}
+                    {lokalSayisi > 0 && (
+                        <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded">
+                            <div className="w-2 h-2 rounded-full bg-amber-500" />
+                            <span className="text-[11px] font-bold text-amber-800">2. Lokal Boya: {lokalSayisi} parça</span>
                         </div>
                     )}
                     {degisenSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-red-50 border border-red-100 px-3 py-1.5 rounded">
                             <div className="w-2 h-2 rounded-full bg-red-600" />
-                            <span className="text-[11px] font-bold text-red-800">{degisenSayisi} değişen parça</span>
+                            <span className="text-[11px] font-bold text-red-800">3. Değişen: {degisenSayisi} parça</span>
                         </div>
                     )}
                 </div>
