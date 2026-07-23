@@ -178,6 +178,26 @@ export default function RealEstateFormPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
+                {/* Breadcrumb + Başlık — grid'in ÜSTÜNDE, tam genişlikte
+                    (liste sayfalarıyla / dashboard'daki üst blokla aynı mimari). */}
+                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
+                    <Link to="/portfolio" className="hover:text-amber-600 transition-colors">Portföy</Link>
+                    <ChevronRight size={10} />
+                    <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
+                    <ChevronRight size={10} />
+                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Mülk"}</span>
+                </div>
+
+                <div className="flex items-center gap-3 mb-6">
+                    <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded flex items-center justify-center text-amber-700">
+                        <Building2 size={17} />
+                    </div>
+                    <div>
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">Gayrimenkul Portföyü</p>
+                        <h1 className="text-lg font-bold text-gray-800">{isEdit ? "Mülkü Düzenle" : "Yeni Mülk Ekle"}</h1>
+                    </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
                     {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak,
@@ -186,24 +206,6 @@ export default function RealEstateFormPage() {
 
                     {/* Sağ: geniş içerik grid'i */}
                     <div className="md:col-span-3">
-
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                            <Link to="/portfolio" className="hover:text-amber-600 transition-colors">Portföy</Link>
-                            <ChevronRight size={10} />
-                            <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
-                            <ChevronRight size={10} />
-                            <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Mülk"}</span>
-                        </div>
-
-                        <div className="flex items-center gap-3 mb-6">
-                            <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded flex items-center justify-center text-amber-700">
-                                <Building2 size={17} />
-                            </div>
-                            <div>
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700">Gayrimenkul Portföyü</p>
-                                <h1 className="text-lg font-bold text-gray-800">{isEdit ? "Mülkü Düzenle" : "Yeni Mülk Ekle"}</h1>
-                            </div>
-                        </div>
 
                         <form onSubmit={handleSubmit}>
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
