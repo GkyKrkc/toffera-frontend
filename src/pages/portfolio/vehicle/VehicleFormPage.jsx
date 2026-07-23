@@ -189,6 +189,16 @@ export default function VehicleFormPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
+                {/* Breadcrumb — grid'in ÜSTÜNDE, tam genişlikte (liste sayfaları
+                    ve RealEstateFormPage ile aynı mimari). */}
+                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
+                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                    <ChevronRight size={10} />
+                    <Link to="/portfolio/vehicle" className="hover:text-purple-700 transition-colors">Vasıta</Link>
+                    <ChevronRight size={10} />
+                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
                     {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak */}
@@ -196,14 +206,6 @@ export default function VehicleFormPage() {
 
                     {/* Sağ: geniş içerik grid'i */}
                     <div className="md:col-span-3">
-
-                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                            <ChevronRight size={10} />
-                            <Link to="/portfolio/vehicle" className="hover:text-purple-700 transition-colors">Vasıta</Link>
-                            <ChevronRight size={10} />
-                            <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
-                        </div>
 
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
