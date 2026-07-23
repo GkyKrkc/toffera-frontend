@@ -146,6 +146,47 @@ export default function HomePage() {
     const [selectedItem, setSelectedItem] = useState(null);
     const [activeImageIndex, setActiveImageIndex] = useState(0); // Popup galerisi için state
 
+    // ── YAPIM AŞAMASI GİRİŞ EKRANI ──────────────────────────────────────
+    // Site henüz yayına hazır olmadığı için anasayfa, SMS OTP ekranına
+    // benzer bir erişim kodu girişiyle korunuyor. Kod bir kere doğru
+    // girilince sessionStorage'a yazılıyor, aynı sekme/oturumda tekrar
+    // sorulmuyor. Sabit kod — gerçek bir OTP/SMS akışı değil.
+    const GATE_CODE = "456123";
+    const [siteUnlocked, setSiteUnlocked] = useState(
+        () => sessionStorage.getItem("toffera_site_unlocked") === "1"
+    );
+    const [gateOtp, setGateOtp] = useState(["", "", "", "", "", ""]);
+    const [gateError, setGateError] = useState(false);
+
+    const checkGateCode = (code) => {
+        if (code === GATE_CODE) {
+            sessionStorage.setItem("toffera_site_unlocked", "1");
+            setSiteUnlocked(true);
+        } else {
+            setGateError(true);
+            setTimeout(() => {
+                setGateOtp(["", "", "", "", "", ""]);
+                document.getElementById("gate-otp-0")?.focus();
+            }, 400);
+        }
+    };
+
+    const handleGateOtpChange = (i, val) => {
+        if (!/^\d?$/.test(val)) return;
+        const next = [...gateOtp]; next[i] = val; setGateOtp(next);
+        setGateError(false);
+        if (val && i < 5) document.getElementById(`gate-otp-${i + 1}`)?.focus();
+        if (val && i === 5) {
+            const code = next.join("");
+            if (code.length === 6) checkGateCode(code);
+        }
+    };
+
+    const handleGateOtpKeyDown = (i, e) => {
+        if (e.key === "Backspace" && !gateOtp[i] && i > 0)
+            document.getElementById(`gate-otp-${i - 1}`)?.focus();
+    };
+
     // Anasayfa vitrini: admin onaylı (moderation_status=approved) portföy
     // ilanları. Backend zaten yalnızca onaylıları döndürür — bkz.
     // PortfolioController::featured(). Boş dizi + loading, veri gelene
@@ -225,6 +266,64 @@ export default function HomePage() {
         }, 5000);
         return () => { clearTimeout(initialTimer); clearInterval(interval); };
     }, []);
+
+    // Site henüz yapım aşamasında — erişim kodu doğrulanmadan asıl
+    // anasayfa içeriği hiç render edilmiyor.
+    if (!siteUnlocked) {
+        return (
+            <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex items-center justify-center p-4">
+                <div className={`w-full max-w-sm bg-white border border-gray-200 rounded-2xl shadow-xl p-8 flex flex-col items-center text-center transition-transform ${gateError ? 'animate-shake' : ''}`}>
+                    <style>{`
+                        @keyframes gateShake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+                        .animate-shake { animation: gateShake 0.4s; }
+                    `}</style>
+
+                    <div className="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center mb-4">
+                        <Wrench size={26} className="text-purple-600" />
+                    </div>
+
+                    <h1 className="text-lg font-bold text-gray-800 mb-1">Site yapım aşamasında</h1>
+                    <p className="text-sm text-gray-500 mb-6">
+                        TOFFERA şu anda hazırlanıyor. Devam etmek için erişim kodunu girin.
+                    </p>
+
+                    <div className="flex gap-2 justify-center mb-4">
+                        {gateOtp.map((digit, i) => (
+                            <input key={i} id={`gate-otp-${i}`}
+                                   type="text" inputMode="numeric" maxLength={1} value={digit}
+                                   onChange={e => handleGateOtpChange(i, e.target.value)}
+                                   onKeyDown={e => handleGateOtpKeyDown(i, e)}
+                                   autoFocus={i === 0}
+                                   className={`w-11 h-12 text-center text-xl font-extrabold text-gray-800 bg-white border-2 rounded-xl focus:ring-4 outline-none transition-all ${
+                                       gateError
+                                           ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
+                                           : 'border-gray-200 focus:border-purple-500 focus:ring-purple-500/20'
+                                   }`}
+                            />
+                        ))}
+                    </div>
+
+                    {gateError && (
+                        <p className="text-xs text-red-500 mb-4 flex items-center gap-1">
+                            <Lock size={11} /> Kod hatalı, tekrar deneyin.
+                        </p>
+                    )}
+
+                    <button
+                        onClick={() => checkGateCode(gateOtp.join(""))}
+                        disabled={gateOtp.some(d => !d)}
+                        className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5"
+                    >
+                        Giriş Yap
+                    </button>
+
+                    <p className="text-[10px] text-gray-300 mt-6 flex items-center gap-1">
+                        <ShieldCheck size={11} /> TOFFERA © {new Date().getFullYear()}
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
