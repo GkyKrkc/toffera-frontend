@@ -284,7 +284,7 @@ export default function HomePage() {
 
                     <h1 className="text-lg font-bold text-gray-800 mb-1">Site yapım aşamasında</h1>
                     <p className="text-sm text-gray-500 mb-6">
-                        TOFFERA şu anda hazırlanıyor. Devam etmek için erişim kodunu girin.
+                        Teklif Meydanı şu anda hazırlanıyor. Devam etmek için erişim kodunu girin.
                     </p>
 
                     <div className="flex gap-2 justify-center mb-4">
@@ -318,7 +318,7 @@ export default function HomePage() {
                     </button>
 
                     <p className="text-[10px] text-gray-300 mt-6 flex items-center gap-1">
-                        <ShieldCheck size={11} /> TOFFERA © {new Date().getFullYear()}
+                        <ShieldCheck size={11} /> Teklif Meydanı © {new Date().getFullYear()}
                     </p>
                 </div>
             </div>

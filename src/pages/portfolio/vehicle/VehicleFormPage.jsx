@@ -4,6 +4,7 @@ import {
     Car, ChevronRight, Save, ArrowLeft, ChevronDown, Loader2, Image, ImagePlus, FileText
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -188,17 +189,25 @@ export default function VehicleFormPage() {
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
-                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <Link to="/portfolio/vehicle" className="hover:text-purple-700 transition-colors">Vasıta</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak */}
+                    <PortfolioSidebar />
 
-                    <div className="lg:col-span-8 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                    {/* Sağ: geniş içerik grid'i */}
+                    <div className="md:col-span-3">
+
+                        <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-6">
+                            <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                            <ChevronRight size={10} />
+                            <Link to="/portfolio/vehicle" className="hover:text-purple-700 transition-colors">Vasıta</Link>
+                            <ChevronRight size={10} />
+                            <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+
+                    <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                         <div className="flex items-center gap-3 px-6 py-4 border-b border-gray-200 bg-gray-50">
                             <div className="w-8 h-8 bg-purple-50 rounded flex items-center justify-center text-purple-700">
                                 <Car size={15} />
@@ -428,7 +437,7 @@ export default function VehicleFormPage() {
                     </div>
 
                     {/* Sağ: Bilgi + İpuçları */}
-                    <div className="lg:col-span-4 flex flex-col gap-4">
+                    <div className="xl:col-span-1 flex flex-col gap-4">
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
@@ -554,6 +563,9 @@ export default function VehicleFormPage() {
                                 Yakıt, vites, renk ve plaka ili gibi detayları doldurmak; aracınızın gelen taleplerle otomatik eşleşme şansını artırır.
                             </p>
                         </div>
+                    </div>
+                        </div>
+
                     </div>
                 </div>
             </main>
