@@ -3,13 +3,14 @@ import { useNavigate } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
+import echo from "@/lib/echo"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import {
     Search,
     Car, Wrench,
     ChevronRight, ChevronLeft, MapPin, Building2, Laptop,
-    Filter, Star, ShieldCheck, Clock,
+    Filter, Star, ShieldCheck, Clock, MessageSquare,
     Tag, ChevronDown, Lock,
     Home, Briefcase, ShoppingBag, Smartphone, Cpu,
 } from 'lucide-react';
@@ -228,6 +229,65 @@ export default function HomePage() {
         fetchDemands(params);
     };
 
+    // ── CANLI İZLEME (Reverb/Echo) ──────────────────────────────────
+    // Aktif filtreleri, WebSocket olayı geldiği anda okuyabilmek için ref'te
+    // tutuyoruz — aksi halde tek seferlik effect'in closure'ı bayatlar.
+    const selectedCategoryRef = useRef(selectedCategory);
+    useEffect(() => { selectedCategoryRef.current = selectedCategory; }, [selectedCategory]);
+    const provinceRef = useRef(loc.selectedProvince);
+    useEffect(() => { provinceRef.current = loc.selectedProvince; }, [loc.selectedProvince]);
+    const districtRef = useRef(loc.selectedDistrict);
+    useEffect(() => { districtRef.current = loc.selectedDistrict; }, [loc.selectedDistrict]);
+
+    // Herkese açık 'demands' kanalı — giriş yapılmış olsun ya da olmasın
+    // (bkz. backend routes/channels.php: bu kanal public, auth gerekmiyor).
+    // 3 olay: yeni talep onaylandı / durumu değişti (kabul/iptal) / bir
+    // talebe onaylı teklif geldi. Sadece görsel state güncelliyor, veri
+    // kaynağı yine DB — WebSocket burada da salt tetikleyici.
+    useEffect(() => {
+        const channel = echo.channel("demands");
+
+        const handlePublished = (data) => {
+            const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
+            const ilOk    = !provinceRef.current || data.features?.il === provinceRef.current.name;
+            const ilceOk  = !districtRef.current || data.features?.ilce === districtRef.current.name;
+            if (!catOk || !ilOk || !ilceOk) return;
+
+            setDemands(prev => {
+                if (prev.some(d => d.id === data.id)) return prev;
+                return [{ ...data, _justAdded: true }, ...prev];
+            });
+            setTimeout(() => {
+                setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _justAdded: false } : d));
+            }, 1200);
+        };
+
+        const handleStatusChanged = (data) => {
+            if (data.status === "active") return; // hâlâ aktifse listede kalmalı
+            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _removing: true } : d));
+            setTimeout(() => {
+                setDemands(prev => prev.filter(d => d.id !== data.id));
+            }, 450);
+        };
+
+        const handleOfferCount = (data) => {
+            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, offers_count: data.offers_count, _bump: true } : d));
+            setTimeout(() => {
+                setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _bump: false } : d));
+            }, 700);
+        };
+
+        channel.listen(".demand.published", handlePublished);
+        channel.listen(".demand.status.changed", handleStatusChanged);
+        channel.listen(".demand.offer.count.changed", handleOfferCount);
+
+        return () => {
+            channel.stopListening(".demand.published", handlePublished);
+            channel.stopListening(".demand.status.changed", handleStatusChanged);
+            channel.stopListening(".demand.offer.count.changed", handleOfferCount);
+        };
+    }, []);
+
     // Vitrin şeridi — taleplerin altında, tek satırda 5 öne çıkan portföy
     // ilanı, altında nokta (slider) navigasyonu ile. Tam vitrin /vitrin
     // sayfasında.
@@ -385,6 +445,20 @@ export default function HomePage() {
             <style>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes demandSlideIn {
+          0%   { opacity: 0; transform: translateY(-10px); background-color: rgba(79,70,229,0.08); }
+          60%  { opacity: 1; transform: translateY(0); }
+          100% { opacity: 1; transform: translateY(0); background-color: transparent; }
+        }
+        .animate-demand-in { animation: demandSlideIn 1.1s ease-out; }
+
+        @keyframes demandBump {
+          0%   { transform: scale(1); }
+          35%  { transform: scale(1.3); color: #4f46e5; }
+          100% { transform: scale(1); }
+        }
+        .animate-demand-bump { animation: demandBump 0.6s ease-out; }
       `}</style>
 
             <Header
@@ -670,7 +744,13 @@ export default function HomePage() {
                             ) : demands.map((d) => {
                                 const { title, location, category, isGayr } = deriveDemandDisplay(d)
                                 return (
-                                    <li key={d.id} onClick={() => navigate(`/market/${d.id}`)} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-colors group cursor-pointer gap-3">
+                                    <li
+                                        key={d.id}
+                                        onClick={() => navigate(`/market/${d.id}`)}
+                                        className={`bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-all duration-500 ease-in-out overflow-hidden group cursor-pointer gap-3 ${
+                                            d._removing ? "opacity-0 max-h-0 !mb-0 !p-0 !border-0 scale-95" : "max-h-[60px]"
+                                        } ${d._justAdded ? "animate-demand-in" : ""}`}
+                                    >
                                         {/* Kategori ikonu (talebin fotoğrafı yok) */}
                                         <div className="w-12 h-9 bg-gray-100 rounded overflow-hidden flex-shrink-0 flex items-center justify-center">
                                             {isGayr ? <Building2 size={14} className="text-gray-300" /> : <Car size={14} className="text-gray-300" />}
@@ -682,6 +762,10 @@ export default function HomePage() {
                                         </div>
                                         {/* Kategori rozeti */}
                                         <div className="hidden sm:block flex-shrink-0"><span className="bg-gray-100 px-2 py-1 rounded text-[9px] text-gray-400 font-normal">{category}</span></div>
+                                        {/* Canlı teklif sayısı */}
+                                        <div className={`flex-shrink-0 flex items-center gap-1 text-[9px] text-gray-400 font-medium ${d._bump ? "animate-demand-bump" : ""}`}>
+                                            <MessageSquare size={10} className="text-gray-300" /> {d.offers_count ?? 0}
+                                        </div>
                                         {/* Geri sayım */}
                                         <div className="flex-shrink-0">
                                             <DemandCountdown expiresAt={d.expires_at} />
