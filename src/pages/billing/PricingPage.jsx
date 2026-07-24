@@ -32,23 +32,34 @@ export default function PricingPage() {
     const [subscriptionPlans, setSubscriptionPlans] = useState([])
     const [creditPacks, setCreditPacks] = useState([])
     const [currentSubscription, setCurrentSubscription] = useState(null)
+    const [loadError, setLoadError] = useState(null)
 
     useEffect(() => {
         if (authLoading) return
         if (!isAuthenticated) { navigate("/"); return }
 
-        Promise.all([
+        // Promise.all yerine allSettled kullanılıyor — üç istekten biri
+        // (ör. tablolar henüz migrate edilmemişse /subscription 500 dönebilir)
+        // patlarsa diğer ikisinin sonucu kaybolmasın, sayfa tamamen boş
+        // kalmasın ve kullanıcı en azından hangi isteğin başarısız olduğunu
+        // görebilsin.
+        Promise.allSettled([
             api.get("/subscription/plans"),
             api.get("/credit-packs/plans"),
             api.get("/subscription"),
-        ])
-            .then(([plansRes, packsRes, subRes]) => {
-                setSubscriptionPlans(plansRes.data.plans || [])
-                setCreditPacks(packsRes.data.plans || [])
-                setCurrentSubscription(subRes.data.subscription || null)
-            })
-            .catch(() => {})
-            .finally(() => setLoading(false))
+        ]).then(([plansRes, packsRes, subRes]) => {
+            if (plansRes.status === "fulfilled") setSubscriptionPlans(plansRes.value.data.plans || [])
+            if (packsRes.status === "fulfilled") setCreditPacks(packsRes.value.data.plans || [])
+            if (subRes.status === "fulfilled") setCurrentSubscription(subRes.value.data.subscription || null)
+
+            const failed = [plansRes, packsRes, subRes].find(r => r.status === "rejected")
+            if (failed) {
+                const msg = failed.reason?.response?.data?.message
+                    || `Planlar yüklenirken bir hata oluştu (${failed.reason?.response?.status || "bağlantı hatası"}).`
+                setLoadError(msg)
+                toast({ message: msg, type: "error" })
+            }
+        }).finally(() => setLoading(false))
     }, [authLoading, isAuthenticated])
 
     const handleBuy = async (type, code) => {
@@ -96,6 +107,12 @@ export default function PricingPage() {
                     </div>
                 </div>
 
+                {loadError && !loading && (
+                    <div className="mb-6 bg-red-50 border border-red-200 rounded-sm p-4 text-xs font-semibold text-red-700">
+                        {loadError}
+                    </div>
+                )}
+
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         {[1, 2, 3].map(i => <div key={i} className="h-64 bg-white border border-gray-200 rounded-sm animate-pulse" />)}
@@ -131,6 +148,14 @@ export default function PricingPage() {
                                     </div>
                                 )}
 
+                                {subscriptionPlans.length === 0 && !loadError && (
+                                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
+                                        <p className="text-xs font-bold text-gray-500">Şu anda satın alınabilir bir abonelik paketi bulunmuyor.</p>
+                                        <p className="text-[10px] text-gray-400 font-medium mt-1">
+                                            (Admin panelden Ödeme & Abonelik → Ödenebilir Ürünler'de aktif paket tanımlı olduğundan emin olun.)
+                                        </p>
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     {subscriptionPlans.map((plan, i) => {
                                         const palette = PLAN_PALETTE[i % PLAN_PALETTE.length]
@@ -210,6 +235,14 @@ export default function PricingPage() {
                                     </div>
                                 )}
 
+                                {creditPacks.length === 0 && !loadError && (
+                                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
+                                        <p className="text-xs font-bold text-gray-500">Şu anda satın alınabilir bir kontör paketi bulunmuyor.</p>
+                                        <p className="text-[10px] text-gray-400 font-medium mt-1">
+                                            (Admin panelden Ödeme & Abonelik → Ödenebilir Ürünler'de aktif paket tanımlı olduğundan emin olun.)
+                                        </p>
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     {creditPacks.map((pack, i) => {
                                         const palette = PLAN_PALETTE[i % PLAN_PALETTE.length]
