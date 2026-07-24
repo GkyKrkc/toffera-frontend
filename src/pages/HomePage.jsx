@@ -10,8 +10,27 @@ import {
     Car, Wrench,
     ChevronRight, ChevronLeft, MapPin, Building2, Laptop,
     Filter, Star, ShieldCheck, Clock,
-    Tag, ChevronDown, Lock
+    Tag, ChevronDown, Lock,
+    Home, Briefcase, ShoppingBag, Smartphone, Cpu,
 } from 'lucide-react';
+
+// Kategori ikonları Filament admin panelinde serbest metin olarak
+// (kebab-case lucide-react ikon adı, örn. "building-2") giriliyor.
+// Bütün lucide-react kütüphanesini import etmemek için (bundle boyutu),
+// bilinen/olası kategori ikonları burada elle eşleniyor — eşleşme
+// bulunamazsa ikon basitçe gösterilmez.
+const CATEGORY_ICON_MAP = {
+    "building-2": Building2,
+    "car": Car,
+    "laptop": Laptop,
+    "home": Home,
+    "briefcase": Briefcase,
+    "shopping-bag": ShoppingBag,
+    "smartphone": Smartphone,
+    "cpu": Cpu,
+    "tag": Tag,
+    "wrench": Wrench,
+};
 
 // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan yatay kategori şeridi.
 // amac: "buy" → talep (demand) oluşturma sayfalarına götürür.
@@ -20,51 +39,6 @@ const ACTION_CATEGORIES = [
     { id: "gayrimenkul", name: "Gayrimenkul", icon: Building2, buyPath: "/demands/create/realestate", sellPath: "/portfolio/realestate/add" },
     { id: "vasita", name: "Vasıta", icon: Car, buyPath: "/demands/create/vehicle", sellPath: "/portfolio/vehicle/add" },
     { id: "elektronik", name: "Elektronik", icon: Laptop, comingSoon: true },
-];
-
-// --- MOCK DATA (Sahte Veriler) ---
-const CATEGORIES = [
-    {
-        id: 1, name: 'Gayrimenkul', icon: Building2, count: '1.245.320',
-        subCategories: [
-            {
-                id: 11, name: 'Satılık', count: '850.000',
-                subCategories: [
-                    { id: 111, name: 'Ev / Daire', count: '450.000' },
-                    { id: 112, name: 'Arsa / Tarla', count: '350.000' },
-                    { id: 113, name: 'Devremülk', count: '50.000' }
-                ]
-            },
-            {
-                id: 12, name: 'Kiralık', count: '395.320',
-                subCategories: [
-                    { id: 121, name: 'Ev / Daire', count: '350.000' },
-                    { id: 122, name: 'İş Yeri', count: '45.320' }
-                ]
-            }
-        ]
-    },
-    {
-        id: 2, name: 'Vasıta', icon: Car, count: '854.112',
-        subCategories: [
-            {
-                id: 21, name: 'Sıfır Araç', count: '54.112',
-                subCategories: [
-                    { id: 211, name: 'Otomobil', count: '40.000' },
-                    { id: 212, name: 'Motosiklet', count: '14.112' }
-                ]
-            },
-            {
-                id: 22, name: '2. El Araç', count: '800.000',
-                subCategories: [
-                    { id: 221, name: 'Otomobil', count: '600.000' },
-                    { id: 222, name: 'Arazi, SUV & Pick-up', count: '150.000' },
-                    { id: 223, name: 'Motosiklet', count: '50.000' }
-                ]
-            }
-        ]
-    },
-    { id: 3, name: 'Elektronik', icon: Laptop, count: '3.412.005' },
 ];
 
 // Portföy öğesinden (vitrin slider'ı) ekranda gösterilecek alanları
@@ -126,10 +100,14 @@ function DemandCountdown({ expiresAt }) {
 }
 
 // --- YARDIMCI BİLEŞEN: Katlanabilir (Accordion) Kategori Menüsü ---
+// `cat` backend'deki /api/categories'ten geliyor (bkz. DemandController::
+// categories()) — alt kategoriler `children` alanında, ikon ise
+// CATEGORY_ICON_MAP ile eşleşen bir kebab-case string (`cat.icon`).
 const CategoryItem = ({ cat, level = 0 }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const hasChildren = cat.subCategories && cat.subCategories.length > 0;
-    const Icon = cat.icon;
+    const children = cat.children || [];
+    const hasChildren = children.length > 0;
+    const Icon = CATEGORY_ICON_MAP[cat.icon] || null;
 
     return (
         <li className={`${level === 0 ? 'border-b border-gray-100' : ''}`}>
@@ -143,21 +121,13 @@ const CategoryItem = ({ cat, level = 0 }) => {
                         {Icon && <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />}
                         <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[11px]'}`}>{cat.name}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                        {cat.count && level > 0 && <span className="text-[9px] text-gray-400">{cat.count}</span>}
-                        {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
-                    </div>
+                    {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
                 </div>
-                {cat.count && level === 0 && (
-                    <div className="text-[10px] text-gray-400 pl-6 mt-0.5 hidden lg:block">
-                        {cat.count} ilan
-                    </div>
-                )}
             </div>
 
             {hasChildren && isOpen && (
                 <ul className="bg-gray-50/50 flex flex-col">
-                    {cat.subCategories.map(subCat => (
+                    {children.map(subCat => (
                         <CategoryItem key={subCat.id} cat={subCat} level={level + 1} />
                     ))}
                 </ul>
@@ -171,6 +141,19 @@ export default function HomePage() {
     const loc = useTurkiyeLocation();
     const { isAuthenticated } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    // Sol menüdeki "Almak İstiyorum" kategori ağacı — veritabanından
+    // (ana + alt kategoriler, 4 seviyeye kadar). Backend zaten yalnızca
+    // is_active kategorileri döndürüyor — bkz. DemandController::categories().
+    const [categories, setCategories] = useState([]);
+    const [categoriesLoading, setCategoriesLoading] = useState(true);
+
+    useEffect(() => {
+        api.get("/categories")
+            .then(r => setCategories(r.data || []))
+            .catch(() => setCategories([]))
+            .finally(() => setCategoriesLoading(false));
+    }, []);
 
     // ── YAPIM AŞAMASI GİRİŞ EKRANI ──────────────────────────────────────
     // Site henüz yayına hazır olmadığı için anasayfa, SMS OTP ekranına
@@ -421,7 +404,13 @@ export default function HomePage() {
                             <h2 className="font-bold text-gray-700 text-sm">Almak İstiyorum</h2>
                         </div>
                         <ul className="flex flex-col">
-                            {CATEGORIES.map((cat) => (
+                            {categoriesLoading ? (
+                                [...Array(3)].map((_, i) => (
+                                    <li key={i} className="h-10 bg-gray-50 animate-pulse border-b border-gray-100" />
+                                ))
+                            ) : categories.length === 0 ? (
+                                <li className="p-3 text-[11px] text-gray-400 text-center">Kategori bulunamadı</li>
+                            ) : categories.map((cat) => (
                                 <CategoryItem key={cat.id} cat={cat} />
                             ))}
                         </ul>
