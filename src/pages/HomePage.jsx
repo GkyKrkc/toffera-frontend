@@ -9,7 +9,7 @@ import {
     Search,
     Car, Wrench,
     ChevronRight, MapPin, Building2, Laptop,
-    Filter, Star, ShieldCheck,
+    Filter, Star, ShieldCheck, Clock,
     Tag, ChevronDown, Lock
 } from 'lucide-react';
 
@@ -87,11 +87,42 @@ function deriveDemandDisplay(d) {
     const f = d.features || {}
     const title = d.title || "Talep"
     const location = [f.ilce, f.il].filter(Boolean).join(", ") || d.district || "Tüm Türkiye"
-    const price = d.max_budget
-        ? "Maks. " + Number(d.max_budget).toLocaleString("tr-TR") + " TL"
-        : "Bütçe belirtilmedi"
     const category = d.category?.name || (isGayr ? "Gayrimenkul" : "Vasıta")
-    return { title, location, price, category, isGayr }
+    return { title, location, category, isGayr }
+}
+
+// Talep süresine (expires_at) göre canlı geri sayım — gün/saat/dakika/
+// saniye olarak her saniye güncellenir. Süre yoksa/dolmuşsa uygun mesaj.
+function DemandCountdown({ expiresAt }) {
+    const [now, setNow] = useState(() => Date.now())
+
+    useEffect(() => {
+        const id = setInterval(() => setNow(Date.now()), 1000)
+        return () => clearInterval(id)
+    }, [])
+
+    if (!expiresAt) {
+        return <span className="text-[9px] text-gray-300 font-medium">Süresiz</span>
+    }
+
+    const diff = Math.max(0, new Date(expiresAt).getTime() - now)
+    if (diff <= 0) {
+        return <span className="text-[9px] text-gray-400 font-medium">Süresi doldu</span>
+    }
+
+    const totalSeconds = Math.floor(diff / 1000)
+    const days = Math.floor(totalSeconds / 86400)
+    const hours = Math.floor((totalSeconds % 86400) / 3600)
+    const minutes = Math.floor((totalSeconds % 3600) / 60)
+    const seconds = totalSeconds % 60
+    const pad = (n) => String(n).padStart(2, "0")
+
+    return (
+        <span className="text-[10px] font-semibold text-orange-600 flex items-center gap-1 tabular-nums whitespace-nowrap">
+            <Clock size={10} className="text-orange-400 flex-shrink-0" />
+            {days > 0 && `${days}g `}{pad(hours)}:{pad(minutes)}:{pad(seconds)}
+        </span>
+    )
 }
 
 // --- YARDIMCI BİLEŞEN: Katlanabilir (Accordion) Kategori Menüsü ---
@@ -529,7 +560,7 @@ export default function HomePage() {
                         </div>
 
                         {/* FİLTRE & ARAMA (Küçültülmüş Kompakt Tasarım) */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-6">
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-[5px]">
                             <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
 
                                 <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
@@ -634,26 +665,23 @@ export default function HomePage() {
                                     <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
                                 </li>
                             ) : demands.map((d) => {
-                                const { title, location, price, category, isGayr } = deriveDemandDisplay(d)
+                                const { title, location, category, isGayr } = deriveDemandDisplay(d)
                                 return (
-                                    <li key={d.id} onClick={() => navigate(`/market/${d.id}`)} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex flex-col sm:flex-row sm:items-center p-2 hover:bg-purple-50 transition-colors group cursor-pointer gap-3">
+                                    <li key={d.id} onClick={() => navigate(`/market/${d.id}`)} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-colors group cursor-pointer gap-3">
                                         {/* Kategori ikonu (talebin fotoğrafı yok) */}
                                         <div className="w-12 h-9 bg-gray-100 rounded overflow-hidden flex-shrink-0 flex items-center justify-center">
                                             {isGayr ? <Building2 size={14} className="text-gray-300" /> : <Car size={14} className="text-gray-300" />}
                                         </div>
-                                        {/* Başlık ve Kategori */}
+                                        {/* Başlık, hemen altında lokasyon */}
                                         <div className="flex-1 min-w-0">
                                             <h3 className="text-[11.5px] font-medium text-gray-700 group-hover:text-purple-700 truncate">{title}</h3>
-                                            <div className="flex items-center gap-2 mt-0.5 sm:hidden">
-                                                <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[8px] text-gray-400 font-normal">{category}</span>
-                                                <span className="text-gray-400 text-[9px] flex items-center"><MapPin size={9} className="mr-0.5"/>{location}</span>
-                                            </div>
+                                            <span className="text-gray-400 text-[9px] flex items-center mt-0.5"><MapPin size={9} className="mr-0.5 flex-shrink-0"/><span className="truncate">{location}</span></span>
                                         </div>
-                                        {/* Diğer Detaylar */}
-                                        <div className="hidden sm:block w-20 flex-shrink-0"><span className="bg-gray-100 px-2 py-1 rounded text-[9px] text-gray-400 font-normal">{category}</span></div>
-                                        <div className="hidden md:flex items-center text-gray-400 text-[9px] w-32 flex-shrink-0 truncate"><MapPin size={10} className="mr-1 flex-shrink-0"/> <span className="truncate">{location}</span></div>
-                                        <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-1 sm:mt-0 border-t sm:border-t-0 border-gray-100 pt-1.5 sm:pt-0">
-                                            <div className="text-purple-700 font-semibold text-[11px] w-auto sm:w-24 text-left sm:text-right">{price}</div>
+                                        {/* Kategori rozeti */}
+                                        <div className="hidden sm:block flex-shrink-0"><span className="bg-gray-100 px-2 py-1 rounded text-[9px] text-gray-400 font-normal">{category}</span></div>
+                                        {/* Geri sayım */}
+                                        <div className="flex-shrink-0">
+                                            <DemandCountdown expiresAt={d.expires_at} />
                                         </div>
                                     </li>
                                 )
