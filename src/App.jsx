@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
 import HomePage from "./pages/HomePage.jsx"
+import VitrinPage from "./pages/VitrinPage.jsx"
 import AuthPage from "./pages/AuthPage.jsx"
 import DashboardPage from "./pages/DashboardPage.jsx"
 import AccountPage from "./pages/AccountPage.jsx"
@@ -31,6 +32,7 @@ export default function App() {
             <ToastProvider>
                 <Routes>
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/vitrin" element={<VitrinPage />} />
                     <Route path="/login" element={<AuthPage />} />
                     <Route path="/register" element={<AuthPage />} />
                     <Route path="/dashboard" element={<DashboardPage />} />
