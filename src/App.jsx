@@ -17,6 +17,9 @@ import RealEstateDemandPage from "./pages/demands/realestate/index.jsx"
 import MarketPage from "./pages/MarketPage.jsx"
 import DemandDetailPage from "./pages/DemandDetailPage.jsx"
 import OfferDetailPage from "./pages/OfferDetailPage.jsx"
+import PricingPage from "./pages/billing/PricingPage.jsx"
+import CheckoutPage from "./pages/billing/CheckoutPage.jsx"
+import PaymentResultPage from "./pages/billing/PaymentResultPage.jsx"
 
 // Aşama 1: HomePage + Login/Register + Dashboard (Panelim) + Account
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
@@ -54,6 +57,10 @@ export default function App() {
                     <Route path="/market" element={<MarketPage />} />
                     <Route path="/market/:id" element={<DemandDetailPage />} />
                     <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
+                    <Route path="/abonelik" element={<PricingPage />} />
+                    <Route path="/odeme/checkout" element={<CheckoutPage />} />
+                    <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
+                    <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
                 </Routes>
             </ToastProvider>
         </AuthProvider>
