@@ -600,26 +600,24 @@ export default function HomePage() {
                         </div>
 
                         {/* VİTRİN */}
-                        <div className="flex items-end justify-between mb-5">
-                            <div>
-                                <h1 className="text-xl font-bold text-gray-900 tracking-tight">Öne Çıkan İlanlar</h1>
-                                <p className="text-[13px] text-gray-500 mt-0.5">Uzmanlarımız tarafından onaylanmış, güncel portföyler</p>
-                            </div>
-                            <a href="#" className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors shrink-0">
-                                Tümünü Gör <ChevronRight size={16} />
-                            </a>
+                        <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
+                            <h1 className="text-base font-bold text-gray-800 flex items-center gap-2">
+                                Anasayfa Vitrini
+                                <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Öne Çıkanlar</span>
+                            </h1>
+                            <a href="#" className="text-sm text-purple-600 hover:underline font-medium">Tümünü Gör</a>
                         </div>
 
-                        <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4" : "flex flex-col gap-3"}>
+                        <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" : "flex flex-col gap-3"}>
                             {portfolioLoading ? (
-                                [...Array(8)].map((_, i) => (
-                                    <div key={i} className={`bg-white border border-gray-200 rounded-xl overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-64' : 'h-28'}`} />
+                                [...Array(12)].map((_, i) => (
+                                    <div key={i} className={`bg-white border border-gray-200 rounded-sm overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-40' : 'h-24'}`} />
                                 ))
                             ) : portfolioItems.length === 0 ? (
-                                <div className="col-span-full flex flex-col items-center justify-center py-20 text-center bg-white border border-gray-200 rounded-xl">
-                                    <ShoppingBag size={30} className="text-gray-200 mb-3" />
-                                    <p className="text-sm font-semibold text-gray-500">Henüz onaylı ilan yok</p>
-                                    <p className="text-xs text-gray-400 mt-1">Onaylanan portföy ilanları burada görünecek</p>
+                                <div className="col-span-full flex flex-col items-center justify-center py-16 text-center bg-white border border-gray-200 rounded-sm">
+                                    <ShoppingBag size={28} className="text-gray-200 mb-3" />
+                                    <p className="text-sm font-bold text-gray-400">Henüz onaylı ilan yok</p>
+                                    <p className="text-xs text-gray-300 mt-1">Onaylanan portföy ilanları burada görünecek</p>
                                 </div>
                             ) : portfolioItems.map((item) => {
                                 const { title, location, price, category } = derivePortfolioDisplay(item)
@@ -636,39 +634,36 @@ export default function HomePage() {
                                                 .then(r => setSelectedItem(prev => (prev && prev.id === item.id ? { ...prev, ...r.data } : prev)))
                                                 .catch(err => console.error("Portföy detay isteği başarısız:", err.response?.status, err.response?.data || err.message));
                                         }}
-                                        className={`bg-white border border-gray-200 hover:border-indigo-300 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 rounded-xl overflow-hidden flex group cursor-pointer relative ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
+                                        className={`bg-white border border-gray-200 hover:border-purple-400 hover:shadow-lg transition-all rounded-sm overflow-hidden flex group cursor-pointer relative ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
                                     >
                                         <button
                                             onClick={(e) => e.stopPropagation()}
-                                            className="absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center bg-white/90 backdrop-blur hover:bg-white rounded-full z-10 text-gray-400 hover:text-red-500 transition-colors shadow-sm"
+                                            className="absolute top-1.5 right-1.5 p-1 bg-white/70 hover:bg-white rounded-full z-10 text-gray-400 hover:text-red-500 transition-colors shadow-sm"
                                         >
-                                            <Heart size={14} />
+                                            <Heart size={13} />
                                         </button>
 
-                                        <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full h-36' : 'w-full sm:w-56 h-40 sm:h-32'}`}>
+                                        <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full h-24' : 'w-full sm:w-56 h-40 sm:h-32'}`}>
                                             {item.cover_url ? (
-                                                <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                                <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                                             ) : (
                                                 <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                                                    {category === "Gayrimenkul" ? <Building2 size={22} className="text-gray-300" /> : <Car size={22} className="text-gray-300" />}
+                                                    {category === "Gayrimenkul" ? <Building2 size={20} className="text-gray-300" /> : <Car size={20} className="text-gray-300" />}
                                                 </div>
                                             )}
-                                            <span className="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur text-gray-700 text-[10px] font-semibold px-2.5 py-1 rounded-full shadow-sm">
-                                                {category}
-                                            </span>
                                         </div>
 
-                                        <div className={`p-3.5 flex flex-1 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
+                                        <div className={`p-2 flex flex-1 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
                                             <div className={`${viewMode === 'grid' ? '' : 'flex-1 pr-4'}`}>
-                                                <h3 className={`text-gray-800 font-semibold leading-snug mb-1.5 group-hover:text-indigo-700 transition-colors ${viewMode === 'grid' ? 'text-[13px] line-clamp-2' : 'line-clamp-2 sm:text-[15px]'}`}>
+                                                <h3 className={`text-[10.5px] text-gray-700 font-medium leading-snug mb-1 group-hover:text-purple-700 transition-colors ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-2 sm:text-[15px] sm:font-semibold'}`}>
                                                     {title}
                                                 </h3>
                                             </div>
 
-                                            <div className={`${viewMode === 'grid' ? 'mt-auto pt-2.5 border-t border-gray-100' : 'sm:text-right mt-2 sm:mt-0 flex flex-row sm:flex-col justify-between items-center sm:items-end'}`}>
-                                                <p className={`text-indigo-700 font-bold ${viewMode === 'grid' ? 'text-[15px] mb-1' : 'text-lg sm:mb-2'}`}>{price}</p>
-                                                <div className="flex items-center text-gray-400 gap-1 text-[11px]">
-                                                    <MapPin size={11} className="text-indigo-400 flex-shrink-0" />
+                                            <div className={`${viewMode === 'grid' ? 'mt-auto' : 'sm:text-right mt-2 sm:mt-0 flex flex-row sm:flex-col justify-between items-center sm:items-end'}`}>
+                                                <p className={`text-purple-700 font-bold ${viewMode === 'grid' ? 'text-[12px] mb-0.5' : 'text-lg sm:mb-2'}`}>{price}</p>
+                                                <div className={`flex items-center text-gray-500 gap-1 border-gray-100 ${viewMode === 'grid' ? 'text-[9px] mt-0.5 border-t pt-1.5' : 'text-xs'}`}>
+                                                    <MapPin size={9} className="text-purple-400 flex-shrink-0" />
                                                     <span className="truncate">{location}</span>
                                                 </div>
                                             </div>
@@ -679,52 +674,48 @@ export default function HomePage() {
                         </div>
 
                         {/* YENİ TALEPLER */}
-                        <div className="mt-12">
-                            <div className="flex items-end justify-between mb-5">
-                                <div>
-                                    <h2 className="text-xl font-bold text-gray-900 tracking-tight">Güncel Alıcı Talepleri</h2>
-                                    <p className="text-[13px] text-gray-500 mt-0.5">Alıcıların bugün oluşturduğu, uzman teklifi bekleyen talepler</p>
-                                </div>
-                                <a onClick={() => navigate("/market")} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors shrink-0 cursor-pointer">
-                                    Tüm Listeyi Gör <ChevronRight size={16} />
-                                </a>
+                        <div className="mt-10">
+                            <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
+                                <h2 className="text-base font-bold text-gray-800 flex items-center gap-2">
+                                    Yeni Eklenen Talepler
+                                    <span className="bg-green-100 text-green-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Taze Taze</span>
+                                </h2>
+                                <a href="#" className="text-sm text-purple-600 hover:underline font-medium">Tüm Listeyi Gör</a>
                             </div>
 
-                            <div className="flex flex-col gap-2.5">
+                            <ul className="flex flex-col">
                                 {demandsLoading ? (
                                     [...Array(4)].map((_, i) => (
-                                        <div key={i} className="bg-white border border-gray-200 rounded-xl h-[72px] animate-pulse" />
+                                        <li key={i} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] h-16 animate-pulse" />
                                     ))
                                 ) : demands.length === 0 ? (
-                                    <div className="bg-white border border-gray-200 rounded-xl p-10 text-center text-sm font-semibold text-gray-400">Henüz onaylı talep yok</div>
+                                    <li className="bg-white border border-gray-200 rounded-sm p-6 text-center text-xs font-bold text-gray-400">Henüz onaylı talep yok</li>
                                 ) : demands.slice(0, 8).map((d) => {
                                     const { title, location, price, category, isGayr } = deriveDemandDisplay(d)
                                     return (
-                                        <div key={d.id} onClick={() => navigate(`/market/${d.id}`)} className="bg-white border border-gray-200 hover:border-indigo-300 hover:shadow-md rounded-xl transition-all p-3.5 flex items-center gap-4 group cursor-pointer">
+                                        <li key={d.id} onClick={() => navigate(`/market/${d.id}`)} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex flex-col sm:flex-row sm:items-center p-2 hover:bg-purple-50 transition-colors group cursor-pointer gap-3">
                                             {/* Kategori ikonu (talebin fotoğrafı yok) */}
-                                            <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center flex-shrink-0">
-                                                {isGayr ? <Building2 size={20} className="text-indigo-400" /> : <Car size={20} className="text-indigo-400" />}
+                                            <div className="w-14 h-10 bg-gray-100 rounded overflow-hidden flex-shrink-0 flex items-center justify-center">
+                                                {isGayr ? <Building2 size={16} className="text-gray-300" /> : <Car size={16} className="text-gray-300" />}
                                             </div>
-
                                             {/* Başlık ve Kategori */}
                                             <div className="flex-1 min-w-0">
-                                                <h3 className="text-[14px] font-semibold text-gray-800 group-hover:text-indigo-700 truncate transition-colors">{title}</h3>
-                                                <div className="flex items-center gap-2 mt-1">
-                                                    <span className="bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full text-[11px] font-medium">{category}</span>
-                                                    <span className="text-gray-400 text-[11px] flex items-center gap-0.5"><MapPin size={11} />{location}</span>
+                                                <h3 className="text-[13px] font-semibold text-gray-800 group-hover:text-purple-700 truncate">{title}</h3>
+                                                <div className="flex items-center gap-2 mt-0.5 sm:hidden">
+                                                    <span className="bg-gray-100 px-1.5 py-0.5 rounded text-[9px] text-gray-500 font-medium">{category}</span>
+                                                    <span className="text-gray-400 text-[10px] flex items-center"><MapPin size={10} className="mr-0.5"/>{location}</span>
                                                 </div>
                                             </div>
-
-                                            <div className="text-right flex-shrink-0 hidden sm:block">
-                                                <p className="text-indigo-700 font-bold text-[14px]">{price}</p>
-                                                <span className="text-[10px] text-gray-400 font-medium uppercase tracking-wide">Talep</span>
+                                            {/* Diğer Detaylar */}
+                                            <div className="hidden sm:block w-20 flex-shrink-0"><span className="bg-gray-100 px-2 py-1 rounded text-[11px] text-gray-500 font-medium">{category}</span></div>
+                                            <div className="hidden md:flex items-center text-gray-500 text-[11px] w-32 flex-shrink-0 truncate"><MapPin size={12} className="mr-1 flex-shrink-0"/> <span className="truncate">{location}</span></div>
+                                            <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto mt-1 sm:mt-0 border-t sm:border-t-0 border-gray-100 pt-1.5 sm:pt-0">
+                                                <div className="text-purple-700 font-bold text-[13px] w-auto sm:w-24 text-left sm:text-right">{price}</div>
                                             </div>
-
-                                            <ChevronRight size={18} className="text-gray-300 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-                                        </div>
+                                        </li>
                                     )
                                 })}
-                            </div>
+                            </ul>
                         </div>
                     </section>
                 </main>
