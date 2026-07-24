@@ -230,6 +230,47 @@ export default function HomePage() {
     };
 
     // ── CANLI İZLEME (Reverb/Echo) ──────────────────────────────────
+    // Talep kabul/iptal edildiğinde satırın "kum tanesi gibi dağılması"
+    // için: satır DOM referansları (id -> li elemanı) ve listeyi saran
+    // konteynerin referansı. Parçacıklar konteynere absolute eklenip Web
+    // Animations API ile savrulup kayboluyor, animasyon bitince kendini
+    // temizliyor — React state'ine hiç girmiyor.
+    const rowRefs = useRef({});
+    const listRef = useRef(null);
+
+    const spawnDustParticles = (rowEl) => {
+        const container = listRef.current;
+        if (!container || !rowEl) return;
+        const rect = rowEl.getBoundingClientRect();
+        const crect = container.getBoundingClientRect();
+        const count = 24;
+        for (let i = 0; i < count; i++) {
+            const p = document.createElement("span");
+            p.style.position = "absolute";
+            p.style.width = "3px";
+            p.style.height = "3px";
+            p.style.borderRadius = "50%";
+            p.style.background = "#9ca3af";
+            p.style.pointerEvents = "none";
+            p.style.zIndex = "5";
+            const x = rect.left - crect.left + Math.random() * rect.width;
+            const y = rect.top - crect.top + Math.random() * rect.height;
+            p.style.left = `${x}px`;
+            p.style.top = `${y}px`;
+            container.appendChild(p);
+            const dx = (Math.random() - 0.5) * 90;
+            const dy = (Math.random() - 0.5) * 70 - 20;
+            const anim = p.animate(
+                [
+                    { transform: "translate(0,0)", opacity: 1 },
+                    { transform: `translate(${dx}px,${dy}px)`, opacity: 0 },
+                ],
+                { duration: 550 + Math.random() * 250, easing: "ease-out" }
+            );
+            anim.onfinish = () => p.remove();
+        }
+    };
+
     // Aktif filtreleri, WebSocket olayı geldiği anda okuyabilmek için ref'te
     // tutuyoruz — aksi halde tek seferlik effect'in closure'ı bayatlar.
     const selectedCategoryRef = useRef(selectedCategory);
@@ -264,10 +305,12 @@ export default function HomePage() {
 
         const handleStatusChanged = (data) => {
             if (data.status === "active") return; // hâlâ aktifse listede kalmalı
+            spawnDustParticles(rowRefs.current[data.id]);
             setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _removing: true } : d));
             setTimeout(() => {
                 setDemands(prev => prev.filter(d => d.id !== data.id));
-            }, 450);
+                delete rowRefs.current[data.id];
+            }, 550);
         };
 
         const handleOfferCount = (data) => {
@@ -731,7 +774,7 @@ export default function HomePage() {
                         </div>
 
                         {/* TALEPLER */}
-                        <ul className="flex flex-col">
+                        <ul ref={listRef} className="flex flex-col relative">
                             {demandsLoading ? (
                                 [...Array(6)].map((_, i) => (
                                     <li key={i} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] h-16 animate-pulse" />
@@ -746,9 +789,10 @@ export default function HomePage() {
                                 return (
                                     <li
                                         key={d.id}
+                                        ref={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
                                         onClick={() => navigate(`/market/${d.id}`)}
                                         className={`bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-all duration-500 ease-in-out overflow-hidden group cursor-pointer gap-3 ${
-                                            d._removing ? "opacity-0 max-h-0 !mb-0 !p-0 !border-0 scale-95" : "max-h-[60px]"
+                                            d._removing ? "opacity-0 max-h-0 !mb-0 !p-0 !border-0" : "max-h-[60px]"
                                         } ${d._justAdded ? "animate-demand-in" : ""}`}
                                     >
                                         {/* Kategori ikonu (talebin fotoğrafı yok) */}
