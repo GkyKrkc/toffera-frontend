@@ -16,7 +16,7 @@ const echo = new Echo({
     wsPort:            import.meta.env.VITE_REVERB_PORT ?? 8080,
     wssPort:           import.meta.env.VITE_REVERB_PORT ?? 8080,
     forceTLS:          isSecure,
-    enabledTransports: isSecure ? ["wss"] : ["ws"],
+    enabledTransports: ["ws", "wss"],
     authEndpoint:      "/api/broadcasting/auth",
     auth: {
         headers: {
