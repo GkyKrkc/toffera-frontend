@@ -38,6 +38,54 @@ export default function PortfolioSidebar() {
         return `/portfolio/${cat.slug}`
     }
 
+    // Aynı form_component'e sahip birden fazla yaprak kategori (ör. galerici
+    // için "Otomobil" + "Arazi, SUV & Pick-up") menüde AYRI satırlar olarak
+    // görünmesin — hepsi zaten aynı zengin forma/listeye gidiyor, tek bir
+    // "Vasıta" / "Gayrimenkul" satırında birleştiriyoruz (sayaçlar toplanır).
+    // form_component'i olmayan (jenerik) kategoriler eskisi gibi tek tek listelenir.
+    const FORM_COMPONENT_LABELS = { vehicle: "Vasıta", real_estate: "Gayrimenkul" }
+
+    const buildSidebarItems = (cats) => {
+        const groups = new Map()
+        const standalone = []
+
+        cats.forEach(cat => {
+            if (!cat.form_component) {
+                standalone.push({
+                    key: `cat-${cat.id}`,
+                    to: `/portfolio/${cat.slug}`,
+                    label: cat.name,
+                    icon: cat.icon,
+                    current: cat.current,
+                    limit: cat.limit,
+                })
+                return
+            }
+
+            if (!groups.has(cat.form_component)) {
+                groups.set(cat.form_component, {
+                    key: `group-${cat.form_component}`,
+                    to: routeFor(cat),
+                    label: FORM_COMPONENT_LABELS[cat.form_component] || cat.name,
+                    icon: cat.icon,
+                    current: 0,
+                    limit: 0,
+                    unlimited: false,
+                })
+            }
+
+            const g = groups.get(cat.form_component)
+            g.current += cat.current
+            if (cat.limit === null) g.unlimited = true
+            else g.limit += cat.limit
+        })
+
+        return [...groups.values(), ...standalone].map(it => ({
+            ...it,
+            limit: it.unlimited ? null : it.limit,
+        }))
+    }
+
     // Category.icon alanı lucide-react ikon adı olarak tutuluyor (ör. "car",
     // "building-2") — burada gerçek bileşene çeviriyoruz, bulunamazsa
     // jenerik bir kutu ikonuna düşüyoruz.
@@ -70,21 +118,20 @@ export default function PortfolioSidebar() {
                         Hesap türünüze tanımlı bir portföy kategorisi bulunamadı.
                     </p>
                 ) : (
-                    categories.map(cat => {
-                        const Icon = resolveIcon(cat.icon)
-                        const to = routeFor(cat)
-                        const active = location.pathname.startsWith(to)
+                    buildSidebarItems(categories).map(item => {
+                        const Icon = resolveIcon(item.icon)
+                        const active = location.pathname.startsWith(item.to)
                         return (
-                            <Link key={cat.id} to={to}
+                            <Link key={item.key} to={item.to}
                                   className={`w-full flex items-center justify-between gap-2.5 px-4 py-3 text-left border-b border-gray-100 last:border-0 transition-all ${
                                       active ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
                                   }`}>
                                 <span className="flex items-center gap-2.5 min-w-0">
                                     <Icon size={14} className={active ? "text-purple-600" : "text-gray-400"} />
-                                    <span className="text-xs font-bold truncate">{cat.name}</span>
+                                    <span className="text-xs font-bold truncate">{item.label}</span>
                                 </span>
                                 <span className="text-[9px] font-bold text-gray-400 flex-shrink-0">
-                                    {cat.limit === null ? "∞" : `${cat.current}/${cat.limit}`}
+                                    {item.limit === null ? "∞" : `${item.current}/${item.limit}`}
                                 </span>
                             </Link>
                         )
