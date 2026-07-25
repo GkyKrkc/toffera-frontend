@@ -3,12 +3,14 @@ import { useSearchParams, useNavigate } from "react-router-dom"
 import {
     User, MapPin, Shield,
     CheckCircle, Loader2, Phone,
-    Building2, Car, Layers, Lock, Eye, EyeOff, Wallet, Sparkles
+    Building2, Car, Layers, Lock, Eye, EyeOff, Wallet, Sparkles,
+    Landmark, Clock, XCircle
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
+import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import AddressManager from "@/components/account/AddressManager"
 import RegionManager from "@/components/account/RegionManager"
 import api from "@/lib/axios"
@@ -18,6 +20,7 @@ const TABS_BUYER = [
     { key: "profile",   label: "Profil Bilgileri", icon: User   },
     { key: "wallet",    label: "Cüzdanım",         icon: Wallet },
     { key: "addresses", label: "Adreslerim",       icon: MapPin },
+    { key: "dealer",    label: "Bayilik Başvurusu", icon: Landmark },
     { key: "security",  label: "Güvenlik",          icon: Shield },
 ]
 
@@ -25,6 +28,7 @@ const TABS_AGENT = [
     { key: "profile",  label: "Profil Bilgileri", icon: User   },
     { key: "wallet",   label: "Cüzdanım",         icon: Wallet },
     { key: "regions",  label: "Bölge Takibi",      icon: MapPin },
+    { key: "dealer",   label: "Bayilik Başvurusu", icon: Landmark },
     { key: "security", label: "Güvenlik",           icon: Shield },
 ]
 
@@ -279,6 +283,154 @@ function SecurityTab() {
     )
 }
 
+// ── Bayilik Başvurusu Sekmesi ───────────────────────────────────
+// Başvuru durumu backend'den çekilir (GET /dealer-applications/me):
+// yoksa form gösterilir, "pending" ise inceleme kartı, "approved"/
+// "rejected" ise sonuç kartı gösterilir. Onay/red işlemi admin panelinden
+// yapılıyor — burada sadece başvuru + durum takibi var.
+function DealerApplicationTab() {
+    const toast = useToast()
+    const loc = useTurkiyeLocation()
+    const [application, setApplication] = useState(undefined) // undefined = henüz yüklenmedi
+    const [motivation, setMotivation] = useState("")
+    const [submitting, setSubmitting] = useState(false)
+
+    const fetchStatus = () => {
+        api.get("/dealer-applications/me")
+            .then(r => setApplication(r.data?.data ?? null))
+            .catch(() => setApplication(null))
+    }
+
+    useEffect(() => { fetchStatus() }, [])
+
+    const handleSubmit = async () => {
+        if (!loc.selectedProvince) { toast({ message: "Lütfen bir il seçin.", type: "error" }); return }
+        if (motivation.trim().length < 20) { toast({ message: "Açıklamanız en az 20 karakter olmalı.", type: "error" }); return }
+
+        setSubmitting(true)
+        try {
+            await api.post("/dealer-applications", {
+                il:         loc.selectedProvince.name,
+                ilce:       loc.selectedDistrict?.name || null,
+                motivation: motivation.trim(),
+            })
+            toast({ message: "Başvurunuz alındı, inceleme sonrası bilgilendirileceksiniz." })
+            fetchStatus()
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Başvuru gönderilemedi.", type: "error" })
+        } finally {
+            setSubmitting(false)
+        }
+    }
+
+    if (application === undefined) {
+        return <div className="flex justify-center py-10"><Loader2 size={20} className="animate-spin text-purple-500" /></div>
+    }
+
+    // ── Durum kartı (pending / approved / rejected) ──
+    if (application && application.status !== "rejected") {
+        const isApproved = application.status === "approved"
+        return (
+            <div className="space-y-4">
+                <div className={`p-5 rounded-sm border ${isApproved ? "bg-green-50 border-green-100" : "bg-amber-50 border-amber-100"}`}>
+                    <div className="flex items-center gap-2 mb-2">
+                        {isApproved ? <CheckCircle size={16} className="text-green-600" /> : <Clock size={16} className="text-amber-600" />}
+                        <p className={`text-xs font-bold ${isApproved ? "text-green-700" : "text-amber-700"}`}>
+                            {isApproved ? "Bayilik başvurunuz onaylandı" : "Başvurunuz inceleniyor"}
+                        </p>
+                    </div>
+                    <p className="text-[11px] text-gray-500 font-medium">
+                        {application.ilce ? `${application.ilce}, ${application.il}` : `${application.il} (İl Bayiliği)`}
+                    </p>
+                    {isApproved && (
+                        <p className="text-[11px] text-gray-500 font-medium mt-2 leading-relaxed">
+                            Admin panele giriş yaparak kendi bölgenizdeki talep/teklif onaylarını ve gelir payınızı görebilirsiniz.
+                        </p>
+                    )}
+                </div>
+            </div>
+        )
+    }
+
+    // ── Reddedilmişse: sebep + tekrar başvuru formu ──
+    return (
+        <div className="space-y-5">
+            {application?.status === "rejected" && (
+                <div className="p-4 bg-red-50 border border-red-100 rounded-sm">
+                    <div className="flex items-center gap-2 mb-1">
+                        <XCircle size={14} className="text-red-600" />
+                        <p className="text-xs font-bold text-red-700">Önceki başvurunuz reddedildi</p>
+                    </div>
+                    {application.admin_note && (
+                        <p className="text-[11px] text-red-600 font-medium">{application.admin_note}</p>
+                    )}
+                </div>
+            )}
+
+            <div className="p-4 bg-purple-50 border border-purple-100 rounded-sm">
+                <p className="text-xs text-purple-700 font-medium leading-relaxed">
+                    İl bayisi, kendi ilinden başvuran uzmanların abonelik/kontör gelirinden pay alır ve
+                    o ildeki talep/teklif onaylarını yürütür. Başvurunuz genel merkez tarafından incelenir.
+                </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İl *</label>
+                    <select
+                        value={loc.selectedProvince?.id || ""}
+                        onChange={e => {
+                            const p = loc.provinces.find(p => p.id === Number(e.target.value))
+                            loc.setSelectedProvince(p || null)
+                            loc.setSelectedDistrict(null)
+                        }}
+                        className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400"
+                    >
+                        <option value="">Seçiniz</option>
+                        {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İlçe (opsiyonel)</label>
+                    <select
+                        value={loc.selectedDistrict?.id || ""}
+                        disabled={!loc.selectedProvince}
+                        onChange={e => {
+                            const d = loc.districts.find(d => d.id === Number(e.target.value))
+                            loc.setSelectedDistrict(d || null)
+                        }}
+                        className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 disabled:opacity-50"
+                    >
+                        <option value="">Tüm il (il bayiliği)</option>
+                        {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                </div>
+            </div>
+            <p className="text-[10px] text-gray-400 font-medium -mt-2">
+                İlçe seçerseniz sadece o ilçe için, boş bırakırsanız tüm il için bayilik başvurusu yapmış olursunuz.
+            </p>
+
+            <div className="flex flex-col gap-1.5">
+                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Neden bayi olmak istiyorsunuz? *</label>
+                <textarea
+                    value={motivation}
+                    onChange={e => setMotivation(e.target.value)}
+                    rows={4}
+                    placeholder="Sektör deneyiminizi ve bölgeyle ilginizi kısaca anlatın (en az 20 karakter)"
+                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 focus:bg-white placeholder:text-gray-400 transition-colors resize-none"
+                />
+            </div>
+
+            <button onClick={handleSubmit} disabled={submitting}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white rounded font-bold text-xs uppercase tracking-wider transition-all">
+                {submitting ? <Loader2 size={14} className="animate-spin" /> : <Landmark size={14} />}
+                {submitting ? "Gönderiliyor..." : "Başvuruyu Gönder"}
+            </button>
+        </div>
+    )
+}
+
 // ── Ana Sayfa ─────────────────────────────────────────────────
 export default function AccountPage() {
     const { user, isAuthenticated, isAgent, loading: authLoading } = useAuth()
@@ -361,6 +513,7 @@ export default function AccountPage() {
                             {activeTab === "wallet"    && <WalletTab user={userData} />}
                             {activeTab === "addresses" && <AddressManager />}
                             {activeTab === "regions"   && <RegionManager />}
+                            {activeTab === "dealer"    && <DealerApplicationTab />}
                             {activeTab === "security"  && <SecurityTab />}
                         </div>
                     </div>

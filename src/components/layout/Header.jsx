@@ -4,7 +4,7 @@ import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
-  Package, Lock, CreditCard,
+  Package, Lock, CreditCard, Landmark,
 } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import {
@@ -392,6 +392,13 @@ export default function Header({
                                   className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <User size={16} className="text-gray-400" /> Profilim
+                              </Link>
+                              <Link
+                                  to="/account?tab=dealer"
+                                  onClick={() => setIsAccountOpen(false)}
+                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                              >
+                                <Landmark size={16} className="text-gray-400" /> Bayilik Başvurusu
                               </Link>
                               <Link
                                   to="/settings"
