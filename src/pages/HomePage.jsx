@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
@@ -40,6 +40,27 @@ const ACTION_CATEGORIES = [
     { id: "gayrimenkul", name: "Gayrimenkul", icon: Building2, buyPath: "/demands/create/realestate", sellPath: "/portfolio/realestate/add" },
     { id: "vasita", name: "Vasıta", icon: Car, buyPath: "/demands/create/vehicle", sellPath: "/portfolio/vehicle/add" },
     { id: "elektronik", name: "Elektronik", icon: Laptop, comingSoon: true },
+];
+
+// ════════════════════════════════════════════════════════════════
+// GEÇİCİ TEST VERİSİ — canlı izleme animasyonlarını (giriş/kum tanesi
+// çıkışı) gerçek backend/Reverb trafiği olmadan görsel doğrulamak için.
+// Onaylandıktan sonra bu diziyi ve HomePage() içindeki "GEÇİCİ TEST
+// BLOĞU" başlıklı useEffect'i TAMAMEN SİL — gerçek veri zaten yukarıdaki
+// Reverb dinleyicisinden (handlePublished/handleStatusChanged) geliyor.
+// ════════════════════════════════════════════════════════════════
+const hoursFromNow = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
+const DEMO_FAKE_DEMANDS = [
+    { id: 900001, title: "İstanbul Kadıköy'de 2+1 kiralık daire arıyorum", district: null, features: { il: "İstanbul", ilce: "Kadıköy" }, max_budget: "25000", expires_at: hoursFromNow(18), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900002, title: "2020 model dizel otomatik SUV arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "1200000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900003, title: "Bursa Nilüfer'de satılık villa arıyorum", district: null, features: { il: "Bursa", ilce: "Nilüfer" }, max_budget: "8000000", expires_at: hoursFromNow(72), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900004, title: "İkinci el elektrikli otomobil arıyorum", district: null, features: { il: "İzmir", ilce: "Bornova" }, max_budget: "900000", expires_at: hoursFromNow(24), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900005, title: "Antalya Konyaaltı'nda yazlık kiralık ev arıyorum", district: null, features: { il: "Antalya", ilce: "Konyaaltı" }, max_budget: "40000", expires_at: hoursFromNow(12), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900006, title: "Manuel vites ekonomik hatchback arıyorum", district: null, features: { il: "Kocaeli", ilce: "İzmit" }, max_budget: "650000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900007, title: "Ankara Çankaya'da ofis olarak kullanılacak dükkan arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "30000", expires_at: hoursFromNow(24), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900008, title: "Kamyonet / pick-up ikinci el arıyorum", district: null, features: { il: "Gaziantep", ilce: "Şahinbey" }, max_budget: "1500000", expires_at: hoursFromNow(96), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900009, title: "Trabzon'da deniz manzaralı satılık daire arıyorum", district: null, features: { il: "Trabzon", ilce: "Ortahisar" }, max_budget: "5500000", expires_at: hoursFromNow(120), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900010, title: "Motosiklet 125cc ikinci el arıyorum", district: null, features: { il: "Eskişehir", ilce: "Tepebaşı" }, max_budget: "120000", expires_at: hoursFromNow(6), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
 ];
 
 // Portföy öğesinden (vitrin slider'ı) ekranda gösterilecek alanları
@@ -285,40 +306,44 @@ export default function HomePage() {
     // 3 olay: yeni talep onaylandı / durumu değişti (kabul/iptal) / bir
     // talebe onaylı teklif geldi. Sadece görsel state güncelliyor, veri
     // kaynağı yine DB — WebSocket burada da salt tetikleyici.
+    // handlePublished/handleStatusChanged/handleOfferCount component
+    // seviyesinde tanımlı — hem gerçek Reverb event'leri hem de aşağıdaki
+    // GEÇİCİ TEST BLOĞU aynı fonksiyonları çağırıyor, animasyon mantığı
+    // tek yerde kalsın diye.
+    const handlePublished = useCallback((data) => {
+        const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
+        const ilOk    = !provinceRef.current || data.features?.il === provinceRef.current.name;
+        const ilceOk  = !districtRef.current || data.features?.ilce === districtRef.current.name;
+        if (!catOk || !ilOk || !ilceOk) return;
+
+        setDemands(prev => {
+            if (prev.some(d => d.id === data.id)) return prev;
+            return [{ ...data, _justAdded: true }, ...prev];
+        });
+        setTimeout(() => {
+            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _justAdded: false } : d));
+        }, 1200);
+    }, []);
+
+    const handleStatusChanged = useCallback((data) => {
+        if (data.status === "active") return; // hâlâ aktifse listede kalmalı
+        spawnDustParticles(rowRefs.current[data.id]);
+        setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _removing: true } : d));
+        setTimeout(() => {
+            setDemands(prev => prev.filter(d => d.id !== data.id));
+            delete rowRefs.current[data.id];
+        }, 550);
+    }, []);
+
+    const handleOfferCount = useCallback((data) => {
+        setDemands(prev => prev.map(d => d.id === data.id ? { ...d, offers_count: data.offers_count, _bump: true } : d));
+        setTimeout(() => {
+            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _bump: false } : d));
+        }, 700);
+    }, []);
+
     useEffect(() => {
         const channel = echo.channel("demands");
-
-        const handlePublished = (data) => {
-            const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
-            const ilOk    = !provinceRef.current || data.features?.il === provinceRef.current.name;
-            const ilceOk  = !districtRef.current || data.features?.ilce === districtRef.current.name;
-            if (!catOk || !ilOk || !ilceOk) return;
-
-            setDemands(prev => {
-                if (prev.some(d => d.id === data.id)) return prev;
-                return [{ ...data, _justAdded: true }, ...prev];
-            });
-            setTimeout(() => {
-                setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _justAdded: false } : d));
-            }, 1200);
-        };
-
-        const handleStatusChanged = (data) => {
-            if (data.status === "active") return; // hâlâ aktifse listede kalmalı
-            spawnDustParticles(rowRefs.current[data.id]);
-            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _removing: true } : d));
-            setTimeout(() => {
-                setDemands(prev => prev.filter(d => d.id !== data.id));
-                delete rowRefs.current[data.id];
-            }, 550);
-        };
-
-        const handleOfferCount = (data) => {
-            setDemands(prev => prev.map(d => d.id === data.id ? { ...d, offers_count: data.offers_count, _bump: true } : d));
-            setTimeout(() => {
-                setDemands(prev => prev.map(d => d.id === data.id ? { ...d, _bump: false } : d));
-            }, 700);
-        };
 
         channel.listen(".demand.published", handlePublished);
         channel.listen(".demand.status.changed", handleStatusChanged);
@@ -329,6 +354,31 @@ export default function HomePage() {
             channel.stopListening(".demand.status.changed", handleStatusChanged);
             channel.stopListening(".demand.offer.count.changed", handleOfferCount);
         };
+    }, [handlePublished, handleStatusChanged, handleOfferCount]);
+
+    // ════════════════════════════════════════════════════════════════
+    // GEÇİCİ TEST BLOĞU — animasyonları gerçek backend/Reverb trafiği
+    // olmadan görsel doğrulamak için DEMO_FAKE_DEMANDS'ı sahte "yeni
+    // talep" / "kabul edildi" event'i gibi enjekte eder. 10 talep ~9sn
+    // arayla girer (~1.5 dakikaya yayılı), ilk 6 tanesi girişten ~14sn
+    // sonra kum tanesi animasyonuyla kaldırılır (kabul edilmiş gibi).
+    // ONAYLANDIKTAN SONRA BU useEffect'İ VE DEMO_FAKE_DEMANDS DİZİSİNİ
+    // TAMAMEN SİL — gerçek veri zaten yukarıdaki Reverb dinleyicisinden
+    // geliyor.
+    // ════════════════════════════════════════════════════════════════
+    useEffect(() => {
+        const timers = [];
+        DEMO_FAKE_DEMANDS.forEach((fake, i) => {
+            const arriveAt = (i + 1) * 9000;
+            timers.push(setTimeout(() => handlePublished(fake), arriveAt));
+
+            if (i < 6) {
+                const removeAt = arriveAt + 14000;
+                timers.push(setTimeout(() => handleStatusChanged({ id: fake.id, status: "accepted" }), removeAt));
+            }
+        });
+        return () => timers.forEach(clearTimeout);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // Vitrin şeridi — taleplerin altında, tek satırda 5 öne çıkan portföy
