@@ -4,6 +4,16 @@ import {
     Building2, ChevronRight, Save, ArrowLeft,
     ChevronDown, Loader2, MapPin, Image, ImagePlus, FileText
 } from "lucide-react"
+// KATEGORİ: eskiden kaydederken backend'e sabit "type: gayrimenkul" gönderiliyordu
+// — backend bunu Gayrimenkul KÖK kategorisine eşliyordu, kullanıcının izinleri
+// (user_category_permissions) ise yaprak kategorilerde (satılık ev/daire,
+// arsa/tarla, devremülk, kiralık ev/daire, kiralık iş yeri...) tanımlı
+// olduğundan her kayıt 403 ile reddediliyordu (bkz. VehicleFormPage'deki
+// aynı bug ve düzeltme). Artık kaydetmeden önce (Adım 0) kullanıcının hesabına
+// atanmış gerçek DB kategorisi seçtiriliyor ve category_id gönderiliyor.
+// "Mülk Türü" (Daire/Villa/Arsa...) seçimi bundan AYRI, form alanlarını
+// belirleyen zengin bir eksen olduğu için (Villa/Arsa/Dükkan gibi DB
+// kategorileriyle 1:1 eşleşmiyor) DEĞİŞTİRİLMEDİ.
 import Header from "@/components/layout/Header"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
@@ -78,6 +88,12 @@ export default function RealEstateFormPage() {
     const [saving, setSaving] = useState(false)
     const [loadingItem, setLoadingItem] = useState(isEdit)
 
+    // ── Adım 0: kategori seçimi (VehicleFormPage ile aynı mantık) ──
+    const [categories, setCategories] = useState([])
+    const [categoriesLoading, setCategoriesLoading] = useState(true)
+    const [selectedCategory, setSelectedCategory] = useState(null)
+    const [itemCategoryId, setItemCategoryId] = useState(null)
+
     const [form, setForm] = useState({
         title: "", description: "", price: "", status: "available", features: {},
     })
@@ -95,6 +111,16 @@ export default function RealEstateFormPage() {
     const emlakTipi = form.features.emlak_tipi || ""
     const activeFields = FIELD_GROUPS[emlakTipi] || []
 
+    // Adım 0: kullanıcının hesabına atanmış gayrimenkul kategorileri.
+    useEffect(() => {
+        if (authLoading) return
+        if (!isAuthenticated) return
+        api.get("/my-portfolio/available-categories")
+            .then(res => setCategories((res.data.data || []).filter(c => c.form_component === "real_estate")))
+            .catch(() => setCategories([]))
+            .finally(() => setCategoriesLoading(false))
+    }, [authLoading, isAuthenticated])
+
     useEffect(() => {
         if (authLoading) return
         if (!isAuthenticated) { navigate("/"); return }
@@ -111,10 +137,20 @@ export default function RealEstateFormPage() {
                 setModerationStatus(item.moderation_status || null)
                 setModerationNote(item.moderation_note || null)
                 setOwnershipVerifiedAt(item.ownership_verified_at || null)
+                setItemCategoryId(item.category_id || null)
             })
             .catch(() => { toast({ message: "Veri yüklenemedi.", type: "error" }); navigate("/portfolio/realestate") })
             .finally(() => setLoadingItem(false))
     }, [id, authLoading, isAuthenticated])
+
+    // Edit modunda: kategori listesi + kayıt yüklendikten sonra category_id'yi
+    // listede bulup selectedCategory'yi otomatik dolduruyoruz (Adım 0 edit'te
+    // gösterilmiyor).
+    useEffect(() => {
+        if (!isEdit || selectedCategory || categoriesLoading || loadingItem || !itemCategoryId) return
+        const found = categories.find(c => c.id === itemCategoryId)
+        setSelectedCategory(found || { id: itemCategoryId, name: "Mülk", slug: "" })
+    }, [isEdit, selectedCategory, categoriesLoading, loadingItem, itemCategoryId, categories])
 
     // Otomatik başlık
     useEffect(() => {
@@ -127,12 +163,15 @@ export default function RealEstateFormPage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (!selectedCategory) { toast({ message: "Önce bir kategori seçmelisiniz.", type: "error" }); return }
         if (!emlakTipi) { toast({ message: "Emlak tipi seçiniz.", type: "error" }); return }
         setSaving(true)
         try {
             const district = [loc.selectedNeighborhood?.name, loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
             const payload = {
-                type: "gayrimenkul",
+                // Eskiden sabit "type: gayrimenkul" gönderiliyordu, bkz. dosya
+                // başındaki not — artık Adım 0'da seçilen gerçek yaprak kategori.
+                category_id: selectedCategory.id,
                 ...form,
                 price: form.price || null,
                 district: district || null,
@@ -161,7 +200,7 @@ export default function RealEstateFormPage() {
         } finally { setSaving(false) }
     }
 
-    if (loadingItem) {
+    if (loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
             <div className="min-h-screen bg-gray-100 flex flex-col">
                 <Header />
@@ -207,6 +246,50 @@ export default function RealEstateFormPage() {
                     {/* Sağ: geniş içerik grid'i */}
                     <div className="md:col-span-3">
 
+                        {!selectedCategory ? (
+                            /* ── Adım 0: kategori seçimi ── VehicleFormPage ile aynı desen. */
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <div className="w-7 h-7 bg-amber-50 rounded flex items-center justify-center text-amber-700">
+                                        <Building2 size={14} />
+                                    </div>
+                                    <h1 className="text-lg font-bold text-gray-800">Mülk Kategorisi Seçin</h1>
+                                </div>
+                                <p className="text-gray-400 text-xs font-medium mb-5">
+                                    Devam etmeden önce hangi kategoride mülk ekleyeceğinizi seçin — kontenjan buna göre belirlenir.
+                                </p>
+                                {categoriesLoading ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                                    </div>
+                                ) : categories.length === 0 ? (
+                                    <p className="text-xs text-gray-400 font-medium">
+                                        Hesap türünüze tanımlı bir gayrimenkul kategorisi bulunamadı. Yönetici ile iletişime geçin.
+                                    </p>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {categories.map(cat => {
+                                            const full = cat.limit !== null && cat.current >= cat.limit
+                                            return (
+                                                <button key={cat.id} type="button" disabled={full}
+                                                        onClick={() => setSelectedCategory(cat)}
+                                                        className={`flex items-center justify-between gap-3 p-4 border rounded text-left transition-all ${
+                                                            full ? "opacity-50 cursor-not-allowed bg-gray-50 border-gray-200" : "bg-white border-gray-200 hover:border-amber-300 hover:bg-amber-50/40"
+                                                        }`}>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-bold text-gray-800 truncate">{cat.name}</p>
+                                                        <p className="text-[10px] text-gray-400 font-bold mt-0.5">
+                                                            {cat.limit === null ? "Sınırsız" : `${cat.current}/${cat.limit} kullanıldı`}{full ? " — limit doldu" : ""}
+                                                        </p>
+                                                    </div>
+                                                    <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
                         <form onSubmit={handleSubmit}>
                     <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
@@ -214,6 +297,18 @@ export default function RealEstateFormPage() {
                         <div className="xl:col-span-2 space-y-5">
 
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                                <div className="flex items-center justify-between gap-2 bg-amber-50 border border-amber-100 rounded px-3 py-2.5 mb-4">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <Building2 size={13} className="text-amber-700 flex-shrink-0" />
+                                        <span className="text-xs font-bold text-amber-800 truncate">{selectedCategory.name}</span>
+                                    </div>
+                                    {!isEdit && (
+                                        <button type="button" onClick={() => setSelectedCategory(null)}
+                                                className="text-[10px] font-bold text-amber-700 hover:text-amber-800 uppercase tracking-wider flex-shrink-0">
+                                            Değiştir
+                                        </button>
+                                    )}
+                                </div>
                                 <SectionHeader>MÜLK TÜRÜ</SectionHeader>
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {EMLAK_TIPLER.map(tip => (
@@ -433,6 +528,7 @@ export default function RealEstateFormPage() {
                         </div>
                     </div>
                 </form>
+                        )}
 
                     </div>
                 </div>

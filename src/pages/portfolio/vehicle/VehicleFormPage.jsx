@@ -16,14 +16,23 @@ import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import VehicleDamageSchema from "@/components/portfolio/VehicleDamageSchema"
 import FormShell from "@/pages/demands/_shared/FormShell"
 // Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
-// formla AYNI kaynaktan besleniyor: kategori, marka/model/yıl, KM, yakıt,
-// vites, renk, boya/değişen sınıfı ve seçenek metinleri buradan geliyor.
-// Amaç: talep ile portföy kaydı aynı değerleri kullanınca eşleştirme motoru
-// doğru çalışsın. Sadece galericiye özel alanlar (plaka, şasi, detaylı hasar
-// şeması, fiyat, muayene/ağır bakım) bu dosyada ayrıca tanımlı.
+// formla AYNI kaynaktan besleniyor: marka/model/yıl, KM, yakıt, vites, renk,
+// boya/değişen sınıfı ve seçenek metinleri buradan geliyor. Amaç: talep ile
+// portföy kaydı aynı değerleri kullanınca eşleştirme motoru doğru çalışsın.
+// Sadece galericiye özel alanlar (plaka, şasi, detaylı hasar şeması, fiyat,
+// muayene/ağır bakım) bu dosyada ayrıca tanımlı.
+//
+// KATEGORİ: eskiden burada bağlantısız, sabit kodlanmış bir "Araç Kategorisi"
+// dropdown'u (ARAC_KATEGORILERI) vardı — DB'deki gerçek kategori/kota
+// sisteminden tamamen kopuktu, kaydederken de backend'e hiç gönderilmiyordu
+// (payload sabit "type: vasita" gönderiyordu → backend bunu HER ZAMAN "Vasıta"
+// KÖK kategorisine eşliyordu, kullanıcının izinleri ise yaprak kategorilerde
+// tanımlı olduğundan her kayıt 403 ile reddediliyordu). Artık kategori seçimi
+// bu formun İLK adımı (kullanıcının hesabına atanmış gerçek DB kategorileri,
+// bkz. handleSelectCategory) ve seçilen category_id doğrudan kaydediliyor.
 import {
-    ARAC_KATEGORILERI, BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
-    YILLAR, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS, katLabelOf,
+    BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
+    YILLAR, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS,
 } from "@/pages/demands/vehicle/vehicleConfig"
 // Not: KM alanı talep formunda "0-10.000 km" gibi bir ARALIK (KM_OPTIONS) ile
 // seçiliyor çünkü alıcı bir tercih aralığı belirtiyor. Galerici ise elindeki
@@ -54,21 +63,22 @@ function sanitizePrice(val) {
 
 // ── Otomatik başlık/açıklama — talep formundaki buildVehicleTitle /
 // buildVehicleDescription ile AYNI yapı, sadece "arıyorum" yerine "satılık" /
-// satıcı ağzıyla. Kasıtlı olarak vehicleConfig.js'e taşınmadı — o dosya
-// talep formunun referans kaynağı, burada sadece tüketiliyor.
-function buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }) {
+// satıcı ağzıyla. Kategori adı ve "Sıfır"/"2. El" durumu artık Adım 0'da
+// seçilen GERÇEK DB kategorisinden geliyor (selectedCategory) — ayrı,
+// bağlantısız bir liste yok.
+function buildPortfolioVehicleTitle({ isSifir, categoryName, selBrand, selModel, selVersion }) {
     if (!selBrand) return ""
-    return ["2. El", katLabelOf(kategori), selBrand, selModel, selVersion].filter(Boolean).join(" ") + " satılık"
+    return [isSifir ? "Sıfır" : "2. El", categoryName, selBrand, selModel, selVersion].filter(Boolean).join(" ") + " satılık"
 }
 
-function buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVersion, features, price }) {
+function buildPortfolioVehicleDescription({ isSifir, categoryName, selBrand, selModel, selVersion, features, price }) {
     if (!selBrand) return ""
-    const katLbl = katLabelOf(kategori)
+    const katLbl = categoryName
     const bt = features.boya_degisen_tipi || "boyasiz_degisensiz"
     const btLabel = BOYA_DEGISEN_TIPI_OPTIONS.find(o => o.value === bt)?.label || ""
 
     const satirlar = []
-    satirlar.push(`2. El ${katLbl} kategorisinde ${selBrand}${selModel ? " " + selModel : ""}${selVersion ? " " + selVersion : ""} satışa sunulmuştur.`)
+    satirlar.push(`${isSifir ? "Sıfır" : "2. El"} ${katLbl} kategorisinde ${selBrand}${selModel ? " " + selModel : ""}${selVersion ? " " + selVersion : ""} satışa sunulmuştur.`)
 
     const teknik = []
     if (features.yil) teknik.push(`Model yılı: ${features.yil}`)
@@ -162,7 +172,18 @@ export default function VehicleFormPage() {
     const [currentStep, setCurrentStep] = useState(1)
     const [errors, setErrors] = useState({})
 
-    const [kategori, setKategori] = useState("otomobil")
+    // ── Adım 0: kategori seçimi ──────────────────────────────────
+    // categories: kullanıcının hesap grubuna admin panelden atanmış, GERÇEK
+    // DB kategorileri (form_component=vehicle ile filtrelenmiş) — bkz.
+    // PortfolioSidebar.jsx'teki aynı /my-portfolio/available-categories
+    // kaynağı. selectedCategory seçilene kadar zengin form hiç render edilmez.
+    const [categories, setCategories] = useState([])
+    const [categoriesLoading, setCategoriesLoading] = useState(true)
+    const [selectedCategory, setSelectedCategory] = useState(null)
+    const [itemCategoryId, setItemCategoryId] = useState(null) // edit modunda kayıttan gelen category_id
+
+    const isSifir = !!selectedCategory?.slug?.includes("sifir-arac")
+
     const [selBrand, setSelBrand] = useState("")
     const [selModel, setSelModel] = useState("")
     const [selVersion, setSelVersion] = useState("")
@@ -185,6 +206,18 @@ export default function VehicleFormPage() {
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
     const boyaTipi = form.features.boya_degisen_tipi || "boyasiz_degisensiz"
 
+    // Adım 0: kullanıcının hesabına atanmış vasıta kategorileri — hem create
+    // hem edit modunda gerekli (edit modunda kayıttaki category_id'yi bu
+    // listeden bulup selectedCategory'yi otomatik dolduruyoruz).
+    useEffect(() => {
+        if (authLoading) return
+        if (!isAuthenticated) return
+        api.get("/my-portfolio/available-categories")
+            .then(res => setCategories((res.data.data || []).filter(c => c.form_component === "vehicle")))
+            .catch(() => setCategories([]))
+            .finally(() => setCategoriesLoading(false))
+    }, [authLoading, isAuthenticated])
+
     useEffect(() => {
         if (authLoading) return
         if (!isAuthenticated) { navigate("/"); return }
@@ -201,9 +234,7 @@ export default function VehicleFormPage() {
                 setModerationStatus(item.moderation_status || null)
                 setModerationNote(item.moderation_note || null)
                 setOwnershipVerifiedAt(item.ownership_verified_at || null)
-                if (item.features?.arac_tipi && ARAC_KATEGORILERI.find(k => k.value === item.features.arac_tipi)) {
-                    setKategori(item.features.arac_tipi)
-                }
+                setItemCategoryId(item.category_id || null)
                 if (item.features?.marka) {
                     setSelBrand(item.features.marka)
                     if (item.features.model) setSelModel(item.features.model)
@@ -231,22 +262,34 @@ export default function VehicleFormPage() {
             .finally(() => setLoadingItem(false))
     }, [id, authLoading, isAuthenticated])
 
+    // Edit modunda: kategori listesi + kayıt yüklendikten sonra, kayıttaki
+    // category_id'yi listede bulup selectedCategory'yi otomatik dolduruyoruz
+    // (Adım 0 ekranı edit'te hiç gösterilmiyor — kategori değiştirme
+    // buradan desteklenmiyor, kota/limit mantığı karışmasın diye).
+    useEffect(() => {
+        if (!isEdit || selectedCategory || categoriesLoading || loadingItem || !itemCategoryId) return
+        const found = categories.find(c => c.id === itemCategoryId)
+        setSelectedCategory(found || { id: itemCategoryId, name: "Araç", slug: "" })
+    }, [isEdit, selectedCategory, categoriesLoading, loadingItem, itemCategoryId, categories])
+
     // Otomatik başlık & açıklama — talep formundaki mantığın birebir aynısı.
     useEffect(() => {
-        if (!selBrand) return
+        if (!selBrand || !selectedCategory) return
         setForm(f => ({
             ...f,
-            title: buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }),
-            description: buildPortfolioVehicleDescription({ kategori, selBrand, selModel, selVersion, features: f.features, price: f.price }),
+            title: buildPortfolioVehicleTitle({ isSifir, categoryName: selectedCategory.name, selBrand, selModel, selVersion }),
+            description: buildPortfolioVehicleDescription({ isSifir, categoryName: selectedCategory.name, selBrand, selModel, selVersion, features: f.features, price: f.price }),
         }))
-    }, [kategori, selBrand, selModel, selVersion, form.features, form.price])
+    }, [selectedCategory, isSifir, selBrand, selModel, selVersion, form.features, form.price])
 
     const validateStep = (step) => {
         const e = {}
         if (step === 1) {
             if (!selBrand) e.brand = "Araç markası zorunludur."
             if (!form.features.yil) e.yil = "Model yılı seçmelisiniz."
-            if (!form.features.km) e.km = "Kilometre bilgisi girilmelidir."
+            // Sıfır araçta KM zorunlu değil — Adım 0'da "Sıfır Araç" kategorisi
+            // seçilebilir hale geldiğinden bu ayrım gerekti.
+            if (!isSifir && !form.features.km) e.km = "Kilometre bilgisi girilmelidir."
         }
         if (step === 3) {
             if (!form.price || Number(form.price) <= 0) e.price = "Satış fiyatı girilmelidir."
@@ -264,11 +307,17 @@ export default function VehicleFormPage() {
     const prevStep = () => setCurrentStep(s => Math.max(s - 1, 1))
 
     const handleSubmit = async () => {
-        if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selBrand || !form.features.yil || !form.features.km ? 1 : 3); return }
+        if (!selectedCategory) { toast({ message: "Önce bir kategori seçmelisiniz.", type: "error" }); return }
+        if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selBrand || !form.features.yil || (!isSifir && !form.features.km) ? 1 : 3); return }
         setSaving(true)
         try {
             const payload = {
-                type: "vasita",
+                // Eskiden sabit "type: vasita" gönderiliyordu — backend bunu
+                // Vasıta KÖK kategorisine eşliyordu, kullanıcının izinleri ise
+                // yaprak kategorilerde tanımlı olduğundan kayıt her zaman 403
+                // ile reddediliyordu. Artık Adım 0'da seçilen GERÇEK yaprak
+                // kategori gönderiliyor.
+                category_id: selectedCategory.id,
                 ...form,
                 price: form.price || null,
                 district: loc.selectedProvince?.name
@@ -276,7 +325,7 @@ export default function VehicleFormPage() {
                     : form.district || null,
                 features: {
                     ...form.features,
-                    arac_tipi: kategori,
+                    arac_tipi: selectedCategory.name,
                     marka: selBrand, model: selModel || null, versiyon: selVersion || null,
                     il: loc.selectedProvince?.name || form.features.il || "",
                     ilce: loc.selectedDistrict?.name || form.features.ilce || "",
@@ -301,7 +350,10 @@ export default function VehicleFormPage() {
         } finally { setSaving(false) }
     }
 
-    if (loadingItem) {
+    // Edit modunda selectedCategory, kategori listesi + kayıt ikisi de
+    // yüklenene kadar boş kalır — bu sürede Adım 0 ekranını YANLIŞLIKLA
+    // göstermemek için genel yükleniyor ekranını uzatıyoruz.
+    if (loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
             <div className="min-h-screen bg-gray-100 flex flex-col">
                 <Header />
@@ -336,6 +388,54 @@ export default function VehicleFormPage() {
                     {/* Sağ: geniş içerik grid'i */}
                     <div className="md:col-span-3">
 
+                        {!selectedCategory ? (
+                            /* ── Adım 0: kategori seçimi ── zengin form burada değil, önce
+                               hangi vasıta kategorisinde ekleme yapılacağı seçiliyor. Liste
+                               kullanıcının hesap grubuna admin panelden atanmış GERÇEK DB
+                               kategorileri — form_component=vehicle olanlar (bkz. yukarıdaki
+                               /my-portfolio/available-categories fetch'i). */
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6">
+                                <div className="flex items-center gap-2 mb-1">
+                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
+                                        <Car size={14} />
+                                    </div>
+                                    <h1 className="text-lg font-bold text-gray-800">Araç Kategorisi Seçin</h1>
+                                </div>
+                                <p className="text-gray-400 text-xs font-medium mb-5">
+                                    Devam etmeden önce hangi kategoride araç ekleyeceğinizi seçin — form ve kontenjan buna göre belirlenir.
+                                </p>
+                                {categoriesLoading ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                                    </div>
+                                ) : categories.length === 0 ? (
+                                    <p className="text-xs text-gray-400 font-medium">
+                                        Hesap türünüze tanımlı bir vasıta kategorisi bulunamadı. Yönetici ile iletişime geçin.
+                                    </p>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {categories.map(cat => {
+                                            const full = cat.limit !== null && cat.current >= cat.limit
+                                            return (
+                                                <button key={cat.id} type="button" disabled={full}
+                                                        onClick={() => setSelectedCategory(cat)}
+                                                        className={`flex items-center justify-between gap-3 p-4 border rounded text-left transition-all ${
+                                                            full ? "opacity-50 cursor-not-allowed bg-gray-50 border-gray-200" : "bg-white border-gray-200 hover:border-purple-300 hover:bg-purple-50/40"
+                                                        }`}>
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-bold text-gray-800 truncate">{cat.name}</p>
+                                                        <p className="text-[10px] text-gray-400 font-bold mt-0.5">
+                                                            {cat.limit === null ? "Sınırsız" : `${cat.current}/${cat.limit} kullanıldı`}{full ? " — limit doldu" : ""}
+                                                        </p>
+                                                    </div>
+                                                    <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                             {/* Form — talep formuyla (demands/create/vehicle) AYNI 3 adımlı
@@ -362,16 +462,18 @@ export default function VehicleFormPage() {
                                     {currentStep === 1 && (
                                         <div className="space-y-4">
                                             <div>
-                                                <SectionHeader>ARAÇ KATEGORİSİ & MARKA</SectionHeader>
-                                                <div className="flex flex-col gap-1 text-left mb-3">
-                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Araç Kategorisi <span className="text-red-500">*</span></label>
-                                                    <div className="relative">
-                                                        <select value={kategori} onChange={e => { setKategori(e.target.value); setSelBrand(""); setSelModel(""); setSelVersion("") }}
-                                                                className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
-                                                            {ARAC_KATEGORILERI.map(k => <option key={k.value} value={k.value}>{k.label}</option>)}
-                                                        </select>
-                                                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                                <SectionHeader>KATEGORİ & MARKA</SectionHeader>
+                                                <div className="flex items-center justify-between gap-2 bg-purple-50 border border-purple-100 rounded px-3 py-2.5 mb-3">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <Car size={13} className="text-purple-600 flex-shrink-0" />
+                                                        <span className="text-xs font-bold text-purple-800 truncate">{selectedCategory.name}</span>
                                                     </div>
+                                                    {!isEdit && (
+                                                        <button type="button" onClick={() => setSelectedCategory(null)}
+                                                                className="text-[10px] font-bold text-purple-600 hover:text-purple-800 uppercase tracking-wider flex-shrink-0">
+                                                            Değiştir
+                                                        </button>
+                                                    )}
                                                 </div>
 
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -616,7 +718,7 @@ export default function VehicleFormPage() {
                                                            className={`flex-1 px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                                     {selBrand && (
                                                         <button type="button"
-                                                                onClick={() => setForm(f => ({ ...f, title: buildPortfolioVehicleTitle({ kategori, selBrand, selModel, selVersion }) }))}
+                                                                onClick={() => setForm(f => ({ ...f, title: buildPortfolioVehicleTitle({ isSifir, categoryName: selectedCategory.name, selBrand, selModel, selVersion }) }))}
                                                                 className="flex-shrink-0 flex items-center gap-1 px-2.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded text-[10px] font-bold transition-colors whitespace-nowrap">
                                                             <RefreshCw size={10} /> Yenile
                                                         </button>
@@ -790,6 +892,7 @@ export default function VehicleFormPage() {
                             </div>
 
                         </div>
+                        )}
                     </div>
                 </div>
             </main>
