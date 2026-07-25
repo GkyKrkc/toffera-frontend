@@ -21,6 +21,7 @@ import OfferDetailPage from "./pages/OfferDetailPage.jsx"
 import PricingPage from "./pages/billing/PricingPage.jsx"
 import CheckoutPage from "./pages/billing/CheckoutPage.jsx"
 import PaymentResultPage from "./pages/billing/PaymentResultPage.jsx"
+import BayilikLoginPage from "./pages/BayilikLoginPage.jsx"
 
 // Aşama 1: HomePage + Login/Register + Dashboard (Panelim) + Account
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
@@ -63,6 +64,7 @@ export default function App() {
                     <Route path="/odeme/checkout" element={<CheckoutPage />} />
                     <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
                     <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
+                    <Route path="/bayilik" element={<BayilikLoginPage />} />
                 </Routes>
             </ToastProvider>
         </AuthProvider>
