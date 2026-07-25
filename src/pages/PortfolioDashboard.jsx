@@ -44,7 +44,26 @@ export default function PortfolioDashboard() {
         if (!isAuthenticated) { navigate("/"); return }
 
         api.get("/my-portfolio/available-categories")
-            .then(res => setCategories(res.data.data || []))
+            .then(res => {
+                const cats = res.data.data || []
+                setCategories(cats)
+
+                // Kullanıcının TÜM kategorileri TEK bir form_component'e
+                // aitse (ör. sadece galericiyse hepsi "vehicle") bu Genel
+                // Bakış ekranı gereksiz bir ara durak — direkt ilgili zengin
+                // listeye (Vasıta/Gayrimenkul) yönlendiriyoruz. Kategoriler
+                // karışıksa (bireysel kullanıcı: hem vasıta hem gayrimenkul)
+                // ya da form_component'i olmayan jenerik kategoriler de
+                // varsa, tek bir sayfaya yönlendirmek yanlış olur — bu
+                // durumda Genel Bakış olduğu gibi kalır.
+                const distinct = [...new Set(cats.map(c => c.form_component).filter(Boolean))]
+                if (cats.length > 0 && distinct.length === 1 && cats.every(c => c.form_component === distinct[0])) {
+                    const target = distinct[0] === "vehicle" ? "/portfolio/vehicle"
+                        : distinct[0] === "real_estate" ? "/portfolio/realestate"
+                        : null
+                    if (target) { navigate(target, { replace: true }); return }
+                }
+            })
             .catch(() => setCategories([]))
             .finally(() => setLoading(false))
     }, [authLoading, isAuthenticated])

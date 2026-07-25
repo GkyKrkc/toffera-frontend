@@ -5,7 +5,6 @@ import {
     RefreshCw, AlertTriangle, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
-import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -28,8 +27,9 @@ import FormShell from "@/pages/demands/_shared/FormShell"
 // (payload sabit "type: vasita" gönderiyordu → backend bunu HER ZAMAN "Vasıta"
 // KÖK kategorisine eşliyordu, kullanıcının izinleri ise yaprak kategorilerde
 // tanımlı olduğundan her kayıt 403 ile reddediliyordu). Artık kategori seçimi
-// bu formun İLK adımı (kullanıcının hesabına atanmış gerçek DB kategorileri,
-// bkz. handleSelectCategory) ve seçilen category_id doğrudan kaydediliyor.
+// "KATEGORİ & MARKA" bölümünde, formun İÇİNDE (ayrı bir tam ekran adım DEĞİL)
+// bir buton grubu olarak yapılıyor — kullanıcının hesabına atanmış gerçek DB
+// kategorileri arasından seçilen category_id doğrudan kaydediliyor.
 import {
     BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
     YILLAR, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS,
@@ -202,6 +202,26 @@ export default function VehicleFormPage() {
     const [moderationNote, setModerationNote] = useState(null)
     const [ownershipVerifiedAt, setOwnershipVerifiedAt] = useState(null)
 
+    // Sol taraftaki eski PortfolioSidebar kaldırıldı (bu sayfada gereksizdi —
+    // zaten "Vasıta > Araç Ekle" akışındayız, tekrar kategori menüsü görmeye
+    // gerek yok). Yerine VehicleListPage'deki ile aynı stok özeti kartı geldi.
+    const [counts, setCounts] = useState({ total: 0, available: 0, reserved: 0, sold: 0 })
+
+    useEffect(() => {
+        if (authLoading || !isAuthenticated) return
+        api.get("/agent/portfolio", { params: { type: "vasita", per_page: 1000 } })
+            .then(res => {
+                const all = res.data.data || res.data
+                setCounts({
+                    total: all.length,
+                    available: all.filter(i => i.status === "available").length,
+                    reserved: all.filter(i => i.status === "reserved").length,
+                    sold: all.filter(i => i.status === "sold").length,
+                })
+            })
+            .catch(() => {})
+    }, [authLoading, isAuthenticated])
+
     const getImageUrl = (img) => img?.url || img?.path || img?.full_url || img
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
     const boyaTipi = form.features.boya_degisen_tipi || "boyasiz_degisensiz"
@@ -285,6 +305,7 @@ export default function VehicleFormPage() {
     const validateStep = (step) => {
         const e = {}
         if (step === 1) {
+            if (!selectedCategory) e.category = "Önce bir kategori seçmelisiniz."
             if (!selBrand) e.brand = "Araç markası zorunludur."
             if (!form.features.yil) e.yil = "Model yılı seçmelisiniz."
             // Sıfır araçta KM zorunlu değil — Adım 0'da "Sıfır Araç" kategorisi
@@ -382,60 +403,42 @@ export default function VehicleFormPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                    {/* Sol sidebar — kategori menüsü, diğer portföy sayfalarıyla ortak */}
-                    <PortfolioSidebar />
+                    {/* Sol: stok özeti — eski PortfolioSidebar burada gereksizdi
+                        (zaten Vasıta > Araç Ekle akışındayız), VehicleListPage'deki
+                        ile aynı özet kart kullanılıyor. */}
+                    <div className="md:col-span-1">
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="h-[3px] bg-purple-600" />
+                            <div className="p-4">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
+                                        <Car size={20} />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-bold text-gray-800">Vasıta Portföyü</p>
+                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">Stok özetiniz</p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-col gap-1.5">
+                                    {[
+                                        { label: "Toplam Stok", value: counts.total },
+                                        { label: "Satışta",     value: counts.available },
+                                        { label: "Rezerve",     value: counts.reserved },
+                                        { label: "Satıldı",     value: counts.sold },
+                                    ].map((s, i) => (
+                                        <div key={i} className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50 last:border-0">
+                                            <span className="text-gray-500 font-bold">{s.label}</span>
+                                            <span className="font-bold text-gray-800">{s.value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     {/* Sağ: geniş içerik grid'i */}
                     <div className="md:col-span-3">
 
-                        {!selectedCategory ? (
-                            /* ── Adım 0: kategori seçimi ── zengin form burada değil, önce
-                               hangi vasıta kategorisinde ekleme yapılacağı seçiliyor. Liste
-                               kullanıcının hesap grubuna admin panelden atanmış GERÇEK DB
-                               kategorileri — form_component=vehicle olanlar (bkz. yukarıdaki
-                               /my-portfolio/available-categories fetch'i). */
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-6">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                        <Car size={14} />
-                                    </div>
-                                    <h1 className="text-lg font-bold text-gray-800">Araç Kategorisi Seçin</h1>
-                                </div>
-                                <p className="text-gray-400 text-xs font-medium mb-5">
-                                    Devam etmeden önce hangi kategoride araç ekleyeceğinizi seçin — form ve kontenjan buna göre belirlenir.
-                                </p>
-                                {categoriesLoading ? (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
-                                    </div>
-                                ) : categories.length === 0 ? (
-                                    <p className="text-xs text-gray-400 font-medium">
-                                        Hesap türünüze tanımlı bir vasıta kategorisi bulunamadı. Yönetici ile iletişime geçin.
-                                    </p>
-                                ) : (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        {categories.map(cat => {
-                                            const full = cat.limit !== null && cat.current >= cat.limit
-                                            return (
-                                                <button key={cat.id} type="button" disabled={full}
-                                                        onClick={() => setSelectedCategory(cat)}
-                                                        className={`flex items-center justify-between gap-3 p-4 border rounded text-left transition-all ${
-                                                            full ? "opacity-50 cursor-not-allowed bg-gray-50 border-gray-200" : "bg-white border-gray-200 hover:border-purple-300 hover:bg-purple-50/40"
-                                                        }`}>
-                                                    <div className="min-w-0">
-                                                        <p className="text-sm font-bold text-gray-800 truncate">{cat.name}</p>
-                                                        <p className="text-[10px] text-gray-400 font-bold mt-0.5">
-                                                            {cat.limit === null ? "Sınırsız" : `${cat.current}/${cat.limit} kullanıldı`}{full ? " — limit doldu" : ""}
-                                                        </p>
-                                                    </div>
-                                                    <ChevronRight size={16} className="text-gray-300 flex-shrink-0" />
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-                                )}
-                            </div>
-                        ) : (
                         <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                             {/* Form — talep formuyla (demands/create/vehicle) AYNI 3 adımlı
@@ -463,19 +466,50 @@ export default function VehicleFormPage() {
                                         <div className="space-y-4">
                                             <div>
                                                 <SectionHeader>KATEGORİ & MARKA</SectionHeader>
-                                                <div className="flex items-center justify-between gap-2 bg-purple-50 border border-purple-100 rounded px-3 py-2.5 mb-3">
-                                                    <div className="flex items-center gap-2 min-w-0">
-                                                        <Car size={13} className="text-purple-600 flex-shrink-0" />
-                                                        <span className="text-xs font-bold text-purple-800 truncate">{selectedCategory.name}</span>
-                                                    </div>
-                                                    {!isEdit && (
-                                                        <button type="button" onClick={() => setSelectedCategory(null)}
-                                                                className="text-[10px] font-bold text-purple-600 hover:text-purple-800 uppercase tracking-wider flex-shrink-0">
-                                                            Değiştir
-                                                        </button>
+                                                <div className="mb-3">
+                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                                                        Araç Kategorisi <span className="text-red-500">*</span>
+                                                    </label>
+                                                    {categoriesLoading ? (
+                                                        <div className="flex gap-2">
+                                                            {[1, 2, 3].map(i => <div key={i} className="h-8 w-28 bg-gray-100 rounded animate-pulse" />)}
+                                                        </div>
+                                                    ) : categories.length === 0 ? (
+                                                        <p className="text-xs text-gray-400 font-medium">
+                                                            Hesap türünüze tanımlı bir vasıta kategorisi bulunamadı. Yönetici ile iletişime geçin.
+                                                        </p>
+                                                    ) : (
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {categories.map(cat => {
+                                                                const active = selectedCategory?.id === cat.id
+                                                                const full = cat.limit !== null && cat.current >= cat.limit && !active
+                                                                return (
+                                                                    <button key={cat.id} type="button" disabled={full || isEdit}
+                                                                            onClick={() => setSelectedCategory(cat)}
+                                                                            title={full ? "Limit doldu" : undefined}
+                                                                            className={`px-3 py-2 rounded text-xs font-bold border transition-all ${
+                                                                                active
+                                                                                    ? "bg-purple-600 text-white border-purple-600"
+                                                                                    : full
+                                                                                        ? "opacity-40 cursor-not-allowed bg-gray-50 border-gray-200 text-gray-400"
+                                                                                        : isEdit
+                                                                                            ? "opacity-60 bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed"
+                                                                                            : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
+                                                                            }`}>
+                                                                        {cat.name}{cat.limit !== null ? ` (${cat.current}/${cat.limit})` : ""}
+                                                                    </button>
+                                                                )
+                                                            })}
+                                                        </div>
                                                     )}
+                                                    {errors.category && <p className="text-[10px] text-red-600 font-bold mt-1.5">{errors.category}</p>}
                                                 </div>
 
+                                                {!selectedCategory ? (
+                                                    <p className="text-xs text-gray-400 font-medium italic py-2">
+                                                        Devam etmek için yukarıdan bir kategori seçin.
+                                                    </p>
+                                                ) : (
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <SelectField label="Marka" required error={errors.brand}
                                                                  value={selBrand}
@@ -493,8 +527,10 @@ export default function VehicleFormPage() {
                                                                  options={carVersions.map(v => ({ value: v.ad, label: `${v.ad} — ${v.yakit}, ${v.vites}` }))}
                                                                  placeholder={selModel ? "Donanım Seçin" : "Önce Model"} />
                                                 </div>
+                                                )}
                                             </div>
 
+                                            {selectedCategory && (
                                             <div>
                                                 <SectionHeader>TEKNİK ÖZELLİKLER</SectionHeader>
                                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -530,7 +566,9 @@ export default function VehicleFormPage() {
                                                     </div>
                                                 </div>
                                             </div>
+                                            )}
 
+                                            {selectedCategory && (
                                             <div>
                                                 <SectionHeader>PLAKA & ŞASİ <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -572,6 +610,7 @@ export default function VehicleFormPage() {
                                                     </div>
                                                 </div>
                                             </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -892,7 +931,6 @@ export default function VehicleFormPage() {
                             </div>
 
                         </div>
-                        )}
                     </div>
                 </div>
             </main>
