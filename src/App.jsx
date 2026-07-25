@@ -7,7 +7,7 @@ import AuthPage from "./pages/AuthPage.jsx"
 import DashboardPage from "./pages/DashboardPage.jsx"
 import AccountPage from "./pages/AccountPage.jsx"
 import SettingsPage from "./pages/SettingsPage.jsx"
-import PortfolioDashboard from "./pages/PortfolioDashboard.jsx"
+import PortfolioRedirect from "./pages/PortfolioRedirect.jsx"
 import PortfolioCategoryPage from "./pages/PortfolioCategoryPage.jsx"
 import VehicleListPage from "./pages/portfolio/vehicle/VehicleListPage.jsx"
 import VehicleFormPage from "./pages/portfolio/vehicle/VehicleFormPage.jsx"
@@ -40,7 +40,7 @@ export default function App() {
                     <Route path="/account" element={<AccountPage />} />
                     <Route path="/settings" element={<SettingsPage />} />
                     <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
-                    <Route path="/portfolio" element={<PortfolioDashboard />} />
+                    <Route path="/portfolio" element={<PortfolioRedirect />} />
                     <Route path="/portfolio/vehicle" element={<VehicleListPage />} />
                     <Route path="/portfolio/vehicle/add" element={<VehicleFormPage />} />
                     <Route path="/portfolio/vehicle/:id/edit" element={<VehicleFormPage />} />

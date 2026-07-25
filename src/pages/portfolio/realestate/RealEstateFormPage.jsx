@@ -304,35 +304,29 @@ export default function RealEstateFormPage() {
                                 <SectionHeader>KATEGORİ</SectionHeader>
                                 <div className="mb-4">
                                     {categoriesLoading ? (
-                                        <div className="flex gap-2">
-                                            {[1, 2, 3].map(i => <div key={i} className="h-8 w-28 bg-gray-100 rounded animate-pulse" />)}
-                                        </div>
+                                        <div className="h-[38px] w-full max-w-xs bg-gray-100 rounded animate-pulse" />
                                     ) : categories.length === 0 ? (
                                         <p className="text-xs text-gray-400 font-medium">
                                             Hesap türünüze tanımlı bir gayrimenkul kategorisi bulunamadı. Yönetici ile iletişime geçin.
                                         </p>
                                     ) : (
-                                        <div className="flex flex-wrap gap-2">
-                                            {categories.map(cat => {
-                                                const active = selectedCategory?.id === cat.id
-                                                const full = cat.limit !== null && cat.current >= cat.limit && !active
-                                                return (
-                                                    <button key={cat.id} type="button" disabled={full || isEdit}
-                                                            onClick={() => setSelectedCategory(cat)}
-                                                            title={full ? "Limit doldu" : undefined}
-                                                            className={`px-3 py-2 rounded text-xs font-bold border transition-all ${
-                                                                active
-                                                                    ? "bg-amber-500 text-white border-amber-500"
-                                                                    : full
-                                                                        ? "opacity-40 cursor-not-allowed bg-gray-50 border-gray-200 text-gray-400"
-                                                                        : isEdit
-                                                                            ? "opacity-60 bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed"
-                                                                            : "bg-gray-50 text-gray-700 border-gray-200 hover:border-amber-300 hover:bg-amber-50/40"
-                                                            }`}>
-                                                        {cat.name}{cat.limit !== null ? ` (${cat.current}/${cat.limit})` : ""}
-                                                    </button>
-                                                )
-                                            })}
+                                        <div className="relative max-w-xs">
+                                            <select
+                                                value={selectedCategory?.id || ""}
+                                                disabled={isEdit}
+                                                onChange={e => setSelectedCategory(categories.find(c => c.id === Number(e.target.value)) || null)}
+                                                className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-amber-400 focus:bg-white focus:ring-1 focus:ring-amber-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+                                                <option value="">Kategori Seçin...</option>
+                                                {categories.map(cat => {
+                                                    const full = cat.limit !== null && cat.current >= cat.limit && selectedCategory?.id !== cat.id
+                                                    return (
+                                                        <option key={cat.id} value={cat.id} disabled={full}>
+                                                            {cat.name}{cat.limit !== null ? ` (${cat.current}/${cat.limit})` : ""}{full ? " — limit doldu" : ""}
+                                                        </option>
+                                                    )
+                                                })}
+                                            </select>
+                                            <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                         </div>
                                     )}
                                 </div>
