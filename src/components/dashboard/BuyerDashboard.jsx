@@ -8,9 +8,10 @@ import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 
 const STATUS_MAP = {
-    active:    { label: "Aktif",      cls: "bg-green-50 text-green-700 border-green-100"   },
-    completed: { label: "Tamamlandı", cls: "bg-purple-50 text-purple-700 border-purple-100" },
-    cancelled: { label: "İptal",      cls: "bg-red-50 text-red-600 border-red-100"          },
+    active:    { label: "Aktif",         cls: "bg-green-50 text-green-700 border-green-100"   },
+    matched:   { label: "Ön Anlaşma",    cls: "bg-amber-50 text-amber-700 border-amber-100"   },
+    completed: { label: "Tamamlandı",    cls: "bg-purple-50 text-purple-700 border-purple-100" },
+    cancelled: { label: "İptal",         cls: "bg-red-50 text-red-600 border-red-100"          },
 }
 
 function DemandRow({ demand, onCancel, onView }) {

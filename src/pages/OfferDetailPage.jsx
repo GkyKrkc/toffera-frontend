@@ -177,6 +177,8 @@ export default function OfferDetailPage() {
     const isReviewing = offer?.status === "reviewing"
     const isAccepted = offer?.status === "accepted"
     const isRejected = offer?.status === "rejected"
+    const isWithdrawn = offer?.status === "withdrawn"
+    const isSaleConfirmed = !!offer?.sale_confirmed_at
     const pf = offer?.portfolio_item?.features || {}
     const images = extraImages || offer?.portfolio_item?.images || []
     const parcaDurumlari = pf.parca_durumlari || {}
@@ -232,6 +234,34 @@ export default function OfferDetailPage() {
         finally { setProcessing(null) }
     }
 
+    // Kabul edilmiş bir teklif, gerçek satış tamamlanana kadar KESİN
+    // değildir. Acente bu aşamada vazgeçebilir (satış gerçekleşmediyse).
+    const handleWithdraw = async () => {
+        setProcessing("withdraw")
+        try {
+            await api.post(`/agent/offers/${offerId}/withdraw`)
+            toast({ message: "Teklifiniz geri çekildi." })
+            setOffer(o => ({ ...o, status: "withdrawn" }))
+            setDemand(d => (d ? { ...d, status: "active" } : d))
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" })
+        } finally { setProcessing(null) }
+    }
+
+    // Talep sahibi, gerçek satışın tamamlandığını onaylar — bu KESİN bir
+    // işlemdir, bundan sonra acente artık vazgeçemez.
+    const handleConfirmSale = async () => {
+        setProcessing("confirm-sale")
+        try {
+            await api.post(`/buyer/offers/${offerId}/confirm-sale`)
+            toast({ message: "Satış onaylandı." })
+            setOffer(o => ({ ...o, sale_confirmed_at: new Date().toISOString(), can_confirm_sale: false }))
+            setDemand(d => (d ? { ...d, status: "completed" } : d))
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" })
+        } finally { setProcessing(null) }
+    }
+
     if (loading) return (
         <div className="min-h-screen bg-gray-100 flex flex-col">
             <Header />
@@ -285,15 +315,19 @@ export default function OfferDetailPage() {
                             <Activity size={11} className="text-green-500" /> Teklif No: #{offer.id}
                         </span>
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border shadow-sm flex items-center gap-1.5 ${
-                            isAccepted ? "bg-green-50 text-green-700 border-green-200"
-                                : isRejected ? "bg-gray-100 text-gray-400 border-gray-200"
-                                    : isReviewing ? "bg-amber-50 text-amber-700 border-amber-200"
-                                        : "bg-purple-50 text-purple-700 border-purple-100"
+                            isSaleConfirmed ? "bg-green-100 text-green-800 border-green-300"
+                                : isAccepted ? "bg-green-50 text-green-700 border-green-200"
+                                    : isWithdrawn ? "bg-orange-50 text-orange-600 border-orange-200"
+                                        : isRejected ? "bg-gray-100 text-gray-400 border-gray-200"
+                                            : isReviewing ? "bg-amber-50 text-amber-700 border-amber-200"
+                                                : "bg-purple-50 text-purple-700 border-purple-100"
                         }`}>
-                            {isAccepted ? <><CheckCircle size={11} />Kabul Edildi</>
-                                : isRejected ? <><XCircle size={11} />Elendi</>
-                                    : isReviewing ? <><Eye size={11} />Değerlendiriliyor</>
-                                        : <><Clock size={11} />Karar Bekliyor</>}
+                            {isSaleConfirmed ? <><Award size={11} />Satış Tamamlandı</>
+                                : isAccepted ? <><CheckCircle size={11} />Kabul Edildi (Ön Anlaşma)</>
+                                    : isWithdrawn ? <><XCircle size={11} />Geri Çekildi</>
+                                        : isRejected ? <><XCircle size={11} />Elendi</>
+                                            : isReviewing ? <><Eye size={11} />Değerlendiriliyor</>
+                                                : <><Clock size={11} />Karar Bekliyor</>}
                         </span>
                     </div>
                 </div>
@@ -630,6 +664,65 @@ export default function OfferDetailPage() {
                                         </p>
                                     )}
                                 </div>
+                            </div>
+                        )}
+
+                        {/* Satış Süreci — "kabul edildi" KESİN bir final değil, bir ön
+                            anlaşmadır. Gerçek satış tamamlanana kadar acente vazgeçebilir,
+                            talep sahibi satışı onaylayarak süreci kesinleştirir. Bu kart
+                            demand.status'tan bağımsız çalışır (kabul sonrası demand zaten
+                            'active' değil, 'matched' olur). */}
+                        {isAccepted && (
+                            <div className={`border rounded-sm overflow-hidden shadow-sm ${
+                                isSaleConfirmed ? "bg-green-50 border-green-200" : "bg-white border-gray-200"
+                            }`}>
+                                <div className={`px-5 py-4 border-b ${isSaleConfirmed ? "border-green-100 bg-green-100/40" : "border-gray-100 bg-gray-50"}`}>
+                                    <p className={`text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
+                                        isSaleConfirmed ? "text-green-800" : "text-gray-500"
+                                    }`}>
+                                        <Award size={10} /> SATIŞ SÜRECİ
+                                    </p>
+                                </div>
+                                <div className="p-5">
+                                    {isSaleConfirmed ? (
+                                        <p className="text-xs text-green-800 font-bold text-center py-1.5 flex items-center justify-center gap-1.5">
+                                            <CheckCircle size={14} /> Satış tamamlandı, teklif kesinleşti.
+                                        </p>
+                                    ) : isOwner ? (
+                                        <>
+                                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed mb-3">
+                                                Bu teklif şu an bir ön anlaşma durumunda. Araç/ilan gerçekten el
+                                                değiştirdiyse satışı onaylayın — onayladıktan sonra acente artık
+                                                bu teklifinden vazgeçemez.
+                                            </p>
+                                            <button type="button" onClick={handleConfirmSale} disabled={processing === "confirm-sale"}
+                                                    className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50">
+                                                <CheckCircle size={14} /> {processing === "confirm-sale" ? "İşleniyor..." : "Satışı Onayla"}
+                                            </button>
+                                        </>
+                                    ) : isAgent ? (
+                                        <>
+                                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed mb-3">
+                                                Bu teklif kabul edildi ama henüz kesinleşmedi. Satış gerçekleşmediyse
+                                                (ör. alıcı vazgeçti) teklifinizden geri çekilebilirsiniz — talep tekrar
+                                                yayına girer.
+                                            </p>
+                                            <button type="button" onClick={handleWithdraw} disabled={processing === "withdraw"}
+                                                    className="w-full flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50">
+                                                <XCircle size={14} /> {processing === "withdraw" ? "İşleniyor..." : "Tekliften Vazgeç"}
+                                            </button>
+                                        </>
+                                    ) : null}
+                                </div>
+                            </div>
+                        )}
+
+                        {isWithdrawn && (
+                            <div className="bg-orange-50 border border-orange-200 rounded-sm p-3 flex items-center gap-2.5">
+                                <XCircle size={14} className="text-orange-500 flex-shrink-0" />
+                                <p className="text-[11px] text-orange-700 font-bold">
+                                    {isAgent ? "Bu teklifinizden vazgeçtiniz." : "Acente bu teklifinden vazgeçti."}
+                                </p>
                             </div>
                         )}
 

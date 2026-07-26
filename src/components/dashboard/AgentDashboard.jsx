@@ -12,10 +12,13 @@ const OFFER_STATUS = {
     accepted:  { label: "Kabul Edildi",      cls: "bg-green-50 text-green-700 border-green-100" },
     rejected:  { label: "Elendi",            cls: "bg-red-50 text-red-600 border-red-100"       },
     cancelled: { label: "İptal",             cls: "bg-gray-50 text-gray-500 border-gray-200"    },
+    withdrawn: { label: "Geri Çekildi",      cls: "bg-orange-50 text-orange-600 border-orange-200" },
 }
 
 function OfferRow({ offer, onClick }) {
-    const status = OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-50 text-gray-500 border-gray-200" }
+    const status = offer.status === "accepted" && offer.sale_confirmed_at
+        ? { label: "Satış Tamamlandı", cls: "bg-green-100 text-green-800 border-green-300" }
+        : (OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-50 text-gray-500 border-gray-200" })
     const isWon  = offer.accepted_offer?.is_mine
     const isDone = offer.demand?.status === "completed"
 

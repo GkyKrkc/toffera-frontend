@@ -120,7 +120,7 @@ function DemandCard({ demand }) {
                     <div className="flex items-center gap-1.5">
                         <span className={`w-1.5 h-1.5 rounded-full ${demand.status === "active" ? "bg-green-500 animate-pulse" : "bg-gray-300"}`} />
                         <span className={`text-[9px] font-bold uppercase tracking-wider ${demand.status === "active" ? "text-green-700" : "text-gray-400"}`}>
-                {demand.status === "active" ? "Aktif" : demand.status === "completed" ? "Tamamlandı" : demand.status}
+                {demand.status === "active" ? "Aktif" : demand.status === "matched" ? "Ön Anlaşma" : demand.status === "completed" ? "Tamamlandı" : demand.status}
               </span>
                     </div>
                     <button className="flex items-center gap-1.5 bg-purple-600 group-hover:bg-purple-700 text-white px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-wider transition-colors">

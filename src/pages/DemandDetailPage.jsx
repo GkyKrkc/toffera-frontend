@@ -457,22 +457,36 @@ export default function DemandDetailPage() {
                             <div className={`border-2 rounded-sm overflow-hidden shadow-sm ${
                                 myOffer.status === "accepted" ? "border-green-400 bg-green-50"
                                     : myOffer.status === "rejected" ? "border-gray-300 bg-gray-50 opacity-70"
-                                        : "border-amber-400 bg-amber-50/20"
+                                        : myOffer.status === "withdrawn" ? "border-orange-300 bg-orange-50/40"
+                                            : "border-amber-400 bg-amber-50/20"
                             }`}>
                                 <div className={`flex items-center justify-between px-4 py-2.5 border-b ${
-                                    myOffer.status === "accepted" ? "border-green-200" : myOffer.status === "rejected" ? "border-gray-200" : "border-amber-200"
+                                    myOffer.status === "accepted" ? "border-green-200"
+                                        : myOffer.status === "rejected" ? "border-gray-200"
+                                            : myOffer.status === "withdrawn" ? "border-orange-200"
+                                                : "border-amber-200"
                                 }`}>
                                     <div className="flex items-center gap-1.5">
-                                        <Send size={11} className={myOffer.status === "accepted" ? "text-green-600" : myOffer.status === "rejected" ? "text-gray-400" : "text-amber-600"} />
+                                        <Send size={11} className={
+                                            myOffer.status === "accepted" ? "text-green-600"
+                                                : myOffer.status === "rejected" ? "text-gray-400"
+                                                    : myOffer.status === "withdrawn" ? "text-orange-500"
+                                                        : "text-amber-600"
+                                        } />
                                         <span className="text-[9px] font-bold uppercase tracking-widest text-gray-600">Verdiğiniz Teklif</span>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
-                                            myOffer.status === "accepted" ? "bg-green-100 text-green-700 border-green-200"
+                                            myOffer.status === "accepted" ? (myOffer.sale_confirmed_at ? "bg-green-200 text-green-900 border-green-400" : "bg-green-100 text-green-700 border-green-200")
                                                 : myOffer.status === "rejected" ? "bg-gray-100 text-gray-400 border-gray-200"
-                                                    : "bg-amber-100 text-amber-800 border-amber-300"
+                                                    : myOffer.status === "withdrawn" ? "bg-orange-100 text-orange-700 border-orange-200"
+                                                        : "bg-amber-100 text-amber-800 border-amber-300"
                                         }`}>
-                                            {myOffer.status === "accepted" ? "Kabul Edildi" : myOffer.status === "rejected" ? "Elendi" : "Beklemede"}
+                                            {myOffer.status === "accepted"
+                                                ? (myOffer.sale_confirmed_at ? "Satış Tamamlandı" : "Kabul Edildi (Ön Anlaşma)")
+                                                : myOffer.status === "rejected" ? "Elendi"
+                                                    : myOffer.status === "withdrawn" ? "Geri Çekildi"
+                                                        : "Beklemede"}
                                         </span>
                                         {myOffer.status === "pending" && (
                                             <button onClick={() => handleCancelOffer(myOffer.id)}
@@ -613,7 +627,17 @@ export default function DemandDetailPage() {
                                 <CheckCircle size={14} className="text-green-600 flex-shrink-0" />
                                 <div>
                                     <p className="font-bold text-xs text-green-800">Süreç Kapandı</p>
-                                    <p className="text-[10px] text-green-700 mt-0.5">En uygun teklif onaylanmış.</p>
+                                    <p className="text-[10px] text-green-700 mt-0.5">Satış onaylandı.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {demand.status === "matched" && (
+                            <div className="bg-amber-50 border border-amber-100 rounded-sm p-3 flex items-center gap-2.5">
+                                <Clock size={14} className="text-amber-600 flex-shrink-0" />
+                                <div>
+                                    <p className="font-bold text-xs text-amber-800">Ön Anlaşma Sağlandı</p>
+                                    <p className="text-[10px] text-amber-700 mt-0.5">Bir teklif kabul edildi, satış onayı bekleniyor.</p>
                                 </div>
                             </div>
                         )}
