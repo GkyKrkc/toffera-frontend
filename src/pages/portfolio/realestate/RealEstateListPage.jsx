@@ -9,6 +9,7 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
+import OfferStatsButton from "@/components/portfolio/OfferStatsButton"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -89,6 +90,7 @@ function PropertyRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
                         className="w-7 h-7 rounded bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-red-50 hover:border-red-200 hover:text-red-600 transition-colors">
                     <Trash2 size={12} />
                 </button>
+                <OfferStatsButton item={item} accent="amber" />
             </div>
         </div>
     )

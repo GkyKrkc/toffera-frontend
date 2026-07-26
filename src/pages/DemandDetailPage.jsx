@@ -341,10 +341,16 @@ export default function DemandDetailPage() {
                             <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200">
-                                        {demand.user?.name?.charAt(0) || demand.user?.company_name?.charAt(0) || "M"}
+                                        {demand.owner_masked_name?.charAt(0) || "M"}
                                     </div>
                                     <div>
-                                        <p className="font-bold text-gray-900">{demand.user?.company_name || demand.user?.name || "Doğrulanmış Alıcı"}</p>
+                                        {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
+                                            maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
+                                            yanında sadece maskelenmiş hâli (ör. "G**** K********")
+                                            gösteriliyor. */}
+                                        <p className="font-bold text-gray-900">
+                                            Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
+                                        </p>
                                         <p className="text-[10px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
                                     </div>
                                 </div>

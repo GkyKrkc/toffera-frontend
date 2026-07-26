@@ -172,6 +172,9 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                 toast({ message: err.response.data.message || "Bu teklif artık güncellenemez.", type: "error" })
                 onSuccess?.()
                 handleClose()
+            } else if (err.response?.data?.code === "OFFER_UPDATE_COOLDOWN") {
+                // Spam/hız sınırı: bir teklif en az 10 dakikada bir güncellenebilir.
+                toast({ message: err.response.data.message || "Bu teklifi çok sık güncelliyorsunuz, biraz sonra tekrar deneyin.", type: "error" })
             } else {
                 toast({ message: err.response?.data?.message || (isEdit ? "Teklif güncellenemedi." : "Teklif gönderilemedi."), type: "error" })
             }

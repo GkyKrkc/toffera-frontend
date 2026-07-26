@@ -12,7 +12,7 @@ import { useParams, useNavigate } from "react-router-dom"
 import {
     ArrowLeft, CheckCircle, XCircle, Phone, ShieldCheck,
     FileText, ChevronRight, Clock, Award, Eye,
-    X, Star, MapPin, Activity, Video,
+    X, Star, MapPin, Activity, Video, Heart, History,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
@@ -208,6 +208,26 @@ export default function OfferDetailPage() {
             await api.post(`/buyer/offers/${offerId}/review`)
             toast({ message: "Teklif değerlendirmeye alındı." })
             setOffer(o => ({ ...o, status: "reviewing" }))
+        } catch { toast({ message: "İşlem başarısız.", type: "error" }) }
+        finally { setProcessing(null) }
+    }
+    const handleToggleFavorite = async () => {
+        setProcessing("favorite")
+        try {
+            const res = await api.post(`/buyer/offers/${offerId}/favorite`)
+            setOffer(o => ({ ...o, is_favorited: res.data.is_favorited }))
+            toast({ message: res.data.message })
+        } catch { toast({ message: "İşlem başarısız.", type: "error" }) }
+        finally { setProcessing(null) }
+    }
+    // Talep sahibi, teklifi kabul etmeden de kendi iletişim bilgisini bu
+    // teklifi veren acenteyle erken paylaşabilir (nihai bir karar değil).
+    const handleRevealContact = async () => {
+        setProcessing("reveal")
+        try {
+            await api.post(`/buyer/offers/${offerId}/reveal-contact`)
+            toast({ message: "İletişim bilginiz acenteyle paylaşıldı." })
+            setOffer(o => ({ ...o, contact_already_revealed: true, contact_revealed_at: new Date().toISOString() }))
         } catch { toast({ message: "İşlem başarısız.", type: "error" }) }
         finally { setProcessing(null) }
     }
@@ -459,6 +479,38 @@ export default function OfferDetailPage() {
                                 </div>
                             </div>
                         )}
+
+                        {/* Güncelleme geçmişi — her düzenlemeden önceki eski hali
+                            offer_revisions tablosunda ayrı ayrı saklanıyor. */}
+                        {offer.revisions?.length > 0 && (
+                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-1.5">
+                                        <History size={11} /> GÜNCELLEME GEÇMİŞİ
+                                    </p>
+                                    <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
+                                        {offer.revisions.length} kez güncellendi
+                                    </span>
+                                </div>
+                                <div className="p-4 flex flex-col gap-2">
+                                    {offer.revisions.map((rev, i) => (
+                                        <div key={rev.id ?? i} className="flex items-start justify-between gap-3 text-xs bg-gray-50 border border-gray-100 rounded-sm px-3.5 py-2.5">
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-gray-700">
+                                                    {Number(rev.price).toLocaleString("tr-TR")} ₺
+                                                </p>
+                                                {rev.message && (
+                                                    <p className="text-gray-400 italic mt-0.5 truncate">"{rev.message}"</p>
+                                                )}
+                                            </div>
+                                            <span className="text-[9px] text-gray-400 font-semibold whitespace-nowrap flex-shrink-0 mt-0.5">
+                                                {rev.created_at ? new Date(rev.created_at).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* ── SAĞ 4 ── */}
@@ -505,6 +557,17 @@ export default function OfferDetailPage() {
                                     <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500">İŞLEMLER</p>
                                 </div>
                                 <div className="p-5">
+                                    {!confirm && (
+                                        <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
+                                                className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50 mb-2 border ${
+                                                    offer.is_favorited
+                                                        ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
+                                                        : "bg-white text-gray-500 border-gray-200 hover:border-red-200 hover:text-red-500"
+                                                }`}>
+                                            <Heart size={13} className={offer.is_favorited ? "fill-current" : ""} />
+                                            {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+                                        </button>
+                                    )}
                                     {(isPending || isReviewing) && !confirm && (
                                         <div className="flex flex-col gap-2">
                                             {isPending && (
@@ -570,8 +633,50 @@ export default function OfferDetailPage() {
                             </div>
                         )}
 
-                        {/* İletişim — kabul sonrası */}
-                        {(isOwner || isAgent) && isAccepted && (
+                        {/* İletişim — kabul sonrası her iki tarafa da otomatik açılır.
+                            Kabul ÖNCESİNDE ise sadece talep sahibinin kendi isteğiyle
+                            erken paylaştığı durumda (contact_revealed_at) — talep sahibi
+                            "İletişim Bilgilerimi Paylaş" der, acente tarafı bunu görür. */}
+                        {isAgent && offer.can_see_contact && (
+                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
+                                    <p className="text-[9px] font-bold uppercase tracking-widest text-green-700 flex items-center gap-1.5">
+                                        <Phone size={10} /> İLETİŞİM BİLGİLERİ
+                                    </p>
+                                </div>
+                                <div className="p-5">
+                                    {!isAccepted && (
+                                        <div className="flex items-start gap-2 mb-3 p-2.5 bg-amber-50 border border-amber-100 rounded-sm">
+                                            <ShieldCheck size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
+                                            <p className="text-[10px] text-amber-700 font-semibold leading-relaxed">
+                                                Talep sahibi teklif henüz kabul edilmeden iletişim bilgisini erken paylaştı.
+                                            </p>
+                                        </div>
+                                    )}
+                                    {!showContact ? (
+                                        <button type="button" onClick={() => setShowContact(true)}
+                                                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all">
+                                            <Phone size={14} /> İletişim Bilgilerini Göster
+                                        </button>
+                                    ) : contactPerson?.phone ? (
+                                        <div className="flex items-center justify-between p-3 bg-green-50/50 border border-green-100 rounded-sm">
+                                            <div>
+                                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">İlan Sahibi Telefonu</p>
+                                                <p className="text-sm font-bold text-gray-900 mt-0.5">{contactPerson.phone}</p>
+                                            </div>
+                                            <a href={`tel:${contactPerson.phone}`}
+                                               className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded text-xs font-bold transition-colors">
+                                                <Phone size={12} /> Hemen Ara
+                                            </a>
+                                        </div>
+                                    ) : (
+                                        <p className="text-xs text-gray-400 text-center py-2">Telefon bilgisi bulunamadı.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {isOwner && isAccepted && (
                             <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
                                 <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
                                     <p className="text-[9px] font-bold uppercase tracking-widest text-green-700 flex items-center gap-1.5">
@@ -587,9 +692,7 @@ export default function OfferDetailPage() {
                                     ) : contactPerson?.phone ? (
                                         <div className="flex items-center justify-between p-3 bg-green-50/50 border border-green-100 rounded-sm">
                                             <div>
-                                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
-                                                    {isOwner ? "Acente Telefonu" : "İlan Sahibi Telefonu"}
-                                                </p>
+                                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Acente Telefonu</p>
                                                 <p className="text-sm font-bold text-gray-900 mt-0.5">{contactPerson.phone}</p>
                                             </div>
                                             <a href={`tel:${contactPerson.phone}`}
@@ -599,6 +702,37 @@ export default function OfferDetailPage() {
                                         </div>
                                     ) : (
                                         <p className="text-xs text-gray-400 text-center py-2">Telefon bilgisi bulunamadı.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Talep sahibi, teklif henüz kabul edilmeden de KENDİ iletişim
+                            bilgisini bu teklifi veren acenteyle erken paylaşabilir —
+                            nihai bir karar değil, sadece görüşmeyi hızlandırmak için. */}
+                        {isOwner && !isAccepted && !isRejected && (
+                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
+                                    <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500 flex items-center gap-1.5">
+                                        <Phone size={10} /> İLETİŞİM BİLGİLERİM
+                                    </p>
+                                </div>
+                                <div className="p-5">
+                                    {offer.contact_already_revealed ? (
+                                        <p className="text-xs text-green-700 font-bold text-center py-2 bg-green-50 border border-green-100 rounded-sm flex items-center justify-center gap-1.5">
+                                            <CheckCircle size={13} /> İletişim bilgileriniz bu acenteyle paylaşıldı.
+                                        </p>
+                                    ) : (
+                                        <>
+                                            <p className="text-[10px] text-gray-400 font-medium leading-relaxed mb-3">
+                                                Teklifi henüz değerlendirmediyseniz bile, isterseniz kendi iletişim
+                                                bilgilerinizi bu acenteyle şimdiden paylaşabilirsiniz.
+                                            </p>
+                                            <button type="button" onClick={handleRevealContact} disabled={processing === "reveal"}
+                                                    className="w-full flex items-center justify-center gap-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 hover:border-purple-300 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50">
+                                                <Phone size={13} /> {processing === "reveal" ? "İşleniyor..." : "İletişim Bilgilerimi Göster"}
+                                            </button>
+                                        </>
                                     )}
                                 </div>
                             </div>
