@@ -311,9 +311,21 @@ export default function DemandDetailPage() {
 
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="p-5">
-                                <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-3">
+                                <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-1">
                                     {demand.title}
                                 </h1>
+                                {(features.il || features.ilce || demand.district) && (
+                                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mb-3">
+                                        <MapPin size={11} className="text-purple-400 flex-shrink-0" />
+                                        {[features.ilce, features.il].filter(Boolean).join(", ") || demand.district}
+                                        {features.mahalleler?.length > 0 && (
+                                            <span className="text-gray-400 font-semibold">
+                                                · {features.mahalleler.slice(0, 3).join(", ")}
+                                                {features.mahalleler.length > 3 ? ` +${features.mahalleler.length - 3} mahalle` : ""}
+                                            </span>
+                                        )}
+                                    </p>
+                                )}
                                 {demand.description && (
                                     <p className="text-xs text-gray-600 leading-relaxed font-medium bg-gray-50/50 border border-gray-100 rounded p-3 italic mb-3">
                                         "{demand.description}"
@@ -395,78 +407,79 @@ export default function DemandDetailPage() {
 
                         {/* Verdiğiniz Teklif */}
                         {isAgent && !isOwner && myOffer && (
-                            <div className={`border-2 rounded-sm overflow-hidden shadow-sm ${
-                                myOffer.status === "accepted" ? "border-green-400 bg-green-50"
-                                    : myOffer.status === "rejected" ? "border-gray-300 bg-gray-50 opacity-70"
-                                        : myOffer.status === "withdrawn" ? "border-orange-300 bg-orange-50/40"
-                                            : "border-amber-400 bg-amber-50/20"
+                            <div className={`border rounded-sm overflow-hidden shadow-sm ${
+                                myOffer.status === "accepted" ? "border-green-300 bg-green-50/60"
+                                    : myOffer.status === "rejected" ? "border-gray-200 bg-gray-50/60 opacity-70"
+                                        : myOffer.status === "withdrawn" ? "border-orange-200 bg-orange-50/30"
+                                            : "border-amber-300 bg-amber-50/20"
                             }`}>
-                                <div className={`flex items-center justify-between px-4 py-2.5 border-b ${
-                                    myOffer.status === "accepted" ? "border-green-200"
-                                        : myOffer.status === "rejected" ? "border-gray-200"
-                                            : myOffer.status === "withdrawn" ? "border-orange-200"
-                                                : "border-amber-200"
+                                <div className={`flex items-center justify-between px-3 py-1.5 border-b ${
+                                    myOffer.status === "accepted" ? "border-green-100"
+                                        : myOffer.status === "rejected" ? "border-gray-100"
+                                            : myOffer.status === "withdrawn" ? "border-orange-100"
+                                                : "border-amber-100"
                                 }`}>
                                     <div className="flex items-center gap-1.5">
-                                        <Send size={11} className={
+                                        <Send size={10} className={
                                             myOffer.status === "accepted" ? "text-green-600"
                                                 : myOffer.status === "rejected" ? "text-gray-400"
                                                     : myOffer.status === "withdrawn" ? "text-orange-500"
                                                         : "text-amber-600"
                                         } />
-                                        <span className="text-[9px] font-bold uppercase tracking-widest text-gray-600">Verdiğiniz Teklif</span>
+                                        <span className="text-[9px] font-bold uppercase tracking-widest text-gray-500">Verdiğiniz Teklif</span>
                                     </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
-                                            myOffer.status === "accepted" ? (myOffer.sale_confirmed_at ? "bg-green-200 text-green-900 border-green-400" : "bg-green-100 text-green-700 border-green-200")
-                                                : myOffer.status === "rejected" ? "bg-gray-100 text-gray-400 border-gray-200"
-                                                    : myOffer.status === "withdrawn" ? "bg-orange-100 text-orange-700 border-orange-200"
-                                                        : "bg-amber-100 text-amber-800 border-amber-300"
-                                        }`}>
-                                            {myOffer.status === "accepted"
-                                                ? (myOffer.sale_confirmed_at ? "Satış Tamamlandı" : "Kabul Edildi (Ön Anlaşma)")
-                                                : myOffer.status === "rejected" ? "Elendi"
-                                                    : myOffer.status === "withdrawn" ? "Geri Çekildi"
-                                                        : "Beklemede"}
-                                        </span>
-                                        {myOffer.status === "pending" && (
-                                            <button onClick={() => handleCancelOffer(myOffer.id)}
-                                                    title="Teklifi Geri Çek"
-                                                    className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition-all">
-                                                <XCircle size={14} />
-                                            </button>
-                                        )}
-                                    </div>
+                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                                        myOffer.status === "accepted" ? (myOffer.sale_confirmed_at ? "bg-green-200 text-green-900 border-green-400" : "bg-green-100 text-green-700 border-green-200")
+                                            : myOffer.status === "rejected" ? "bg-gray-100 text-gray-400 border-gray-200"
+                                                : myOffer.status === "withdrawn" ? "bg-orange-100 text-orange-700 border-orange-200"
+                                                    : "bg-amber-100 text-amber-800 border-amber-300"
+                                    }`}>
+                                        {myOffer.status === "accepted"
+                                            ? (myOffer.sale_confirmed_at ? "Satış Tamamlandı" : "Kabul Edildi (Ön Anlaşma)")
+                                            : myOffer.status === "rejected" ? "Elendi"
+                                                : myOffer.status === "withdrawn" ? "Geri Çekildi"
+                                                    : "Beklemede"}
+                                    </span>
                                 </div>
-                                <div className="px-4 py-3 flex items-center justify-between gap-3">
-                                    <div>
-                                        <p className={`text-base font-bold leading-none ${myOffer.status === "accepted" ? "text-green-700" : myOffer.status === "rejected" ? "text-gray-400" : "text-gray-900"}`}>
+                                <div className="px-3 py-2 flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <p className={`text-xs font-bold tracking-tight ${myOffer.status === "accepted" ? "text-green-700" : myOffer.status === "rejected" ? "text-gray-400" : "text-gray-900"}`}>
                                             {Number(myOffer.price).toLocaleString("tr-TR")} ₺
                                         </p>
-                                        <p className="text-[10px] text-gray-400 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
+                                        <p className="text-[9px] text-gray-400 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
                                     </div>
                                     {(() => {
                                         const pf = myOffer.portfolio_item?.features || {}
                                         const summary = [pf.yil, pf.marka, pf.model].filter(Boolean).join(" ")
                                         return summary ? (
                                             <div className="flex items-center gap-1 bg-white border border-amber-200 px-2 py-1 rounded flex-1 min-w-0">
-                                                <Car size={10} className="text-amber-500 flex-shrink-0" />
-                                                <span className="text-[10px] font-bold text-gray-600 truncate">{summary}</span>
+                                                <Car size={9} className="text-amber-500 flex-shrink-0" />
+                                                <span className="text-[9px] font-bold text-gray-600 truncate">{summary}</span>
                                             </div>
                                         ) : null
                                     })()}
-                                    {(myOffer.status === "pending" || myOffer.status === "withdrawn") && (
-                                        <button onClick={() => setEditingMyOffer(true)}
-                                                title={myOffer.status === "withdrawn" ? "Teklifi Düzenle ve Yeniden Gönder" : "Teklifi Düzenle"}
-                                                className="w-7 h-7 flex items-center justify-center rounded bg-purple-600 hover:bg-purple-700 text-white transition-colors flex-shrink-0">
-                                            <Pencil size={12} />
+                                    {/* Button group */}
+                                    <div className="flex items-center gap-1 flex-shrink-0">
+                                        {myOffer.status === "pending" && (
+                                            <button onClick={() => handleCancelOffer(myOffer.id)}
+                                                    title="Teklifi Geri Çek"
+                                                    className="w-6 h-6 flex items-center justify-center rounded text-gray-400 hover:text-red-600 hover:bg-red-50 border border-gray-200 hover:border-red-200 transition-all">
+                                                <XCircle size={12} />
+                                            </button>
+                                        )}
+                                        {(myOffer.status === "pending" || myOffer.status === "withdrawn") && (
+                                            <button onClick={() => setEditingMyOffer(true)}
+                                                    title={myOffer.status === "withdrawn" ? "Teklifi Düzenle ve Yeniden Gönder" : "Teklifi Düzenle"}
+                                                    className="w-6 h-6 flex items-center justify-center rounded bg-purple-600 hover:bg-purple-700 text-white transition-colors">
+                                                <Pencil size={11} />
+                                            </button>
+                                        )}
+                                        <button onClick={() => navigate(`/market/${demand.id}/offers/${myOffer.id}`)}
+                                                title={myOffer.status === "accepted" ? "Müşteri iletişim bilgisini gör" : "Teklif Detayını Gör"}
+                                                className="w-6 h-6 flex items-center justify-center rounded bg-white border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-gray-700 transition-colors">
+                                            <Eye size={11} />
                                         </button>
-                                    )}
-                                    <button onClick={() => navigate(`/market/${demand.id}/offers/${myOffer.id}`)}
-                                            title={myOffer.status === "accepted" ? "Müşteri iletişim bilgisini gör" : "Teklif Detayını Gör"}
-                                            className="w-7 h-7 flex items-center justify-center rounded bg-white border border-gray-200 hover:border-gray-300 text-gray-500 hover:text-gray-700 transition-colors flex-shrink-0">
-                                        <Eye size={12} />
-                                    </button>
+                                    </div>
                                 </div>
                             </div>
                         )}
