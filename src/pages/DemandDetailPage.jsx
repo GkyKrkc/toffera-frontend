@@ -460,9 +460,9 @@ export default function DemandDetailPage() {
                                             </div>
                                         ) : null
                                     })()}
-                                    {myOffer.status === "pending" && (
+                                    {(myOffer.status === "pending" || myOffer.status === "withdrawn") && (
                                         <button onClick={() => setEditingMyOffer(true)}
-                                                title="Teklifi Düzenle"
+                                                title={myOffer.status === "withdrawn" ? "Teklifi Düzenle ve Yeniden Gönder" : "Teklifi Düzenle"}
                                                 className="w-7 h-7 flex items-center justify-center rounded bg-purple-600 hover:bg-purple-700 text-white transition-colors flex-shrink-0">
                                             <Pencil size={12} />
                                         </button>

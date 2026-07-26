@@ -18,6 +18,7 @@ import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
 import api from "@/lib/axios"
+import OfferModal from "@/components/market/OfferModal"
 
 function formatPrice(val) { return val ? Number(val).toLocaleString("tr-TR") + " TL" : "—" }
 function timeAgo(d) {
@@ -137,6 +138,7 @@ export default function OfferDetailPage() {
     const [showContact, setShowContact] = useState(false)
     const [lightboxImg, setLightboxImg] = useState(null)
     const [extraImages, setExtraImages] = useState(null)
+    const [editingOffer, setEditingOffer] = useState(false)
 
     useEffect(() => {
         setLoading(true)
@@ -718,11 +720,19 @@ export default function OfferDetailPage() {
                         )}
 
                         {isWithdrawn && (
-                            <div className="bg-orange-50 border border-orange-200 rounded-sm p-3 flex items-center gap-2.5">
-                                <XCircle size={14} className="text-orange-500 flex-shrink-0" />
-                                <p className="text-[11px] text-orange-700 font-bold">
-                                    {isAgent ? "Bu teklifinizden vazgeçtiniz." : "Acente bu teklifinden vazgeçti."}
-                                </p>
+                            <div className="bg-orange-50 border border-orange-200 rounded-sm p-3 flex items-center justify-between gap-2.5 flex-wrap">
+                                <div className="flex items-center gap-2.5">
+                                    <XCircle size={14} className="text-orange-500 flex-shrink-0" />
+                                    <p className="text-[11px] text-orange-700 font-bold">
+                                        {isAgent ? "Bu teklifinizden vazgeçtiniz." : "Acente bu teklifinden vazgeçti."}
+                                    </p>
+                                </div>
+                                {isAgent && (
+                                    <button type="button" onClick={() => setEditingOffer(true)}
+                                            className="text-[10px] font-bold uppercase tracking-wider bg-orange-600 hover:bg-orange-700 text-white px-3 py-1.5 rounded-sm transition-colors flex-shrink-0">
+                                        Teklifi Düzenle ve Yeniden Gönder
+                                    </button>
+                                )}
                             </div>
                         )}
 
@@ -861,6 +871,20 @@ export default function OfferDetailPage() {
                     <img src={lightboxImg} alt="Büyük Görsel" className="max-w-full max-h-[90vh] object-contain rounded-sm shadow-2xl" />
                 </div>
             )}
+
+            {/* Geri çekilmiş teklifi düzenleyip yeniden gönderme — backend
+                update() withdrawn teklifi 'pending'e döndürerek yeniden
+                aktifleştiriyor (bkz. OfferController::update()). */}
+            <OfferModal open={editingOffer}
+                        offer={editingOffer ? offer : null}
+                        demand={demand}
+                        onClose={() => setEditingOffer(false)}
+                        onSuccess={() => {
+                            setEditingOffer(false)
+                            api.get(`/agent/offers/${offerId}`)
+                                .then(res => setOffer(res.data.data || res.data))
+                                .catch(() => setOffer(o => ({ ...o, status: "pending" })))
+                        }} />
         </div>
     )
 }
