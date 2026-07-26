@@ -94,42 +94,42 @@ function OfferRow({ offer, demand }) {
             : "bg-amber-50 text-amber-700 border-amber-200"
 
     return (
-        <div className={`bg-white border rounded p-3 shadow-sm relative overflow-hidden transition-all ${
+        <div className={`bg-white border rounded p-2.5 shadow-sm relative overflow-hidden transition-all ${
             isSold ? "border-red-300 bg-red-50/30"
                 : isAccepted ? "border-green-400 ring-1 ring-green-50"
                     : isRejected ? "border-gray-200 opacity-60 bg-gray-50/40"
                         : "border-gray-200 hover:border-gray-300 hover:shadow"
         }`}>
             <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-bold text-gray-700 text-xs truncate max-w-[65%]">
+                <span className="font-bold text-gray-700 text-[11px] truncate max-w-[62%]">
                     {offer.user?.company_name || offer.user?.name}
                 </span>
-                <span className={`text-[8px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded border flex-shrink-0 flex items-center gap-0.5 ${trustCls}`}>
-                    <ShieldCheck size={9} /> Güven %{trust}
+                <span className={`text-[7px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded border flex-shrink-0 flex items-center gap-0.5 ${trustCls}`}>
+                    <ShieldCheck size={8} /> %{trust}
                 </span>
             </div>
-            <div className="mb-2">
-                <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded ${offer.user?.agent_type ? "bg-indigo-50 text-indigo-600" : "bg-gray-100 text-gray-500"}`}>
+            <div className="mb-1.5">
+                <span className={`text-[7px] font-bold px-1.5 py-0.5 rounded ${offer.user?.agent_type ? "bg-indigo-50 text-indigo-600" : "bg-gray-100 text-gray-500"}`}>
                     {offer.user?.agent_type ? "Kurumsal Satıcı" : "Bireysel Satıcı"}
                 </span>
             </div>
 
             {isSold && (
-                <div className="flex items-center gap-1.5 bg-red-100 border border-red-200 text-red-700 rounded px-2 py-1 mb-2">
-                    <AlertTriangle size={11} className="flex-shrink-0" />
-                    <span className="text-[9px] font-bold uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 bg-red-100 border border-red-200 text-red-700 rounded px-1.5 py-1 mb-1.5">
+                    <AlertTriangle size={10} className="flex-shrink-0" />
+                    <span className="text-[8px] font-bold uppercase tracking-wider">
                         Araç Satıldı{offer.portfolio_item?.sold_at ? ` · ${formatDateTime(offer.portfolio_item.sold_at)}` : ""}
                     </span>
                 </div>
             )}
 
             <div className="flex items-center justify-between gap-2">
-                <p className={`text-sm font-bold tracking-tight ${isAccepted ? "text-green-700" : "text-purple-900"}`}>
+                <p className={`text-xs font-bold tracking-tight ${isAccepted ? "text-green-700" : "text-purple-900"}`}>
                     {formatPrice(offer.price)}
                 </p>
                 <button onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
-                        className="py-1 px-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 text-[9px] font-bold uppercase tracking-wider rounded flex items-center justify-center gap-1 transition-all flex-shrink-0">
-                    <Eye size={10} /> Detay
+                        className="py-1 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 text-[8px] font-bold uppercase tracking-wider rounded flex items-center justify-center gap-1 transition-all flex-shrink-0">
+                    <Eye size={9} /> Detay
                 </button>
             </div>
         </div>
@@ -162,9 +162,11 @@ export default function DemandDetailPage() {
     const visibleOffers = useMemo(() => {
         let list = [...offers]
         if (offerFilter !== "all") list = list.filter(o => o.status === offerFilter)
+        const trustOf = o => Math.round(o.user?.trust_score ?? o.user?.reliability_score ?? 100)
         switch (offerSort) {
             case "price_asc": list.sort((a, b) => Number(a.price) - Number(b.price)); break
             case "price_desc": list.sort((a, b) => Number(b.price) - Number(a.price)); break
+            case "trust_desc": list.sort((a, b) => trustOf(b) - trustOf(a)); break
             case "date_new": list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); break
             case "date_old": list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); break
             default: break
@@ -338,87 +340,54 @@ export default function DemandDetailPage() {
                             </div>
                         </div>
 
-                        {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
+                        {/* Gelen Teklifler — talep sahibine, MÜŞTERİ TALEBİ kartının altında,
+                            küçük puntolu ve üzerinde filtre/sıralama bölümü var. */}
+                        {isOwner && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                    <div className="flex items-center gap-2">
-                                        {isVasita ? <Car size={15} className="text-purple-600" /> : <Building2 size={15} className="text-amber-600" />}
-                                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700">
-                                            {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
-                                        </p>
-                                    </div>
-                                    <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2.5 py-1 border border-purple-200 rounded">
-                                        {demand.category?.name} Kriterleri
-                                    </span>
+                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
+                                        <Send size={12} className="text-purple-600" /> GELEN TEKLİFLER
+                                        <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
+                                    </p>
+                                    <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
+                                            className="text-[9px] font-bold text-gray-500 bg-white border border-gray-200 rounded-full px-2.5 py-1 outline-none cursor-pointer">
+                                        <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
+                                        <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
+                                        <option value="trust_desc">Firma Güvenilirliği</option>
+                                        <option value="date_new">Tarih: En Yeni</option>
+                                        <option value="date_old">Tarih: En Eski</option>
+                                    </select>
                                 </div>
-                                <div className="p-6">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-0">
-                                        <div>
-                                            <DottedRow label="Aranan Marka" value={features.marka} isPurple />
-                                            <DottedRow label="Model / Seri" value={features.model} />
-                                            <DottedRow label="Model Yılı" value={features.yil} />
-                                            <DottedRow label="Şanzıman" value={features.vites} />
-                                            <DottedRow label="Yakıt Tipi" value={features.yakit} />
-                                            <DottedRow label="Kilometre" value={features.km} isRed />
-                                            <DottedRow label="Renk Tercihi" value={features.renk} />
-                                            <DottedRow label="Emlak Tipi" value={features.emlak_tipi} />
-                                            <DottedRow label="Oda Sayısı" value={features.oda_sayisi} />
-                                            <DottedRow label="Metrekare" value={features.metrekare && `${features.metrekare} m²`} />
+                                <div className="px-5 pt-3 flex items-center gap-1.5 flex-wrap">
+                                    {[
+                                        { key: "all", label: "Tümü" },
+                                        { key: "pending", label: "Değerlendirmede" },
+                                        { key: "accepted", label: "Kabul Edilen" },
+                                        { key: "rejected", label: "Elenen" },
+                                        { key: "withdrawn", label: "Geri Çekilen" },
+                                    ].map(f => (
+                                        <button key={f.key} onClick={() => setOfferFilter(f.key)}
+                                                className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border transition-all ${
+                                                    offerFilter === f.key ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+                                                }`}>
+                                            {f.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="p-5">
+                                    {offers.length === 0 ? (
+                                        <div className="text-center py-6">
+                                            <Activity className="text-gray-300 mx-auto mb-2" size={20} />
+                                            <p className="text-[11px] font-bold text-gray-400">Henüz teklif iletilmemiş.</p>
                                         </div>
-                                        <div>
-                                            <DottedRow label="Katılım Finansı" value={features.katilim_finansi ? "Uygundur" : null} isGreen />
-                                            <DottedRow label="Takas Durumu" value={features.takas === "evet" ? "Takas Düşünülebilir" : features.takas === "hayir" ? "Takas Yok" : null} />
-                                            <DottedRow label="Boya Toleransı" value={features.boya_durumu} />
-                                            <DottedRow label="Değişen Toleransı" value={features.degisen_parca} />
-                                            <DottedRow label="Tramer Durumu" value={features.tramer_bilgisi_istiyorum ? "Tramer Kaydı Görmek İstiyorum" : null} />
-                                            <DottedRow label="Max Tramer" value={features.tramer_limit && `${Number(features.tramer_limit).toLocaleString("tr-TR")} TL`} isRed />
-                                            <DottedRow label="Kat" value={features.kat} />
-                                            <DottedRow label="Isıtma" value={features.isitma} />
-                                            <DottedRow label="Yapı Yaşı" value={features.yapi_yasi} />
+                                    ) : visibleOffers.length === 0 ? (
+                                        <div className="text-center py-6">
+                                            <Activity className="text-gray-300 mx-auto mb-2" size={20} />
+                                            <p className="text-[11px] font-bold text-gray-400">Bu filtreye uyan teklif yok.</p>
                                         </div>
-                                    </div>
-
-                                    {features.kabul_edilemez?.length > 0 && (
-                                        <div className="mt-3 pt-3 border-t border-gray-100">
-                                            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 flex items-center gap-1.5">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
-                                                Kabul Edilmez Hasar / Kaporta Durumları
-                                            </p>
-                                            <div className="p-3 bg-red-50/40 border border-red-100 rounded flex items-start gap-3">
-                                                <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={16} />
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {features.kabul_edilemez.map(p => (
-                                                        <span key={p} className="text-[10px] font-bold px-2 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {(features.eksper_raporu_istiyorum || features.katilim_finansi) && (
-                                        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            {features.eksper_raporu_istiyorum && (
-                                                <div className="flex items-start gap-3 p-4 border border-purple-100 bg-purple-50/30 rounded">
-                                                    <ShieldCheck className="text-purple-600 mt-0.5 flex-shrink-0" size={16} />
-                                                    <div>
-                                                        <p className="text-xs font-bold text-purple-950">TSE Onaylı Ekspertiz Zorunlu</p>
-                                                        <p className="text-[10px] text-purple-700 font-medium mt-1 leading-relaxed">
-                                                            Alıcı, satım öncesinde güncel ekspertiz raporu talep etmektedir.
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            )}
-                                            {features.katilim_finansi && (
-                                                <div className="flex items-start gap-3 p-4 border border-green-100 bg-green-50/30 rounded">
-                                                    <Star className="text-green-600 mt-0.5 flex-shrink-0" size={16} />
-                                                    <div>
-                                                        <p className="text-xs font-bold text-green-950">Katılım Finansı Uyumlu Araç</p>
-                                                        <p className="text-[10px] text-green-700 font-medium mt-1 leading-relaxed">
-                                                            Faizsiz finansman kuruluşlarıyla çalışmaya uygunluk aranıyor.
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            )}
+                                    ) : (
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[600px] overflow-y-auto">
+                                            {visibleOffers.map(offer => <OfferRow key={offer.id} offer={offer} demand={demand} />)}
                                         </div>
                                     )}
                                 </div>
@@ -447,6 +416,90 @@ export default function DemandDetailPage() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
+                        {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                                    <div className="flex items-center gap-2 mb-1">
+                                        {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
+                                        <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700">
+                                            {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
+                                        </p>
+                                    </div>
+                                    <span className="text-[9px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 border border-purple-200 rounded inline-block">
+                                        {demand.category?.name} Kriterleri
+                                    </span>
+                                </div>
+                                <div className="p-4">
+                                    <div>
+                                        <DottedRow label="Aranan Marka" value={features.marka} isPurple />
+                                        <DottedRow label="Model / Seri" value={features.model} />
+                                        <DottedRow label="Model Yılı" value={features.yil} />
+                                        <DottedRow label="Şanzıman" value={features.vites} />
+                                        <DottedRow label="Yakıt Tipi" value={features.yakit} />
+                                        <DottedRow label="Kilometre" value={features.km} isRed />
+                                        <DottedRow label="Renk Tercihi" value={features.renk} />
+                                        <DottedRow label="Emlak Tipi" value={features.emlak_tipi} />
+                                        <DottedRow label="Oda Sayısı" value={features.oda_sayisi} />
+                                        <DottedRow label="Metrekare" value={features.metrekare && `${features.metrekare} m²`} />
+                                        <DottedRow label="Katılım Finansı" value={features.katilim_finansi ? "Uygundur" : null} isGreen />
+                                        <DottedRow label="Takas Durumu" value={features.takas === "evet" ? "Takas Düşünülebilir" : features.takas === "hayir" ? "Takas Yok" : null} />
+                                        <DottedRow label="Boya Toleransı" value={features.boya_durumu} />
+                                        <DottedRow label="Değişen Toleransı" value={features.degisen_parca} />
+                                        <DottedRow label="Tramer Durumu" value={features.tramer_bilgisi_istiyorum ? "Tramer Kaydı Görmek İstiyorum" : null} />
+                                        <DottedRow label="Max Tramer" value={features.tramer_limit && `${Number(features.tramer_limit).toLocaleString("tr-TR")} TL`} isRed />
+                                        <DottedRow label="Kat" value={features.kat} />
+                                        <DottedRow label="Isıtma" value={features.isitma} />
+                                        <DottedRow label="Yapı Yaşı" value={features.yapi_yasi} />
+                                    </div>
+
+                                    {features.kabul_edilemez?.length > 0 && (
+                                        <div className="mt-3 pt-3 border-t border-gray-100">
+                                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                                                Kabul Edilmez Hasar / Kaporta
+                                            </p>
+                                            <div className="p-2.5 bg-red-50/40 border border-red-100 rounded flex items-start gap-2">
+                                                <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={13} />
+                                                <div className="flex flex-wrap gap-1">
+                                                    {features.kabul_edilemez.map(p => (
+                                                        <span key={p} className="text-[9px] font-bold px-1.5 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {(features.eksper_raporu_istiyorum || features.katilim_finansi) && (
+                                        <div className="mt-3 space-y-2">
+                                            {features.eksper_raporu_istiyorum && (
+                                                <div className="flex items-start gap-2 p-2.5 border border-purple-100 bg-purple-50/30 rounded">
+                                                    <ShieldCheck className="text-purple-600 mt-0.5 flex-shrink-0" size={13} />
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-purple-950">TSE Onaylı Ekspertiz Zorunlu</p>
+                                                        <p className="text-[9px] text-purple-700 font-medium mt-0.5 leading-relaxed">
+                                                            Alıcı, satım öncesinde güncel ekspertiz raporu talep etmektedir.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {features.katilim_finansi && (
+                                                <div className="flex items-start gap-2 p-2.5 border border-green-100 bg-green-50/30 rounded">
+                                                    <Star className="text-green-600 mt-0.5 flex-shrink-0" size={13} />
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-green-950">Katılım Finansı Uyumlu</p>
+                                                        <p className="text-[9px] text-green-700 font-medium mt-0.5 leading-relaxed">
+                                                            Faizsiz finansman kuruluşlarıyla çalışmaya uygunluk aranıyor.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Verdiğiniz Teklif */}
                         {isAgent && !isOwner && myOffer && (
@@ -570,52 +623,6 @@ export default function DemandDetailPage() {
                                     className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 rounded-sm shadow transition-all flex items-center justify-center gap-2">
                                 <Plus size={14} /> Giriş Yap & Teklif Ver
                             </button>
-                        )}
-
-                        {/* Gelen teklifler — talep sahibine */}
-                        {isOwner && (
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between px-1">
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TEKLİFLER</p>
-                                    <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
-                                            className="text-[9px] font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-2 py-0.5 outline-none cursor-pointer">
-                                        <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
-                                        <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
-                                        <option value="date_new">Tarih: En Yeni</option>
-                                        <option value="date_old">Tarih: En Eski</option>
-                                    </select>
-                                </div>
-                                <div className="flex items-center gap-1.5 px-1">
-                                    {[
-                                        { key: "all", label: "Tümü" },
-                                        { key: "pending", label: "Değerlendirmede" },
-                                        { key: "accepted", label: "Kabul Edilen" },
-                                        { key: "rejected", label: "Elenen" },
-                                    ].map(f => (
-                                        <button key={f.key} onClick={() => setOfferFilter(f.key)}
-                                                className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border transition-all ${
-                                                    offerFilter === f.key ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
-                                                }`}>
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
-                                {offers.length === 0 ? (
-                                    <div className="bg-white border border-gray-200 rounded-sm p-6 text-center shadow-sm">
-                                        <Activity className="text-gray-300 mx-auto mb-2" size={22} />
-                                        <p className="text-xs font-bold text-gray-500">Henüz teklif iletilmemiş.</p>
-                                    </div>
-                                ) : visibleOffers.length === 0 ? (
-                                    <div className="bg-white border border-gray-200 rounded-sm p-6 text-center shadow-sm">
-                                        <Activity className="text-gray-300 mx-auto mb-2" size={22} />
-                                        <p className="text-xs font-bold text-gray-500">Bu filtreye uyan teklif yok.</p>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-2.5 max-h-[600px] overflow-y-auto">
-                                        {visibleOffers.map(offer => <OfferRow key={offer.id} offer={offer} demand={demand} />)}
-                                    </div>
-                                )}
-                            </div>
                         )}
 
                         {demand.status === "completed" && (
