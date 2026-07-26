@@ -278,6 +278,10 @@ export default function DemandDetailPage() {
                                 <MapPin size={10} className="text-purple-400" /> {demand.district}
                             </span>
                         )}
+                        <CountdownBadge expiresAt={demand.expires_at} />
+                        <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
+                            <Send size={11} /> {demand.offers_count ?? offers.length ?? 0} Teklif
+                        </span>
                         <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
                             <Clock size={11} className="text-purple-600" /> Talep No: #{demand.id}
                         </span>
@@ -312,6 +316,9 @@ export default function DemandDetailPage() {
                                 </p>
                             </div>
                             <div className="p-5">
+                                <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-3">
+                                    {demand.title}
+                                </h1>
                                 {demand.description && (
                                     <p className="text-xs text-gray-600 leading-relaxed font-medium bg-gray-50/50 border border-gray-100 rounded p-3 italic mb-3">
                                         "{demand.description}"
@@ -398,24 +405,6 @@ export default function DemandDetailPage() {
 
                     {/* ── SAĞ 4 ── */}
                     <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
-
-                        {/* Talep Özeti — herkese açık: başlık, kalan süre, teklif sayısı.
-                            Bütçe kasıtlı olarak burada gösterilmiyor. */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center gap-1.5">
-                                <MessageSquare size={12} className="text-purple-600" />
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500">Talep Özeti</p>
-                            </div>
-                            <div className="p-4 space-y-3">
-                                <h1 className="text-sm font-bold text-gray-800 leading-snug">{demand.title}</h1>
-                                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-gray-100">
-                                    <CountdownBadge expiresAt={demand.expires_at} />
-                                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-100 px-2.5 py-1.5 rounded flex items-center gap-1">
-                                        <span className="text-xs leading-none">{demand.offers_count ?? offers.length ?? 0}</span> Teklif
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
 
                         {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
