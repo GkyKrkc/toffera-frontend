@@ -326,7 +326,7 @@ export default function DemandDetailPage() {
                                 )}
 
                                 {features.kabul_edilemez?.length > 0 && (
-                                    <div className="mb-3">
+                                    <div>
                                         <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
                                             Kabul Edilmez Hasar / Kaporta Durumları
@@ -341,27 +341,6 @@ export default function DemandDetailPage() {
                                         </div>
                                     </div>
                                 )}
-
-                                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs">
-                                    <div className="flex items-center gap-2.5">
-                                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200">
-                                            {demand.owner_masked_name?.charAt(0) || "M"}
-                                        </div>
-                                        <div>
-                                            {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
-                                                maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
-                                                yanında sadece maskelenmiş hâli (ör. "G**** K********")
-                                                gösteriliyor. */}
-                                            <p className="font-bold text-gray-900">
-                                                Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
-                                            </p>
-                                            <p className="text-[10px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-50 border border-green-100 px-2.5 py-1 rounded">
-                                        <ShieldCheck size={11} /> GÜVENLİ TİCARET ÜYESİ
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -375,7 +354,7 @@ export default function DemandDetailPage() {
                                         <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
                                     </p>
                                     <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
-                                            className="text-[9px] font-bold text-gray-500 bg-white border border-gray-200 rounded-full px-2.5 py-1 outline-none cursor-pointer">
+                                            className="text-[9px] font-bold text-gray-600 bg-white border border-gray-200 rounded px-2.5 py-1.5 outline-none cursor-pointer">
                                         <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
                                         <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
                                         <option value="trust_desc">Firma Güvenilirliği</option>
@@ -383,7 +362,7 @@ export default function DemandDetailPage() {
                                         <option value="date_old">Tarih: En Eski</option>
                                     </select>
                                 </div>
-                                <div className="px-5 pt-3 flex items-center gap-1.5 flex-wrap">
+                                <div className="px-5 py-3 flex items-center gap-1.5 flex-wrap border-b border-gray-50">
                                     {[
                                         { key: "all", label: "Tümü" },
                                         { key: "pending", label: "Değerlendirmede" },
@@ -392,8 +371,8 @@ export default function DemandDetailPage() {
                                         { key: "withdrawn", label: "Geri Çekilen" },
                                     ].map(f => (
                                         <button key={f.key} onClick={() => setOfferFilter(f.key)}
-                                                className={`text-[9px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border transition-all ${
-                                                    offerFilter === f.key ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300"
+                                                className={`text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded border transition-all ${
+                                                    offerFilter === f.key ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300 hover:text-gray-700"
                                                 }`}>
                                             {f.label}
                                         </button>
@@ -586,6 +565,35 @@ export default function DemandDetailPage() {
 
                     {/* ── SAĞ 4 ── */}
                     <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
+
+                        {/* Doğrulanmış Alıcı — talep sahibinin maskelenmiş kimliği */}
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
+                                    <ShieldCheck size={12} className="text-green-600" /> TALEP SAHİBİ
+                                </p>
+                            </div>
+                            <div className="p-4">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200 flex-shrink-0">
+                                        {demand.owner_masked_name?.charAt(0) || "M"}
+                                    </div>
+                                    <div className="min-w-0">
+                                        {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
+                                            maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
+                                            yanında sadece maskelenmiş hâli (ör. "G**** K********")
+                                            gösteriliyor. */}
+                                        <p className="font-bold text-gray-900 text-xs truncate">
+                                            Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
+                                        </p>
+                                        <p className="text-[9px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-1 text-[9px] font-bold text-green-700 bg-green-50 border border-green-100 px-2.5 py-1.5 rounded mt-3">
+                                    <ShieldCheck size={10} /> GÜVENLİ TİCARET ÜYESİ
+                                </div>
+                            </div>
+                        </div>
 
                         {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
