@@ -34,7 +34,6 @@ function timeAgo(dateStr) {
     return "Az önce"
 }
 function formatPrice(val) { return val ? Number(val).toLocaleString("tr-TR") + " TL" : "—" }
-function formatBudget(val) { return val ? Number(val).toLocaleString("tr-TR") + " ₺" : null }
 function formatDateTime(dateStr) {
     if (!dateStr) return ""
     return new Date(dateStr).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -269,6 +268,14 @@ export default function DemandDetailPage() {
                         <ArrowLeft size={14} /> Talep Pazaryerine Dön
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-100 px-2.5 py-1.5 rounded flex items-center gap-1">
+                            {demand.category?.name} Alım Talebi
+                        </span>
+                        {demand.district && (
+                            <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1">
+                                <MapPin size={10} className="text-purple-400" /> {demand.district}
+                            </span>
+                        )}
                         <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
                             <Clock size={11} className="text-purple-600" /> Talep No: #{demand.id}
                         </span>
@@ -287,44 +294,6 @@ export default function DemandDetailPage() {
                             }`} />
                             {demand.status === "completed" ? "Tamamlandı" : demand.status === "matched" ? "Ön Anlaşma" : "Aktif Talep"}
                         </span>
-                    </div>
-                </div>
-
-                {/* ── Talep Başlık Kartı — form sayfalarındaki FormShell header düzeniyle aynı ── */}
-                <div className="bg-white border border-gray-200 rounded-sm shadow-sm mb-4 overflow-hidden">
-                    <div className="border-b border-gray-100 px-4 md:px-6 pt-5 pb-4 bg-white">
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
-                            <span className="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded">
-                                {demand.category?.name} Alım Talebi
-                            </span>
-                            {demand.district && (
-                                <span className="text-[9px] font-semibold text-gray-400 flex items-center gap-1">
-                                    <MapPin size={10} className="text-purple-400" /> {demand.district}
-                                </span>
-                            )}
-                            <CountdownBadge expiresAt={demand.expires_at} />
-                        </div>
-                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug flex items-center gap-2">
-                            <MessageSquare className="w-5 h-5 text-purple-600 flex-shrink-0" /> {demand.title}
-                        </h1>
-                    </div>
-                    <div className="bg-gray-50 px-4 md:px-6 py-3 flex flex-wrap items-center gap-5">
-                        <div>
-                            <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest">Hedef Bütçe</p>
-                            <p className="text-base font-bold text-purple-700 tracking-tight leading-none mt-1">
-                                {formatBudget(demand.max_budget) || "—"}
-                            </p>
-                        </div>
-                        {demand.min_budget && (
-                            <div className="border-l border-gray-200 pl-5">
-                                <p className="text-[8px] text-gray-400 font-bold uppercase tracking-widest">Minimum</p>
-                                <p className="text-xs font-bold text-gray-700 mt-1">{formatBudget(demand.min_budget)}</p>
-                            </div>
-                        )}
-                        <div className="ml-auto bg-amber-50 border border-amber-100 text-amber-800 px-3 py-1.5 rounded flex items-center gap-1.5">
-                            <span className="text-sm font-bold leading-none">{demand.offers_count ?? offers.length ?? 0}</span>
-                            <span className="text-[9px] font-bold uppercase tracking-wider">Teklif</span>
-                        </div>
                     </div>
                 </div>
 
@@ -460,6 +429,24 @@ export default function DemandDetailPage() {
 
                     {/* ── SAĞ 4 ── */}
                     <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
+
+                        {/* Talep Özeti — herkese açık: başlık, kalan süre, teklif sayısı.
+                            Bütçe kasıtlı olarak burada gösterilmiyor. */}
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center gap-1.5">
+                                <MessageSquare size={12} className="text-purple-600" />
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500">Talep Özeti</p>
+                            </div>
+                            <div className="p-4 space-y-3">
+                                <h1 className="text-sm font-bold text-gray-800 leading-snug">{demand.title}</h1>
+                                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-gray-100">
+                                    <CountdownBadge expiresAt={demand.expires_at} />
+                                    <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-100 px-2.5 py-1.5 rounded flex items-center gap-1">
+                                        <span className="text-xs leading-none">{demand.offers_count ?? offers.length ?? 0}</span> Teklif
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
 
                         {/* Verdiğiniz Teklif */}
                         {isAgent && !isOwner && myOffer && (

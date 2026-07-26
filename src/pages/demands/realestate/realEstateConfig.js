@@ -117,10 +117,8 @@ export function buildRealEstateDescription({ condition, kategori, islemTipi, il,
 
     if (features.bekleme_suresi) satirlar.push(`Taşınma / teslim beklentisi: ${features.bekleme_suresi}.`)
 
-    if (maxBudget && Number(maxBudget) > 0) {
-        const birim = islemTipi === "satilik" ? "₺" : "₺/ay"
-        satirlar.push(`Maksimum bütçe: ${Number(maxBudget).toLocaleString("tr-TR")} ${birim}.`)
-    }
+    // NOT: Maksimum bütçe artık açıklama metnine eklenmiyor — bütçe bilgisi
+    // talep detay sayfasında herkese açık şekilde gösterilmiyor.
 
     return satirlar.join(" ")
 }

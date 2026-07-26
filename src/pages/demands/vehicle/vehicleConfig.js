@@ -101,7 +101,8 @@ export function buildVehicleDescription({ condition, kategori, selBrand, selMode
     }
 
     if (features.katilim_finansi) satirlar.push("Katılım finansına uygun satıcılar tercih ediliyor.")
-    if (maxBudget && Number(maxBudget) > 0) satirlar.push(`Maksimum bütçe: ${Number(maxBudget).toLocaleString("tr-TR")} ₺.`)
+    // NOT: Maksimum bütçe artık açıklama metnine eklenmiyor — bütçe bilgisi
+    // talep detay sayfasında herkese açık şekilde gösterilmiyor.
 
     return satirlar.join(" ")
 }
