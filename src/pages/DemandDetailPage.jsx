@@ -251,19 +251,19 @@ export default function DemandDetailPage() {
     return (
         <div className="min-h-screen bg-gray-100 flex flex-col">
             <Header />
-            <div className="max-w-[1200px] mx-auto w-full px-4 py-3 flex-1">
+            <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
                 {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-3">
+                <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6" aria-label="Breadcrumb">
                     <button onClick={() => navigate("/")} className="hover:text-purple-700 transition-colors">Ana Sayfa</button>
-                    <ChevronRight size={10} />
+                    <ChevronRight size={12} className="text-gray-300" />
                     <button onClick={() => navigate("/market")} className="hover:text-purple-700 transition-colors">Pazaryeri</button>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700 truncate max-w-[200px]">{demand.title}</span>
-                </div>
+                    <ChevronRight size={12} className="text-gray-300" />
+                    <span className="text-gray-600 truncate max-w-[200px]">{demand.title}</span>
+                </nav>
 
                 {/* Üst bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <button onClick={() => navigate(-1)}
                             className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 hover:text-purple-700 transition-colors">
                         <ArrowLeft size={14} /> Talep Pazaryerine Dön
@@ -275,50 +275,55 @@ export default function DemandDetailPage() {
                         <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
                             <Calendar size={11} className="text-amber-500" /> {timeAgo(demand.created_at)}
                         </span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border shadow-sm bg-green-50 text-green-700 border-green-200 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" /> Aktif Talep
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border shadow-sm flex items-center gap-1.5 ${
+                            demand.status === "completed" ? "bg-purple-50 text-purple-700 border-purple-200"
+                                : demand.status === "matched" ? "bg-amber-50 text-amber-700 border-amber-200"
+                                    : "bg-green-50 text-green-700 border-green-200"
+                        }`}>
+                            <span className={`w-1.5 h-1.5 rounded-full ${
+                                demand.status === "active" ? "bg-green-500 animate-pulse"
+                                    : demand.status === "matched" ? "bg-amber-500"
+                                        : "bg-purple-500"
+                            }`} />
+                            {demand.status === "completed" ? "Tamamlandı" : demand.status === "matched" ? "Ön Anlaşma" : "Aktif Talep"}
                         </span>
                     </div>
                 </div>
 
-                {/* ── HERO BANNER ── */}
-                <div className="bg-gradient-to-r from-gray-900 to-gray-950 text-white rounded-sm p-3 md:p-4 mb-4 shadow-lg relative overflow-hidden border border-gray-800">
-                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-                        <div className="lg:col-span-8 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[8px] font-bold tracking-widest uppercase bg-purple-600 text-white px-2 py-0.5 rounded">
-                                    {demand.category?.name} Alım Talebi
+                {/* ── Talep Başlık Kartı — form sayfalarındaki FormShell header düzeniyle aynı ── */}
+                <div className="bg-white border border-gray-200 rounded-sm shadow-sm mb-4 overflow-hidden">
+                    <div className="border-b border-gray-100 px-4 md:px-6 pt-5 pb-4 bg-white">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                            <span className="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded">
+                                {demand.category?.name} Alım Talebi
+                            </span>
+                            {demand.district && (
+                                <span className="text-[9px] font-semibold text-gray-400 flex items-center gap-1">
+                                    <MapPin size={10} className="text-purple-400" /> {demand.district}
                                 </span>
-                                {demand.district && (
-                                    <span className="text-[9px] font-semibold text-gray-400 flex items-center gap-1">
-                                        <MapPin size={10} className="text-purple-400" /> {demand.district}
-                                    </span>
-                                )}
-                                <CountdownBadge expiresAt={demand.expires_at} />
-                            </div>
-                            <h1 className="text-sm font-bold tracking-tight leading-snug uppercase text-white">
-                                {demand.title}
-                            </h1>
+                            )}
+                            <CountdownBadge expiresAt={demand.expires_at} />
                         </div>
-                        <div className="lg:col-span-4 bg-white/5 border border-white/10 rounded px-3 py-2 flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest">Hedef Bütçe</p>
-                                <p className="text-base font-bold text-green-400 tracking-tight leading-none mt-0.5">
-                                    {formatBudget(demand.max_budget) || "—"}
-                                </p>
+                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug flex items-center gap-2">
+                            <MessageSquare className="w-5 h-5 text-purple-600 flex-shrink-0" /> {demand.title}
+                        </h1>
+                    </div>
+                    <div className="bg-gray-50 px-4 md:px-6 py-3 flex flex-wrap items-center gap-5">
+                        <div>
+                            <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest">Hedef Bütçe</p>
+                            <p className="text-base font-bold text-purple-700 tracking-tight leading-none mt-1">
+                                {formatBudget(demand.max_budget) || "—"}
+                            </p>
+                        </div>
+                        {demand.min_budget && (
+                            <div className="border-l border-gray-200 pl-5">
+                                <p className="text-[8px] text-gray-400 font-bold uppercase tracking-widest">Minimum</p>
+                                <p className="text-xs font-bold text-gray-700 mt-1">{formatBudget(demand.min_budget)}</p>
                             </div>
-                            <div className="flex items-center gap-2">
-                                {demand.min_budget && (
-                                    <div className="text-right border-l border-white/10 pl-3">
-                                        <p className="text-[8px] text-gray-400 font-bold">Minimum</p>
-                                        <p className="text-xs font-bold text-white">{formatBudget(demand.min_budget)}</p>
-                                    </div>
-                                )}
-                                <div className="bg-amber-400 text-amber-900 px-2 py-1 rounded flex flex-col items-center leading-none flex-shrink-0">
-                                    <span className="text-sm font-bold">{demand.offers_count ?? offers.length ?? 0}</span>
-                                    <span className="text-[8px] font-bold uppercase tracking-wider">Teklif</span>
-                                </div>
-                            </div>
+                        )}
+                        <div className="ml-auto bg-amber-50 border border-amber-100 text-amber-800 px-3 py-1.5 rounded flex items-center gap-1.5">
+                            <span className="text-sm font-bold leading-none">{demand.offers_count ?? offers.length ?? 0}</span>
+                            <span className="text-[9px] font-bold uppercase tracking-wider">Teklif</span>
                         </div>
                     </div>
                 </div>
@@ -329,40 +334,44 @@ export default function DemandDetailPage() {
                     {/* ── SOL 8 ── */}
                     <div className="lg:col-span-8 space-y-4">
 
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
-                            <h3 className="text-xs font-bold text-gray-900 uppercase tracking-widest pb-2 border-b border-gray-100 flex items-center gap-2 mb-4">
-                                <MessageSquare size={14} className="text-purple-600" /> MÜŞTERİ TALEBİ VE DETAYLI AÇIKLAMA
-                            </h3>
-                            {demand.description && (
-                                <p className="text-xs text-gray-600 leading-relaxed font-medium bg-gray-50/50 border border-gray-100 rounded p-3 italic mb-3">
-                                    "{demand.description}"
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
+                                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
+                                    <MessageSquare size={14} className="text-purple-600" /> MÜŞTERİ TALEBİ VE DETAYLI AÇIKLAMA
                                 </p>
-                            )}
-                            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200">
-                                        {demand.owner_masked_name?.charAt(0) || "M"}
+                            </div>
+                            <div className="p-5">
+                                {demand.description && (
+                                    <p className="text-xs text-gray-600 leading-relaxed font-medium bg-gray-50/50 border border-gray-100 rounded p-3 italic mb-3">
+                                        "{demand.description}"
+                                    </p>
+                                )}
+                                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs">
+                                    <div className="flex items-center gap-2.5">
+                                        <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200">
+                                            {demand.owner_masked_name?.charAt(0) || "M"}
+                                        </div>
+                                        <div>
+                                            {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
+                                                maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
+                                                yanında sadece maskelenmiş hâli (ör. "G**** K********")
+                                                gösteriliyor. */}
+                                            <p className="font-bold text-gray-900">
+                                                Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
+                                            </p>
+                                            <p className="text-[10px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
-                                            maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
-                                            yanında sadece maskelenmiş hâli (ör. "G**** K********")
-                                            gösteriliyor. */}
-                                        <p className="font-bold text-gray-900">
-                                            Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
-                                        </p>
-                                        <p className="text-[10px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
+                                    <div className="flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-50 border border-green-100 px-2.5 py-1 rounded">
+                                        <ShieldCheck size={11} /> GÜVENLİ TİCARET ÜYESİ
                                     </div>
-                                </div>
-                                <div className="flex items-center gap-1 text-[10px] font-bold text-green-700 bg-green-50 border border-green-100 px-2.5 py-1 rounded">
-                                    <ShieldCheck size={11} /> GÜVENLİ TİCARET ÜYESİ
                                 </div>
                             </div>
                         </div>
 
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100 bg-gray-50">
+                                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50">
                                     <div className="flex items-center gap-2">
                                         {isVasita ? <Car size={15} className="text-purple-600" /> : <Building2 size={15} className="text-amber-600" />}
                                         <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700">
