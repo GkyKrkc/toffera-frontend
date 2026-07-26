@@ -132,7 +132,7 @@ export default function RealEstateListPage() {
         try {
             await api.delete(`/agent/portfolio/${id}`)
             setItems(prev => prev.filter(i => i.id !== id))
-            toast({ message: "Mülk silindi." })
+            toast({ message: "Gayrimenkul silindi." })
         } catch { toast({ message: "Silme başarısız.", type: "error" }) }
     }
 
@@ -183,7 +183,7 @@ export default function RealEstateListPage() {
                     </div>
                     <Link to="/portfolio/realestate/add"
                           className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                        <Plus size={13} /> Mülk Ekle
+                        <Plus size={13} /> Gayrimenkul Ekle
                     </Link>
                 </div>
 
@@ -223,13 +223,13 @@ export default function RealEstateListPage() {
 
                         <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white flex-1 flex flex-col">
                             <p className="text-[9px] font-bold uppercase tracking-wider text-amber-400 mb-1.5">Pazaryeri</p>
-                            <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni mülk ekle</h3>
+                            <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni gayrimenkul ekle</h3>
                             <p className="text-gray-400 text-[10px] font-medium leading-relaxed mb-4">
-                                Stoğunuza yeni mülk ekleyin, gelen taleplere otomatik eşleşin.
+                                Stoğunuza yeni gayrimenkul ekleyin, gelen taleplere otomatik eşleşin.
                             </p>
                             <Link to="/portfolio/realestate/add"
                                   className="flex items-center justify-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all mt-auto">
-                                <Plus size={12} /> Mülk Ekle
+                                <Plus size={12} /> Gayrimenkul Ekle
                             </Link>
                         </div>
                     </div>
@@ -275,13 +275,13 @@ export default function RealEstateListPage() {
                                     <div className="w-12 h-12 bg-amber-50 rounded flex items-center justify-center mx-auto mb-3 text-amber-300">
                                         <Building2 size={22} />
                                     </div>
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Mülk Bulunamadı</p>
+                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Gayrimenkul Bulunamadı</p>
                                     <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
-                                        {search ? "Arama kriterlerinize uygun mülk yok." : "Henüz portföyünüze mülk eklemediniz."}
+                                        {search ? "Arama kriterlerinize uygun gayrimenkul yok." : "Henüz portföyünüze gayrimenkul eklemediniz."}
                                     </p>
                                     <Link to="/portfolio/realestate/add"
                                           className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
-                                        <Plus size={12} /> İlk Mülkü Ekle
+                                        <Plus size={12} /> İlk Gayrimenkulü Ekle
                                     </Link>
                                 </div>
                             ) : (

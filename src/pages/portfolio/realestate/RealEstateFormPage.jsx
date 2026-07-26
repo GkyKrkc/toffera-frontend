@@ -85,7 +85,7 @@ export default function RealEstateFormPage() {
     const { id } = useParams()
     const navigate = useNavigate()
     const toast = useToast()
-    const { isAuthenticated, loading: authLoading } = useAuth()
+    const { isAuthenticated, loading: authLoading, user } = useAuth()
     const isEdit = !!id
     const loc = useTurkiyeLocation()
 
@@ -181,7 +181,7 @@ export default function RealEstateFormPage() {
     useEffect(() => {
         if (!isEdit || selectedCategory || categoriesLoading || loadingItem || !itemCategoryId) return
         const found = categories.find(c => c.id === itemCategoryId)
-        setSelectedCategory(found || { id: itemCategoryId, name: "Mülk", slug: "" })
+        setSelectedCategory(found || { id: itemCategoryId, name: "Gayrimenkul", slug: "" })
     }, [isEdit, selectedCategory, categoriesLoading, loadingItem, itemCategoryId, categories])
 
     // Otomatik başlık
@@ -235,10 +235,10 @@ export default function RealEstateFormPage() {
             }
             if (isEdit) {
                 await api.put(`/agent/portfolio/${id}`, payload)
-                toast({ message: "Mülk güncellendi." })
+                toast({ message: "Gayrimenkul güncellendi." })
             } else {
                 await api.post("/agent/portfolio", payload)
-                toast({ message: "Mülk portföye eklendi." })
+                toast({ message: "Gayrimenkul portföye eklendi." })
             }
             navigate("/portfolio/realestate")
         } catch (err) {
@@ -275,7 +275,7 @@ export default function RealEstateFormPage() {
                     <ChevronRight size={10} />
                     <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
                     <ChevronRight size={10} />
-                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Mülk"}</span>
+                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Gayrimenkul"}</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -321,9 +321,9 @@ export default function RealEstateFormPage() {
                             <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                                 <FormShell
                                     icon={Building2}
-                                    title={isEdit ? "Mülkü Düzenle" : "Yeni Mülk Ekle"}
+                                    title={isEdit ? "Gayrimenkulü Düzenle" : "Yeni Gayrimenkul Ekle"}
                                     subtitle="Talep formuyla aynı kategori/konum mantığı — eşleştirme doğruluğunu artırır"
-                                    badge={{ label: "Gayrimenkul Danışmanı", cls: "bg-amber-50 text-amber-700 border-amber-200" }}
+                                    badge={{ label: user?.account_type_group?.name || "Gayrimenkul Uzmanı", cls: "bg-amber-50 text-amber-700 border-amber-200" }}
                                     steps={[
                                         { step: 1, title: "Kategori & Mülk Türü" },
                                         { step: 2, title: "Konum" },
@@ -511,7 +511,7 @@ export default function RealEstateFormPage() {
                                                 <Building2 size={20} />
                                             </div>
                                             <div>
-                                                <p className="text-sm font-bold text-gray-800">{isEdit ? "Mülkü Düzenle" : "Yeni Mülk"}</p>
+                                                <p className="text-sm font-bold text-gray-800">{isEdit ? "Gayrimenkulü Düzenle" : "Yeni Gayrimenkul"}</p>
                                                 <p className="text-[11px] text-gray-500 font-medium mt-0.5">Gayrimenkul Portföyü</p>
                                             </div>
                                         </div>

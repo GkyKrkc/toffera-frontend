@@ -173,14 +173,18 @@ export default function DemandDetailPage() {
         return list
     }, [offers, offerSort, offerFilter])
 
+    // Kategori bazlı teklif YETKİSİ (capability) — artık backend'den geliyor
+    // (bkz. DemandController::show → CategoryAccessService::hasOfferCapability).
+    // Eskiden burada kullanıcının agent_type ENUM'una (emlakci/galerici)
+    // bakılıyordu — AccountTypeGroup sistemine geçilince yeni hesaplarda bu
+    // alan boş kaldığından yetkisi OLAN kullanıcılara bile "yetkiniz yok"
+    // uyarısı gösteriliyordu (ör. Vasıta Uzmanı'na Vasıta talebinde). Gerçek
+    // kaynak user_category_permissions olduğu için artık orayı yansıtan
+    // demand.can_offer_capability alanına bakıyoruz.
     const canOffer = useMemo(() => {
         if (!isAgent || !demand || isOwner) return false
-        const type = user?.agent_type, slug = demand?.category?.slug
-        if (type === "her_ikisi") return true
-        if (type === "emlakci" && slug === "gayrimenkul") return true
-        if (type === "galerici" && slug === "vasita") return true
-        return false
-    }, [isAgent, isOwner, demand, user])
+        return !!demand.can_offer_capability
+    }, [isAgent, isOwner, demand])
 
     useEffect(() => {
         setLoading(true)
@@ -513,7 +517,7 @@ export default function DemandDetailPage() {
                                     <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded">
                                         <AlertCircle size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
                                         <p className="text-[10px] text-amber-700 font-bold">
-                                            {user?.agent_type === "emlakci" ? "Emlakçı hesabı sadece gayrimenkul ilanlarına teklif verebilir." : "Galerici hesabı sadece vasıta ilanlarına teklif verebilir."}
+                                            Hesap tipiniz{demand?.category?.name ? ` "${demand.category.name}"` : " bu"} kategorisinde teklif vermeye yetkili değil.
                                         </p>
                                     </div>
                                 )}

@@ -163,7 +163,7 @@ export default function VehicleFormPage() {
     const { id } = useParams()
     const navigate = useNavigate()
     const toast = useToast()
-    const { isAuthenticated, loading: authLoading } = useAuth()
+    const { isAuthenticated, loading: authLoading, user } = useAuth()
     const isEdit = !!id
 
     const loc = useTurkiyeLocation()
@@ -459,7 +459,7 @@ export default function VehicleFormPage() {
                                     icon={Car}
                                     title={isEdit ? "Aracı Düzenle" : "Yeni Araç Ekle"}
                                     subtitle="Talep formuyla aynı alanlar — eşleştirme doğruluğunu artırır"
-                                    badge={{ label: "Vasıta Danışmanı", cls: "bg-purple-50 text-purple-700 border-purple-200" }}
+                                    badge={{ label: user?.account_type_group?.name || "Vasıta Uzmanı", cls: "bg-purple-50 text-purple-700 border-purple-200" }}
                                     steps={[
                                         { step: 1, title: "Model & Donanım" },
                                         { step: 2, title: "Durum & Geçmiş" },
