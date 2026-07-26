@@ -311,7 +311,7 @@ export default function DemandDetailPage() {
 
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
+                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
                                     <MessageSquare size={14} className="text-purple-600" /> MÜŞTERİ TALEBİ VE DETAYLI AÇIKLAMA
                                 </p>
                             </div>
@@ -324,6 +324,24 @@ export default function DemandDetailPage() {
                                         "{demand.description}"
                                     </p>
                                 )}
+
+                                {features.kabul_edilemez?.length > 0 && (
+                                    <div className="mb-3">
+                                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                                            Kabul Edilmez Hasar / Kaporta Durumları
+                                        </p>
+                                        <div className="p-3 bg-red-50/40 border border-red-100 rounded flex items-start gap-2.5">
+                                            <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={15} />
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {features.kabul_edilemez.map(p => (
+                                                    <span key={p} className="text-[10px] font-bold px-2 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
                                 <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-100 text-xs">
                                     <div className="flex items-center gap-2.5">
                                         <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200">
@@ -602,23 +620,6 @@ export default function DemandDetailPage() {
                                         <DottedRow label="Isıtma" value={features.isitma} />
                                         <DottedRow label="Yapı Yaşı" value={features.yapi_yasi} />
                                     </div>
-
-                                    {features.kabul_edilemez?.length > 0 && (
-                                        <div className="mt-3 pt-3 border-t border-gray-100">
-                                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
-                                                Kabul Edilmez Hasar / Kaporta
-                                            </p>
-                                            <div className="p-2.5 bg-red-50/40 border border-red-100 rounded flex items-start gap-2">
-                                                <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={13} />
-                                                <div className="flex flex-wrap gap-1">
-                                                    {features.kabul_edilemez.map(p => (
-                                                        <span key={p} className="text-[9px] font-bold px-1.5 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
 
                                     {(features.eksper_raporu_istiyorum || features.katilim_finansi) && (
                                         <div className="mt-3 space-y-2">
