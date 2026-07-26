@@ -238,6 +238,15 @@ export default function VehicleFormPage() {
             .finally(() => setCategoriesLoading(false))
     }, [authLoading, isAuthenticated])
 
+    // Yeni kayıt akışında kategori listesi geldiğinde ilk sıradaki kategori
+    // otomatik seçili gelsin — kullanıcı elle seçmek zorunda kalmasın.
+    // Edit modunda dokunmuyoruz (kategori zaten kayıttan geliyor ve select
+    // disabled).
+    useEffect(() => {
+        if (isEdit || categoriesLoading || selectedCategory || categories.length === 0) return
+        setSelectedCategory(categories[0])
+    }, [isEdit, categoriesLoading, selectedCategory, categories])
+
     useEffect(() => {
         if (authLoading) return
         if (!isAuthenticated) { navigate("/"); return }
@@ -471,13 +480,13 @@ export default function VehicleFormPage() {
                                                         Araç Kategorisi <span className="text-red-500">*</span>
                                                     </label>
                                                     {categoriesLoading ? (
-                                                        <div className="h-[38px] w-full max-w-xs bg-gray-100 rounded animate-pulse" />
+                                                        <div className="h-[38px] w-full bg-gray-100 rounded animate-pulse" />
                                                     ) : categories.length === 0 ? (
                                                         <p className="text-xs text-gray-400 font-medium">
                                                             Hesap türünüze tanımlı bir vasıta kategorisi bulunamadı. Yönetici ile iletişime geçin.
                                                         </p>
                                                     ) : (
-                                                        <div className="relative max-w-xs">
+                                                        <div className="relative w-full">
                                                             <select
                                                                 value={selectedCategory?.id || ""}
                                                                 disabled={isEdit}
