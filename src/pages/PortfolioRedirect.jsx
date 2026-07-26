@@ -40,7 +40,7 @@ export default function PortfolioRedirect() {
     }, [authLoading, isAuthenticated])
 
     return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="flex items-center justify-center flex-1">
                 {noCategories ? (

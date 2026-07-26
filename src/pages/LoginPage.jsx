@@ -160,7 +160,7 @@ export default function LoginPage() {
   }
 
   return (
-      <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
+      <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
         <Header />
 
         <main className="max-w-[1200px] mx-auto w-full px-4 py-10 flex-1 flex items-center justify-center">

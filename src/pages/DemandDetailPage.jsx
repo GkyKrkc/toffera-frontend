@@ -239,7 +239,7 @@ export default function DemandDetailPage() {
     }
 
     if (loading) return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -250,7 +250,7 @@ export default function DemandDetailPage() {
     if (!demand) return null
 
     return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
@@ -310,11 +310,6 @@ export default function DemandDetailPage() {
                     <div className="lg:col-span-8 space-y-4">
 
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
-                                    <MessageSquare size={14} className="text-purple-600" /> MÜŞTERİ TALEBİ VE DETAYLI AÇIKLAMA
-                                </p>
-                            </div>
                             <div className="p-5">
                                 <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-3">
                                     {demand.title}
@@ -476,44 +471,7 @@ export default function DemandDetailPage() {
                             </div>
                         )}
 
-                        {/* Teklif Ver */}
-                        {isAgent && !isOwner && !myOffer && demand.status === "active" && (
-                            <div className="space-y-2">
-                                {!canOffer && (
-                                    <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded">
-                                        <AlertCircle size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
-                                        <p className="text-[10px] text-amber-700 font-bold">
-                                            Hesap tipiniz{demand?.category?.name ? ` "${demand.category.name}"` : " bu"} kategorisinde teklif vermeye yetkili değil.
-                                        </p>
-                                    </div>
-                                )}
-                                {canOffer && portfolioChecking && (
-                                    <div className="flex items-center justify-center gap-2 py-3 rounded bg-gray-50 border border-gray-200">
-                                        <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                                        <span className="text-[10px] font-bold text-gray-400">Portföy kontrol ediliyor...</span>
-                                    </div>
-                                )}
-                                {canOffer && !portfolioChecking && portfolioMatch === false && (
-                                    <div className="space-y-2">
-                                        <div className="w-full py-3 text-xs font-bold flex items-center justify-center gap-2 rounded bg-red-50 border border-red-200 text-red-400 cursor-not-allowed">
-                                            <AlertTriangle size={13} /> Teklif Veremezsiniz
-                                        </div>
-                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded">
-                                            <AlertTriangle size={11} className="text-red-500 mt-0.5 flex-shrink-0" />
-                                            <p className="text-[10px] text-red-700 font-bold leading-tight">
-                                                Portföyünüzde {demand.features?.marka ? `${demand.features.marka} markasına ait ` : "bu kategoride "}satışta ürün bulunmuyor.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                                {canOffer && !portfolioChecking && portfolioMatch !== false && (
-                                    <button onClick={() => setShowOfferModal(true)}
-                                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-                                        <Plus size={14} /> Bu Talebe Teklif Ver
-                                    </button>
-                                )}
-                            </div>
-                        )}
+
 
                         {!isAuthenticated && (
                             <button onClick={() => navigate("/login")}
@@ -568,11 +526,7 @@ export default function DemandDetailPage() {
 
                         {/* Doğrulanmış Alıcı — talep sahibinin maskelenmiş kimliği */}
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
-                                    <ShieldCheck size={12} className="text-green-600" /> TALEP SAHİBİ
-                                </p>
-                            </div>
+
                             <div className="p-4">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200 flex-shrink-0">
@@ -594,6 +548,45 @@ export default function DemandDetailPage() {
                                 </div>
                             </div>
                         </div>
+
+                        {/* Teklif Ver */}
+                        {isAgent && !isOwner && !myOffer && demand.status === "active" && (
+                            <div className="space-y-2">
+                                {!canOffer && (
+                                    <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded">
+                                        <AlertCircle size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
+                                        <p className="text-[10px] text-amber-700 font-bold">
+                                            Hesap tipiniz{demand?.category?.name ? ` "${demand.category.name}"` : " bu"} kategorisinde teklif vermeye yetkili değil.
+                                        </p>
+                                    </div>
+                                )}
+                                {canOffer && portfolioChecking && (
+                                    <div className="flex items-center justify-center gap-2 py-3 rounded bg-gray-50 border border-gray-200">
+                                        <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                                        <span className="text-[10px] font-bold text-gray-400">Portföy kontrol ediliyor...</span>
+                                    </div>
+                                )}
+                                {canOffer && !portfolioChecking && portfolioMatch === false && (
+                                    <div className="space-y-2">
+                                        <div className="w-full py-3 text-xs font-bold flex items-center justify-center gap-2 rounded bg-red-50 border border-red-200 text-red-400 cursor-not-allowed">
+                                            <AlertTriangle size={13} /> Teklif Veremezsiniz
+                                        </div>
+                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded">
+                                            <AlertTriangle size={11} className="text-red-500 mt-0.5 flex-shrink-0" />
+                                            <p className="text-[10px] text-red-700 font-bold leading-tight">
+                                                Portföyünüzde {demand.features?.marka ? `${demand.features.marka} markasına ait ` : "bu kategoride "}satışta ürün bulunmuyor.
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                                {canOffer && !portfolioChecking && portfolioMatch !== false && (
+                                    <button onClick={() => setShowOfferModal(true)}
+                                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                                        <Plus size={14} /> Bu Talebe Teklif Ver
+                                    </button>
+                                )}
+                            </div>
+                        )}
 
                         {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (

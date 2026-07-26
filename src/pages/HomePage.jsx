@@ -477,7 +477,7 @@ export default function HomePage() {
     // anasayfa içeriği hiç render edilmiyor.
     if (!siteUnlocked) {
         return (
-            <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex items-center justify-center p-4">
+            <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex items-center justify-center p-4">
                 <div className={`w-full max-w-sm bg-white border border-gray-200 rounded-2xl shadow-xl p-8 flex flex-col items-center text-center transition-transform ${gateError ? 'animate-shake' : ''}`}>
                     <style>{`
                         @keyframes gateShake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
@@ -532,7 +532,7 @@ export default function HomePage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
 
             {/* Özel Animasyonlar için Style Bloğu */}
             <style>{`

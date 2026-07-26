@@ -69,7 +69,7 @@ export default function VitrinPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <style>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

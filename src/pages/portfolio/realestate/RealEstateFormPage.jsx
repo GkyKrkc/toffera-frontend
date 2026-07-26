@@ -253,7 +253,7 @@ export default function RealEstateFormPage() {
 
     if (loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
-            <div className="min-h-screen bg-gray-100 flex flex-col">
+            <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
@@ -263,7 +263,7 @@ export default function RealEstateFormPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
 
             <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">

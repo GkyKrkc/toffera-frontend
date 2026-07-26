@@ -300,7 +300,7 @@ export default function MarketPage() {
     const hasActiveFilters = !!(filters.search || filters.category || filters.min_budget || filters.max_budget || locationFilter)
 
     return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="max-w-[1200px] mx-auto w-full px-4 py-8 flex-1">
 

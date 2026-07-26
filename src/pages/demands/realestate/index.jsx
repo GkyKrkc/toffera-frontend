@@ -132,7 +132,7 @@ export default function RealEstateDemandPage() {
 
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-gray-100 flex flex-col">
+            <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -147,7 +147,7 @@ export default function RealEstateDemandPage() {
         const ilce = loc.selectedDistrict?.name
         const islemLbl = ISLEM_TIPLERI.find(t => t.value === islemTipi)?.label || "—"
         return (
-            <div className="min-h-screen bg-gray-100 flex flex-col">
+            <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />
                 <DemandSuccess
                     categoryLabel="Gayrimenkul talebiniz"

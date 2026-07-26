@@ -265,7 +265,7 @@ export default function OfferDetailPage() {
     }
 
     if (loading) return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -274,7 +274,7 @@ export default function OfferDetailPage() {
         </div>
     )
     if (!loading && !offer) return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-400">
                 <div className="w-7 h-7 border-2 border-gray-300 border-t-transparent rounded-full" />
@@ -286,7 +286,7 @@ export default function OfferDetailPage() {
     )
 
     return (
-        <div className="min-h-screen bg-gray-100 flex flex-col">
+        <div className="min-h-screen bg-gray-200 flex flex-col">
             <Header />
             <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 

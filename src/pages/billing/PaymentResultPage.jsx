@@ -13,7 +13,7 @@ export default function PaymentResultPage({ status = "success" }) {
     const isSuccess = status === "success"
 
     return (
-        <div className="min-h-screen bg-gray-100 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
 
             <main className="max-w-[560px] mx-auto w-full px-4 py-16 flex-1 flex items-center">
