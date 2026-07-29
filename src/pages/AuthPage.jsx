@@ -10,6 +10,8 @@ import { useToast } from "@/components/ui/Toast"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import api from "@/lib/axios"
+import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
+import LocationSelect from "@/components/ui/LocationSelect"
 
 const LOGIN_TABS = ["SMS ile Giriş", "Şifre ile Giriş"]
 const REG_STEPS   = ["Bilgiler", "Doğrulama", "Hesap Türü", "Belgeler", "Tamamlandı"]
@@ -117,6 +119,13 @@ export default function AuthPage() {
     const [loginCountdown, setLoginCountdown] = useState(0)
     const [loginDebugOtp,  setLoginDebugOtp]  = useState(null)
 
+    // Simülasyon/test kolaylığı: SMS_PROVIDER=log iken backend doğrulama
+    // kodunu debug_otp olarak da döndürüyor — bu durumda kodu elle
+    // yazmaya gerek kalmadan kutucuklara otomatik dolduruyoruz.
+    useEffect(() => {
+        if (loginDebugOtp) setLoginOtp(String(loginDebugOtp).padStart(6, "0").slice(-6).split(""))
+    }, [loginDebugOtp])
+
     // RequireAuth ile korunan bir sayfadan buraya yönlendirildiyse
     // (bkz. components/auth/RequireAuth.jsx), girişten sonra kaldığı
     // yere geri döner; aksi halde ana sayfaya gider.
@@ -212,6 +221,16 @@ export default function AuthPage() {
     const [regCountdown, setRegCountdown] = useState(0)
     const [regDebugOtp,  setRegDebugOtp]  = useState(null)
 
+    // Simülasyon/test kolaylığı: bkz. loginDebugOtp effect'i yukarıda.
+    useEffect(() => {
+        if (regDebugOtp) setRegOtp(String(regDebugOtp).padStart(6, "0").slice(-6).split(""))
+    }, [regDebugOtp])
+
+    // Adres bilgisi (il/ilçe/mahalle) — opsiyonel, seçilirse kayıt akışı
+    // sonunda kullanıcının varsayılan adresi olarak POST /user/addresses
+    // ile kaydedilir (bkz. saveDefaultAddress).
+    const loc = useTurkiyeLocation()
+
     const [regGroups, setRegGroups] = useState([])
     const [regGroupsLoading, setRegGroupsLoading] = useState(true)
     const [regSelectedGroupId, setRegSelectedGroupId] = useState(null)
@@ -257,6 +276,25 @@ export default function AuthPage() {
         }
     }
 
+    // Kalıcı token oluştuktan (login sonrası) çağrılır — il/ilçe seçiliyse
+    // kullanıcının ilk (ve otomatik olarak varsayılan) adresi olarak kaydeder.
+    // Kayıt akışını bloklamaması için hata sessizce yutulur.
+    const saveDefaultAddress = async () => {
+        if (!loc.selectedProvince || !loc.selectedDistrict) return
+        try {
+            await api.post("/user/addresses", {
+                title: "Ev",
+                city: loc.selectedProvince.name,
+                district: loc.selectedDistrict.name,
+                neighborhood: loc.selectedNeighborhood?.name || null,
+                is_default: true,
+            })
+        } catch {
+            // Adres kaydı opsiyonel bir kolaylık — başarısız olsa da
+            // kullanıcı kaydı tamamlanmış sayılır, akış devam eder.
+        }
+    }
+
     const handleSetType = async () => {
         setRegErrors({}); setRegLoading(true)
         try {
@@ -273,6 +311,7 @@ export default function AuthPage() {
                 // Bireysel ya da belge istemeyen ticari — backend hesabı burada
                 // finalize etti (kalıcı token döndü), doğrudan giriş yapıyoruz.
                 login(res.data.token, res.data.user)
+                saveDefaultAddress()
                 setRegStep(4) // → Tamamlandı
             }
         } catch (err) {
@@ -301,6 +340,7 @@ export default function AuthPage() {
             })
             // Belgeler kabul edildi, backend hesabı finalize etti.
             login(res.data.token, res.data.user)
+            saveDefaultAddress()
             setRegStep(4) // → Tamamlandı
         } catch (err) {
             const first = Object.values(err.response?.data?.errors || {})[0]?.[0]
@@ -591,6 +631,11 @@ export default function AuthPage() {
                                             </div>
                                         </div>
                                     )}
+
+                                    {/* Adres — opsiyonel, seçilirse hesabınızın varsayılan
+                                        adresi olarak kaydedilir (talep oluştururken otomatik
+                                        kullanılır). */}
+                                    <LocationSelect {...loc} showNeighborhood={true} />
 
                                     <button onClick={handleRegister} disabled={regLoading}
                                             className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
