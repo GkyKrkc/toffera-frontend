@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 import {
     User, Phone, Lock, Mail, Eye, EyeOff, CheckCircle,
     Upload, FileText, Clock, ChevronRight, ChevronLeft,
@@ -38,11 +38,11 @@ function PhoneInput({ value, onChange, error, id }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-gray-700">Telefon Numarası</label>
+            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Telefon Numarası</label>
             <div className="relative flex items-center">
                 <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
-                    <Phone size={15} className="text-gray-400" />
-                    <span className="text-sm font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
+                    <Phone size={13} className="text-gray-400" />
+                    <span className="text-xs font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                 </div>
                 <input
                     id={id}
@@ -51,24 +51,24 @@ function PhoneInput({ value, onChange, error, id }) {
                     placeholder="5XX XXX XX XX"
                     value={value}
                     onChange={handleChange}
-                    className={`w-full pl-16 pr-10 py-2.5 border rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 transition-all ${
-                        error ? "border-red-300 focus:ring-red-500/20" :
-                            isValid ? "border-emerald-300 focus:ring-emerald-500/20 bg-emerald-50/30" :
-                                "border-gray-300 focus:ring-purple-500/20"
+                    className={`w-full pl-16 pr-10 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none transition-all focus:bg-white focus:ring-1 ${
+                        error ? "border-red-300 focus:ring-red-400 focus:border-red-400" :
+                            isValid ? "border-emerald-300 focus:ring-emerald-400 bg-emerald-50/30" :
+                                "border-gray-200 hover:border-gray-300 focus:ring-purple-400 focus:border-purple-400"
                     }`}
                 />
-                {isValid && <CheckCircle size={15} className="absolute right-3 text-emerald-500 pointer-events-none" />}
+                {isValid && <CheckCircle size={14} className="absolute right-3 text-emerald-500 pointer-events-none" />}
             </div>
 
             {error ? (
-                <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle size={11} /> {error}</p>
+                <p className="text-[10px] font-bold text-red-500 flex items-center gap-1"><AlertCircle size={11} /> {error}</p>
             ) : showHint ? (
-                <p className="text-xs text-amber-600 flex items-center gap-1">
+                <p className="text-[10px] font-bold text-amber-600 flex items-center gap-1">
                     <AlertCircle size={11} />
                     {!value.startsWith("5") ? "Telefon numarası 5 ile başlamalıdır" : "Telefon numarası 10 haneli olmalıdır"}
                 </p>
             ) : (
-                <p className="text-xs text-gray-400">Başındaki 0'ı yazmadan girin (örn: 532 123 45 67)</p>
+                <p className="text-[10px] text-gray-400 font-medium">Başındaki 0'ı yazmadan girin (örn: 532 123 45 67)</p>
             )}
         </div>
     )
@@ -81,14 +81,14 @@ function StepBar({ current, steps }) {
             {steps.map((label, i) => (
                 <div key={i} className="flex items-center flex-1 last:flex-none">
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 transition-all ${
-                        i < current ? "bg-emerald-500 text-white" :
-                            i === current ? "bg-gradient-to-br from-purple-600 to-indigo-600 text-white" :
+                        i < current ? "bg-green-100 text-green-800" :
+                            i === current ? "bg-purple-600 text-white ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
                     }`}>
-                        {i < current ? <CheckCircle size={12} /> : i + 1}
+                        {i < current ? <CheckCircle size={12} className="stroke-[3]" /> : i + 1}
                     </div>
                     {i < steps.length - 1 && (
-                        <div className={`flex-1 h-0.5 mx-1 transition-colors ${i < current ? "bg-emerald-400" : "bg-gray-200"}`} />
+                        <div className={`flex-1 h-0.5 mx-1 transition-colors ${i < current ? "bg-green-200" : "bg-gray-200"}`} />
                     )}
                 </div>
             ))}
@@ -100,6 +100,7 @@ export default function AuthPage() {
     const { login } = useAuth()
     const toast      = useToast()
     const navigate    = useNavigate()
+    const location    = useLocation()
 
     // ═══════════════════════════════════════════════════════════
     // SOL TARAF — GİRİŞ YAP
@@ -116,9 +117,13 @@ export default function AuthPage() {
     const [loginCountdown, setLoginCountdown] = useState(0)
     const [loginDebugOtp,  setLoginDebugOtp]  = useState(null)
 
+    // RequireAuth ile korunan bir sayfadan buraya yönlendirildiyse
+    // (bkz. components/auth/RequireAuth.jsx), girişten sonra kaldığı
+    // yere geri döner; aksi halde ana sayfaya gider.
     const goHomeAfterLogin = () => {
         toast({ message: "Giriş başarılı. Hoş geldiniz!" })
-        navigate("/")
+        const from = location.state?.from
+        navigate(from ? `${from.pathname}${from.search || ""}` : "/", { replace: true })
     }
 
     const handlePasswordLogin = async () => {
@@ -358,23 +363,29 @@ export default function AuthPage() {
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8 lg:py-12 flex items-center justify-center">
-                <div className="w-full bg-white rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-gray-100 relative animate-in fade-in duration-500">
+            <main className="flex-1 max-w-[1100px] mx-auto w-full px-4 py-8 lg:py-10 flex items-center justify-center">
+                <div className="w-full bg-white rounded-sm shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-gray-200 relative">
 
                     {/* ═══════════ SOL: GİRİŞ YAP (col-span-6) ═══════════ */}
-                    <div className="lg:col-span-6 p-8 sm:p-12 lg:p-14 flex flex-col justify-center bg-white z-10">
-                        <div className="max-w-sm mx-auto w-full">
-                            <div className="mb-6">
-                                <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-800 tracking-tight">Tekrar Hoş Geldiniz!</h2>
-                                <p className="text-gray-500 mt-2 text-sm">TeklifMeydanı hesabınıza giriş yapın.</p>
-                            </div>
+                    <div className="lg:col-span-6 flex flex-col bg-white z-10">
+                        <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-white">
+                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
+                                <Lock className="w-5 h-5 text-purple-600" /> Tekrar Hoş Geldiniz!
+                            </h1>
+                            <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
+                                TeklifMeydanı hesabınıza giriş yapın
+                            </p>
+                        </div>
+                        <div className="p-6 sm:p-8 flex-1">
+                            <div className="max-w-sm mx-auto w-full">
 
                             {/* Tabs */}
-                            <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
+                            <div className="flex bg-gray-50 border border-gray-200 rounded p-1 mb-6">
                                 {LOGIN_TABS.map((t, i) => (
                                     <button key={i} onClick={() => { setLoginTab(i); setLoginStep(0); setLoginErrors({}) }}
-                                            className={`flex-1 py-2 text-sm font-medium rounded-md transition-all ${
-                                                loginTab === i ? "bg-white text-purple-800 shadow-sm" : "text-gray-500 hover:text-gray-700"
+                                            className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-wider rounded transition-all ${
+                                                loginTab === i ? "bg-purple-700 text-white shadow-sm" : "text-gray-500 hover:text-gray-700"
                                             }`}>
                                         {t}
                                     </button>
@@ -387,28 +398,28 @@ export default function AuthPage() {
                                     <PhoneInput value={loginPassPhone} onChange={setLoginPassPhone} error={loginErrors.phone?.[0]} id="pass-phone" />
                                     <div className="flex flex-col gap-1.5">
                                         <div className="flex justify-between items-center">
-                                            <label className="text-sm font-medium text-gray-700">Şifre</label>
-                                            <a href="#" className="text-xs font-semibold text-purple-600 hover:text-purple-800 transition-colors">Şifremi Unuttum</a>
+                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre</label>
+                                            <a href="#" className="text-[10px] font-bold text-purple-600 hover:text-purple-800 transition-colors uppercase tracking-wider">Şifremi Unuttum</a>
                                         </div>
                                         <div className="relative">
-                                            <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                            <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                             <input
                                                 type={loginShowPass ? "text" : "password"}
                                                 placeholder="Şifreniz"
                                                 value={loginPassword}
                                                 onChange={e => setLoginPassword(e.target.value)}
                                                 onKeyDown={e => e.key === "Enter" && handlePasswordLogin()}
-                                                className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all"
+                                                className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
                                             />
                                             <button type="button" onClick={() => setLoginShowPass(v => !v)}
                                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                {loginShowPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                                                {loginShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                             </button>
                                         </div>
-                                        {loginErrors.password && <p className="text-xs text-red-500">{loginErrors.password[0]}</p>}
+                                        {loginErrors.password && <p className="text-[10px] font-bold text-red-500">{loginErrors.password[0]}</p>}
                                     </div>
                                     <button onClick={handlePasswordLogin} disabled={loginLoading}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
                                 </div>
@@ -419,7 +430,7 @@ export default function AuthPage() {
                                 <div className="flex flex-col gap-4">
                                     <PhoneInput value={loginPhone} onChange={setLoginPhone} error={loginErrors.phone?.[0]} id="sms-phone" />
                                     <button onClick={sendLoginOtp} disabled={loginLoading || loginPhone.length !== 10 || !loginPhone.startsWith("5")}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                                     </button>
                                 </div>
@@ -429,9 +440,9 @@ export default function AuthPage() {
                             {loginTab === 0 && loginStep === 1 && (
                                 <div className="flex flex-col gap-5">
                                     <div className="text-center">
-                                        <CheckCircle size={28} className="text-emerald-500 mx-auto mb-2" />
-                                        <p className="text-sm text-gray-600">
-                                            <span className="font-bold">0{loginPhone}</span> numarasına doğrulama kodu gönderildi.
+                                        <CheckCircle size={26} className="text-emerald-500 mx-auto mb-2" />
+                                        <p className="text-xs text-gray-600 font-medium">
+                                            <span className="font-bold text-gray-800">0{loginPhone}</span> numarasına doğrulama kodu gönderildi.
                                         </p>
                                     </div>
                                     <div className="flex gap-2 justify-center">
@@ -440,53 +451,63 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleLoginOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleLoginOtpKeyDown(i, e)}
-                                                   className="w-11 h-12 text-center text-xl font-extrabold text-gray-800 bg-white border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 outline-none transition-all"
+                                                   className="w-10 h-11 text-center text-lg font-extrabold text-gray-800 bg-gray-50 border border-gray-200 rounded focus:bg-white focus:border-purple-400 focus:ring-1 focus:ring-purple-400 outline-none transition-all"
                                             />
                                         ))}
                                     </div>
                                     {loginDebugOtp && (
-                                        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
                                             <span className="text-amber-600 text-xs">🔧</span>
-                                            <p className="text-xs text-amber-700">
-                                                <span className="font-medium">Test kodu:</span>{" "}
+                                            <p className="text-[10px] text-amber-700 font-medium">
+                                                <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{loginDebugOtp}</code>
                                             </p>
                                         </div>
                                     )}
-                                    {loginErrors.otp && <p className="text-xs text-red-500 text-center">{loginErrors.otp[0]}</p>}
+                                    {loginErrors.otp && <p className="text-[10px] font-bold text-red-500 text-center">{loginErrors.otp[0]}</p>}
                                     <button onClick={verifyLoginOtp} disabled={loginLoading || loginOtp.some(d => !d)}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
-                                    <div className="flex items-center justify-between text-sm">
-                                        <button onClick={() => setLoginStep(0)} className="text-gray-500 hover:text-gray-700">← Geri</button>
+                                    <div className="flex items-center justify-between text-[10px] font-bold">
+                                        <button onClick={() => setLoginStep(0)} className="text-gray-500 hover:text-gray-700 uppercase tracking-wider">← Geri</button>
                                         <button onClick={sendLoginOtp} disabled={loginCountdown > 0}
-                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40">
-                                            <RefreshCw size={13} /> {loginCountdown > 0 ? `${loginCountdown}s` : "Yeni kod gönder"}
+                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40 uppercase tracking-wider">
+                                            <RefreshCw size={12} /> {loginCountdown > 0 ? `${loginCountdown}s` : "Yeni kod gönder"}
                                         </button>
                                     </div>
                                 </div>
                             )}
+                            </div>
                         </div>
                     </div>
 
                     {/* ═══════════ AYIRICI ═══════════ */}
-                    <div className="hidden lg:block w-px bg-gradient-to-b from-transparent via-gray-200 to-transparent absolute left-1/2 top-10 bottom-10 -translate-x-1/2 z-20" />
+                    <div className="hidden lg:block w-px bg-gray-200 absolute left-1/2 top-0 bottom-0 -translate-x-1/2 z-20" />
                     <div className="lg:hidden w-full h-px bg-gray-100 flex items-center justify-center relative">
-                        <span className="bg-white px-4 text-xs font-bold text-gray-400 absolute z-10 rounded-full border border-gray-100 py-1 shadow-sm">VEYA</span>
+                        <span className="bg-white px-4 text-[9px] font-bold uppercase tracking-widest text-gray-400 absolute z-10 rounded border border-gray-200 py-1">VEYA</span>
                     </div>
 
                     {/* ═══════════ SAĞ: HESAP OLUŞTUR (col-span-6) ═══════════ */}
-                    <div className="lg:col-span-6 p-8 sm:p-12 lg:p-14 flex flex-col justify-center bg-gray-50/50 z-10 relative overflow-hidden">
-                        <div className="max-w-sm mx-auto w-full relative">
-
-                            <div className="flex items-center justify-between mb-1">
-                                <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-800 tracking-tight">Hemen Üye Ol</h2>
-                                <span className="bg-purple-100 text-purple-700 text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0">
-                  Adım {regDisplayCurrent + 1}/{regDisplaySteps.length}
-                </span>
+                    <div className="lg:col-span-6 flex flex-col bg-gray-50/50 z-10 relative overflow-hidden">
+                        <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-gray-50/50">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
+                                        <User className="w-5 h-5 text-purple-600" /> Hemen Üye Ol
+                                    </h1>
+                                    <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
+                                        Saniyeler içinde ücretsiz üye olun
+                                    </p>
+                                </div>
+                                <span className="self-start sm:self-center text-[9px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border bg-purple-50 text-purple-700 border-purple-200 flex-shrink-0">
+                                    Adım {regDisplayCurrent + 1}/{regDisplaySteps.length}
+                                </span>
                             </div>
-                            <p className="text-gray-500 text-sm mb-5">Saniyeler içinde ücretsiz üye olun.</p>
+                        </div>
+                        <div className="p-6 sm:p-8 flex-1">
+                        <div className="max-w-sm mx-auto w-full relative">
 
                             <StepBar current={regDisplayCurrent} steps={regDisplaySteps} />
 
@@ -494,11 +515,11 @@ export default function AuthPage() {
                             {regStep === 0 && (
                                 <div className="flex flex-col gap-3.5">
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-sm font-medium text-gray-700">
+                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
                                             Ad Soyad <span className="text-red-500">*</span>
                                         </label>
                                         <div className="relative">
-                                            <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                            <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                             <input
                                                 type="text"
                                                 placeholder="Ahmet Yılmaz"
@@ -510,70 +531,70 @@ export default function AuthPage() {
                                                         .join(" ")
                                                     setRegForm(f => ({ ...f, name: val }))
                                                 }}
-                                                className={`w-full pl-9 pr-4 py-2.5 border rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all ${
-                                                    regErrors.name ? "border-red-300" : "border-gray-200"
+                                                className={`w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all ${
+                                                    regErrors.name ? "border-red-300" : "border-gray-200 hover:border-gray-300"
                                                 }`}
                                             />
                                         </div>
-                                        {regErrors.name && <p className="text-xs text-red-500 flex items-center gap-1"><AlertCircle size={11}/>{regErrors.name[0]}</p>}
+                                        {regErrors.name && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1"><AlertCircle size={11}/>{regErrors.name[0]}</p>}
                                     </div>
 
                                     <PhoneInput value={regForm.phone} onChange={v => setRegForm(f => ({ ...f, phone: v }))} error={regErrors.phone?.[0]} id="reg-phone" />
 
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-sm font-medium text-gray-700">E-posta <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">E-posta <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
                                         <div className="relative">
-                                            <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                            <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                             <input
                                                 type="email"
                                                 placeholder="ornek@mail.com"
                                                 value={regForm.email}
                                                 onChange={e => setRegForm(f => ({ ...f, email: e.target.value }))}
-                                                className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all"
+                                                className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
                                             />
                                         </div>
-                                        {regErrors.email && <p className="text-xs text-red-500">{regErrors.email[0]}</p>}
+                                        {regErrors.email && <p className="text-[10px] font-bold text-red-500">{regErrors.email[0]}</p>}
                                     </div>
 
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-sm font-medium text-gray-700">Şifre <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
                                         <div className="relative">
-                                            <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                            <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                             <input
                                                 type={regShowPass ? "text" : "password"}
                                                 placeholder="En az 6 karakter"
                                                 value={regForm.password}
                                                 onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
-                                                className="w-full pl-9 pr-10 py-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all"
+                                                className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
                                             />
                                             <button type="button" onClick={() => setRegShowPass(v => !v)}
                                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                {regShowPass ? <EyeOff size={15} /> : <Eye size={15} />}
+                                                {regShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                             </button>
                                         </div>
-                                        <p className="text-xs text-gray-400">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
-                                        {regErrors.password && <p className="text-xs text-red-500">{regErrors.password[0]}</p>}
+                                        <p className="text-[10px] text-gray-400 font-medium">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
+                                        {regErrors.password && <p className="text-[10px] font-bold text-red-500">{regErrors.password[0]}</p>}
                                     </div>
 
                                     {regForm.password && (
                                         <div className="flex flex-col gap-1.5">
-                                            <label className="text-sm font-medium text-gray-700">Şifre Tekrar</label>
+                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre Tekrar</label>
                                             <div className="relative">
-                                                <Lock size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input
                                                     type="password"
                                                     placeholder="Şifrenizi tekrarlayın"
                                                     value={regForm.password_confirmation}
                                                     onChange={e => setRegForm(f => ({ ...f, password_confirmation: e.target.value }))}
-                                                    className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all"
+                                                    className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
                                                 />
                                             </div>
                                         </div>
                                     )}
 
                                     <button onClick={handleRegister} disabled={regLoading}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                                        {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={15} />
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
                                 </div>
                             )}
@@ -586,7 +607,7 @@ export default function AuthPage() {
                                             <Loader2 size={20} className="animate-spin text-purple-500" />
                                         </div>
                                     ) : regGroups.length === 0 ? (
-                                        <p className="text-sm text-gray-400 text-center py-6">
+                                        <p className="text-xs text-gray-400 font-medium text-center py-6">
                                             Şu anda seçilebilir bir hesap türü bulunamadı, lütfen daha sonra tekrar deneyin.
                                         </p>
                                     ) : (
@@ -597,18 +618,18 @@ export default function AuthPage() {
                                                 const requiresDocs = group.kind === "commercial" && group.required_documents?.length > 0
                                                 return (
                                                     <button key={group.id} onClick={() => setRegSelectedGroupId(group.id)}
-                                                            className={`p-3 text-left border-2 rounded-xl transition-all ${
+                                                            className={`p-3 text-left border rounded-sm transition-all ${
                                                                 sel ? "border-purple-500 bg-purple-50" : "border-gray-200 hover:border-gray-300"
                                                             }`}>
-                                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-2 ${sel ? "bg-purple-100" : "bg-gray-100"}`}>
+                                                        <div className={`w-8 h-8 rounded flex items-center justify-center mb-2 ${sel ? "bg-purple-100" : "bg-gray-100"}`}>
                                                             <Icon size={16} className={sel ? "text-purple-700" : "text-gray-500"} />
                                                         </div>
-                                                        <p className={`text-sm font-medium ${sel ? "text-purple-800" : "text-gray-800"}`}>{group.name}</p>
-                                                        <p className="text-xs text-gray-400 mt-0.5 leading-snug">
+                                                        <p className={`text-xs font-bold ${sel ? "text-purple-800" : "text-gray-800"}`}>{group.name}</p>
+                                                        <p className="text-[10px] text-gray-400 font-medium mt-0.5 leading-snug">
                                                             {group.kind === "individual" ? "Talep oluşturmak istiyorum" : "Ticari hesap — teklif verebilirsiniz"}
                                                         </p>
                                                         {requiresDocs && (
-                                                            <span className="mt-1.5 inline-block text-[10px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">Belge gerekli</span>
+                                                            <span className="mt-1.5 inline-block text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 bg-amber-100 text-amber-700 rounded">Belge gerekli</span>
                                                         )}
                                                     </button>
                                                 )
@@ -618,24 +639,24 @@ export default function AuthPage() {
 
                                     {regSelectedGroup?.kind === "commercial" && (
                                         <div className="flex flex-col gap-1.5">
-                                            <label className="text-sm font-medium text-gray-700">
+                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
                                                 Firma / İşletme Adı <span className="text-red-500">*</span>
                                             </label>
                                             <div className="relative">
-                                                <Briefcase size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                <Briefcase size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input type="text" placeholder="Örn: Yılmaz Emlak Ltd."
                                                        value={regCompanyName} onChange={e => setRegCompanyName(e.target.value)}
-                                                       className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all"
+                                                       className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
                                                 />
                                             </div>
-                                            {regErrors.company_name && <p className="text-xs text-red-500">{regErrors.company_name[0]}</p>}
-                                            <p className="text-xs text-gray-400">Profilinizde ve tekliflerinizde görünür.</p>
+                                            {regErrors.company_name && <p className="text-[10px] font-bold text-red-500">{regErrors.company_name[0]}</p>}
+                                            <p className="text-[10px] text-gray-400 font-medium">Profilinizde ve tekliflerinizde görünür.</p>
                                         </div>
                                     )}
 
                                     <button onClick={handleSetType} disabled={regLoading || !regSelectedGroupId}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                                        {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={15} />
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
                                 </div>
                             )}
@@ -643,21 +664,21 @@ export default function AuthPage() {
                             {/* ── ADIM 4: Belgeler (sadece belge isteyen ticari gruplar) ── */}
                             {regStep === 3 && (
                                 <div className="flex flex-col gap-3">
-                                    <p className="text-sm text-gray-500 mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
+                                    <p className="text-[10px] text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
                                     {regRequiredDocuments.map(doc => {
                                         const uploaded = regFiles[doc.key]
                                         return (
-                                            <div key={doc.key} className={`flex items-center gap-3 p-3 border rounded-xl transition-all ${
+                                            <div key={doc.key} className={`flex items-center gap-3 p-3 border rounded-sm transition-all ${
                                                 uploaded ? "border-emerald-300 bg-emerald-50" : "border-gray-200"
                                             }`}>
-                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${uploaded ? "bg-emerald-100" : "bg-gray-100"}`}>
+                                                <div className={`w-9 h-9 rounded flex items-center justify-center flex-shrink-0 ${uploaded ? "bg-emerald-100" : "bg-gray-100"}`}>
                                                     <FileText size={16} className={uploaded ? "text-emerald-600" : "text-gray-400"} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-medium text-gray-800">
+                                                    <p className="text-xs font-bold text-gray-800">
                                                         {doc.label} {doc.required !== false && <span className="text-red-500">*</span>}
                                                     </p>
-                                                    <p className={`text-xs truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
+                                                    <p className={`text-[10px] font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
                                                         {uploaded ? uploaded.name : "Belge yükleyin"}
                                                     </p>
                                                 </div>
@@ -667,7 +688,7 @@ export default function AuthPage() {
                                                     </button>
                                                 ) : (
                                                     <button onClick={() => regFileRefs.current[doc.key]?.click()}
-                                                            className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-xs">
+                                                            className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-[10px] font-bold uppercase tracking-wider">
                                                         <Upload size={12} /> Seç
                                                     </button>
                                                 )}
@@ -677,14 +698,14 @@ export default function AuthPage() {
                                             </div>
                                         )
                                     })}
-                                    <p className="text-xs text-gray-400">* işaretli belgeler zorunludur.</p>
+                                    <p className="text-[10px] text-gray-400 font-medium">* işaretli belgeler zorunludur.</p>
                                     <div className="flex gap-3 mt-1">
-                                        <button onClick={() => setRegStep(2)} className="flex-1 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition-colors">
+                                        <button onClick={() => setRegStep(2)} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                             Geri
                                         </button>
                                         <button onClick={uploadRegDocuments} disabled={regLoading}
-                                                className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                                            {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={15} />} Gönder
+                                                className="flex-1 flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder
                                         </button>
                                     </div>
                                 </div>
@@ -694,9 +715,9 @@ export default function AuthPage() {
                             {regStep === 1 && (
                                 <div className="flex flex-col gap-5">
                                     <div className="text-center">
-                                        <CheckCircle size={28} className="text-emerald-500 mx-auto mb-2" />
-                                        <p className="text-sm text-gray-600">
-                                            <span className="font-bold">0{regForm.phone}</span> numarasına doğrulama kodu gönderildi.
+                                        <CheckCircle size={26} className="text-emerald-500 mx-auto mb-2" />
+                                        <p className="text-xs text-gray-600 font-medium">
+                                            <span className="font-bold text-gray-800">0{regForm.phone}</span> numarasına doğrulama kodu gönderildi.
                                         </p>
                                     </div>
                                     <div className="flex gap-2 justify-center">
@@ -705,30 +726,30 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleRegOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleRegOtpKeyDown(i, e)}
-                                                   className="w-11 h-12 text-center text-xl font-extrabold text-gray-800 bg-white border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:ring-4 focus:ring-purple-500/20 outline-none transition-all"
+                                                   className="w-10 h-11 text-center text-lg font-extrabold text-gray-800 bg-gray-50 border border-gray-200 rounded focus:bg-white focus:border-purple-400 focus:ring-1 focus:ring-purple-400 outline-none transition-all"
                                             />
                                         ))}
                                     </div>
                                     {regDebugOtp && (
-                                        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg">
+                                        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
                                             <span className="text-amber-600 text-xs">🔧</span>
-                                            <p className="text-xs text-amber-700">
-                                                <span className="font-medium">Test kodu:</span>{" "}
+                                            <p className="text-[10px] text-amber-700 font-medium">
+                                                <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{regDebugOtp}</code>
                                             </p>
                                         </div>
                                     )}
                                     <button onClick={verifyRegisterOtp} disabled={regLoading || regOtp.some(d => !d)}
-                                            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
-                                        {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={15} />} Doğrula
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={14} />} Doğrula
                                     </button>
-                                    <div className="flex justify-between text-sm">
-                                        <button onClick={() => setRegStep(0)} className="text-gray-500 hover:text-gray-700">
-                                            <ChevronLeft size={14} className="inline" /> Geri
+                                    <div className="flex justify-between text-[10px] font-bold">
+                                        <button onClick={() => setRegStep(0)} className="text-gray-500 hover:text-gray-700 uppercase tracking-wider flex items-center gap-1">
+                                            <ChevronLeft size={12} /> Geri
                                         </button>
                                         <button onClick={resendRegisterOtp} disabled={regCountdown > 0}
-                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40">
-                                            <RefreshCw size={13} /> {regCountdown > 0 ? `${regCountdown}s` : "Yeni kod gönder"}
+                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40 uppercase tracking-wider">
+                                            <RefreshCw size={12} /> {regCountdown > 0 ? `${regCountdown}s` : "Yeni kod gönder"}
                                         </button>
                                     </div>
                                 </div>
@@ -737,25 +758,26 @@ export default function AuthPage() {
                             {/* ── ADIM 5: Tamamlandı ───────────────────────── */}
                             {regStep === 4 && (
                                 <div className="text-center py-4 flex flex-col items-center gap-4">
-                                    <div className={`w-16 h-16 rounded-full flex items-center justify-center ${regIsAgent ? "bg-amber-100" : "bg-emerald-100"}`}>
-                                        {regIsAgent ? <Clock size={32} className="text-amber-500" /> : <CheckCircle size={32} className="text-emerald-500" />}
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center ${regIsAgent ? "bg-amber-100" : "bg-emerald-100"}`}>
+                                        {regIsAgent ? <Clock size={28} className="text-amber-500" /> : <CheckCircle size={28} className="text-emerald-500" />}
                                     </div>
                                     <div>
-                                        <h3 className="text-lg font-semibold text-gray-900 mb-1">
+                                        <h3 className="text-sm font-bold text-gray-900 mb-1">
                                             {regIsAgent ? "Başvurunuz alındı!" : "Hoş geldiniz!"}
                                         </h3>
-                                        <p className="text-sm text-gray-500 max-w-xs mx-auto leading-relaxed">
+                                        <p className="text-xs text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
                                             {regIsAgent
                                                 ? "Belgeleriniz inceleniyor. Onay süreciniz 1–2 iş günü sürer. Sonucu SMS ile bildireceğiz."
                                                 : "Hesabınız aktif. Hemen talep oluşturabilirsiniz!"}
                                         </p>
                                     </div>
                                     <button onClick={() => navigate("/")}
-                                            className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl transition-all">
+                                            className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-6 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {regIsAgent ? "Tamam" : "Başlayalım"}
                                     </button>
                                 </div>
                             )}
+                        </div>
                         </div>
                     </div>
 

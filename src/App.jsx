@@ -22,6 +22,7 @@ import PricingPage from "./pages/billing/PricingPage.jsx"
 import CheckoutPage from "./pages/billing/CheckoutPage.jsx"
 import PaymentResultPage from "./pages/billing/PaymentResultPage.jsx"
 import BayilikLoginPage from "./pages/BayilikLoginPage.jsx"
+import RequireAuth from "./components/auth/RequireAuth.jsx"
 
 // Aşama 1: HomePage + Login/Register + Dashboard (Panelim) + Account
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
@@ -32,39 +33,47 @@ export default function App() {
         <AuthProvider>
             <ToastProvider>
                 <Routes>
+                    {/* ── Herkese açık sayfalar ── */}
                     <Route path="/" element={<HomePage />} />
                     <Route path="/vitrin" element={<VitrinPage />} />
                     <Route path="/login" element={<AuthPage />} />
                     <Route path="/register" element={<AuthPage />} />
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/account" element={<AccountPage />} />
-                    <Route path="/settings" element={<SettingsPage />} />
-                    <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
-                    <Route path="/portfolio" element={<PortfolioRedirect />} />
-                    <Route path="/portfolio/vehicle" element={<VehicleListPage />} />
-                    <Route path="/portfolio/vehicle/add" element={<VehicleFormPage />} />
-                    <Route path="/portfolio/vehicle/:id/edit" element={<VehicleFormPage />} />
-                    <Route path="/portfolio/realestate" element={<RealEstateListPage />} />
-                    <Route path="/portfolio/realestate/add" element={<RealEstateFormPage />} />
-                    <Route path="/portfolio/realestate/:id/edit" element={<RealEstateFormPage />} />
-                    {/* Genel, kategori parametreli portföy sayfası — /vehicle ve /realestate
-                        gibi özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
-                        korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
-                    <Route path="/portfolio/:categorySlug" element={<PortfolioCategoryPage />} />
-                    <Route path="/demands/create/vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/new-vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/used-vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
-                    <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
-                    <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
                     <Route path="/market" element={<MarketPage />} />
                     <Route path="/market/:id" element={<DemandDetailPage />} />
-                    <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
-                    <Route path="/abonelik" element={<PricingPage />} />
-                    <Route path="/odeme/checkout" element={<CheckoutPage />} />
                     <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
                     <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
                     <Route path="/bayilik" element={<BayilikLoginPage />} />
+
+                    {/* ── Özel sayfalar — giriş yapılmadan açılmaz ──
+                        RequireAuth, AuthContext'in "loading" durumu bitene kadar
+                        bekler, sonra isAuthenticated değilse /login'e (dönüş
+                        adresini state.from'da taşıyarak) yönlendirir. */}
+                    <Route element={<RequireAuth />}>
+                        <Route path="/dashboard" element={<DashboardPage />} />
+                        <Route path="/account" element={<AccountPage />} />
+                        <Route path="/settings" element={<SettingsPage />} />
+                        <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
+                        <Route path="/portfolio" element={<PortfolioRedirect />} />
+                        <Route path="/portfolio/vehicle" element={<VehicleListPage />} />
+                        <Route path="/portfolio/vehicle/add" element={<VehicleFormPage />} />
+                        <Route path="/portfolio/vehicle/:id/edit" element={<VehicleFormPage />} />
+                        <Route path="/portfolio/realestate" element={<RealEstateListPage />} />
+                        <Route path="/portfolio/realestate/add" element={<RealEstateFormPage />} />
+                        <Route path="/portfolio/realestate/:id/edit" element={<RealEstateFormPage />} />
+                        {/* Genel, kategori parametreli portföy sayfası — /vehicle ve /realestate
+                            gibi özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
+                            korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
+                        <Route path="/portfolio/:categorySlug" element={<PortfolioCategoryPage />} />
+                        <Route path="/demands/create/vehicle" element={<VehicleDemandPage />} />
+                        <Route path="/demands/create/new-vehicle" element={<VehicleDemandPage />} />
+                        <Route path="/demands/create/used-vehicle" element={<VehicleDemandPage />} />
+                        <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
+                        <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
+                        <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
+                        <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
+                        <Route path="/abonelik" element={<PricingPage />} />
+                        <Route path="/odeme/checkout" element={<CheckoutPage />} />
+                    </Route>
                 </Routes>
             </ToastProvider>
         </AuthProvider>
