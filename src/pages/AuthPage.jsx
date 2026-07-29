@@ -363,7 +363,7 @@ export default function AuthPage() {
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="flex-1 max-w-[1100px] mx-auto w-full px-4 py-8 lg:py-10 flex items-center justify-center">
+            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8 lg:py-10 flex items-center justify-center">
                 <div className="w-full bg-white rounded-sm shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-gray-200 relative">
 
                     {/* ═══════════ SOL: GİRİŞ YAP (col-span-6) ═══════════ */}
