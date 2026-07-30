@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import OfferStatsButton from "@/components/portfolio/OfferStatsButton"
+import PortfolioAddMenu from "@/components/portfolio/PortfolioAddMenu"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -203,10 +204,7 @@ export default function VehicleListPage() {
                         </div>
                         <p className="text-gray-400 text-xs font-medium">Satışa çıkardığınız araçları yönetin.</p>
                     </div>
-                    <Link to="/portfolio/vehicle/add"
-                          className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                        <Plus size={13} /> Araç Ekle
-                    </Link>
+                    <PortfolioAddMenu current="vehicle" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
