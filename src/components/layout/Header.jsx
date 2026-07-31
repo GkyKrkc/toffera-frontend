@@ -11,17 +11,8 @@ import {
   useNotifications, subscribeNotifications, markRead, markAllRead,
   fetchNotifications, getSoundEnabled, setSoundEnabled,
 } from "@/hooks/useNotifications.js"
-
-// TODO: mesajlaşma sistemi kurulduğunda (gerçek konuşma/mesaj API'si) bu
-// mock veriler kaldırılıp gerçek veriyle değiştirilecek. Bildirimler artık
-// gerçek — bkz. useNotifications hook'u.
-const MOCK_MESSAGES = [
-  { id: 1, sender: "Ahmet Yılmaz", subject: "Passat İlanı", snippet: "Son fiyat ne olur? Ciddi alıcıyım.", time: "5 dk önce", unread: true },
-  { id: 2, sender: "Mehmet Demir", subject: "iPhone 15 Pro Max", snippet: "Takas düşünüyor musunuz?", time: "45 dk önce", unread: true },
-  { id: 3, sender: "Ayşe Kaya", subject: "Kiralık Daire", snippet: "Evi akşam görebilir miyiz?", time: "2 saat önce", unread: true },
-  { id: 4, sender: "Caner Tekin", subject: "Yamaha XMAX", snippet: "Motorun hasar kaydı var mı?", time: "Dün", unread: true },
-  { id: 5, sender: "Ahmet Otomotiv", subject: "Egea İlanı", snippet: "Aracınız için ekspertiz randevusu...", time: "Dün", unread: true },
-]
+import { useMessages, subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
+import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 
 /**
  * Paylaşılan site header'ı — SMS/Şifre login öncesi ve sonrası tüm sayfalarda
@@ -48,6 +39,10 @@ export default function Header({
   // Echo/Reverb dinleyicilerini başlatır — uygulama genelinde tek yer burası
   // olmalı, çünkü Header her sayfada render oluyor (bkz. useNotifications.js).
   useNotifications()
+  // Konuşma listesini DB'den çeker; Echo bağlantısını AYRI açmaz, yukarıdaki
+  // useNotifications()'ın yakaladığı ".new.message" olayını dinler (bkz.
+  // useMessages.js).
+  useMessages()
 
   const [isMessagesOpen, setIsMessagesOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
@@ -55,6 +50,9 @@ export default function Header({
   const [notifs, setNotifs] = useState([])
   const [unread, setUnread] = useState(0)
   const [soundEnabled, setSoundState] = useState(getSoundEnabled)
+  const [conversations, setConversations] = useState([])
+  const [unreadMessages, setUnreadMessages] = useState(0)
+  const [activeConversation, setActiveConversation] = useState(null)
 
   const dropdownRef = useRef(null)
   const accountRef = useRef(null)
@@ -69,10 +67,25 @@ export default function Header({
     return unsub
   }, [])
 
+  // Global mesajlaşma store'unu dinle (bkz. useMessages.js).
+  useEffect(() => {
+    const unsub = subscribeMessages(snap => {
+      setConversations(snap.conversations)
+      setUnreadMessages(snap.unreadCount)
+    })
+    return unsub
+  }, [])
+
   const handleOpenNotifications = () => {
     setIsNotificationsOpen(v => !v)
     setIsMessagesOpen(false)
     if (!isNotificationsOpen) fetchNotifications()   // açılınca DB'den taze listeyi çek
+  }
+
+  const handleOpenMessages = () => {
+    setIsMessagesOpen(v => !v)
+    setIsNotificationsOpen(false)
+    if (!isMessagesOpen) fetchConversations()   // açılınca DB'den taze listeyi çek
   }
 
   useEffect(() => {
@@ -223,41 +236,57 @@ export default function Header({
                     {/* Mesajlar */}
                     <div className="relative">
                       <button
-                          onClick={() => { setIsMessagesOpen(!isMessagesOpen); setIsNotificationsOpen(false) }}
+                          onClick={handleOpenMessages}
                           className={`p-1.5 rounded-full transition-colors relative ${isMessagesOpen ? "bg-white/20" : "hover:bg-white/20"}`}
                       >
                         <MessageSquare size={20} />
-                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm">
-                      5
-                    </span>
+                        {unreadMessages > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm">
+                              {unreadMessages > 9 ? "9+" : unreadMessages}
+                            </span>
+                        )}
                       </button>
 
                       {isMessagesOpen && (
                           <div className="absolute top-12 right-0 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200">
                             <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
-                              <span className="font-bold text-gray-800 text-sm">Mesajlar (5 Yeni)</span>
-                              <a href="#" className="text-xs text-purple-600 hover:underline">Tümünü Okundu İşaretle</a>
+                              <span className="font-bold text-gray-800 text-sm">
+                                Mesajlar {unreadMessages > 0 ? `(${unreadMessages} Yeni)` : ""}
+                              </span>
                             </div>
                             <div className="max-h-[350px] overflow-y-auto">
-                              {MOCK_MESSAGES.map(msg => (
-                                  <div key={msg.id} className="p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer flex gap-3">
+                              {conversations.length === 0 ? (
+                                  <div className="flex flex-col items-center justify-center py-10 text-center">
+                                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center mb-3 text-gray-300">
+                                      <MessageSquare size={20} />
+                                    </div>
+                                    <p className="text-xs font-bold text-gray-400">Henüz konuşma yok</p>
+                                    <p className="text-[10px] text-gray-300 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
+                                  </div>
+                              ) : conversations.map(conv => (
+                                  <div
+                                      key={conv.id}
+                                      onClick={() => { setActiveConversation(conv); setIsMessagesOpen(false) }}
+                                      className="p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer flex gap-3"
+                                  >
                                     <div className="w-10 h-10 rounded-full bg-indigo-100 flex-shrink-0 flex items-center justify-center text-indigo-700 font-bold uppercase">
-                                      {msg.sender.charAt(0)}
+                                      {(conv.other_party?.name || "?").charAt(0)}
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <div className="flex justify-between items-start mb-0.5">
-                                        <h4 className="font-bold text-gray-800 text-sm truncate pr-2">{msg.sender}</h4>
-                                        <span className="text-[10px] text-gray-400 whitespace-nowrap">{msg.time}</span>
+                                        <h4 className="font-bold text-gray-800 text-sm truncate pr-2">{conv.other_party?.name}</h4>
+                                        {conv.last_message_at && (
+                                            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                              {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
+                                            </span>
+                                        )}
                                       </div>
-                                      <p className="text-xs text-indigo-600 font-medium truncate">{msg.subject}</p>
-                                      <p className="text-xs text-gray-500 truncate mt-0.5">{msg.snippet}</p>
+                                      <p className="text-xs text-indigo-600 font-medium truncate">{conv.demand_title}</p>
+                                      <p className="text-xs text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
                                     </div>
-                                    {msg.unread && <Circle size={8} className="fill-purple-600 text-purple-600 mt-2" />}
+                                    {conv.unread_count > 0 && <Circle size={8} className="fill-purple-600 text-purple-600 mt-2" />}
                                   </div>
                               ))}
-                            </div>
-                            <div className="p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer">
-                              <span className="text-sm font-semibold text-purple-700">Tüm Mesajları Gör</span>
                             </div>
                           </div>
                       )}
@@ -451,6 +480,14 @@ export default function Header({
             </div>
           </div>
         </div>
+
+        {activeConversation && (
+            <ConversationPanel
+                conversationId={activeConversation.id}
+                conversationMeta={activeConversation}
+                onClose={() => setActiveConversation(null)}
+            />
+        )}
       </header>
   )
 }

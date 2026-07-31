@@ -190,6 +190,18 @@ function onNewDemand(data) {
     })
 }
 
+// Mesajlaşma — backend App\Events\NewMessage (broadcastAs "new.message").
+// useMessages.js bu "toffera:new-message" CustomEvent'ini dinleyip konuşma
+// listesini tazeler; burada AYRI bir Echo bağlantısı açılmaz.
+function onNewMessage(data) {
+    const msg = `${data.sender_name}: ${data.body}`
+    onLiveEvent({
+        sound: "default", toastMsg: `💬 ${msg}`, toastType: "info",
+        pushTitle: "Yeni Mesaj", pushBody: msg,
+        eventName: "toffera:new-message", detail: data,
+    })
+}
+
 // ── Genel bildirim yakalayıcı ─────────────────────────────
 // Özel adlandırılmış Event'lerin (NewOffer, OfferAccepted vb. — yukarıdaki
 // üç fonksiyon) AKSİNE, bu Laravel'in standart Notification broadcast
@@ -257,6 +269,8 @@ function startEchoListeners(user) {
     // NewDemand event'i agent'ın KENDİ özel kanalına yayınlanıyor
     // (bkz. backend NewDemand::broadcastOn()).
     channel.listen(".new.demand", onNewDemand)
+    // Mesajlaşma — bkz. backend App\Events\NewMessage.
+    channel.listen(".new.message", onNewMessage)
     // Laravel'in standart Notification broadcast mekanizması — TÜM yeni
     // bildirim tiplerini (AppNotification) tek yerden yakalar, özel event
     // adı tanımlamaya gerek kalmaz. Bkz. backend User::receivesBroadcastNotificationsOn()
