@@ -12,16 +12,19 @@ import {
     deleteNotification as storeDelete,
     refreshUnreadCount,
 } from "@/hooks/useNotifications"
+import { subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
+import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 import {
     Clock, CheckCircle, ShieldAlert, ShieldCheck,
     User, Bell, ChevronRight, TrendingUp, Award,
     ArrowUpRight, ArrowDownRight, HelpCircle, Info, LayoutDashboard,
-    Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck,
+    Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck, MessageSquare,
 } from "lucide-react"
 
 const TABS = [
     { key: "overview",      label: "Genel Bakış",             icon: LayoutDashboard },
     { key: "profile",       label: "Profilim",                icon: User            },
+    { key: "messages",      label: "Mesajlar",                icon: MessageSquare   },
     { key: "notifications", label: "Bildirimler",              icon: Bell            },
     { key: "guide",         label: "Güvenli İşlem Rehberi",    icon: HelpCircle      },
 ]
@@ -252,6 +255,101 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
     )
 }
 
+// ── Mesajlar Sekmesi ───────────────────────────────────────────
+// Header.jsx'teki mesaj dropdown'ıyla AYNI global store'u (useMessages.js)
+// kullanır — DB tek gerçek kaynak, WebSocket sadece tetikleyici. Burada
+// ekstra bir API çağrısı/Echo bağlantısı açılmıyor, sadece store dinleniyor.
+function ConversationRow({ conv, onOpen }) {
+    return (
+        <div onClick={() => onOpen(conv)}
+             className="flex gap-3 p-4 border-b border-gray-100 last:border-0 hover:bg-purple-50 transition-colors cursor-pointer">
+            <div className="w-10 h-10 rounded-full bg-indigo-100 flex-shrink-0 flex items-center justify-center text-indigo-700 font-bold uppercase">
+                {(conv.other_party?.name || "?").charAt(0)}
+            </div>
+            <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-start mb-0.5">
+                    <h4 className="font-bold text-gray-800 text-sm truncate pr-2">{conv.other_party?.name}</h4>
+                    {conv.last_message_at && (
+                        <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                            {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
+                        </span>
+                    )}
+                </div>
+                <p className="text-xs text-indigo-600 font-medium truncate">{conv.demand_title}</p>
+                <p className="text-xs text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
+            </div>
+            {conv.unread_count > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0 mt-1">
+                    {conv.unread_count > 9 ? "9+" : conv.unread_count}
+                </span>
+            )}
+        </div>
+    )
+}
+
+function MessagesTab({ onOpenConversation }) {
+    const [conversations, setConversations] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [subTab, setSubTab] = useState("active")
+
+    useEffect(() => {
+        const unsub = subscribeMessages(snap => {
+            setConversations(snap.conversations)
+            setLoading(snap.loading)
+        })
+        fetchConversations()
+        return unsub
+    }, [])
+
+    const activeConvos = conversations.filter(c => c.status !== "closed")
+    const closedConvos = conversations.filter(c => c.status === "closed")
+    const list = subTab === "active" ? activeConvos : closedConvos
+
+    return (
+        <div className="-m-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
+                <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded border border-gray-200">
+                    {[
+                        { key: "active", label: `Aktif Mesajlar${activeConvos.length ? ` (${activeConvos.length})` : ""}` },
+                        { key: "closed", label: `Önceki Mesajlar${closedConvos.length ? ` (${closedConvos.length})` : ""}` },
+                    ].map(t => (
+                        <button key={t.key} onClick={() => setSubTab(t.key)}
+                                className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${
+                                    subTab === t.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
+                                }`}>
+                            {t.label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {loading ? (
+                <div className="p-5 space-y-2">
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                </div>
+            ) : list.length === 0 ? (
+                <div className="text-center py-14 px-4">
+                    <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300">
+                        <MessageSquare size={20} />
+                    </div>
+                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                        {subTab === "active" ? "Aktif Mesaj Yok" : "Önceki Mesaj Yok"}
+                    </p>
+                    <p className="text-[10px] text-gray-400 font-medium mt-1">
+                        Teklif detayından "Görüşme Başlat" ile yeni bir konuşma başlatabilirsiniz.
+                    </p>
+                </div>
+            ) : (
+                <div>
+                    {list.map(conv => (
+                        <ConversationRow key={conv.id} conv={conv} onOpen={onOpenConversation} />
+                    ))}
+                </div>
+            )}
+        </div>
+    )
+}
+
 // ── Bildirimler Sekmesi (tam işlevli) ─────────────────────────
 function NotificationsTab({ navigate, onUnreadChange }) {
     const [items, setItems] = useState([])
@@ -434,6 +532,8 @@ export default function DashboardPage() {
     const [searchParams] = useSearchParams()
     const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "overview")
     const [unreadCount, setUnreadCount] = useState(0)
+    const [messagesUnread, setMessagesUnread] = useState(0)
+    const [activeConversation, setActiveConversation] = useState(null)
 
     // Sidebar'daki "Bildirimler" rozeti, sekme hangisi olursa olsun (Genel
     // Bakış'ta bile) doğru sayıyı göstersin diye bağımsız çekiliyor — Header
@@ -442,6 +542,13 @@ export default function DashboardPage() {
         api.get("/notifications/unread-count")
             .then(res => setUnreadCount(res.data?.unread_count ?? 0))
             .catch(() => {})
+    }, [])
+
+    // Sidebar'daki "Mesajlar" rozeti — Header.jsx'teki ile AYNI global store
+    // (useMessages.js), ekstra bir istek atmıyor.
+    useEffect(() => {
+        const unsub = subscribeMessages(snap => setMessagesUnread(snap.unreadCount))
+        return unsub
     }, [])
 
     useEffect(() => {
@@ -492,6 +599,11 @@ export default function DashboardPage() {
                                                 {unreadCount > 99 ? "99+" : unreadCount}
                                             </span>
                                         )}
+                                        {tab.key === "messages" && messagesUnread > 0 && (
+                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
+                                                {messagesUnread > 99 ? "99+" : messagesUnread}
+                                            </span>
+                                        )}
                                     </button>
                                 )
                             })}
@@ -516,12 +628,21 @@ export default function DashboardPage() {
                                 <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} navigate={navigate} />
                             )}
                             {activeTab === "profile" && <ProfileSummaryTab user={user} isAgent={isAgent} isBuyer={isBuyer} />}
+                            {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
                             {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
                             {activeTab === "guide" && <GuideTab />}
                         </div>
                     </div>
                 </div>
             </main>
+
+            {activeConversation && (
+                <ConversationPanel
+                    conversationId={activeConversation.id}
+                    conversationMeta={activeConversation}
+                    onClose={() => setActiveConversation(null)}
+                />
+            )}
         </div>
     )
 }
