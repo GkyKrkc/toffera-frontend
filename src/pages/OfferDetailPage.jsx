@@ -313,6 +313,9 @@ export default function OfferDetailPage() {
                         <ArrowLeft size={14} /> İlana Dön
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-white bg-purple-700 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
+                            {formatPrice(offer.price)}
+                        </span>
                         <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
                             <Clock size={11} className="text-purple-600" /> {timeAgo(offer.created_at)}
                         </span>
@@ -343,30 +346,20 @@ export default function OfferDetailPage() {
                     <div className="lg:col-span-8 space-y-4">
 
                         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm p-5 sm:p-6">
-                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-4">
+                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug">
                                 {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
                             </h1>
+                            <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mt-1 mb-4">
+                                <MapPin size={11} className="text-purple-400 flex-shrink-0" />
+                                {[pf.ilce, pf.il].filter(Boolean).join(", ") || offer.portfolio_item?.district || "Türkiye"}
+                            </p>
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                                 <div className="md:col-span-7">
                                     <PremiumGallery images={images} onZoom={src => setLightboxImg(src)} />
                                 </div>
 
                                 <div className="md:col-span-5 flex flex-col">
-                                    <div className="mb-4">
-                                        <div className="flex items-center justify-between">
-                                            <span className="text-xl sm:text-2xl font-bold text-purple-800 tracking-tight">
-                                                {formatPrice(offer.price)}
-                                            </span>
-                                        </div>
-                                        <div className="mt-2 text-xs text-purple-700 font-bold flex items-start gap-1">
-                                            <MapPin size={13} className="text-purple-600 mt-0.5 flex-shrink-0" />
-                                            <span className="leading-tight">
-                                                {[pf.ilce, pf.il].filter(Boolean).join(" / ") || offer.portfolio_item?.district || "Türkiye"}
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-0 border-t border-gray-100 pt-3 flex-1">
+                                    <div className="space-y-0 flex-1">
                                         <DottedRow label="İlan No" value={offer.id ? String(1323440000 + offer.id) : ""} isRed />
                                         <DottedRow label="İlan Tarihi" value={offer.created_at ? new Date(offer.created_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" }) : ""} />
                                         <DottedRow label="Marka" value={pf.marka} />
@@ -394,11 +387,11 @@ export default function OfferDetailPage() {
                         </div>
 
                         {/* Hasar & Boya */}
-                        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                            <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                                 <div className="flex items-center gap-2">
-                                    <div className="w-2.5 h-2.5 rounded-full bg-purple-600 animate-pulse" />
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700">HASAR & BOYA DURUMU</p>
+                                    <div className="w-2 h-2 rounded-full bg-purple-600 animate-pulse" />
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">HASAR & BOYA DURUMU</p>
                                 </div>
                                 {!hasarVar && (
                                     <span className="flex items-center gap-1.5 px-2.5 py-1 text-[9px] font-bold text-green-700 bg-green-50 border border-green-200 rounded-full">
@@ -406,7 +399,7 @@ export default function OfferDetailPage() {
                                     </span>
                                 )}
                             </div>
-                            <div className="p-6">
+                            <div>
                                 {hasarVar ? (
                                     <div className="space-y-4">
                                         {boyalilar.length > 0 && (
@@ -469,11 +462,9 @@ export default function OfferDetailPage() {
 
                         {/* Ekspertiz & Güvence */}
                         {(pf.eksper_raporu_mevcut || pf.katilim_finansi_uyumlu) && (
-                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700">EKSPERTİZ & GÜVENCE</p>
-                                </div>
-                                <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">EKSPERTİZ & GÜVENCE</p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {pf.eksper_raporu_mevcut && (
                                         <div className="flex items-start gap-3 p-4 border border-purple-100 bg-purple-50/30 rounded-sm">
                                             <Award className="text-purple-600 mt-0.5 flex-shrink-0" size={18} />
@@ -502,14 +493,10 @@ export default function OfferDetailPage() {
 
                         {/* Uzman notu */}
                         {offer.message && (
-                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700">ACENTE & SATICI NOTU</p>
-                                </div>
-                                <div className="p-6">
-                                    <div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-sm p-4 italic leading-relaxed font-medium">
-                                        "{offer.message}"
-                                    </div>
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">ACENTE & SATICI NOTU</p>
+                                <div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-sm p-4 italic leading-relaxed font-medium">
+                                    "{offer.message}"
                                 </div>
                             </div>
                         )}
@@ -517,16 +504,16 @@ export default function OfferDetailPage() {
                         {/* Güncelleme geçmişi — her düzenlemeden önceki eski hali
                             offer_revisions tablosunda ayrı ayrı saklanıyor. */}
                         {offer.revisions?.length > 0 && (
-                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                <div className="px-6 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-1.5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                                <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
                                         <History size={11} /> GÜNCELLEME GEÇMİŞİ
                                     </p>
                                     <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">
                                         {offer.revisions.length} kez güncellendi
                                     </span>
                                 </div>
-                                <div className="p-4 flex flex-col gap-2">
+                                <div className="flex flex-col gap-2">
                                     {offer.revisions.map((rev, i) => (
                                         <div key={rev.id ?? i} className="flex items-start justify-between gap-3 text-xs bg-gray-50 border border-gray-100 rounded-sm px-3.5 py-2.5">
                                             <div className="min-w-0">
@@ -582,84 +569,96 @@ export default function OfferDetailPage() {
                         </div>
 
                         {/* İşlemler — sadece ilan sahibine. Ayrı bir başlık şeridi yok
-                            (bkz. DemandDetailPage'deki "Teklif Ver" bölümü), butonlar da
-                            kompakt boyutta. */}
+                            (bkz. DemandDetailPage'deki "Teklif Ver" bölümü). Ana aksiyonlar
+                            (favori/değerlendir/kabul/reddet) kare, ikonlu döşeme (tile) menü
+                            olarak gösteriliyor — /portfolio/vehicle/add'teki gibi metin
+                            butonu yerine kompakt bir ızgara. */}
                         {isOwner && demand?.status === "active" && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="p-3">
-                                    {!confirm && (
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3">
+                                {!confirm && (
+                                    <div className="grid grid-cols-2 gap-2">
                                         <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
-                                                className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50 mb-1.5 border ${
+                                                className={`aspect-square flex flex-col items-center justify-center gap-1 rounded-sm border transition-all active:scale-[0.97] disabled:opacity-50 ${
                                                     offer.is_favorited
                                                         ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
                                                         : "bg-white text-gray-500 border-gray-200 hover:border-red-200 hover:text-red-500"
                                                 }`}>
-                                            <Heart size={11} className={offer.is_favorited ? "fill-current" : ""} />
-                                            {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
+                                            <Heart size={17} className={offer.is_favorited ? "fill-current" : ""} />
+                                            <span className="text-[9px] font-bold uppercase tracking-wider leading-tight text-center px-1">
+                                                {processing === "favorite" ? "..." : offer.is_favorited ? "Favoriden Çıkar" : "Favorilere Ekle"}
+                                            </span>
                                         </button>
-                                    )}
-                                    {(isPending || isReviewing) && !confirm && (
-                                        <div className="flex flex-col gap-1.5">
-                                            {isPending && (
-                                                <button type="button" onClick={handleEvaluate} disabled={processing === "review"}
-                                                        className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 hover:border-amber-300 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50">
-                                                    <Eye size={11} /> {processing === "review" ? "İşleniyor..." : "Değerlendiriliyor Olarak İşaretle"}
-                                                </button>
-                                            )}
+
+                                        {isPending && (
+                                            <button type="button" onClick={handleEvaluate} disabled={processing === "review"}
+                                                    className="aspect-square flex flex-col items-center justify-center gap-1 rounded-sm border bg-white hover:bg-amber-50 text-amber-700 border-amber-200 hover:border-amber-300 transition-all active:scale-[0.97] disabled:opacity-50">
+                                                <Eye size={17} />
+                                                <span className="text-[9px] font-bold uppercase tracking-wider leading-tight text-center px-1">
+                                                    {processing === "review" ? "..." : "Değerlendir"}
+                                                </span>
+                                            </button>
+                                        )}
+
+                                        {(isPending || isReviewing) && (
                                             <button type="button" onClick={() => setConfirm("accept")}
-                                                    className="w-full flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white py-2 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] shadow-sm">
-                                                <CheckCircle size={12} /> Teklifi Kabul Et
+                                                    className="aspect-square flex flex-col items-center justify-center gap-1 rounded-sm bg-green-600 hover:bg-green-700 text-white transition-all active:scale-[0.97] shadow-sm">
+                                                <CheckCircle size={17} />
+                                                <span className="text-[9px] font-bold uppercase tracking-wider leading-tight">Kabul Et</span>
                                             </button>
+                                        )}
+
+                                        {(isPending || isReviewing) && (
                                             <button type="button" onClick={() => setConfirm("reject")}
-                                                    className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 py-2 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98]">
-                                                <XCircle size={12} /> Teklifi Reddet
+                                                    className="aspect-square flex flex-col items-center justify-center gap-1 rounded-sm border bg-white hover:bg-red-50 text-red-600 border-red-200 hover:border-red-300 transition-all active:scale-[0.97]">
+                                                <XCircle size={17} />
+                                                <span className="text-[9px] font-bold uppercase tracking-wider leading-tight">Reddet</span>
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                {confirm === "accept" && (
+                                    <div className="space-y-2">
+                                        <div className="bg-amber-50 border border-amber-200 rounded-sm p-3">
+                                            <p className="text-[10px] font-bold text-amber-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
+                                            <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
+                                                Bu teklifi kabul ettiğinizde diğer tüm teklifler otomatik elenecek ve acente ile iletişim bilgileriniz paylaşılacaktır.
+                                            </p>
+                                        </div>
+                                        <div className="flex gap-1.5">
+                                            <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
+                                                    className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
+                                                İptal
+                                            </button>
+                                            <button type="button" onClick={handleAccept} disabled={!!processing}
+                                                    className="flex-1 py-2 text-[10px] font-bold text-white bg-green-600 hover:bg-green-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
+                                                {processing === "accept" ? "İşleniyor..." : "Evet, Kabul Et"}
                                             </button>
                                         </div>
-                                    )}
-                                    {confirm === "accept" && (
-                                        <div className="space-y-2">
-                                            <div className="bg-amber-50 border border-amber-200 rounded-sm p-3">
-                                                <p className="text-[10px] font-bold text-amber-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
-                                                <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
-                                                    Bu teklifi kabul ettiğinizde diğer tüm teklifler otomatik elenecek ve acente ile iletişim bilgileriniz paylaşılacaktır.
-                                                </p>
-                                            </div>
-                                            <div className="flex gap-1.5">
-                                                <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
-                                                        className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
-                                                    İptal
-                                                </button>
-                                                <button type="button" onClick={handleAccept} disabled={!!processing}
-                                                        className="flex-1 py-2 text-[10px] font-bold text-white bg-green-600 hover:bg-green-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
-                                                    {processing === "accept" ? "İşleniyor..." : "Evet, Kabul Et"}
-                                                </button>
-                                            </div>
+                                    </div>
+                                )}
+                                {confirm === "reject" && (
+                                    <div className="space-y-2">
+                                        <div className="bg-red-50 border border-red-200 rounded-sm p-3">
+                                            <p className="text-[10px] font-bold text-red-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
+                                            <p className="text-[10px] text-red-800 leading-relaxed font-medium">Bu işlem geri alınamaz.</p>
                                         </div>
-                                    )}
-                                    {confirm === "reject" && (
-                                        <div className="space-y-2">
-                                            <div className="bg-red-50 border border-red-200 rounded-sm p-3">
-                                                <p className="text-[10px] font-bold text-red-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
-                                                <p className="text-[10px] text-red-800 leading-relaxed font-medium">Bu işlem geri alınamaz.</p>
-                                            </div>
-                                            <div className="flex gap-1.5">
-                                                <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
-                                                        className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
-                                                    Vazgeç
-                                                </button>
-                                                <button type="button" onClick={handleReject} disabled={!!processing}
-                                                        className="flex-1 py-2 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
-                                                    {processing === "reject" ? "İşleniyor..." : "Evet, Reddet"}
-                                                </button>
-                                            </div>
+                                        <div className="flex gap-1.5">
+                                            <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
+                                                    className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
+                                                Vazgeç
+                                            </button>
+                                            <button type="button" onClick={handleReject} disabled={!!processing}
+                                                    className="flex-1 py-2 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
+                                                {processing === "reject" ? "İşleniyor..." : "Evet, Reddet"}
+                                            </button>
                                         </div>
-                                    )}
-                                    {(isAccepted || isRejected) && (
-                                        <p className="text-[10px] text-gray-400 font-bold text-center py-1.5 bg-gray-50 border border-gray-100 rounded-sm">
-                                            {isAccepted ? "✓ Bu teklif kabul edildi." : "Bu teklif elendi."}
-                                        </p>
-                                    )}
-                                </div>
+                                    </div>
+                                )}
+                                {(isAccepted || isRejected) && (
+                                    <p className="text-[10px] text-gray-400 font-bold text-center py-1.5 bg-gray-50 border border-gray-100 rounded-sm">
+                                        {isAccepted ? "✓ Bu teklif kabul edildi." : "Bu teklif elendi."}
+                                    </p>
+                                )}
                             </div>
                         )}
 
@@ -672,14 +671,12 @@ export default function OfferDetailPage() {
                             <div className={`border rounded-sm overflow-hidden shadow-sm ${
                                 isSaleConfirmed ? "bg-green-50 border-green-200" : "bg-white border-gray-200"
                             }`}>
-                                <div className={`px-5 py-4 border-b ${isSaleConfirmed ? "border-green-100 bg-green-100/40" : "border-gray-100 bg-gray-50"}`}>
-                                    <p className={`text-[9px] font-bold uppercase tracking-widest flex items-center gap-1.5 ${
-                                        isSaleConfirmed ? "text-green-800" : "text-gray-500"
+                                <div className="p-5">
+                                    <p className={`text-[9px] font-bold uppercase tracking-wider flex items-center gap-1.5 mb-3 pb-2 border-b ${
+                                        isSaleConfirmed ? "text-green-800 border-green-200" : "text-gray-500 border-gray-100"
                                     }`}>
                                         <Award size={10} /> SATIŞ SÜRECİ
                                     </p>
-                                </div>
-                                <div className="p-5">
                                     {isSaleConfirmed ? (
                                         <p className="text-xs text-green-800 font-bold text-center py-1.5 flex items-center justify-center gap-1.5">
                                             <CheckCircle size={14} /> Satış tamamlandı, teklif kesinleşti.
@@ -735,13 +732,11 @@ export default function OfferDetailPage() {
                             bunu ayrıca doğruluyor); acente tarafı yalnızca zaten var olan bir
                             konuşmaya mesaj yazabilir. */}
                         {(isOwner || (isAgent && offer.conversation_id)) && (
-                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                    <p className="text-[9px] font-bold uppercase tracking-widest text-purple-700 flex items-center gap-1.5">
-                                        <MessageSquare size={10} /> MESAJLAŞMA
-                                    </p>
-                                </div>
-                                <div className="p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1.5 mb-3 pb-2 border-b border-gray-100">
+                                    <MessageSquare size={10} /> MESAJLAŞMA
+                                </p>
+                                <div>
                                     {offer.conversation_id ? (
                                         <button type="button" onClick={() => setShowConversation(true)}
                                                 className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all">

@@ -355,8 +355,8 @@ export default function DemandDetailPage() {
                             küçük puntolu ve üzerinde filtre/sıralama bölümü var. */}
                         {isOwner && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                    <p className="text-[10px] font-bold uppercase tracking-widest text-gray-700 flex items-center gap-2">
+                                <div className="px-5 pt-4 pb-3 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-2">
                                         <Send size={12} className="text-purple-600" /> GELEN TEKLİFLER
                                         <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
                                     </p>
@@ -603,16 +603,14 @@ export default function DemandDetailPage() {
 
                         {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
-                                        <p className="text-[9px] font-bold uppercase tracking-widest text-gray-700">
-                                            {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
-                                        </p>
-                                    </div>
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
+                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
+                                    {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                        {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
+                                    </p>
                                 </div>
-                                <div className="p-4">
+                                <div>
                                     <div>
                                         <DottedRow label="Aranan Marka" value={features.marka} isPurple />
                                         <DottedRow label="Model / Seri" value={features.model} />
