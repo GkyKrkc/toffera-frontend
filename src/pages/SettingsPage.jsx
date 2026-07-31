@@ -11,11 +11,12 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 
-// NOT: Bildirim tercihleri ve gizlilik uç noktaları (/user/notification-preferences,
-// /user/privacy, /user/deactivate, /user/account) backend'de henüz mevcut
-// olmayabilir — bu sayfa arayüzü hazırlıyor, karşılık gelen Laravel route'ları
-// eklenince alanlar gerçek veriyle senkron çalışacak. Şimdilik istek
-// başarısız olursa arayüz sessizce yerel state ile devam ediyor.
+// NOT: Gizlilik ve hesap işlemleri uç noktaları (/user/privacy, /user/deactivate,
+// /user/account) backend'de henüz mevcut olmayabilir — bu iki sekme arayüzü
+// hazırlıyor, karşılık gelen Laravel route'ları eklenince gerçek veriyle
+// senkron çalışacak. Şimdilik istek başarısız olursa arayüz sessizce yerel
+// state ile devam ediyor. Bildirim Tercihleri sekmesi ise gerçek backend'e
+// bağlı (bkz. UserProfileController::notificationPreferences()).
 
 const TABS = [
     { key: "notifications", label: "Bildirim Tercihleri", icon: Bell },
@@ -23,13 +24,24 @@ const TABS = [
     { key: "account",       label: "Hesap İşlemleri",       icon: AlertTriangle },
 ]
 
+// Backend'deki NotificationType::category() ile birebir eşleşmeli.
 const NOTIFICATION_ROWS = [
-    { key: "new_offer",       label: "Yeni Teklif Geldi",         desc: "Talebinize bir uzman teklif verdiğinde" },
-    { key: "demand_status",   label: "Talep Durumu Değişti",      desc: "Talebiniz onaylandığında veya reddedildiğinde" },
-    { key: "price_drop",      label: "Fiyat Düşüşü",              desc: "Favorilediğiniz ilanların fiyatı düştüğünde" },
-    { key: "region_activity", label: "Takip Ettiğim Bölgede İlan", desc: "Takip ettiğiniz bölgelerde yeni talep girildiğinde" },
-    { key: "security",        label: "Güvenlik Uyarıları",         desc: "Yeni cihazdan giriş gibi güvenlik olaylarında" },
+    { key: "new_offer",       label: "Yeni Teklif Geldi",              desc: "Talebinize bir uzman teklif verdiğinde" },
+    { key: "offer_status",    label: "Teklif Durumu Güncellendi",      desc: "Verdiğiniz ya da aldığınız teklif kabul, red veya güncelleme aldığında" },
+    { key: "demand_status",   label: "Talep Durumu Değişti",           desc: "Talebiniz onaylandığında, reddedildiğinde veya süresi yaklaştığında" },
+    { key: "region_activity", label: "Portföyümle Eşleşen Yeni Talep", desc: "İlgilendiğiniz kategori/bölgede yeni bir talep girildiğinde" },
+    { key: "messages",        label: "Yeni Mesaj",                     desc: "Bir görüşmede karşı taraftan mesaj geldiğinde" },
+    { key: "billing",         label: "Ödeme & Abonelik",                desc: "Ödeme, abonelik süresi veya kontör bakiyenizle ilgili" },
 ]
+
+// Kilitli satır — 'account' kategorisi kullanıcı tarafından kapatılamaz
+// (bkz. backend NotificationType::category(), hesap onay/red gibi kritik
+// olaylar). Ayrı tutuluyor çünkü prefs state'ine dahil değil, PUT'a da gitmiyor.
+const LOCKED_ROW = {
+    key: "account",
+    label: "Hesap ve Onay Bildirimleri",
+    desc: "Uzman başvurusu, belge ve ilan onay/red gibi kritik hesap olayları — her zaman açık",
+}
 
 // ── Bildirim Tercihleri Sekmesi ─────────────────────────────────
 function NotificationTab() {
@@ -95,13 +107,27 @@ function NotificationTab() {
                         <p className="text-[10px] text-gray-400 font-medium mt-0.5">{row.desc}</p>
                     </div>
                     <div className="w-14 flex justify-center">
-                        <Toggle checked={prefs[row.key]?.sms} onChange={() => toggle(row.key, "sms")} disabled={row.key === "security"} />
+                        <Toggle checked={prefs[row.key]?.sms} onChange={() => toggle(row.key, "sms")} />
                     </div>
                     <div className="w-14 flex justify-center">
-                        <Toggle checked={prefs[row.key]?.email} onChange={() => toggle(row.key, "email")} disabled={row.key === "security"} />
+                        <Toggle checked={prefs[row.key]?.email} onChange={() => toggle(row.key, "email")} />
                     </div>
                 </div>
             ))}
+
+            {/* Kilitli satır — kategori state'ine dahil değil, sadece bilgilendirme */}
+            <div key={LOCKED_ROW.key} className="flex items-center gap-4 py-2.5 border-b border-gray-50 last:border-0 opacity-70">
+                <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-gray-800">{LOCKED_ROW.label}</p>
+                    <p className="text-[10px] text-gray-400 font-medium mt-0.5">{LOCKED_ROW.desc}</p>
+                </div>
+                <div className="w-14 flex justify-center">
+                    <Toggle checked={true} onChange={() => {}} disabled />
+                </div>
+                <div className="w-14 flex justify-center">
+                    <Toggle checked={true} onChange={() => {}} disabled />
+                </div>
+            </div>
 
             <button onClick={handleSave} disabled={saving}
                     className="mt-4 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all">
