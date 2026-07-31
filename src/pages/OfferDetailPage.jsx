@@ -294,7 +294,7 @@ export default function OfferDetailPage() {
             <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
 
                 {/* Breadcrumb */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4 flex-wrap">
+                <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-4 flex-wrap" aria-label="Breadcrumb">
                     <button onClick={() => navigate("/")} className="hover:text-purple-700 transition-colors">Ana Sayfa</button>
                     <ChevronRight size={10} />
                     <button onClick={() => navigate("/market")} className="hover:text-purple-700 transition-colors">Pazaryeri</button>
@@ -304,7 +304,7 @@ export default function OfferDetailPage() {
                     </button>
                     <ChevronRight size={10} />
                     <span className="text-gray-700">Teklif Detayı</span>
-                </div>
+                </nav>
 
                 {/* Üst bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -337,20 +337,15 @@ export default function OfferDetailPage() {
                     </div>
                 </div>
 
-                {/* İlan Başlığı */}
-                <div className="bg-white border border-gray-200 rounded-sm px-5 py-4 mb-5 shadow-sm">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-purple-600 mb-1">Teklif Edilen Portföy</p>
-                    <h1 className="text-lg sm:text-xl font-bold text-gray-900 leading-snug tracking-tight uppercase">
-                        {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
-                    </h1>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
                     {/* ── SOL 8 ── */}
-                    <div className="lg:col-span-8 space-y-5">
+                    <div className="lg:col-span-8 space-y-4">
 
                         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm p-5 sm:p-6">
+                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-4">
+                                {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
+                            </h1>
                             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
                                 <div className="md:col-span-7">
                                     <PremiumGallery images={images} onZoom={src => setLightboxImg(src)} />
@@ -556,11 +551,8 @@ export default function OfferDetailPage() {
                     <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">
 
                         {/* Acente kartı */}
-                        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                            <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500">TEKLİFİ VEREN UZMAN</p>
-                            </div>
-                            <div className="p-5">
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="p-4">
                                 <div className="flex items-center gap-3">
                                     <div className="w-12 h-12 rounded bg-gradient-to-br from-gray-800 to-gray-950 flex items-center justify-center font-bold text-white text-base shadow-sm flex-shrink-0">
                                         {offer.user?.company_name?.charAt(0) || offer.user?.name?.charAt(0) || "U"}
@@ -589,82 +581,81 @@ export default function OfferDetailPage() {
                             </div>
                         </div>
 
-                        {/* İşlemler — sadece ilan sahibine */}
+                        {/* İşlemler — sadece ilan sahibine. Ayrı bir başlık şeridi yok
+                            (bkz. DemandDetailPage'deki "Teklif Ver" bölümü), butonlar da
+                            kompakt boyutta. */}
                         {isOwner && demand?.status === "active" && (
-                            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50">
-                                    <p className="text-[9px] font-bold uppercase tracking-widest text-gray-500">İŞLEMLER</p>
-                                </div>
-                                <div className="p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="p-3">
                                     {!confirm && (
                                         <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
-                                                className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50 mb-2 border ${
+                                                className={`w-full flex items-center justify-center gap-1.5 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50 mb-1.5 border ${
                                                     offer.is_favorited
                                                         ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
                                                         : "bg-white text-gray-500 border-gray-200 hover:border-red-200 hover:text-red-500"
                                                 }`}>
-                                            <Heart size={13} className={offer.is_favorited ? "fill-current" : ""} />
+                                            <Heart size={11} className={offer.is_favorited ? "fill-current" : ""} />
                                             {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favorilerden Çıkar" : "Favorilere Ekle"}
                                         </button>
                                     )}
                                     {(isPending || isReviewing) && !confirm && (
-                                        <div className="flex flex-col gap-2">
+                                        <div className="flex flex-col gap-1.5">
                                             {isPending && (
                                                 <button type="button" onClick={handleEvaluate} disabled={processing === "review"}
-                                                        className="w-full flex items-center justify-center gap-2 bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 hover:border-amber-300 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50">
-                                                    <Eye size={14} /> {processing === "review" ? "İşleniyor..." : "Değerlendiriliyor Olarak İşaretle"}
+                                                        className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 hover:border-amber-300 py-1.5 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] disabled:opacity-50">
+                                                    <Eye size={11} /> {processing === "review" ? "İşleniyor..." : "Değerlendiriliyor Olarak İşaretle"}
                                                 </button>
                                             )}
                                             <button type="button" onClick={() => setConfirm("accept")}
-                                                    className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98] shadow-sm">
-                                                <CheckCircle size={15} /> Teklifi Kabul Et
+                                                    className="w-full flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white py-2 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98] shadow-sm">
+                                                <CheckCircle size={12} /> Teklifi Kabul Et
                                             </button>
                                             <button type="button" onClick={() => setConfirm("reject")}
-                                                    className="w-full flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all active:scale-[0.98]">
-                                                <XCircle size={15} /> Teklifi Reddet
+                                                    className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 py-2 rounded-sm text-[10px] font-bold uppercase tracking-wider transition-all active:scale-[0.98]">
+                                                <XCircle size={12} /> Teklifi Reddet
                                             </button>
                                         </div>
                                     )}
                                     {confirm === "accept" && (
-                                        <div className="space-y-3">
-                                            <div className="bg-amber-50 border border-amber-200 rounded-sm p-4">
-                                                <p className="text-[11px] font-bold text-amber-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
+                                        <div className="space-y-2">
+                                            <div className="bg-amber-50 border border-amber-200 rounded-sm p-3">
+                                                <p className="text-[10px] font-bold text-amber-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
                                                 <p className="text-[10px] text-amber-800 leading-relaxed font-medium">
                                                     Bu teklifi kabul ettiğinizde diğer tüm teklifler otomatik elenecek ve acente ile iletişim bilgileriniz paylaşılacaktır.
                                                 </p>
                                             </div>
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-1.5">
                                                 <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
-                                                        className="flex-1 py-2.5 text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
+                                                        className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
                                                     İptal
                                                 </button>
                                                 <button type="button" onClick={handleAccept} disabled={!!processing}
-                                                        className="flex-1 py-2.5 text-xs font-bold text-white bg-green-600 hover:bg-green-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
+                                                        className="flex-1 py-2 text-[10px] font-bold text-white bg-green-600 hover:bg-green-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
                                                     {processing === "accept" ? "İşleniyor..." : "Evet, Kabul Et"}
                                                 </button>
                                             </div>
                                         </div>
                                     )}
                                     {confirm === "reject" && (
-                                        <div className="space-y-3">
-                                            <div className="bg-red-50 border border-red-200 rounded-sm p-4">
-                                                <p className="text-[11px] font-bold text-red-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
+                                        <div className="space-y-2">
+                                            <div className="bg-red-50 border border-red-200 rounded-sm p-3">
+                                                <p className="text-[10px] font-bold text-red-900 uppercase tracking-wider mb-1">Emin misiniz?</p>
                                                 <p className="text-[10px] text-red-800 leading-relaxed font-medium">Bu işlem geri alınamaz.</p>
                                             </div>
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-1.5">
                                                 <button type="button" onClick={() => setConfirm(null)} disabled={!!processing}
-                                                        className="flex-1 py-2.5 text-xs font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
+                                                        className="flex-1 py-2 text-[10px] font-bold text-gray-600 border border-gray-200 hover:bg-gray-50 rounded-sm transition-all">
                                                     Vazgeç
                                                 </button>
                                                 <button type="button" onClick={handleReject} disabled={!!processing}
-                                                        className="flex-1 py-2.5 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
+                                                        className="flex-1 py-2 text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 rounded-sm flex items-center justify-center gap-1.5 transition-all">
                                                     {processing === "reject" ? "İşleniyor..." : "Evet, Reddet"}
                                                 </button>
                                             </div>
                                         </div>
                                     )}
                                     {(isAccepted || isRejected) && (
-                                        <p className="text-xs text-gray-400 font-bold text-center py-2 bg-gray-50 border border-gray-100 rounded-sm">
+                                        <p className="text-[10px] text-gray-400 font-bold text-center py-1.5 bg-gray-50 border border-gray-100 rounded-sm">
                                             {isAccepted ? "✓ Bu teklif kabul edildi." : "Bu teklif elendi."}
                                         </p>
                                     )}
