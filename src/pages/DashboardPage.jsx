@@ -15,15 +15,14 @@ import {
 import { subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 import {
-    Clock, CheckCircle, ShieldAlert, ShieldCheck,
-    User, Bell, ChevronRight, TrendingUp, Award,
+    CheckCircle, ShieldAlert, ShieldCheck,
+    Bell, ChevronRight, TrendingUp,
     ArrowUpRight, ArrowDownRight, HelpCircle, Info, LayoutDashboard,
     Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck, MessageSquare,
 } from "lucide-react"
 
 const TABS = [
     { key: "overview",      label: "Genel Bakış",             icon: LayoutDashboard },
-    { key: "profile",       label: "Profilim",                icon: User            },
     { key: "messages",      label: "Mesajlar",                icon: MessageSquare   },
     { key: "notifications", label: "Bildirimler",              icon: Bell            },
     { key: "guide",         label: "Güvenli İşlem Rehberi",    icon: HelpCircle      },
@@ -110,80 +109,6 @@ function OverviewTab({ isBuyer, isAgent, isAdmin, navigate, onStatsChange }) {
             )}
 
             <LiveMarketIndexWidget />
-        </div>
-    )
-}
-
-// ── Profilim Sekmesi (özet) ──────────────────────────────────
-function ProfileSummaryTab({ user, isAgent, isBuyer }) {
-    return (
-        <div className="space-y-3 text-left">
-            <div className="flex items-center gap-3 border-b border-gray-100 pb-4 mb-1">
-                <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-600 flex-shrink-0">
-                    <User size={18} />
-                </div>
-                <div className="min-w-0">
-                    <p className="text-xs font-bold text-gray-800 truncate">{user?.company_name || user?.name || "Kullanıcı"}</p>
-                    <p className="text-[10px] font-medium text-gray-400 truncate mt-0.5">{user?.email || user?.phone}</p>
-                </div>
-            </div>
-
-            <div className="flex items-center justify-between text-xs border-b border-gray-50 pb-2">
-                <span className="text-gray-400 font-medium">Hesap Türü</span>
-                <span className="font-bold text-gray-800">
-          {isAgent ? "Lisanslı Uzman" : isBuyer ? "Alıcı / Müşteri" : "Yönetici"}
-        </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs border-b border-gray-50 pb-2">
-                <span className="text-gray-400 font-medium">Hesap Durumu</span>
-                {user?.status === "active" ? (
-                    <span className="flex items-center gap-1 text-[9px] font-bold text-green-700 bg-green-50 border border-green-100 px-2 py-0.5 rounded">
-            <CheckCircle size={9} /> AKTİF
-          </span>
-                ) : (
-                    <span className="flex items-center gap-1 text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-2 py-0.5 rounded">
-            <Clock size={9} /> ONAY BEKLİYOR
-          </span>
-                )}
-            </div>
-
-            {isAgent && (
-                <div className="flex items-center justify-between text-xs border-b border-gray-50 pb-2">
-                    <span className="text-gray-400 font-medium">Üyelik Modeli</span>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${
-                        user?.subscription_plan && user?.subscription_plan !== "free"
-                            ? "bg-purple-50 text-purple-700 border-purple-100"
-                            : "bg-gray-50 text-gray-500 border-gray-200"
-                    }`}>
-            <Award size={10} /> {user?.subscription_plan && user?.subscription_plan !== "free" ? "PREMIUM" : "ÜCRETSİZ"}
-          </span>
-                </div>
-            )}
-
-            {isAgent && user?.subscription_plan === "free" && (
-                <p className="text-[10px] text-gray-500 font-medium leading-relaxed pt-1">
-                    Aylık {user?.offer_limit || 3} teklif hakkınız aktif.
-                </p>
-            )}
-
-            {isAgent && (
-                <div className="bg-purple-50 border border-purple-100 rounded-sm p-3 text-left mt-1">
-                    <div className="flex items-center gap-2 mb-1">
-                        <ShieldCheck size={13} className="text-purple-700" />
-                        <span className="text-[10px] font-bold text-purple-900 uppercase tracking-wide">Acente Akreditasyonu</span>
-                    </div>
-                    <p className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                        Platformda yayınlanan tüm taleplere resmi lisansınız ile anında teklif verebilirsiniz.
-                    </p>
-                </div>
-            )}
-
-            {isAgent && user?.subscription_plan === "free" && (
-                <button className="mt-1 w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded font-bold text-xs uppercase tracking-wider transition-all">
-                    <TrendingUp size={12} /> Planı Yükselt
-                </button>
-            )}
         </div>
     )
 }
@@ -627,7 +552,6 @@ export default function DashboardPage() {
                             {activeTab === "overview" && (
                                 <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} navigate={navigate} />
                             )}
-                            {activeTab === "profile" && <ProfileSummaryTab user={user} isAgent={isAgent} isBuyer={isBuyer} />}
                             {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
                             {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
                             {activeTab === "guide" && <GuideTab />}

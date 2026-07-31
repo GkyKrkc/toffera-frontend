@@ -288,6 +288,12 @@ export default function Header({
                                   </div>
                               ))}
                             </div>
+                            {conversations.length > 0 && (
+                                <div className="p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
+                                     onClick={() => { navigate("/dashboard?tab=messages"); setIsMessagesOpen(false) }}>
+                                  <span className="text-sm font-semibold text-purple-700">Tüm Mesajları Gör</span>
+                                </div>
+                            )}
                           </div>
                       )}
                     </div>
