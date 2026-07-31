@@ -12,6 +12,7 @@ import Footer from "@/components/layout/Footer"
 import api from "@/lib/axios"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import LocationSelect from "@/components/ui/LocationSelect"
+import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
 
 const LOGIN_TABS = ["SMS ile Giriş", "Şifre ile Giriş"]
 const REG_STEPS   = ["Bilgiler", "Doğrulama", "Hesap Türü", "Belgeler", "Tamamlandı"]
@@ -217,6 +218,15 @@ export default function AuthPage() {
     })
     const [regShowPass, setRegShowPass] = useState(false)
 
+    // Yasal onaylar — kvkkOnay ZORUNLU (Kullanıcı Sözleşmesi + KVKK
+    // Aydınlatma Metni tek onay kutusunda birleşik, bkz. backend
+    // RegisterController::register()); diğer ikisi KVKK gereği isteğe
+    // bağlı, varsayılan işaretsiz.
+    const [regKvkkOnay, setRegKvkkOnay] = useState(false)
+    const [regAcikRizaOnay, setRegAcikRizaOnay] = useState(false)
+    const [regTicariIletiOnay, setRegTicariIletiOnay] = useState(false)
+    const [regLegalModalType, setRegLegalModalType] = useState(null)
+
     const [regOtp,       setRegOtp]       = useState(["", "", "", "", "", ""])
     const [regCountdown, setRegCountdown] = useState(0)
     const [regDebugOtp,  setRegDebugOtp]  = useState(null)
@@ -259,10 +269,20 @@ export default function AuthPage() {
         const phoneErr = validatePhone(regForm.phone)
         if (phoneErr) { setRegErrors({ phone: [phoneErr] }); return }
         if (!regForm.name.trim()) { setRegErrors({ name: ["Ad Soyad zorunludur."] }); return }
+        if (!regKvkkOnay) {
+            setRegErrors({ kvkk_onay: ["Kullanıcı Sözleşmesi ve KVKK Aydınlatma Metni'ni onaylamanız gerekiyor."] })
+            return
+        }
 
         setRegLoading(true)
         try {
-            const payload = { ...regForm, phone: "0" + regForm.phone }
+            const payload = {
+                ...regForm,
+                phone: "0" + regForm.phone,
+                kvkk_onay: regKvkkOnay,
+                acik_riza_onay: regAcikRizaOnay,
+                ticari_ileti_onay: regTicariIletiOnay,
+            }
             const res = await api.post("/register", payload)
             api.defaults.headers.common["Authorization"] = `Bearer ${res.data.token}`
             setRegDebugOtp(res.data.debug_otp || null)
@@ -637,10 +657,58 @@ export default function AuthPage() {
                                         kullanılır). */}
                                     <LocationSelect {...loc} showNeighborhood={true} />
 
+                                    {/* Yasal onaylar — bkz. backend RegisterController::register().
+                                        Kullanıcı Sözleşmesi + KVKK Aydınlatma Metni ZORUNLU, tek onay
+                                        kutusunda birleşik. Açık Rıza ve Ticari Elektronik İleti KVKK
+                                        gereği isteğe bağlı, varsayılan işaretsiz. */}
+                                    <div className="flex flex-col gap-2 pt-1">
+                                        <label className="flex items-start gap-2 cursor-pointer">
+                                            <input type="checkbox" checked={regKvkkOnay}
+                                                   onChange={e => setRegKvkkOnay(e.target.checked)}
+                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                                                <button type="button" onClick={() => setRegLegalModalType("user_agreement")}
+                                                        className="text-purple-700 font-bold hover:underline">Kullanıcı Sözleşmesi</button>
+                                                {" "}ve{" "}
+                                                <button type="button" onClick={() => setRegLegalModalType("kvkk_disclosure")}
+                                                        className="text-purple-700 font-bold hover:underline">KVKK Aydınlatma Metni</button>
+                                                'ni okudum, kabul ediyorum. <span className="text-red-500">*</span>
+                                            </span>
+                                        </label>
+                                        {regErrors.kvkk_onay && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 pl-5"><AlertCircle size={11}/>{regErrors.kvkk_onay[0]}</p>}
+
+                                        <label className="flex items-start gap-2 cursor-pointer">
+                                            <input type="checkbox" checked={regAcikRizaOnay}
+                                                   onChange={e => setRegAcikRizaOnay(e.target.checked)}
+                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                                                <button type="button" onClick={() => setRegLegalModalType("explicit_consent")}
+                                                        className="text-purple-700 font-bold hover:underline">Açık Rıza Metni</button>
+                                                'ni okudum, kabul ediyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                                            </span>
+                                        </label>
+
+                                        <label className="flex items-start gap-2 cursor-pointer">
+                                            <input type="checkbox" checked={regTicariIletiOnay}
+                                                   onChange={e => setRegTicariIletiOnay(e.target.checked)}
+                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                                                Kampanya, indirim ve duyurulardan{" "}
+                                                <button type="button" onClick={() => setRegLegalModalType("commercial_electronic_message")}
+                                                        className="text-purple-700 font-bold hover:underline">ticari elektronik ileti</button>
+                                                {" "}yoluyla haberdar olmak istiyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                                            </span>
+                                        </label>
+                                    </div>
+
                                     <button onClick={handleRegister} disabled={regLoading}
                                             className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
+
+                                    {regLegalModalType && (
+                                        <LegalDocumentModal type={regLegalModalType} onClose={() => setRegLegalModalType(null)} />
+                                    )}
                                 </div>
                             )}
 

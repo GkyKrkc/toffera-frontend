@@ -23,6 +23,7 @@ import CheckoutPage from "./pages/billing/CheckoutPage.jsx"
 import PaymentResultPage from "./pages/billing/PaymentResultPage.jsx"
 import BayilikLoginPage from "./pages/BayilikLoginPage.jsx"
 import RequireAuth from "./components/auth/RequireAuth.jsx"
+import LegalReconsentGate from "./components/legal/LegalReconsentGate.jsx"
 
 // Aşama 1: HomePage + Login/Register + Dashboard (Panelim) + Account
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
@@ -32,6 +33,7 @@ export default function App() {
     return (
         <AuthProvider>
             <ToastProvider>
+                <LegalReconsentGate />
                 <Routes>
                     {/* ── Herkese açık sayfalar ── */}
                     <Route path="/" element={<HomePage />} />

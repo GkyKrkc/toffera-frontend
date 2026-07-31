@@ -65,6 +65,19 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // Yasal metin tekrar-onayı gibi durumlarda (bkz. LegalReconsentGate.jsx)
+  // sunucudaki güncel kullanıcı verisini (özellikle pending_consents) tazeler.
+  const refreshUser = async () => {
+    try {
+      const res = await api.get("/me")
+      setUser(res.data.user)
+      localStorage.setItem("user", JSON.stringify(res.data.user))
+      return res.data.user
+    } catch {
+      return null
+    }
+  }
+
   const roles           = extractRoles(user)
   const isAuthenticated = !!user
   const isAgent         = roles.includes("agent")
@@ -74,7 +87,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, loading, login, logout,
+      user, loading, login, logout, refreshUser,
       isAuthenticated, isAgent, isBuyer, isAdmin, isPending,
       roles,
     }}>
