@@ -551,7 +551,7 @@ export default function OfferDetailPage() {
 
                                     {/* Acente kartı */}
                                     <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                        <div className="p-4">
+                                        <div className="p-4 flex items-start justify-between gap-3">
                                             <div className="flex items-center gap-3">
                                                 <div className="w-12 h-12 rounded bg-gradient-to-br from-gray-800 to-gray-950 flex items-center justify-center font-bold text-white text-base shadow-sm flex-shrink-0">
                                                     {offer.user?.company_name?.charAt(0) || offer.user?.name?.charAt(0) || "U"}
@@ -565,25 +565,19 @@ export default function OfferDetailPage() {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <div className="mt-3 pt-3 border-t border-gray-100">
-                                                <div className="flex justify-between py-1.5">
-                                                    <span className="text-[10px] font-bold text-gray-400">Uzmanlık</span>
-                                                    <span className="text-[10px] font-bold text-gray-700">
-                                                        {offer.user?.agent_type === "emlakci" ? "Emlak" : offer.user?.agent_type === "galerici" ? "Otomotiv" : "Emlak & Araç"}
-                                                    </span>
-                                                </div>
-                                                <div className="flex justify-between py-1.5 border-t border-gray-50">
-                                                    <span className="text-[10px] font-bold text-gray-400">Teklif Zamanı</span>
-                                                    <span className="text-[10px] font-bold text-gray-700">{timeAgo(offer.created_at)}</span>
-                                                </div>
+                                            <div className="flex flex-col items-center flex-shrink-0">
+                                                <Star size={20} className="text-red-600 fill-red-600" />
+                                                <span className="text-xs font-extrabold text-red-600 mt-0.5">%100</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     {/* İşlemler — sadece ilan sahibine. LeftPanel.jsx'teki ("Araç
                                         Talebi" seçim kartı) ile BİREBİR aynı stil: başlık şeridi
-                                        (ikon + başlık + mor nokta alt metin) + ikon kutulu satırlar. */}
-                                    {isOwner && demand?.status === "active" && (
+                                        (ikon + başlık + mor nokta alt metin) + ikon kutulu satırlar.
+                                        Mesajlaşma satırı da (sahip veya konuşması olan acente için)
+                                        aynı kart içine, aynı satır stiliyle eklendi. */}
+                                    {(isOwner || (isAgent && offer.conversation_id)) && (
                                         <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
                                             <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
                                                 <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">İşlemler</h2>
@@ -593,6 +587,8 @@ export default function OfferDetailPage() {
                                                 </p>
                                             </div>
                                             <div className="p-3 space-y-2">
+                                                {isOwner && demand?.status === "active" && (
+                                                <>
                                                 {!confirm && (
                                                     <>
                                                         <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
@@ -700,6 +696,40 @@ export default function OfferDetailPage() {
                                                         {isAccepted ? "✓ Bu teklif kabul edildi." : "Bu teklif elendi."}
                                                     </p>
                                                 )}
+                                                </>
+                                                )}
+
+                                                {/* Mesajlaşma satırı — SADECE talep sahibi görüşme başlatabilir
+                                                    (backend ConversationController::start() bunu ayrıca
+                                                    doğruluyor); acente tarafı yalnızca zaten var olan bir
+                                                    konuşmaya mesaj yazabilir. */}
+                                                {(isOwner || (isAgent && offer.conversation_id)) && (
+                                                    offer.conversation_id ? (
+                                                        <button type="button" onClick={() => setShowConversation(true)}
+                                                                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-purple-50 border-purple-200 hover:border-purple-300 hover:bg-purple-100 transition-all text-left">
+                                                            <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-purple-100">
+                                                                <MessageSquare size={15} className="text-purple-700" />
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="text-[11px] font-bold text-purple-800">Mesajlaşmayı Aç</p>
+                                                                <p className="text-[9px] font-medium mt-0.5 text-purple-500">Uzmanla doğrudan yazışın</p>
+                                                            </div>
+                                                        </button>
+                                                    ) : (
+                                                        <button type="button" onClick={handleStartConversation} disabled={startingConversation}
+                                                                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-white border-gray-200 hover:border-purple-300 hover:bg-purple-50 transition-all text-left disabled:opacity-50">
+                                                            <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-purple-50">
+                                                                <MessageSquare size={15} className="text-purple-600" />
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="text-[11px] font-bold text-gray-700">
+                                                                    {startingConversation ? "Başlatılıyor..." : "Görüşme Başlat"}
+                                                                </p>
+                                                                <p className="text-[9px] font-medium mt-0.5 text-gray-400">Uzmanla doğrudan yazışın</p>
+                                                            </div>
+                                                        </button>
+                                                    )
+                                                )}
                                             </div>
                                         </div>
                                     )}
@@ -767,38 +797,6 @@ export default function OfferDetailPage() {
                                                     Teklifi Düzenle ve Yeniden Gönder
                                                 </button>
                                             )}
-                                        </div>
-                                    )}
-
-                                    {/* Mesajlaşma — telefon paylaşımı akışının yerini aldı. Görüşmeyi
-                                        SADECE talep sahibi başlatabilir (backend ConversationController::start()
-                                        bunu ayrıca doğruluyor); acente tarafı yalnızca zaten var olan bir
-                                        konuşmaya mesaj yazabilir. */}
-                                    {(isOwner || (isAgent && offer.conversation_id)) && (
-                                        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                                            <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">
-                                                <MessageSquare size={15} className="text-purple-600" />
-                                                <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Mesajlaşma</h2>
-                                            </div>
-                                            <div className="p-4">
-                                                {offer.conversation_id ? (
-                                                    <button type="button" onClick={() => setShowConversation(true)}
-                                                            className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-sm text-xs font-bold uppercase tracking-wider transition-all">
-                                                        <MessageSquare size={14} /> Mesajlaşmayı Aç
-                                                    </button>
-                                                ) : (
-                                                    <>
-                                                        <p className="text-[10px] text-gray-400 font-medium leading-relaxed mb-3">
-                                                            Fiyat, pazarlık veya görüşmek istediğiniz başka bir konu için
-                                                            bu uzmanla doğrudan yazışabilirsiniz.
-                                                        </p>
-                                                        <button type="button" onClick={handleStartConversation} disabled={startingConversation}
-                                                                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 hover:border-purple-300 py-2.5 rounded-sm text-xs font-bold uppercase tracking-wider transition-all disabled:opacity-50">
-                                                            <MessageSquare size={13} /> {startingConversation ? "Başlatılıyor..." : "Görüşme Başlat"}
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
                                         </div>
                                     )}
 
