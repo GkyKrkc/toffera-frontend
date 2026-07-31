@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { X, Send, MapPin, Loader2 } from "lucide-react"
+import { X, Send, MapPin, Loader2, Lock } from "lucide-react"
 import { useAuth } from "@/store/AuthContext.jsx"
 import api from "@/lib/axios.js"
 import { fetchMessages, sendMessage, markConversationRead } from "@/hooks/useMessages.js"
@@ -22,7 +22,9 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
   const [body, setBody] = useState("")
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
+  const [conversationStatus, setConversationStatus] = useState(conversationMeta?.status || "active")
   const bottomRef = useRef(null)
+  const isClosed = conversationStatus === "closed"
 
   useEffect(() => {
     if (!conversationId) return
@@ -36,6 +38,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
       if (cancelled) return
       setMessages(msgRes?.data || [])
       setQuickMessages(qmRes?.data?.data || qmRes?.data || [])
+      if (msgRes?.conversation?.status) setConversationStatus(msgRes.conversation.status)
       setLoading(false)
     }).catch(() => {
       if (!cancelled) setLoading(false)
@@ -65,7 +68,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
 
   const handleSend = async (text, quickMessageId = null) => {
     const trimmed = (text ?? body).trim()
-    if (!trimmed || sending) return
+    if (!trimmed || sending || isClosed) return
     setSending(true)
     // iyimser güncelleme — gerçek id/created_at gelene kadar geçici bir satır göster
     const optimistic = {
@@ -101,7 +104,14 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
           {/* Başlık */}
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="font-bold text-gray-800 text-sm truncate">{otherName}</h3>
+              <div className="flex items-center gap-1.5">
+                <h3 className="font-bold text-gray-800 text-sm truncate">{otherName}</h3>
+                {isClosed && (
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-gray-400 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
+                      Kapandı
+                    </span>
+                )}
+              </div>
               {conversationMeta?.demand_title && (
                   <p className="flex items-center gap-1 text-[11px] text-gray-500 truncate mt-0.5">
                     <MapPin size={10} className="text-purple-400 flex-shrink-0" />
@@ -142,40 +152,53 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
             <div ref={bottomRef} />
           </div>
 
-          {/* Hazır mesaj çipleri */}
-          {quickMessages.length > 0 && (
-              <div className="px-3 pt-2 pb-1 border-t border-gray-100 bg-white flex gap-1.5 overflow-x-auto">
-                {quickMessages.map(qm => (
-                    <button
-                        key={qm.id}
-                        onClick={() => handleSend(qm.body, qm.id)}
-                        disabled={sending}
-                        className="flex-shrink-0 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded-full px-3 py-1.5 transition-colors disabled:opacity-50"
-                    >
-                      {qm.label}
-                    </button>
-                ))}
+          {/* Konuşma kapandıysa (teklif reddedildi / satış onaylandı / kabulden
+              vazgeçilmedi) — yazı kutusu yerine bilgilendirme şeridi. */}
+          {isClosed ? (
+              <div className="p-4 border-t border-gray-100 bg-gray-50 flex items-center gap-2.5">
+                <Lock size={14} className="text-gray-400 flex-shrink-0" />
+                <p className="text-xs text-gray-500 font-medium">
+                  Bu görüşme kapandı, artık mesaj gönderilemez.
+                </p>
               </div>
-          )}
+          ) : (
+              <>
+                {/* Hazır mesaj çipleri */}
+                {quickMessages.length > 0 && (
+                    <div className="px-3 pt-2 pb-1 border-t border-gray-100 bg-white flex gap-1.5 overflow-x-auto">
+                      {quickMessages.map(qm => (
+                          <button
+                              key={qm.id}
+                              onClick={() => handleSend(qm.body, qm.id)}
+                              disabled={sending}
+                              className="flex-shrink-0 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded-full px-3 py-1.5 transition-colors disabled:opacity-50"
+                          >
+                            {qm.label}
+                          </button>
+                      ))}
+                    </div>
+                )}
 
-          {/* Yazı girişi */}
-          <div className="p-3 border-t border-gray-100 bg-white flex items-end gap-2">
-          <textarea
-              value={body}
-              onChange={e => setBody(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend() } }}
-              placeholder="Mesajınızı yazın..."
-              rows={1}
-              className="flex-1 resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 max-h-24"
-          />
-            <button
-                onClick={() => handleSend()}
-                disabled={sending || !body.trim()}
-                className="p-2.5 rounded-full bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition-colors flex-shrink-0"
-            >
-              <Send size={16} />
-            </button>
-          </div>
+                {/* Yazı girişi */}
+                <div className="p-3 border-t border-gray-100 bg-white flex items-end gap-2">
+                  <textarea
+                      value={body}
+                      onChange={e => setBody(e.target.value)}
+                      onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend() } }}
+                      placeholder="Mesajınızı yazın..."
+                      rows={1}
+                      className="flex-1 resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 max-h-24"
+                  />
+                  <button
+                      onClick={() => handleSend()}
+                      disabled={sending || !body.trim()}
+                      className="p-2.5 rounded-full bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition-colors flex-shrink-0"
+                  >
+                    <Send size={16} />
+                  </button>
+                </div>
+              </>
+          )}
         </div>
       </div>
   )
