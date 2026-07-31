@@ -194,6 +194,7 @@ function onNewDemand(data) {
 // useMessages.js bu "toffera:new-message" CustomEvent'ini dinleyip konuşma
 // listesini tazeler; burada AYRI bir Echo bağlantısı açılmaz.
 function onNewMessage(data) {
+    console.log("%c[Toffera] Yeni mesaj olayı alındı (private-user kanalı):", "color:#7e22ce;font-weight:bold", data)
     const msg = `${data.sender_name}: ${data.body}`
     onLiveEvent({
         sound: "default", toastMsg: `💬 ${msg}`, toastType: "info",
