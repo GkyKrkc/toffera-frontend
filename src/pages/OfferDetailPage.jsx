@@ -342,10 +342,14 @@ export default function OfferDetailPage() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-                    {/* ── SOL 8 ── */}
-                    <div className="lg:col-span-8 space-y-4">
+                    {/* ── SOL 9 ── — sağ sütun genişliği /portfolio/vehicle/add'teki
+                        özet/bilgi sütunuyla aynı orana (sayfa genişliğinin %25'i)
+                        çekildi (eskiden 8/4, şimdi 9/3). */}
+                    <div className="lg:col-span-9 space-y-4">
 
-                        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm p-5 sm:p-6">
+                        <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                            <div className="h-[3px] bg-purple-600" />
+                            <div className="p-5 sm:p-6">
                             <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug">
                                 {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
                             </h1>
@@ -384,10 +388,13 @@ export default function OfferDetailPage() {
                                     </div>
                                 </div>
                             </div>
+                            </div>
                         </div>
 
                         {/* Hasar & Boya */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="h-[3px] bg-purple-600" />
+                            <div className="p-5">
                             <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                                 <div className="flex items-center gap-2">
                                     <div className="w-2 h-2 rounded-full bg-purple-600 animate-pulse" />
@@ -458,11 +465,14 @@ export default function OfferDetailPage() {
                                     </div>
                                 )}
                             </div>
+                            </div>
                         </div>
 
                         {/* Ekspertiz & Güvence */}
                         {(pf.eksper_raporu_mevcut || pf.katilim_finansi_uyumlu) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="h-[3px] bg-purple-600" />
+                                <div className="p-5">
                                 <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">EKSPERTİZ & GÜVENCE</p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     {pf.eksper_raporu_mevcut && (
@@ -488,15 +498,19 @@ export default function OfferDetailPage() {
                                         </div>
                                     )}
                                 </div>
+                                </div>
                             </div>
                         )}
 
                         {/* Uzman notu */}
                         {offer.message && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="h-[3px] bg-purple-600" />
+                                <div className="p-5">
                                 <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">ACENTE & SATICI NOTU</p>
                                 <div className="text-xs text-gray-700 bg-gray-50 border border-gray-200 rounded-sm p-4 italic leading-relaxed font-medium">
                                     "{offer.message}"
+                                </div>
                                 </div>
                             </div>
                         )}
@@ -504,7 +518,9 @@ export default function OfferDetailPage() {
                         {/* Güncelleme geçmişi — her düzenlemeden önceki eski hali
                             offer_revisions tablosunda ayrı ayrı saklanıyor. */}
                         {offer.revisions?.length > 0 && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="h-[3px] bg-purple-600" />
+                                <div className="p-5">
                                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-gray-100">
                                     <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
                                         <History size={11} /> GÜNCELLEME GEÇMİŞİ
@@ -530,12 +546,13 @@ export default function OfferDetailPage() {
                                         </div>
                                     ))}
                                 </div>
+                                </div>
                             </div>
                         )}
                     </div>
 
-                    {/* ── SAĞ 4 ── */}
-                    <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">
+                    {/* ── SAĞ 3 ── */}
+                    <div className="lg:col-span-3 space-y-4 lg:sticky lg:top-6">
 
                         {/* Acente kartı — üstteki mor çizgi /portfolio/vehicle/add'teki
                             özet kartlarla aynı vurgu deseni. */}
@@ -683,6 +700,7 @@ export default function OfferDetailPage() {
                             <div className={`border rounded-sm overflow-hidden shadow-sm ${
                                 isSaleConfirmed ? "bg-green-50 border-green-200" : "bg-white border-gray-200"
                             }`}>
+                                <div className={`h-[3px] ${isSaleConfirmed ? "bg-green-600" : "bg-purple-600"}`} />
                                 <div className="p-5">
                                     <p className={`text-[9px] font-bold uppercase tracking-wider flex items-center gap-1.5 mb-3 pb-2 border-b ${
                                         isSaleConfirmed ? "text-green-800 border-green-200" : "text-gray-500 border-gray-100"
@@ -744,7 +762,9 @@ export default function OfferDetailPage() {
                             bunu ayrıca doğruluyor); acente tarafı yalnızca zaten var olan bir
                             konuşmaya mesaj yazabilir. */}
                         {(isOwner || (isAgent && offer.conversation_id)) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-5">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="h-[3px] bg-purple-600" />
+                                <div className="p-5">
                                 <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700 flex items-center gap-1.5 mb-3 pb-2 border-b border-gray-100">
                                     <MessageSquare size={10} /> MESAJLAŞMA
                                 </p>
@@ -766,6 +786,7 @@ export default function OfferDetailPage() {
                                             </button>
                                         </>
                                     )}
+                                </div>
                                 </div>
                             </div>
                         )}
