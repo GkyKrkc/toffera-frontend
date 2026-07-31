@@ -12,7 +12,7 @@ import { useParams, useNavigate } from "react-router-dom"
 import {
     ArrowLeft, CheckCircle, XCircle, ShieldCheck,
     FileText, ChevronRight, Clock, Award, Eye,
-    X, Star, MapPin, Activity, Video, Heart, History, MessageSquare,
+    X, Star, MapPin, Activity, Video, Heart, History, MessageSquare, Check,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
@@ -537,10 +537,8 @@ export default function OfferDetailPage() {
                     {/* ── SAĞ 4 ── */}
                     <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">
 
-                        {/* Acente kartı — üstteki mor çizgi /portfolio/vehicle/add'teki
-                            özet kartlarla aynı vurgu deseni. */}
+                        {/* Acente kartı */}
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
                                 <div className="flex items-center gap-3">
                                     <div className="w-12 h-12 rounded bg-gradient-to-br from-gray-800 to-gray-950 flex items-center justify-center font-bold text-white text-base shadow-sm flex-shrink-0">
@@ -570,62 +568,75 @@ export default function OfferDetailPage() {
                             </div>
                         </div>
 
-                        {/* İşlemler — sadece ilan sahibine. Ayrı bir başlık şeridi yok
-                            (bkz. DemandDetailPage'deki "Teklif Ver" bölümü). Üstte mor vurgu
-                            çizgisi + ikon kutulu kompakt satır butonlar — /portfolio/vehicle/add
-                            sayfasındaki özet kart ve seçim satırlarıyla aynı dil. */}
+                        {/* İşlemler — sadece ilan sahibine. Satır butonları LeftPanel.jsx'teki
+                            ("Araç Talebi" / Sıfır-2.El seçim kartı) ile BİREBİR aynı stil:
+                            ikon kutusu + başlık/alt metin + seçili durumda sağda onay ikonu. */}
                         {isOwner && demand?.status === "active" && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="h-[3px] bg-purple-600" />
-                                <div className="p-3">
+                                <div className="p-3 space-y-2">
                                 {!confirm && (
-                                    <div className="grid grid-cols-2 gap-1.5">
+                                    <>
                                         <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
-                                                className={`flex items-center gap-1.5 p-1.5 rounded-sm border transition-all active:scale-[0.97] disabled:opacity-50 ${
+                                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded border transition-all text-left disabled:opacity-50 ${
                                                     offer.is_favorited
-                                                        ? "bg-red-50 border-red-200 hover:bg-red-100"
-                                                        : "bg-white border-gray-200 hover:border-red-200 hover:bg-red-50/40"
+                                                        ? "bg-red-50 border-red-300"
+                                                        : "bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                                                 }`}>
-                                            <div className={`w-7 h-7 rounded flex items-center justify-center flex-shrink-0 ${offer.is_favorited ? "bg-red-100 text-red-600" : "bg-gray-50 text-gray-400"}`}>
-                                                <Heart size={13} className={offer.is_favorited ? "fill-current" : ""} />
+                                            <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-red-50">
+                                                <Heart size={15} className={`text-red-600 ${offer.is_favorited ? "fill-current" : ""}`} />
                                             </div>
-                                            <span className={`text-[9px] font-bold leading-tight text-left ${offer.is_favorited ? "text-red-700" : "text-gray-600"}`}>
-                                                {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favoriden Çıkar" : "Favorilere Ekle"}
-                                            </span>
+                                            <div className="flex-1 min-w-0">
+                                                <p className={`text-[11px] font-bold ${offer.is_favorited ? "text-red-800" : "text-gray-700"}`}>
+                                                    {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favoriden Çıkar" : "Favorilere Ekle"}
+                                                </p>
+                                                <p className={`text-[9px] font-medium mt-0.5 ${offer.is_favorited ? "text-red-600" : "text-gray-400"}`}>
+                                                    İlgi duyduğunuz teklifleri işaretleyin
+                                                </p>
+                                            </div>
+                                            {offer.is_favorited && <Check size={14} className="text-red-600 flex-shrink-0" />}
                                         </button>
 
                                         {isPending && (
                                             <button type="button" onClick={handleEvaluate} disabled={processing === "review"}
-                                                    className="flex items-center gap-1.5 p-1.5 rounded-sm border bg-white border-gray-200 hover:border-amber-300 hover:bg-amber-50/40 transition-all active:scale-[0.97] disabled:opacity-50">
-                                                <div className="w-7 h-7 rounded bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-                                                    <Eye size={13} />
+                                                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all text-left disabled:opacity-50">
+                                                <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-amber-50">
+                                                    <Eye size={15} className="text-amber-600" />
                                                 </div>
-                                                <span className="text-[9px] font-bold leading-tight text-left text-amber-700">
-                                                    {processing === "review" ? "İşleniyor..." : "Değerlendir"}
-                                                </span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-[11px] font-bold text-gray-700">
+                                                        {processing === "review" ? "İşleniyor..." : "Değerlendiriliyor Olarak İşaretle"}
+                                                    </p>
+                                                    <p className="text-[9px] font-medium mt-0.5 text-gray-400">Teklifi incelemeye aldığınızı belirtin</p>
+                                                </div>
                                             </button>
                                         )}
 
                                         {(isPending || isReviewing) && (
                                             <button type="button" onClick={() => setConfirm("accept")}
-                                                    className="flex items-center gap-1.5 p-1.5 rounded-sm border border-green-200 bg-green-50 hover:bg-green-100 transition-all active:scale-[0.97]">
-                                                <div className="w-7 h-7 rounded bg-green-600 text-white flex items-center justify-center flex-shrink-0">
-                                                    <CheckCircle size={13} />
+                                                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-white border-gray-200 hover:border-green-300 hover:bg-green-50 transition-all text-left">
+                                                <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-green-50">
+                                                    <CheckCircle size={15} className="text-green-600" />
                                                 </div>
-                                                <span className="text-[9px] font-bold leading-tight text-left text-green-800">Kabul Et</span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-[11px] font-bold text-gray-700">Teklifi Kabul Et</p>
+                                                    <p className="text-[9px] font-medium mt-0.5 text-gray-400">Diğer teklifler otomatik elenir</p>
+                                                </div>
                                             </button>
                                         )}
 
                                         {(isPending || isReviewing) && (
                                             <button type="button" onClick={() => setConfirm("reject")}
-                                                    className="flex items-center gap-1.5 p-1.5 rounded-sm border bg-white border-gray-200 hover:border-red-300 hover:bg-red-50/40 transition-all active:scale-[0.97]">
-                                                <div className="w-7 h-7 rounded bg-red-50 text-red-600 flex items-center justify-center flex-shrink-0">
-                                                    <XCircle size={13} />
+                                                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-white border-gray-200 hover:border-red-300 hover:bg-red-50 transition-all text-left">
+                                                <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-red-50">
+                                                    <XCircle size={15} className="text-red-600" />
                                                 </div>
-                                                <span className="text-[9px] font-bold leading-tight text-left text-red-700">Reddet</span>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-[11px] font-bold text-gray-700">Teklifi Reddet</p>
+                                                    <p className="text-[9px] font-medium mt-0.5 text-gray-400">Bu teklifi listeden çıkarın</p>
+                                                </div>
                                             </button>
                                         )}
-                                    </div>
+                                    </>
                                 )}
                                 {confirm === "accept" && (
                                     <div className="space-y-2">
