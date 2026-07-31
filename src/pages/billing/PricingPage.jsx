@@ -8,6 +8,7 @@ import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
+import PaymentMethodModal from "@/components/billing/PaymentMethodModal"
 
 // Uzman (galericiler/danışmanlar) abonelik paketleri — kart rengi paketin
 // önem sırasına göre döngüsel atanıyor (dashboard'daki PALETTE mantığıyla
@@ -33,6 +34,21 @@ export default function PricingPage() {
     const [creditPacks, setCreditPacks] = useState([])
     const [currentSubscription, setCurrentSubscription] = useState(null)
     const [loadError, setLoadError] = useState(null)
+    const [availableMethods, setAvailableMethods] = useState(["paytr"])
+    const [methodModal, setMethodModal] = useState(null) // { type, code } | null
+
+    useEffect(() => {
+        if (authLoading) return
+        if (!isAuthenticated) return
+
+        // Havale/EFT admin panelden kapatılmışsa 'paytr' dışında hiçbir şey
+        // dönmez ve satın alma akışı eskisi gibi doğrudan PayTR'a gider —
+        // bu istek sessizce başarısız olsa bile (network vb.) varsayılan
+        // ["paytr"] ile aynı davranış korunur.
+        api.get("/payment-methods")
+            .then(res => setAvailableMethods(res.data.data || ["paytr"]))
+            .catch(() => {})
+    }, [authLoading, isAuthenticated])
 
     useEffect(() => {
         if (authLoading) return
@@ -188,7 +204,9 @@ export default function PricingPage() {
                                                         </li>
                                                     </ul>
                                                     <button
-                                                        onClick={() => handleBuy("subscription", plan.code)}
+                                                        onClick={() => availableMethods.includes("havale_eft")
+                                                            ? setMethodModal({ type: "subscription", code: plan.code })
+                                                            : handleBuy("subscription", plan.code)}
                                                         disabled={buyingCode === plan.code || isCurrent}
                                                         className={`w-full flex items-center justify-center gap-2 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all ${
                                                             isCurrent
@@ -264,7 +282,9 @@ export default function PricingPage() {
                                                         ({formatPrice(perCredit.toFixed(2))} ₺ / kontör)
                                                     </p>
                                                     <button
-                                                        onClick={() => handleBuy("credit_pack", pack.code)}
+                                                        onClick={() => availableMethods.includes("havale_eft")
+                                                            ? setMethodModal({ type: "credit_pack", code: pack.code })
+                                                            : handleBuy("credit_pack", pack.code)}
                                                         disabled={buyingCode === pack.code}
                                                         className="mt-auto w-full flex items-center justify-center gap-2 py-2.5 rounded text-xs font-bold uppercase tracking-wider text-white hover:opacity-90 transition-all shadow-sm"
                                                         style={{ background: palette.accent }}
@@ -296,6 +316,19 @@ export default function PricingPage() {
                     </>
                 )}
             </main>
+
+            {methodModal && (
+                <PaymentMethodModal
+                    type={methodModal.type}
+                    code={methodModal.code}
+                    onClose={() => setMethodModal(null)}
+                    onSelectPaytr={() => {
+                        const { type, code } = methodModal
+                        setMethodModal(null)
+                        handleBuy(type, code)
+                    }}
+                />
+            )}
         </div>
     )
 }
