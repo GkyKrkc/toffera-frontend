@@ -303,15 +303,13 @@ export default function DemandDetailPage() {
                     </div>
                 </div>
 
-                {/* ── 9 + 3 ANA GRID ── sağ sütun genişliği /portfolio/vehicle/add'teki
-                    özet/bilgi sütunuyla aynı orana çekildi (eskiden 8/4, şimdi 9/3). */}
+                {/* ── 8 + 4 ANA GRID ── */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
-                    {/* ── SOL 9 ── */}
-                    <div className="lg:col-span-9 space-y-4">
+                    {/* ── SOL 8 ── */}
+                    <div className="lg:col-span-8 space-y-4">
 
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
                             <div className="p-5">
                                 <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug mb-1">
                                     {demand.title}
@@ -357,7 +355,6 @@ export default function DemandDetailPage() {
                             küçük puntolu ve üzerinde filtre/sıralama bölümü var. */}
                         {isOwner && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="h-[3px] bg-purple-600" />
                                 <div className="px-5 pt-4 pb-3 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                     <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-2">
                                         <Send size={12} className="text-purple-600" /> GELEN TEKLİFLER
@@ -537,12 +534,12 @@ export default function DemandDetailPage() {
 
                     </div>
 
-                    {/* ── SAĞ 3 ── */}
-                    <div className="lg:col-span-3 space-y-3 lg:sticky lg:top-4">
+                    {/* ── SAĞ 4 ── */}
+                    <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
 
                         {/* Doğrulanmış Alıcı — talep sahibinin maskelenmiş kimliği */}
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
+
                             <div className="p-4">
                                 <div className="flex items-center gap-2.5">
                                     <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-700 border border-gray-200 flex-shrink-0">
@@ -606,9 +603,7 @@ export default function DemandDetailPage() {
 
                         {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
                         {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="h-[3px] bg-purple-600" />
-                                <div className="p-4">
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
                                 <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
                                     {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
                                     <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
@@ -664,7 +659,6 @@ export default function DemandDetailPage() {
                                             )}
                                         </div>
                                     )}
-                                </div>
                                 </div>
                             </div>
                         )}
