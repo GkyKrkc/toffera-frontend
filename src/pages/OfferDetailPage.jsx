@@ -12,7 +12,7 @@ import { useParams, useNavigate } from "react-router-dom"
 import {
     ArrowLeft, CheckCircle, XCircle, ShieldCheck,
     FileText, ChevronRight, Clock, Award, Eye,
-    X, Star, MapPin, Activity, Video, Heart, History, MessageSquare, Check,
+    X, Star, MapPin, Activity, Video, Heart, History, MessageSquare,
     AlertTriangle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
@@ -314,9 +314,6 @@ export default function OfferDetailPage() {
                         <ArrowLeft size={14} /> İlana Dön
                     </button>
                     <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-bold text-white bg-purple-700 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
-                            {formatPrice(offer.price)}
-                        </span>
                         <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
                             <Clock size={11} className="text-purple-600" /> {timeAgo(offer.created_at)}
                         </span>
@@ -348,9 +345,18 @@ export default function OfferDetailPage() {
                             <div className="xl:col-span-8 space-y-4">
 
                                 <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm p-5 sm:p-6">
-                                    <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug">
-                                        {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
-                                    </h1>
+                                    <div className="flex items-start justify-between gap-3">
+                                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug">
+                                            {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
+                                        </h1>
+                                        {(isOwner && demand?.status === "active") && (
+                                            <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
+                                                    className="flex-shrink-0 w-8 h-8 rounded flex items-center justify-center border border-gray-200 hover:border-red-300 hover:bg-red-50 transition-all disabled:opacity-50"
+                                                    aria-label={offer.is_favorited ? "Favoriden Çıkar" : "Favorilere Ekle"}>
+                                                <Heart size={16} className={`text-red-600 ${offer.is_favorited ? "fill-current" : ""}`} />
+                                            </button>
+                                        )}
+                                    </div>
                                     <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mt-1 mb-4">
                                         <MapPin size={11} className="text-purple-400 flex-shrink-0" />
                                         {[pf.ilce, pf.il].filter(Boolean).join(", ") || offer.portfolio_item?.district || "Türkiye"}
@@ -362,6 +368,7 @@ export default function OfferDetailPage() {
 
                                         <div className="md:col-span-5 flex flex-col">
                                             <div className="space-y-0 flex-1">
+                                                <DottedRow label="Teklif Fiyatı" value={formatPrice(offer.price)} isPurple />
                                                 <DottedRow label="İlan No" value={offer.id ? String(1323440000 + offer.id) : ""} isRed />
                                                 <DottedRow label="İlan Tarihi" value={offer.created_at ? new Date(offer.created_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" }) : ""} />
                                                 <DottedRow label="Marka" value={pf.marka} />
@@ -566,8 +573,8 @@ export default function OfferDetailPage() {
                                                 </div>
                                             </div>
                                             <div className="flex flex-col items-center flex-shrink-0">
-                                                <Star size={20} className="text-red-600 fill-red-600" />
-                                                <span className="text-xs font-extrabold text-red-600 mt-0.5">%100</span>
+                                                <Award size={20} className="text-green-600" />
+                                                <span className="text-xs font-extrabold text-green-600 mt-0.5">%100</span>
                                             </div>
                                         </div>
                                     </div>
@@ -591,26 +598,6 @@ export default function OfferDetailPage() {
                                                 <>
                                                 {!confirm && (
                                                     <>
-                                                        <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
-                                                                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded border transition-all text-left disabled:opacity-50 ${
-                                                                    offer.is_favorited
-                                                                        ? "bg-red-50 border-red-300"
-                                                                        : "bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                                                                }`}>
-                                                            <div className="w-8 h-8 rounded flex items-center justify-center flex-shrink-0 bg-red-50">
-                                                                <Heart size={15} className={`text-red-600 ${offer.is_favorited ? "fill-current" : ""}`} />
-                                                            </div>
-                                                            <div className="flex-1 min-w-0">
-                                                                <p className={`text-[11px] font-bold ${offer.is_favorited ? "text-red-800" : "text-gray-700"}`}>
-                                                                    {processing === "favorite" ? "İşleniyor..." : offer.is_favorited ? "Favoriden Çıkar" : "Favorilere Ekle"}
-                                                                </p>
-                                                                <p className={`text-[9px] font-medium mt-0.5 ${offer.is_favorited ? "text-red-600" : "text-gray-400"}`}>
-                                                                    İlgi duyduğunuz teklifleri işaretleyin
-                                                                </p>
-                                                            </div>
-                                                            {offer.is_favorited && <Check size={14} className="text-red-600 flex-shrink-0" />}
-                                                        </button>
-
                                                         {isPending && (
                                                             <button type="button" onClick={handleEvaluate} disabled={processing === "review"}
                                                                     className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded border bg-white border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all text-left disabled:opacity-50">
