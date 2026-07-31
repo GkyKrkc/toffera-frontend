@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import {
     Bell, AlertTriangle, Smartphone, Mail,
-    Phone, Eye, PauseCircle, Trash2, Loader2, ShieldCheck
+    Phone, Eye, PauseCircle, Trash2, Loader2, ShieldCheck,
+    FileText, Scale, CheckCircle2,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
@@ -10,6 +11,8 @@ import Toggle from "@/components/ui/Toggle"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
+import { fetchLegalDocuments } from "@/lib/legalDocuments.js"
+import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
 
 // NOT: Gizlilik ve hesap işlemleri uç noktaları (/user/privacy, /user/deactivate,
 // /user/account) backend'de henüz mevcut olmayabilir — bu iki sekme arayüzü
@@ -20,6 +23,7 @@ import api from "@/lib/axios"
 
 const TABS = [
     { key: "notifications", label: "Bildirim Tercihleri", icon: Bell },
+    { key: "legal",         label: "Yasal Metinler",       icon: Scale },
     { key: "privacy",       label: "Gizlilik",             icon: Eye },
     { key: "account",       label: "Hesap İşlemleri",       icon: AlertTriangle },
 ]
@@ -134,6 +138,82 @@ function NotificationTab() {
                 {saving ? <Loader2 size={13} className="animate-spin" /> : null}
                 {saving ? "Kaydediliyor..." : "Tercihleri Kaydet"}
             </button>
+        </div>
+    )
+}
+
+// ── Yasal Metinler Sekmesi ────────────────────────────────────────
+// Kayıt formunda (AuthPage.jsx) onaylanan/görülen metinlerin aynıları —
+// üye olduktan sonra da istediği zaman buradan okuyabilsin diye (bkz.
+// GET /legal-documents, GET /user/legal-consents). Metin admin panelden
+// güncellenirse (bkz. LegalDocumentResource) buradaki versiyon numarası
+// da otomatik değişir.
+function LegalDocumentsTab() {
+    const [docs, setDocs] = useState([])
+    const [consents, setConsents] = useState({})
+    const [loading, setLoading] = useState(true)
+    const [viewingType, setViewingType] = useState(null)
+
+    useEffect(() => {
+        Promise.all([
+            fetchLegalDocuments(),
+            api.get("/user/legal-consents").catch(() => ({ data: { data: [] } })),
+        ]).then(([documents, consentRes]) => {
+            setDocs(documents)
+            const map = {}
+            ;(consentRes.data?.data || []).forEach(c => { map[c.type] = c })
+            setConsents(map)
+        }).finally(() => setLoading(false))
+    }, [])
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center py-10">
+                <Loader2 size={18} className="animate-spin text-purple-500" />
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-1">
+            {docs.map(doc => {
+                const consent = consents[doc.type]
+                return (
+                    <div key={doc.type}
+                         className="flex items-center gap-3 py-3 border-b border-gray-50 last:border-0">
+                        <FileText size={15} className="text-gray-400 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                                <p className="text-xs font-bold text-gray-800">{doc.title}</p>
+                                <span className="text-[9px] font-bold text-gray-400 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5">
+                                    v{doc.version}
+                                </span>
+                                {!doc.is_mandatory && (
+                                    <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">İsteğe Bağlı</span>
+                                )}
+                            </div>
+                            {consent ? (
+                                <p className="flex items-center gap-1 text-[10px] text-green-600 font-semibold mt-0.5">
+                                    <CheckCircle2 size={11} />
+                                    {consent.version >= doc.version
+                                        ? `Onaylandı — ${new Date(consent.accepted_at).toLocaleDateString("tr-TR")}`
+                                        : `Eski versiyon (v${consent.version}) onaylanmış, güncelleme bekleniyor`}
+                                </p>
+                            ) : (
+                                <p className="text-[10px] text-gray-400 font-medium mt-0.5">Henüz onaylamadınız</p>
+                            )}
+                        </div>
+                        <button onClick={() => setViewingType(doc.type)}
+                                className="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded px-3 py-1.5 transition-colors">
+                            Oku
+                        </button>
+                    </div>
+                )
+            })}
+
+            {viewingType && (
+                <LegalDocumentModal type={viewingType} onClose={() => setViewingType(null)} />
+            )}
         </div>
     )
 }
@@ -290,7 +370,10 @@ function AccountActionsTab() {
 export default function SettingsPage() {
     const { user, isAuthenticated, loading: authLoading } = useAuth()
     const navigate = useNavigate()
-    const [activeTab, setActiveTab] = useState("notifications")
+    const [searchParams] = useSearchParams()
+    // ?tab=legal — bildirim bağlantısından (NotifyLegalDocumentUpdated) veya
+    // LegalReconsentGate.jsx'ten doğrudan bu sekmeye gelinebilsin diye.
+    const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "notifications")
 
     useEffect(() => {
         if (!authLoading && !isAuthenticated) navigate("/")
@@ -352,6 +435,7 @@ export default function SettingsPage() {
                     <div className="md:col-span-3">
                         <div className={`bg-white rounded-sm border shadow-sm p-5 ${activeTab === "account" ? "border-red-100" : "border-gray-200"}`}>
                             {activeTab === "notifications" && <NotificationTab />}
+                            {activeTab === "legal"         && <LegalDocumentsTab />}
                             {activeTab === "privacy"       && <PrivacyTab />}
                             {activeTab === "account"       && <AccountActionsTab />}
                         </div>
