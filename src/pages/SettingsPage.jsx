@@ -149,10 +149,12 @@ function NotificationTab() {
 // güncellenirse (bkz. LegalDocumentResource) buradaki versiyon numarası
 // da otomatik değişir.
 function LegalDocumentsTab() {
+    const toast = useToast()
     const [docs, setDocs] = useState([])
     const [consents, setConsents] = useState({})
     const [loading, setLoading] = useState(true)
     const [viewingType, setViewingType] = useState(null)
+    const [accepting, setAccepting] = useState(null) // o an onaylanan doc'un type'ı
 
     useEffect(() => {
         Promise.all([
@@ -165,6 +167,26 @@ function LegalDocumentsTab() {
             setConsents(map)
         }).finally(() => setLoading(false))
     }, [])
+
+    // Tek tıkla onay — SMS/OTP GEREKMEZ, kullanıcı zaten oturum açmış
+    // (kimliği doğrulanmış) durumda; bkz. backend POST /user/legal-consents
+    // (aynı endpoint, LegalReconsentGate.jsx'in zorunlu tekrar-onay
+    // ekranında da kullanılıyor).
+    const handleAccept = async (type) => {
+        setAccepting(type)
+        try {
+            await api.post("/user/legal-consents", { types: [type] })
+            setConsents(prev => {
+                const doc = docs.find(d => d.type === type)
+                return { ...prev, [type]: { type, version: doc?.version, accepted_at: new Date().toISOString() } }
+            })
+            toast({ message: "Onayınız kaydedildi." })
+        } catch {
+            toast({ message: "Onay kaydedilemedi, lütfen tekrar deneyin.", type: "error" })
+        } finally {
+            setAccepting(null)
+        }
+    }
 
     if (loading) {
         return (
@@ -203,10 +225,19 @@ function LegalDocumentsTab() {
                                 <p className="text-[10px] text-gray-400 font-medium mt-0.5">Henüz onaylamadınız</p>
                             )}
                         </div>
-                        <button onClick={() => setViewingType(doc.type)}
-                                className="flex-shrink-0 text-[10px] font-bold uppercase tracking-wider text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded px-3 py-1.5 transition-colors">
-                            Oku
-                        </button>
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <button onClick={() => setViewingType(doc.type)}
+                                    className="text-[10px] font-bold uppercase tracking-wider text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded px-3 py-1.5 transition-colors">
+                                Oku
+                            </button>
+                            {(!consent || consent.version < doc.version) && (
+                                <button onClick={() => handleAccept(doc.type)} disabled={accepting === doc.type}
+                                        className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-white bg-green-600 hover:bg-green-700 disabled:opacity-60 rounded px-3 py-1.5 transition-colors">
+                                    {accepting === doc.type && <Loader2 size={11} className="animate-spin" />}
+                                    Onayla
+                                </button>
+                            )}
+                        </div>
                     </div>
                 )
             })}
