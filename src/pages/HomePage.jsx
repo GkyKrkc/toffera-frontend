@@ -10,7 +10,7 @@ import {
     Search,
     Car, Wrench,
     ChevronRight, MapPin, Building2, Laptop,
-    Filter, Star, ShieldCheck, Clock, MessageSquare,
+    Filter, ShieldCheck, Clock, MessageSquare,
     Tag, ChevronDown, Lock,
     Home, Briefcase, ShoppingBag, Smartphone, Cpu,
 } from 'lucide-react';
@@ -120,7 +120,7 @@ const CategoryItem = ({ cat, level = 0 }) => {
     const Icon = CATEGORY_ICON_MAP[cat.icon] || null;
 
     return (
-        <li className={`${level === 0 ? 'border-b border-gray-100' : ''}`}>
+        <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-gray-300'}`}>
             <div
                 onClick={() => hasChildren && setIsOpen(!isOpen)}
                 style={{ paddingLeft: `${level * 16 + 12}px`, paddingRight: '12px' }}
@@ -136,7 +136,7 @@ const CategoryItem = ({ cat, level = 0 }) => {
             </div>
 
             {hasChildren && isOpen && (
-                <ul className="bg-gray-50/50 flex flex-col">
+                <ul className="bg-gray-100 flex flex-col">
                     {children.map(subCat => (
                         <CategoryItem key={subCat.id} cat={subCat} level={level + 1} />
                     ))}
@@ -528,37 +528,6 @@ export default function HomePage() {
                                 <CategoryItem key={cat.id} cat={cat} />
                             ))}
                         </ul>
-
-                        {/* VİTRİN — öne çıkan portföy ilanlarının listelendiği ayrı sayfa */}
-                        <div className="p-3 border-t border-gray-100">
-                            <button
-                                onClick={() => navigate("/vitrin")}
-                                className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 transition-colors"
-                            >
-                                <span className="flex items-center gap-2 text-[13px] font-semibold">
-                                    <Star size={15} className="text-purple-500" /> Vitrin — Öne Çıkan İlanlar
-                                </span>
-                                <ChevronRight size={14} />
-                            </button>
-                        </div>
-
-                        <div className="p-4 mt-2">
-                            <div className="bg-gradient-to-br from-orange-50 to-red-50 border border-orange-200 rounded-lg shadow-sm overflow-hidden">
-                                <div className="bg-gradient-to-r from-orange-500 to-red-500 p-2.5 flex justify-between items-center">
-                                    <h2 className="font-bold text-white text-xs flex items-center gap-2">
-                                        <Star size={14} className="fill-current" /> Günün Fırsatı
-                                    </h2>
-                                </div>
-                                <div className="p-3 cursor-pointer hover:bg-orange-100/50 transition-colors">
-                                    <div className="w-full h-28 bg-gray-200 rounded mb-3 overflow-hidden relative">
-                                        <img src="https://picsum.photos/seed/deal/200/150" alt="Günün Fırsatı" className="w-full h-full object-cover" />
-                                        <div className="absolute top-0 right-0 bg-red-600 text-white text-[10px] font-bold px-2 py-1 rounded-bl">ACİL</div>
-                                    </div>
-                                    <h3 className="text-xs font-semibold text-gray-800 line-clamp-2">Sahibinden Acil İhtiyaçtan Kelepir 2+1 Merkezde Daire</h3>
-                                    <p className="text-red-600 font-extrabold text-sm mt-1">1.150.000 TL</p>
-                                </div>
-                            </div>
-                        </div>
                     </aside>
 
                     {/* SAĞ İÇERİK */}
