@@ -42,6 +42,27 @@ const ACTION_CATEGORIES = [
     { id: "elektronik", name: "Elektronik", icon: Laptop, comingSoon: true },
 ];
 
+// ════════════════════════════════════════════════════════════════
+// GEÇİCİ TEST VERİSİ — canlı izleme animasyonlarını (giriş/kum tanesi
+// çıkışı) gerçek backend/Reverb trafiği olmadan görsel doğrulamak için.
+// Onaylandıktan sonra bu diziyi ve HomePage() içindeki "GEÇİCİ TEST
+// BLOĞU" başlıklı useEffect'i TAMAMEN SİL — gerçek veri zaten yukarıdaki
+// Reverb dinleyicisinden (handlePublished/handleStatusChanged) geliyor.
+// ════════════════════════════════════════════════════════════════
+const hoursFromNow = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
+const DEMO_FAKE_DEMANDS = [
+    { id: 900001, title: "İstanbul Kadıköy'de 2+1 kiralık daire arıyorum", district: null, features: { il: "İstanbul", ilce: "Kadıköy" }, max_budget: "25000", expires_at: hoursFromNow(18), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900002, title: "2020 model dizel otomatik SUV arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "1200000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900003, title: "Bursa Nilüfer'de satılık villa arıyorum", district: null, features: { il: "Bursa", ilce: "Nilüfer" }, max_budget: "8000000", expires_at: hoursFromNow(72), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900004, title: "İkinci el elektrikli otomobil arıyorum", district: null, features: { il: "İzmir", ilce: "Bornova" }, max_budget: "900000", expires_at: hoursFromNow(24), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900005, title: "Antalya Konyaaltı'nda yazlık kiralık ev arıyorum", district: null, features: { il: "Antalya", ilce: "Konyaaltı" }, max_budget: "40000", expires_at: hoursFromNow(12), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900006, title: "Manuel vites ekonomik hatchback arıyorum", district: null, features: { il: "Kocaeli", ilce: "İzmit" }, max_budget: "650000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900007, title: "Ankara Çankaya'da ofis olarak kullanılacak dükkan arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "30000", expires_at: hoursFromNow(24), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900008, title: "Kamyonet / pick-up ikinci el arıyorum", district: null, features: { il: "Gaziantep", ilce: "Şahinbey" }, max_budget: "1500000", expires_at: hoursFromNow(96), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+    { id: 900009, title: "Trabzon'da deniz manzaralı satılık daire arıyorum", district: null, features: { il: "Trabzon", ilce: "Ortahisar" }, max_budget: "5500000", expires_at: hoursFromNow(120), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
+    { id: 900010, title: "Motosiklet 125cc ikinci el arıyorum", district: null, features: { il: "Eskişehir", ilce: "Tepebaşı" }, max_budget: "120000", expires_at: hoursFromNow(6), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
+];
+
 // Talep (demand) öğesinden ekranda gösterilecek alanları türetir.
 // Portföyden farklı olarak demand'ların fotoğrafı ve sabit fiyatı yok —
 // buyer'ın belirttiği maksimum bütçe ve konum gösterilir.
@@ -197,17 +218,7 @@ export default function HomePage() {
     const fetchDemands = (params = {}) => {
         setDemandsLoading(true);
         api.get("/demands", { params: { per_page: 20, ...params } })
-            .then(r => {
-                const list = r.data.data || r.data || [];
-                // İskelet yükleme bittiğinde talepler tek seferde "pat" diye
-                // belirmesin diye hepsi _justAdded ile işaretlenip animate-demand-in
-                // (kayarak+solarak giriş) ile beliriyor — render'da her satıra
-                // sırayla küçük bir animationDelay veriliyor (bkz. aşağıdaki liste).
-                setDemands(list.map(d => ({ ...d, _justAdded: true })));
-                setTimeout(() => {
-                    setDemands(prev => prev.map(d => ({ ...d, _justAdded: false })));
-                }, 1800);
-            })
+            .then(r => setDemands(r.data.data || r.data || []))
             .catch(() => setDemands([]))
             .finally(() => setDemandsLoading(false));
     };
@@ -284,9 +295,9 @@ export default function HomePage() {
     // talebe onaylı teklif geldi. Sadece görsel state güncelliyor, veri
     // kaynağı yine DB — WebSocket burada da salt tetikleyici.
     // handlePublished/handleStatusChanged/handleOfferCount component
-    // seviyesinde tanımlı — ilk yüklemedeki toplu giriş animasyonu da
-    // (aşağıda fetchDemands) aynı _justAdded/_removing bayraklarını
-    // kullanıyor, animasyon mantığı tek yerde kalsın diye.
+    // seviyesinde tanımlı — hem gerçek Reverb event'leri hem de aşağıdaki
+    // GEÇİCİ TEST BLOĞU aynı fonksiyonları çağırıyor, animasyon mantığı
+    // tek yerde kalsın diye.
     const handlePublished = useCallback((data) => {
         const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
         const ilOk    = !provinceRef.current || data.features?.il === provinceRef.current.name;
@@ -334,6 +345,30 @@ export default function HomePage() {
     }, [handlePublished, handleStatusChanged, handleOfferCount]);
 
     // ════════════════════════════════════════════════════════════════
+    // GEÇİCİ TEST BLOĞU — animasyonları gerçek backend/Reverb trafiği
+    // olmadan görsel doğrulamak için DEMO_FAKE_DEMANDS'ı sahte "yeni
+    // talep" / "kabul edildi" event'i gibi enjekte eder. 10 talep ~9sn
+    // arayla girer (~1.5 dakikaya yayılı), ilk 6 tanesi girişten ~14sn
+    // sonra kum tanesi animasyonuyla kaldırılır (kabul edilmiş gibi).
+    // ONAYLANDIKTAN SONRA BU useEffect'İ VE DEMO_FAKE_DEMANDS DİZİSİNİ
+    // TAMAMEN SİL — gerçek veri zaten yukarıdaki Reverb dinleyicisinden
+    // geliyor.
+    // ════════════════════════════════════════════════════════════════
+    useEffect(() => {
+        const timers = [];
+        DEMO_FAKE_DEMANDS.forEach((fake, i) => {
+            const arriveAt = (i + 1) * 9000;
+            timers.push(setTimeout(() => handlePublished(fake), arriveAt));
+
+            if (i < 6) {
+                const removeAt = arriveAt + 14000;
+                timers.push(setTimeout(() => handleStatusChanged({ id: fake.id, status: "accepted" }), removeAt));
+            }
+        });
+        return () => timers.forEach(clearTimeout);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan kategori şeridi:
     // null | "buy" | "sell"
     const [actionMenu, setActionMenu] = useState(null);
@@ -456,7 +491,7 @@ export default function HomePage() {
           60%  { opacity: 1; transform: translateY(0); }
           100% { opacity: 1; transform: translateY(0); background-color: transparent; }
         }
-        .animate-demand-in { animation: demandSlideIn 1.1s ease-out; animation-fill-mode: backwards; }
+        .animate-demand-in { animation: demandSlideIn 1.1s ease-out; }
 
         @keyframes demandBump {
           0%   { transform: scale(1); }
@@ -707,7 +742,7 @@ export default function HomePage() {
                         {/* TALEPLER */}
                         <ul ref={listRef} className="flex flex-col relative">
                             {demandsLoading ? (
-                                [...Array(10)].map((_, i) => (
+                                [...Array(6)].map((_, i) => (
                                     <li key={i} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] h-16 animate-pulse" />
                                 ))
                             ) : demands.length === 0 ? (
@@ -715,14 +750,13 @@ export default function HomePage() {
                                     <p className="text-sm font-bold text-gray-400">Bu filtrelere uyan talep bulunamadı</p>
                                     <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
                                 </li>
-                            ) : demands.map((d, idx) => {
+                            ) : demands.map((d) => {
                                 const { title, location, category, isGayr } = deriveDemandDisplay(d)
                                 return (
                                     <li
                                         key={d.id}
                                         ref={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
                                         onClick={() => navigate(`/market/${d.id}`)}
-                                        style={d._justAdded ? { animationDelay: `${Math.min(idx, 12) * 45}ms` } : undefined}
                                         className={`bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-all duration-500 ease-in-out overflow-hidden group cursor-pointer gap-3 ${
                                             d._removing ? "opacity-0 max-h-0 !mb-0 !p-0 !border-0" : "max-h-[60px]"
                                         } ${d._justAdded ? "animate-demand-in" : ""}`}
