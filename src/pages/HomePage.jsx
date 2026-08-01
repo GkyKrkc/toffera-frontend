@@ -120,23 +120,23 @@ const CategoryItem = ({ cat, level = 0 }) => {
     const Icon = CATEGORY_ICON_MAP[cat.icon] || null;
 
     return (
-        <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-purple-200 last:border-b-0'}`}>
+        <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-gray-300'}`}>
             <div
                 onClick={() => hasChildren && setIsOpen(!isOpen)}
                 style={{ paddingLeft: `${level * 16 + 12}px`, paddingRight: '12px' }}
-                className={`group flex flex-col justify-center py-2.5 transition-colors ${hasChildren ? 'cursor-pointer' : ''} ${level === 0 ? 'hover:bg-purple-50' : 'hover:bg-white'}`}
+                className={`group flex flex-col justify-center py-2.5 hover:bg-purple-50 transition-colors ${hasChildren ? 'cursor-pointer' : ''}`}
             >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        {Icon && <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-purple-400'} group-hover:text-purple-700 transition-colors`} />}
-                        <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[11px]'}`}>{cat.name}</span>
+                        {Icon && <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />}
+                        <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[12px]'}`}>{cat.name}</span>
                     </div>
                     {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
                 </div>
             </div>
 
             {hasChildren && isOpen && (
-                <ul className="bg-purple-50/60 border-l-2 border-purple-200 flex flex-col">
+                <ul className="bg-gray-100 flex flex-col">
                     {children.map(subCat => (
                         <CategoryItem key={subCat.id} cat={subCat} level={level + 1} />
                     ))}
