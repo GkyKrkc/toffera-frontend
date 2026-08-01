@@ -10,9 +10,13 @@
 // portföy kaydı birebir aynı alanları toplar ve karşılaştırılabilir
 // olur (uzmanlar taleplere kendi portföylerinden teklif veriyor).
 //
-// schema: [{ label, key, type, required, options }]
+// schema: [{ label, key, type, required, options, section }]
 //   type: text | textarea | number | select | radio | checkbox | date
 //   options: sadece select/radio/checkbox için — string dizisi
+//   section: opsiyonel — aynı section adını taşıyan alanlar admin'deki
+//            canlı önizlemedeki (bkz. backend category-form-preview.blade.php)
+//            AYNI sırayla, başlıklı bir grup altında gösterilir. Boşsa
+//            (veya hiçbir alan section taşımıyorsa) düz liste, eskisi gibi.
 // values:  { [key]: value }  — checkbox alanları dizi (string[]) tutar
 // onChange: (key, value) => void
 // errors:  { [key]: "hata metni" }
@@ -52,99 +56,142 @@ function ChipGroup({ options, isSelected, onToggle }) {
     )
 }
 
+function renderField(field, values, onChange, errors) {
+    const val = values[field.key]
+    const err = errors[field.key]
+    const options = field.options || []
+
+    if (field.type === "textarea") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} />
+                <textarea rows={3} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                          className={`${fieldInputClass(err)} resize-none`} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "select") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} />
+                <div className="relative">
+                    <select value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                            className={`appearance-none cursor-pointer ${fieldInputClass(err)}`}>
+                        <option value="">Seçin...</option>
+                        {options.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                    <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "radio") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} />
+                <ChipGroup options={options} isSelected={o => val === o} onToggle={o => onChange(field.key, o)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "checkbox") {
+        const arr = Array.isArray(val) ? val : []
+        return (
+            <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} />
+                <ChipGroup options={options} isSelected={o => arr.includes(o)}
+                           onToggle={o => onChange(field.key, arr.includes(o) ? arr.filter(x => x !== o) : [...arr, o])} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "date") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} />
+                <input type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                       className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "number") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} />
+                <input type="text" inputMode="numeric" value={val || ""}
+                       onChange={e => onChange(field.key, e.target.value.replace(/[^0-9]/g, ""))}
+                       className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    // "text" (varsayılan)
+    return (
+        <div key={field.key} className="flex flex-col gap-1 text-left">
+            <FieldLabel label={field.label} required={field.required} />
+            <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                   className={fieldInputClass(err)} />
+            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        </div>
+    )
+}
+
+// schema'yı section'a göre gruplar — ilk görülme sırasını korur. Boş/tanımsız
+// section ("") için de bir grup oluşur (başlıksız, en sonda değil, sırasına
+// sadık kalınır — backend'deki collect()->groupBy() ile birebir aynı davranış).
+function groupBySection(schema) {
+    const order = []
+    const map = new Map()
+    for (const field of schema) {
+        const key = (field.section || "").trim()
+        if (!map.has(key)) {
+            map.set(key, [])
+            order.push(key)
+        }
+        map.get(key).push(field)
+    }
+    return order.map(key => ({ section: key, fields: map.get(key) }))
+}
+
 export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {} }) {
     if (!schema.length) return null
 
+    const groups = groupBySection(schema)
+    const hasNamedSections = groups.some(g => g.section !== "")
+
+    // Hiçbir alan section taşımıyorsa eskisiyle birebir aynı: tek düz grid,
+    // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
+    if (!hasNamedSections) {
+        return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {schema.map(field => renderField(field, values, onChange, errors))}
+            </div>
+        )
+    }
+
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {schema.map(field => {
-                const val = values[field.key]
-                const err = errors[field.key]
-                const options = field.options || []
-
-                if (field.type === "textarea") {
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <textarea rows={3} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                                      className={`${fieldInputClass(err)} resize-none`} />
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                if (field.type === "select") {
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1 text-left">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <div className="relative">
-                                <select value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                                        className={`appearance-none cursor-pointer ${fieldInputClass(err)}`}>
-                                    <option value="">Seçin...</option>
-                                    {options.map(o => <option key={o} value={o}>{o}</option>)}
-                                </select>
-                                <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                            </div>
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                if (field.type === "radio") {
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <ChipGroup options={options} isSelected={o => val === o} onToggle={o => onChange(field.key, o)} />
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                if (field.type === "checkbox") {
-                    const arr = Array.isArray(val) ? val : []
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <ChipGroup options={options} isSelected={o => arr.includes(o)}
-                                       onToggle={o => onChange(field.key, arr.includes(o) ? arr.filter(x => x !== o) : [...arr, o])} />
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                if (field.type === "date") {
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1 text-left">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <input type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                                   className={fieldInputClass(err)} />
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                if (field.type === "number") {
-                    return (
-                        <div key={field.key} className="flex flex-col gap-1 text-left">
-                            <FieldLabel label={field.label} required={field.required} />
-                            <input type="text" inputMode="numeric" value={val || ""}
-                                   onChange={e => onChange(field.key, e.target.value.replace(/[^0-9]/g, ""))}
-                                   className={fieldInputClass(err)} />
-                            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
-                        </div>
-                    )
-                }
-
-                // "text" (varsayılan)
-                return (
-                    <div key={field.key} className="flex flex-col gap-1 text-left">
-                        <FieldLabel label={field.label} required={field.required} />
-                        <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                               className={fieldInputClass(err)} />
-                        {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        <div className="flex flex-col gap-5">
+            {groups.map(({ section, fields }) => (
+                <div key={section || "__ungrouped__"}>
+                    {section !== "" && (
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+                            {section}
+                        </p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {fields.map(field => renderField(field, values, onChange, errors))}
                     </div>
-                )
-            })}
+                </div>
+            ))}
         </div>
     )
 }
