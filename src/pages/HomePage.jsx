@@ -115,16 +115,29 @@ function DemandCountdown({ expiresAt }) {
 // CATEGORY_ICON_MAP ile eşleşen bir kebab-case string (`cat.icon`).
 const CategoryItem = ({ cat, level = 0 }) => {
     const [isOpen, setIsOpen] = useState(false);
+    const navigate = useNavigate();
     const children = cat.children || [];
     const hasChildren = children.length > 0;
     const Icon = CATEGORY_ICON_MAP[cat.icon] || null;
 
+    // YAPRAK kategoriye tıklanınca: kategorinin admin panelinde seçilen
+    // "Kullanılacak Form"a (form_component) göre doğru talep oluşturma
+    // sayfasına götürür. Boşsa (jenerik) form_schema'ya göre dinamik alan
+    // render eden GenericDemandPage'e ("/demands/create/:categorySlug")
+    // düşer — bkz. App.jsx.
+    const handleClick = () => {
+        if (hasChildren) { setIsOpen(!isOpen); return; }
+        if (cat.form_component === "vehicle") { navigate("/demands/create/vehicle"); return; }
+        if (cat.form_component === "real_estate") { navigate("/demands/create/realestate"); return; }
+        navigate(`/demands/create/${cat.slug}`);
+    };
+
     return (
         <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-gray-300'}`}>
             <div
-                onClick={() => hasChildren && setIsOpen(!isOpen)}
+                onClick={handleClick}
                 style={{ paddingLeft: `${level * 16 + 12}px`, paddingRight: '12px' }}
-                className={`group flex flex-col justify-center py-2.5 hover:bg-purple-50 transition-colors ${hasChildren ? 'cursor-pointer' : ''}`}
+                className="group flex flex-col justify-center py-2.5 hover:bg-purple-50 transition-colors cursor-pointer"
             >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">

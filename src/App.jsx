@@ -15,6 +15,7 @@ import RealEstateListPage from "./pages/portfolio/realestate/RealEstateListPage.
 import RealEstateFormPage from "./pages/portfolio/realestate/RealEstateFormPage.jsx"
 import VehicleDemandPage from "./pages/demands/vehicle/index.jsx"
 import RealEstateDemandPage from "./pages/demands/realestate/index.jsx"
+import GenericDemandPage from "./pages/demands/GenericDemandPage.jsx"
 import MarketPage from "./pages/MarketPage.jsx"
 import DemandDetailPage from "./pages/DemandDetailPage.jsx"
 import OfferDetailPage from "./pages/OfferDetailPage.jsx"
@@ -72,6 +73,12 @@ export default function App() {
                         <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
                         <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
                         <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
+                        {/* Genel, kategori parametreli talep sayfası — vehicle/realestate gibi
+                            özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
+                            korusun; form_component'i boş (jenerik) olan tüm yaprak kategoriler
+                            (ör. Elektronik > Cep Telefonu) buraya düşer, form_schema'ya göre
+                            dinamik alanlar render edilir. */}
+                        <Route path="/demands/create/:categorySlug" element={<GenericDemandPage />} />
                         <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
                         <Route path="/abonelik" element={<PricingPage />} />
                         <Route path="/odeme/checkout" element={<CheckoutPage />} />

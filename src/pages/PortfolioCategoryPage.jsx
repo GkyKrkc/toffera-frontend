@@ -8,6 +8,7 @@ import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
+import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 
@@ -21,6 +22,7 @@ function EmptyForm(categoryId) {
     return {
         category_id: categoryId,
         title: "", description: "", price: "", district: "",
+        features: {},
     }
 }
 
@@ -89,6 +91,7 @@ export default function PortfolioCategoryPage() {
             description: item.description || "",
             price: item.price || "",
             district: item.district || "",
+            features: item.features || {},
         })
         setShowForm(true)
     }
@@ -299,12 +302,12 @@ export default function PortfolioCategoryPage() {
             {/* Ekle / Düzenle Formu */}
             {showForm && (
                 <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeForm}>
-                    <div onClick={e => e.stopPropagation()} className="bg-white rounded-sm shadow-2xl w-full max-w-md overflow-hidden">
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50">
+                    <div onClick={e => e.stopPropagation()} className={`bg-white rounded-sm shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] ${category?.form_schema?.length > 0 ? "max-w-lg" : "max-w-md"}`}>
+                        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                             <h3 className="text-sm font-bold text-gray-800">{editingItem ? "Düzenle" : "Yeni Ekle"} — {category?.name}</h3>
                             <button onClick={closeForm} className="text-gray-400 hover:text-gray-700"><X size={16} /></button>
                         </div>
-                        <div className="p-5 space-y-3">
+                        <div className="p-5 space-y-3 overflow-y-auto">
                             <div>
                                 <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Başlık *</label>
                                 <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
@@ -327,8 +330,24 @@ export default function PortfolioCategoryPage() {
                                            className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400" />
                                 </div>
                             </div>
+
+                            {/* Kategoriye özel alanlar — admin panelinde (Filament
+                                CategoryResource → "Form Alanları") tanımlanan form_schema.
+                                Talep tarafındaki (GenericDemandPage) AYNI şema/bileşen. */}
+                            {category?.form_schema?.length > 0 && (
+                                <div className="pt-1">
+                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 pb-1.5 border-b border-gray-100">
+                                        {category.name} Özellikleri
+                                    </p>
+                                    <DynamicCategoryFields
+                                        schema={category.form_schema}
+                                        values={form.features}
+                                        onChange={(key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))}
+                                    />
+                                </div>
+                            )}
                         </div>
-                        <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2">
+                        <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2 flex-shrink-0">
                             <button onClick={closeForm} className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded transition-colors">
                                 Vazgeç
                             </button>
