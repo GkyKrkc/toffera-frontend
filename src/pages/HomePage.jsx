@@ -9,7 +9,7 @@ import Footer from "@/components/layout/Footer"
 import {
     Search,
     Car, Wrench,
-    ChevronRight, ChevronLeft, MapPin, Building2, Laptop,
+    ChevronRight, MapPin, Building2, Laptop,
     Filter, Star, ShieldCheck, Clock, MessageSquare,
     Tag, ChevronDown, Lock,
     Home, Briefcase, ShoppingBag, Smartphone, Cpu,
@@ -62,18 +62,6 @@ const DEMO_FAKE_DEMANDS = [
     { id: 900009, title: "Trabzon'da deniz manzaralı satılık daire arıyorum", district: null, features: { il: "Trabzon", ilce: "Ortahisar" }, max_budget: "5500000", expires_at: hoursFromNow(120), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
     { id: 900010, title: "Motosiklet 125cc ikinci el arıyorum", district: null, features: { il: "Eskişehir", ilce: "Tepebaşı" }, max_budget: "120000", expires_at: hoursFromNow(6), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
 ];
-
-// Portföy öğesinden (vitrin slider'ı) ekranda gösterilecek alanları
-// türetir — gayrimenkul ve vasıta farklı `features` şemalarına sahip
-// olduğu için başlık/konum/kategori burada normalize edilir.
-function derivePortfolioDisplay(item) {
-    const isGayr = item.type === "gayrimenkul"
-    const f = item.features || {}
-    const title = item.title || [f.marka, f.model, f.yil].filter(Boolean).join(" ") || "Portföy İlanı"
-    const price = item.price ? Number(item.price).toLocaleString("tr-TR") + " TL" : "Teklif ile"
-    const category = isGayr ? "Gayrimenkul" : "Vasıta"
-    return { title, price, category, isGayr }
-}
 
 // Talep (demand) öğesinden ekranda gösterilecek alanları türetir.
 // Portföyden farklı olarak demand'ların fotoğrafı ve sabit fiyatı yok —
@@ -380,47 +368,6 @@ export default function HomePage() {
         return () => timers.forEach(clearTimeout);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-    // Vitrin şeridi — taleplerin altında, tek satırda 5 öne çıkan portföy
-    // ilanı, altında nokta (slider) navigasyonu ile. Tam vitrin /vitrin
-    // sayfasında.
-    const [vitrinItems, setVitrinItems] = useState([]);
-    const [vitrinLoading, setVitrinLoading] = useState(true);
-    const [vitrinSlide, setVitrinSlide] = useState(0);
-    const vitrinScrollRef = useRef(null);
-
-    useEffect(() => {
-        setVitrinLoading(true);
-        api.get("/portfolio/featured", { params: { limit: 5 } })
-            .then(r => setVitrinItems(r.data || []))
-            .catch(() => setVitrinItems([]))
-            .finally(() => setVitrinLoading(false));
-    }, []);
-
-    const scrollToVitrinSlide = (i) => {
-        const el = vitrinScrollRef.current;
-        const card = el?.children?.[i];
-        if (!el || !card) return;
-        const target = card.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft;
-        el.scrollTo({ left: target, behavior: "smooth" });
-        setVitrinSlide(i);
-    };
-
-    const scrollVitrinByCard = (dir) => {
-        const el = vitrinScrollRef.current;
-        const cardWidth = el?.children?.[0]?.offsetWidth;
-        if (!el || !cardWidth) return;
-        el.scrollBy({ left: dir * (cardWidth + 12), behavior: "smooth" });
-    };
-
-    // Kaydırma sırasında (dokunmatik/manuel) nokta göstergesini de senkron tutar.
-    const handleVitrinScroll = () => {
-        const el = vitrinScrollRef.current;
-        const cardWidth = el?.children?.[0]?.offsetWidth;
-        if (!el || !cardWidth) return;
-        const idx = Math.round(el.scrollLeft / (cardWidth + 12));
-        setVitrinSlide(Math.max(0, Math.min(idx, vitrinItems.length - 1)));
-    };
 
     // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan kategori şeridi:
     // null | "buy" | "sell"
@@ -868,94 +815,6 @@ export default function HomePage() {
                                 )
                             })}
                         </ul>
-
-                        {/* VİTRİN ŞERİDİ — taleplerin altında, tek satırda öne çıkan ilanlar */}
-                        <div className="mt-10 bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-                            <div className="flex items-center justify-between mb-3.5">
-                                <h2 className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                                    <Star size={15} className="text-indigo-500" /> Vitrinden Seçmeler
-                                </h2>
-                                <button onClick={() => navigate("/vitrin")} className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold transition-colors">
-                                    Tümünü Gör <ChevronRight size={13} />
-                                </button>
-                            </div>
-
-                            <div className="relative group/vitrin">
-                                <div
-                                    ref={vitrinScrollRef}
-                                    onScroll={handleVitrinScroll}
-                                    className="flex gap-3 overflow-x-auto hide-scrollbar snap-x snap-mandatory scroll-smooth"
-                                >
-                                    {vitrinLoading ? (
-                                        [...Array(5)].map((_, i) => (
-                                            <div key={i} className="flex-shrink-0 w-[75%] sm:w-[47%] md:w-[31%] lg:w-[18.5%] h-[150px] bg-gray-100 rounded-lg animate-pulse snap-start" />
-                                        ))
-                                    ) : vitrinItems.length === 0 ? (
-                                        <div className="w-full text-center py-8 text-xs text-gray-400 font-medium bg-gray-50 rounded-lg">
-                                            Henüz onaylı vitrin ilanı yok
-                                        </div>
-                                    ) : vitrinItems.map((item) => {
-                                        const { title, price, category } = derivePortfolioDisplay(item)
-                                        return (
-                                            <div
-                                                key={item.id}
-                                                onClick={() => navigate("/vitrin")}
-                                                className="flex-shrink-0 w-[75%] sm:w-[47%] md:w-[31%] lg:w-[18.5%] snap-start bg-white border border-gray-200 hover:border-indigo-300 hover:shadow-lg transition-all duration-300 rounded-lg overflow-hidden cursor-pointer group"
-                                            >
-                                                <div className="relative w-full h-28 bg-gray-100 overflow-hidden">
-                                                    {item.cover_url ? (
-                                                        <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                                                    ) : (
-                                                        <div className="w-full h-full flex items-center justify-center">
-                                                            {category === "Gayrimenkul" ? <Building2 size={20} className="text-gray-300" /> : <Car size={20} className="text-gray-300" />}
-                                                        </div>
-                                                    )}
-                                                    <span className="absolute top-2 left-2 bg-white/95 backdrop-blur text-gray-700 text-[9px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
-                                                        {category}
-                                                    </span>
-                                                </div>
-                                                <div className="p-2.5">
-                                                    <h3 className="text-[11px] text-gray-700 font-medium line-clamp-1 group-hover:text-indigo-700 transition-colors">{title}</h3>
-                                                    <p className="text-indigo-700 font-bold text-[12px] mt-1">{price}</p>
-                                                </div>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-
-                                {vitrinItems.length > 1 && (
-                                    <>
-                                        <button
-                                            onClick={() => scrollVitrinByCard(-1)}
-                                            aria-label="Önceki"
-                                            className="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 w-8 h-8 items-center justify-center bg-white border border-gray-200 rounded-full shadow-md text-gray-500 hover:text-indigo-600 hover:border-indigo-300 opacity-0 group-hover/vitrin:opacity-100 transition-all"
-                                        >
-                                            <ChevronLeft size={16} />
-                                        </button>
-                                        <button
-                                            onClick={() => scrollVitrinByCard(1)}
-                                            aria-label="Sonraki"
-                                            className="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 w-8 h-8 items-center justify-center bg-white border border-gray-200 rounded-full shadow-md text-gray-500 hover:text-indigo-600 hover:border-indigo-300 opacity-0 group-hover/vitrin:opacity-100 transition-all"
-                                        >
-                                            <ChevronRight size={16} />
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-
-                            {vitrinItems.length > 1 && (
-                                <div className="flex items-center justify-center gap-1.5 mt-4">
-                                    {vitrinItems.map((_, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => scrollToVitrinSlide(i)}
-                                            aria-label={`${i + 1}. ilana git`}
-                                            className={`rounded-full transition-all ${i === vitrinSlide ? "w-5 h-1.5 bg-indigo-600" : "w-1.5 h-1.5 bg-gray-300 hover:bg-gray-400"}`}
-                                        />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
                     </section>
                 </main>
             </div>

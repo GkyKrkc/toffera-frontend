@@ -151,11 +151,11 @@ export default function Header({
     window.location.href = "/"
   }
 
-  const handleLogoClick = (e) => {
-    if (onLogoClick) {
-      e.preventDefault()
-      onLogoClick()
-    }
+  // Logo tıklaması her zaman anasayfaya götürür (<Link to="/">'in varsayılan
+  // davranışı). onLogoClick sadece ek bir yan etki (ör. açık bir modalı
+  // kapatmak) için çağrılır — artık navigasyonu ASLA engellemiyor.
+  const handleLogoClick = () => {
+    onLogoClick?.()
   }
 
   return (
