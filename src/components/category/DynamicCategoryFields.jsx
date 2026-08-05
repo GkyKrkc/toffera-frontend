@@ -75,6 +75,26 @@ function FieldLabel({ label, required, icon, helpText }) {
     )
 }
 
+// TR telefon — başında sıfır OLMADAN, "(344) 215 63 99" şeklinde 3-3-2-2
+// gruplu gösterim. Ham değer (values[field.key]) her zaman baştaki sıfır
+// atılmış, en fazla 10 haneli SADE rakam dizisi olarak saklanır — parantez/
+// boşluklar sadece EKRANDA gösterilir (admin FormBuilderCanvas.jsx'teki
+// AYNI iki fonksiyon).
+function sanitizeTRPhoneDigits(input) {
+    let d = input.replace(/[^0-9]/g, "")
+    if (d.startsWith("0")) d = d.slice(1)
+    return d.slice(0, 10)
+}
+function formatTRPhone(d) {
+    if (!d) return ""
+    let out = "(" + d.slice(0, 3)
+    if (d.length >= 3) out += ")"
+    if (d.length > 3) out += " " + d.slice(3, 6)
+    if (d.length > 6) out += " " + d.slice(6, 8)
+    if (d.length > 8) out += " " + d.slice(8, 10)
+    return out
+}
+
 function fieldInputClass(hasError) {
     return `w-full px-3 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${
         hasError ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:ring-1 focus:ring-purple-400"
@@ -526,14 +546,25 @@ function renderField(field, values, onChange, errors, formId) {
         // Değer field.key altında TEK bir obje: { start, end } (ISO tarih
         // dizgeleri). dynamicFieldHasValue ikisinin de dolu olmasını arar —
         // yarım bir aralık (sadece başlangıç girilmiş) "dolu" sayılmaz.
+        // date_limit: "none" (varsayılan) | "past" (bugün ve öncesi) |
+        // "future" (bugün ve sonrası) — admin builder'da seçilir, hem
+        // başlangıç hem bitişe uygulanır (bkz. FormBuilderCanvas.jsx aynı
+        // mantık).
         const range = val && typeof val === "object" ? val : {}
+        const limit = field.date_limit || "none"
+        const today = new Date().toISOString().slice(0, 10)
+        const startProps = limit === "past" ? { max: today } : limit === "future" ? { min: today } : {}
+        const endProps = {
+            min: limit === "future" ? (range.start || today) : (range.start || undefined),
+            ...(limit === "past" ? { max: today } : {}),
+        }
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <div className="grid grid-cols-2 gap-2">
-                    <input type="date" value={range.start || ""} onChange={e => onChange(field.key, { ...range, start: e.target.value })}
+                    <input type="date" value={range.start || ""} {...startProps} onChange={e => onChange(field.key, { ...range, start: e.target.value })}
                            className={fieldInputClass(err)} />
-                    <input type="date" value={range.end || ""} min={range.start || undefined}
+                    <input type="date" value={range.end || ""} {...endProps}
                            onChange={e => onChange(field.key, { ...range, end: e.target.value })}
                            className={fieldInputClass(err)} />
                 </div>
@@ -568,8 +599,8 @@ function renderField(field, values, onChange, errors, formId) {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
-                <input type="tel" value={val || ""} onChange={e => onChange(field.key, e.target.value.replace(/[^0-9 +()-]/g, ""))}
-                       placeholder="0555 555 55 55" className={fieldInputClass(err)} />
+                <input type="tel" value={formatTRPhone(val || "")} onChange={e => onChange(field.key, sanitizeTRPhoneDigits(e.target.value))}
+                       placeholder="(555) 555 55 55" className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
