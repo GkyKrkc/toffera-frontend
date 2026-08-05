@@ -25,8 +25,9 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "lucide-react"
 import api from "@/lib/axios"
+import { FIELD_ICONS } from "./fieldIcons.js"
 
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
 // eder — checkbox/multiselect boş dizi olabilir (![] === false olduğu için
@@ -60,10 +61,13 @@ export function dynamicFieldHasValue(field, val) {
     return !!val
 }
 
-function FieldLabel({ label, required }) {
+function FieldLabel({ label, required, icon, helpText }) {
+    const Icon = icon ? FIELD_ICONS[icon] : null
     return (
-        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            {label}{required && <span className="text-red-500 ml-0.5">*</span>}
+        <label className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
+            {Icon && <Icon size={11} className="text-gray-400 flex-shrink-0" />}
+            <span>{label}{required && <span className="text-red-500 ml-0.5">*</span>}</span>
+            {helpText && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={helpText} />}
         </label>
     )
 }
@@ -176,6 +180,7 @@ function CascadeField({ field, val, onChange, err }) {
                 <Link2 size={11} className="text-purple-600 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700">{field.label}</span>
                 {field.required && <span className="text-red-500 text-[10px]">*</span>}
+                {field.help_text && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={field.help_text} />}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {levels.map((level, index) => {
@@ -262,6 +267,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                 <Wrench size={11} className="text-amber-700 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
                 {field.required && <span className="text-red-500 text-[10px]">*</span>}
+                {field.help_text && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={field.help_text} />}
             </div>
             <div className="overflow-x-auto">
                 <div className="grid gap-0 mb-1 min-w-fit" style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
@@ -366,7 +372,7 @@ function FileField({ field, val, onChange, err, formId }) {
 
     return (
         <div key={field.key} className="sm:col-span-2 flex flex-col gap-1.5 text-left">
-            <FieldLabel label={field.label} required={field.required} />
+            <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
 
             {(multiple || files.length === 0) && (
                 <label
@@ -426,7 +432,7 @@ function renderField(field, values, onChange, errors, formId) {
     if (field.type === "textarea") {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <textarea rows={3} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                           className={`${fieldInputClass(err)} resize-none`} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
@@ -437,7 +443,7 @@ function renderField(field, values, onChange, errors, formId) {
     if (field.type === "select") {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <div className="relative">
                     <select value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                             className={`appearance-none cursor-pointer ${fieldInputClass(err)}`}>
@@ -454,7 +460,7 @@ function renderField(field, values, onChange, errors, formId) {
     if (field.type === "radio") {
         return (
             <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <ChipGroup options={options} isSelected={o => val === o} onToggle={o => onChange(field.key, o)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
@@ -465,7 +471,7 @@ function renderField(field, values, onChange, errors, formId) {
         const arr = Array.isArray(val) ? val : []
         return (
             <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <ChipGroup options={options} isSelected={o => arr.includes(o)}
                            onToggle={o => onChange(field.key, arr.includes(o) ? arr.filter(x => x !== o) : [...arr, o])} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
@@ -477,7 +483,7 @@ function renderField(field, values, onChange, errors, formId) {
         const arr = Array.isArray(val) ? val : []
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <select multiple value={arr}
                         onChange={e => onChange(field.key, Array.from(e.target.selectedOptions).map(o => o.value))}
                         className={`${fieldInputClass(err)} h-24`}>
@@ -496,7 +502,7 @@ function renderField(field, values, onChange, errors, formId) {
                         className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${val ? "bg-purple-600" : "bg-gray-300"}`}>
                     <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${val ? "left-[18px]" : "left-0.5"}`} />
                 </button>
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -505,7 +511,7 @@ function renderField(field, values, onChange, errors, formId) {
     if (field.type === "date") {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left">
-                <FieldLabel label={field.label} required={field.required} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <input type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
@@ -514,12 +520,31 @@ function renderField(field, values, onChange, errors, formId) {
     }
 
     if (field.type === "number") {
+        // number_format: "integer" (varsayılan, sadece rakam) | "decimal"
+        // (tek nokta izinli) | "currency" (binlik ayraçlı gösterim + sembol
+        // — ör. vehicle/form.jsx'teki Takas Fiyatı alanıyla aynı görsel
+        // mantık). Ham değer HER ZAMAN ayraçsız rakam(lar) olarak saklanır
+        // (values[field.key]) — binlik ayraç sadece EKRANDA gösterilir.
+        const format = field.number_format || "integer"
+        const symbol = field.currency_symbol || "₺"
+        const displayVal = format === "currency" && val ? Number(val).toLocaleString("tr-TR") : (val || "")
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left">
-                <FieldLabel label={field.label} required={field.required} />
-                <input type="text" inputMode="numeric" value={val || ""}
-                       onChange={e => onChange(field.key, e.target.value.replace(/[^0-9]/g, ""))}
-                       className={fieldInputClass(err)} />
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <div className="relative">
+                    <input
+                        type="text"
+                        inputMode={format === "decimal" ? "decimal" : "numeric"}
+                        value={displayVal}
+                        onChange={e => {
+                            const raw = format === "decimal"
+                                ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
+                                : e.target.value.replace(/[^0-9]/g, "")
+                            onChange(field.key, raw)
+                        }}
+                        className={`${fieldInputClass(err)} ${format === "currency" ? "pr-8" : ""}`} />
+                    {format === "currency" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">{symbol}</span>}
+                </div>
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -528,7 +553,7 @@ function renderField(field, values, onChange, errors, formId) {
     // "text" (varsayılan)
     return (
         <div key={field.key} className="flex flex-col gap-1 text-left">
-            <FieldLabel label={field.label} required={field.required} />
+            <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
             <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                    className={fieldInputClass(err)} />
             {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
