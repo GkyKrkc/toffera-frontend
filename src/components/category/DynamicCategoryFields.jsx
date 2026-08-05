@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { ChevronDown, Loader2, Link2, Wrench } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText } from "lucide-react"
 import api from "@/lib/axios"
 
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
@@ -53,6 +53,9 @@ export function dynamicFieldHasValue(field, val) {
         // sayma" ölçütü diğer tiplerden farklı: obje varlığı yeterli, en az
         // bir anahtar dolu olması ARANMAZ.
         return val !== undefined && val !== null && typeof val === "object"
+    }
+    if (field.type === "file") {
+        return Array.isArray(val) ? val.length > 0 : !!(val && val.url)
     }
     return !!val
 }
@@ -299,7 +302,111 @@ function ComponentStatusField({ field, val, onChange, err }) {
     )
 }
 
-function renderField(field, values, onChange, errors) {
+function formatSize(bytes) {
+    if (!bytes) return ""
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+// Dosya Yükleme alanı — /api/dynamic-uploads'a form_id + field_key ile
+// yükler (bkz. backend DynamicUploadController). formId, kategorinin
+// bağlı olduğu DynamicForm'un id'si (bkz. GenericDemandPage/
+// PortfolioCategoryPage > category.form_id) — formId yoksa (kategori
+// henüz bir forma bağlanmamışsa) yükleme yapılamaz, kullanıcıya bildirilir.
+// PortfolioController::uploadImages/uploadDocuments'taki gibi bir
+// moderasyon akışı YOK — dosya yüklenir yüklenmez değer olarak yazılır.
+function FileField({ field, val, onChange, err, formId }) {
+    const cfg = field.file_config || {}
+    const multiple = !!cfg.multiple
+    const accept = cfg.accept || []
+    const maxKb = cfg.max_size_kb || 10240
+    const [uploading, setUploading] = useState(false)
+    const [localError, setLocalError] = useState("")
+    const [dragOver, setDragOver] = useState(false)
+
+    const files = multiple ? (Array.isArray(val) ? val : []) : (val ? [val] : [])
+    const acceptAttr = accept.length ? accept.map(a => `.${a}`).join(",") : undefined
+
+    const validateClient = file => {
+        if (accept.length) {
+            const ext = file.name.split(".").pop()?.toLowerCase()
+            if (!accept.includes(ext)) return `İzin verilmeyen dosya türü — kabul edilenler: ${accept.join(", ").toUpperCase()}`
+        }
+        if (file.size > maxKb * 1024) return `Dosya çok büyük — azami ${Math.round(maxKb / 1024)}MB`
+        return null
+    }
+
+    const doUpload = async fileList => {
+        if (!formId) { setLocalError("Bu form için dosya yükleme şu an kullanılamıyor."); return }
+        setLocalError("")
+        for (const file of fileList) {
+            const clientErr = validateClient(file)
+            if (clientErr) { setLocalError(clientErr); continue }
+            setUploading(true)
+            try {
+                const fd = new FormData()
+                fd.append("form_id", formId)
+                fd.append("field_key", field.key)
+                fd.append("file", file)
+                const res = await api.post("/dynamic-uploads", fd)
+                if (multiple) onChange(field.key, [...files, res.data])
+                else onChange(field.key, res.data)
+            } catch (e) {
+                setLocalError(e.response?.data?.message || "Yükleme başarısız oldu.")
+            } finally {
+                setUploading(false)
+            }
+        }
+    }
+
+    const removeAt = i => {
+        if (multiple) onChange(field.key, files.filter((_, idx) => idx !== i))
+        else onChange(field.key, null)
+    }
+
+    return (
+        <div key={field.key} className="sm:col-span-2 flex flex-col gap-1.5 text-left">
+            <FieldLabel label={field.label} required={field.required} />
+
+            {(multiple || files.length === 0) && (
+                <label
+                    onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={e => { e.preventDefault(); setDragOver(false); doUpload(Array.from(e.dataTransfer.files)) }}
+                    className={`border-2 border-dashed rounded-lg py-5 flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer transition-colors ${
+                        dragOver ? "border-purple-400 bg-purple-50/40" : "border-gray-200 hover:border-purple-300 hover:bg-purple-50/20"
+                    }`}
+                >
+                    {uploading ? <Loader2 size={18} className="text-purple-400 animate-spin" /> : <Upload size={18} className="text-gray-300" />}
+                    <p className="text-[11px] font-bold text-gray-600">{uploading ? "Yükleniyor..." : "Dosyayı buraya sürükle ya da tıkla"}</p>
+                    <p className="text-[9px] text-gray-400">{accept.length ? accept.join(", ").toUpperCase() : "Tüm türler"} · maks. {Math.round(maxKb / 1024)}MB</p>
+                    <input type="file" accept={acceptAttr} multiple={multiple} className="hidden" disabled={uploading}
+                           onChange={e => { doUpload(Array.from(e.target.files)); e.target.value = "" }} />
+                </label>
+            )}
+
+            {files.length > 0 && (
+                <div className="flex flex-col gap-1.5">
+                    {files.map((f, i) => (
+                        <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded">
+                            <FileText size={13} className="text-gray-400 flex-shrink-0" />
+                            <a href={f.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 text-[11px] font-bold text-gray-700 truncate hover:text-purple-700">{f.name}</a>
+                            <span className="text-[9px] text-gray-400 flex-shrink-0">{formatSize(f.size)}</span>
+                            <button type="button" onClick={() => removeAt(i)} className="p-0.5 rounded text-red-500 hover:bg-red-50 flex-shrink-0">
+                                <X size={13} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {localError && <p className="text-[10px] text-red-600 font-bold">{localError}</p>}
+            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        </div>
+    )
+}
+
+function renderField(field, values, onChange, errors, formId) {
     const val = values[field.key]
     const err = errors[field.key]
     const options = field.options || []
@@ -310,6 +417,10 @@ function renderField(field, values, onChange, errors) {
 
     if (field.type === "component_status") {
         return <ComponentStatusField key={field.key} field={field} val={val} onChange={onChange} err={err} />
+    }
+
+    if (field.type === "file") {
+        return <FileField key={field.key} field={field} val={val} onChange={onChange} err={err} formId={formId} />
     }
 
     if (field.type === "textarea") {
@@ -442,7 +553,7 @@ function groupBySection(schema) {
     return order.map(key => ({ section: key, fields: map.get(key) }))
 }
 
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {} }) {
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId }) {
     if (!schema.length) return null
 
     const groups = groupBySection(schema)
@@ -453,7 +564,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     if (!hasNamedSections) {
         return (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {schema.map(field => renderField(field, values, onChange, errors))}
+                {schema.map(field => renderField(field, values, onChange, errors, formId))}
             </div>
         )
     }
@@ -468,7 +579,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                         </p>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {fields.map(field => renderField(field, values, onChange, errors))}
+                        {fields.map(field => renderField(field, values, onChange, errors, formId))}
                     </div>
                 </div>
             ))}
