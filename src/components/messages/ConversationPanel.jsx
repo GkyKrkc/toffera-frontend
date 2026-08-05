@@ -33,7 +33,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
     setLoading(true)
     Promise.all([
       fetchMessages(conversationId),
-      api.get("/quick-messages").catch(() => ({ data: { data: [] } })),
+      api.get("/quick-messages", { params: { conversation_id: conversationId } }).catch(() => ({ data: { data: [] } })),
     ]).then(([msgRes, qmRes]) => {
       if (cancelled) return
       setMessages(msgRes?.data || [])
