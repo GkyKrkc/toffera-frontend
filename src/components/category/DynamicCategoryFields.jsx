@@ -11,7 +11,7 @@
 // olur (uzmanlar taleplere kendi portföylerinden teklif veriyor).
 //
 // schema: [{ label, key, type, required, options, section }]
-//   type: text | textarea | number | select | radio | checkbox | date
+//   type: text | textarea | number | select | radio | checkbox | multiselect | toggle | date
 //   options: sadece select/radio/checkbox için — string dizisi
 //   section: opsiyonel — aynı section adını taşıyan alanlar admin'deki
 //            canlı önizlemedeki (bkz. backend category-form-preview.blade.php)
@@ -106,6 +106,35 @@ function renderField(field, values, onChange, errors) {
                 <FieldLabel label={field.label} required={field.required} />
                 <ChipGroup options={options} isSelected={o => arr.includes(o)}
                            onToggle={o => onChange(field.key, arr.includes(o) ? arr.filter(x => x !== o) : [...arr, o])} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "multiselect") {
+        const arr = Array.isArray(val) ? val : []
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} />
+                <select multiple value={arr}
+                        onChange={e => onChange(field.key, Array.from(e.target.selectedOptions).map(o => o.value))}
+                        className={`${fieldInputClass(err)} h-24`}>
+                    {options.map(o => <option key={o} value={o}>{o}</option>)}
+                </select>
+                <p className="text-[9px] text-gray-400">Birden fazla seçmek için Ctrl/Cmd tuşunu basılı tutun.</p>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "toggle") {
+        return (
+            <div key={field.key} className="flex items-center gap-2.5 sm:col-span-2">
+                <button type="button" onClick={() => onChange(field.key, !val)}
+                        className={`w-9 h-5 rounded-full transition-colors relative flex-shrink-0 ${val ? "bg-purple-600" : "bg-gray-300"}`}>
+                    <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${val ? "left-[18px]" : "left-0.5"}`} />
+                </button>
+                <FieldLabel label={field.label} required={field.required} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
