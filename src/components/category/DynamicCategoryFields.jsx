@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { ChevronDown, Loader2 } from "lucide-react"
+import { ChevronDown, Loader2, Link2 } from "lucide-react"
 import api from "@/lib/axios"
 
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
@@ -150,8 +150,12 @@ function CascadeField({ field, val, onChange, err }) {
     }
 
     return (
-        <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
-            <FieldLabel label={field.label} required={field.required} />
+        <div key={field.key} className="sm:col-span-2 border border-purple-100 bg-purple-50/30 rounded-md p-3 flex flex-col gap-2 text-left">
+            <div className="flex items-center gap-1.5">
+                <Link2 size={11} className="text-purple-600 flex-shrink-0" />
+                <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700">{field.label}</span>
+                {field.required && <span className="text-red-500 text-[10px]">*</span>}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {levels.map((level, index) => {
                     const type = level.source?.type || "static"
