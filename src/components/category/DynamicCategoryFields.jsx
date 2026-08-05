@@ -11,7 +11,10 @@
 // olur (uzmanlar taleplere kendi portföylerinden teklif veriyor).
 //
 // schema: [{ label, key, type, required, options, section }]
-//   type: text | textarea | number | select | radio | checkbox | multiselect | toggle | date
+//   type: text | textarea | number | select | radio | checkbox | multiselect | toggle | date | cascade
+//   cascade: birbirine bağlı N kademeli seçim (ör. Marka→Model→Donanım).
+//            levels: [{ key, label, multiple, source }] — bkz. CascadeField.
+//            Değer field.key altında TEK bir obje: { [levelKey]: değer }.
 //   options: sadece select/radio/checkbox için — string dizisi
 //   section: opsiyonel — aynı section adını taşıyan alanlar admin'deki
 //            canlı önizlemedeki (bkz. backend category-form-preview.blade.php)
@@ -21,7 +24,30 @@
 // onChange: (key, value) => void
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
-import { ChevronDown } from "lucide-react"
+import { useState, useEffect } from "react"
+import { ChevronDown, Loader2 } from "lucide-react"
+import api from "@/lib/axios"
+
+// Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
+// eder — checkbox/multiselect boş dizi olabilir (![] === false olduğu için
+// çıplak !val YANLIŞ sonuç verir), cascade ise iç içe bir obje (tüm
+// kademelerin dolu olması gerekir). GenericDemandPage.jsx'in zorunlu alan
+// doğrulaması ve "X/Y özellik dolduruldu" sayaçları bunu kullanır.
+export function dynamicFieldHasValue(field, val) {
+    if (field.type === "checkbox" || field.type === "multiselect") {
+        return Array.isArray(val) && val.length > 0
+    }
+    if (field.type === "cascade") {
+        if (!val || typeof val !== "object") return false
+        const levels = field.levels || []
+        if (!levels.length) return false
+        return levels.every(lvl => {
+            const v = val[lvl.key]
+            return Array.isArray(v) ? v.length > 0 : !!v
+        })
+    }
+    return !!val
+}
 
 function FieldLabel({ label, required }) {
     return (
@@ -56,10 +82,132 @@ function ChipGroup({ options, isSelected, onToggle }) {
     )
 }
 
+// Statik kaynaklı bir kademenin, verilen üst değere göre seçeneklerini
+// [{value,label}] çiftlerine çevirir — admin FormBuilderCanvas'taki
+// CascadeLevelsEditor > StaticOptionsEditor ile AYNI sözleşme: kök kademe
+// düz bir dizi, alt kademeler {üstDeğer: [...]} şeklinde bir harita.
+function cascadeStaticOptionsFor(level, parentValue) {
+    const src = level.source?.options
+    if (parentValue === undefined) {
+        return (Array.isArray(src) ? src : []).map(v => ({ value: v, label: v }))
+    }
+    const map = src && !Array.isArray(src) ? src : {}
+    return (map[parentValue] || []).map(v => ({ value: v, label: v }))
+}
+
+// "cascade" (kademeli seçim, ör. Marka→Model→Donanım, İl→İlçe→Mahalle) —
+// admin panelde tanımlanan levels[] sırasıyla N adet birbirine bağlı
+// select render eder. Değer field.key altında TEK bir obje olarak tutulur:
+// { [levelKey]: seçilenDeğer }. "api" kaynaklı kademeler üst kademe
+// değiştikçe gerçek bir istek atar (bkz. admin CascadePreview — BİREBİR
+// aynı fetch mantığı, aynı /car-brands vb. endpoint'lere bağlanabilir).
+function CascadeField({ field, val, onChange, err }) {
+    const levels = field.levels || []
+    const value = val && typeof val === "object" ? val : {}
+    const [apiOptions, setApiOptions] = useState({})
+    const [apiLoading, setApiLoading] = useState({})
+
+    const parentValueFor = index => {
+        if (index === 0) return undefined
+        const prevKey = levels[index - 1]?.key
+        const prevVal = value[prevKey]
+        return Array.isArray(prevVal) ? prevVal[0] : prevVal
+    }
+
+    useEffect(() => {
+        levels.forEach((level, index) => {
+            if ((level.source?.type || "static") !== "api") return
+            if (!level.source?.url) return
+            const parentValue = parentValueFor(index)
+            if (index > 0 && (parentValue === undefined || parentValue === "")) {
+                setApiOptions(prev => ({ ...prev, [index]: [] }))
+                return
+            }
+
+            const params = {}
+            if (level.source.parent_param && parentValue !== undefined) params[level.source.parent_param] = parentValue
+
+            setApiLoading(prev => ({ ...prev, [index]: true }))
+            api.get(level.source.url, { params })
+                .then(res => {
+                    const valueKey = level.source.value_key || "id"
+                    const labelKey = level.source.label_key || "name"
+                    const list = Array.isArray(res.data) ? res.data : (res.data?.data || [])
+                    setApiOptions(prev => ({ ...prev, [index]: list.map(item => ({ value: item[valueKey], label: item[labelKey] })) }))
+                })
+                .catch(() => setApiOptions(prev => ({ ...prev, [index]: [] })))
+                .finally(() => setApiLoading(prev => ({ ...prev, [index]: false })))
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [JSON.stringify(levels), JSON.stringify(value)])
+
+    if (!levels.length) return null
+
+    const setLevelValue = (index, newVal) => {
+        const next = { ...value, [levels[index].key]: newVal }
+        levels.forEach((lvl, i) => { if (i > index) delete next[lvl.key] }) // kademeli sıfırlama
+        onChange(field.key, next)
+    }
+
+    return (
+        <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
+            <FieldLabel label={field.label} required={field.required} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {levels.map((level, index) => {
+                    const type = level.source?.type || "static"
+                    const parentValue = parentValueFor(index)
+                    const disabled = index > 0 && (parentValue === undefined || parentValue === "")
+                    const options = type === "api" ? (apiOptions[index] || []) : cascadeStaticOptionsFor(level, parentValue)
+                    const loading = !!apiLoading[index]
+                    const levelVal = value[level.key]
+
+                    if (level.multiple) {
+                        const arr = Array.isArray(levelVal) ? levelVal : []
+                        return (
+                            <div key={level.key} className="flex flex-col gap-1">
+                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{level.label}</label>
+                                <select multiple disabled={disabled} value={arr}
+                                        onChange={e => setLevelValue(index, Array.from(e.target.selectedOptions).map(o => o.value))}
+                                        className={`${fieldInputClass(false)} h-24 disabled:opacity-40 disabled:cursor-not-allowed`}>
+                                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                </select>
+                            </div>
+                        )
+                    }
+
+                    return (
+                        <div key={level.key} className="flex flex-col gap-1">
+                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{level.label}</label>
+                            <div className="relative">
+                                <select disabled={disabled} value={levelVal || ""}
+                                        onChange={e => setLevelValue(index, e.target.value)}
+                                        className={`appearance-none cursor-pointer ${fieldInputClass(false)} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                                    <option value="">{disabled ? "Önce üst kademeyi seç" : loading ? "Yükleniyor..." : "Seçin..."}</option>
+                                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                                </select>
+                                {loading ? (
+                                    <Loader2 size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 animate-spin pointer-events-none" />
+                                ) : (
+                                    <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                )}
+                            </div>
+                        </div>
+                    )
+                })}
+            </div>
+            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        </div>
+    )
+}
+
 function renderField(field, values, onChange, errors) {
     const val = values[field.key]
     const err = errors[field.key]
     const options = field.options || []
+
+    if (field.type === "cascade") {
+        return <CascadeField key={field.key} field={field} val={val} onChange={onChange} err={err} />
+    }
 
     if (field.type === "textarea") {
         return (

@@ -27,7 +27,7 @@ import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
-import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
@@ -91,7 +91,7 @@ export default function GenericDemandPage() {
         schema.forEach(field => {
             if (!field.required) return
             const val = features[field.key]
-            const empty = field.type === "checkbox" ? !(Array.isArray(val) && val.length) : !val
+            const empty = !dynamicFieldHasValue(field, val)
             if (empty) e[field.key] = `${field.label} zorunludur.`
         })
         if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
@@ -156,10 +156,7 @@ export default function GenericDemandPage() {
         )
     }
 
-    const filledDynamicCount = schema.filter(field => {
-        const val = features[field.key]
-        return field.type === "checkbox" ? (Array.isArray(val) && val.length) : !!val
-    }).length
+    const filledDynamicCount = schema.filter(field => dynamicFieldHasValue(field, features[field.key])).length
 
     return (
         <DemandLayout
@@ -299,7 +296,7 @@ export default function GenericDemandPage() {
                         { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
                         { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
                         ...schema.filter(f => f.required).map(f => ({
-                            ok: f.type === "checkbox" ? (Array.isArray(features[f.key]) && features[f.key].length) : !!features[f.key],
+                            ok: dynamicFieldHasValue(f, features[f.key]),
                             label: `${f.label} dolduruldu`,
                             warn: `${f.label} dolduruldu`,
                         })),
