@@ -28,6 +28,7 @@ import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
 import DynamicCategoryFields, { dynamicFieldHasValue } from "@/components/category/DynamicCategoryFields"
+import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
@@ -162,21 +163,24 @@ export default function GenericDemandPage() {
         <DemandLayout
             breadcrumb={`${category.name} Talebi`}
             left={
-                <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                    <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                        <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">{category.name}</h2>
-                        <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                            Talep oluşturuyorsunuz
-                        </p>
+                <>
+                    <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                        <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
+                            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">{category.name}</h2>
+                            <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
+                                Talep oluşturuyorsunuz
+                            </p>
+                        </div>
+                        <div className="p-4 flex items-start gap-2.5">
+                            <ShieldCheck size={16} className="text-purple-500 flex-shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-gray-500 leading-relaxed">
+                                Talebiniz bu kategoride yetkili onaylı satıcılara iletilir; size uygun teklifleri buradan takip edebilirsiniz.
+                            </p>
+                        </div>
                     </div>
-                    <div className="p-4 flex items-start gap-2.5">
-                        <ShieldCheck size={16} className="text-purple-500 flex-shrink-0 mt-0.5" />
-                        <p className="text-[11px] text-gray-500 leading-relaxed">
-                            Talebiniz bu kategoride yetkili onaylı satıcılara iletilir; size uygun teklifleri buradan takip edebilirsiniz.
-                        </p>
-                    </div>
-                </div>
+                    <FormWidgets widgets={category.left_widgets} />
+                </>
             }
             form={
                 <>
@@ -278,6 +282,7 @@ export default function GenericDemandPage() {
                 </>
             }
             right={
+                <>
                 <RightPanel
                     summaryTitle="Talep Özeti"
                     summary={
@@ -305,6 +310,8 @@ export default function GenericDemandPage() {
                         { icon: <Zap size={13} />, color: "text-amber-400", bg: "border-gray-800", text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
                     ]}
                 />
+                <FormWidgets widgets={category.right_widgets} />
+                </>
             }
         />
     )
