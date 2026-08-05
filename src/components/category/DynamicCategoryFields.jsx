@@ -124,8 +124,18 @@ function CascadeField({ field, val, onChange, err }) {
                 return
             }
 
+            // Bu kademeden önceki TÜM kademelerin seçili değerleri, o
+            // kademenin kendi "query_param"ıyla (boşsa key) query parametresi
+            // olarak eklenir — /car-versions gibi birden fazla üst değer
+            // isteyen (?brand=..&model=..) API'ler için gerekli.
             const params = {}
-            if (level.source.parent_param && parentValue !== undefined) params[level.source.parent_param] = parentValue
+            for (let i = 0; i < index; i++) {
+                const ancestor = levels[i]
+                const ancestorRaw = value[ancestor.key]
+                const ancestorVal = Array.isArray(ancestorRaw) ? ancestorRaw[0] : ancestorRaw
+                const paramName = ancestor.query_param || ancestor.key
+                if (paramName && ancestorVal !== undefined && ancestorVal !== "") params[paramName] = ancestorVal
+            }
 
             setApiLoading(prev => ({ ...prev, [index]: true }))
             api.get(level.source.url, { params })
