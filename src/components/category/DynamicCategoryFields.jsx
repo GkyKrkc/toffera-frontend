@@ -58,6 +58,9 @@ export function dynamicFieldHasValue(field, val) {
     if (field.type === "file") {
         return Array.isArray(val) ? val.length > 0 : !!(val && val.url)
     }
+    if (field.type === "date_range") {
+        return !!(val && val.start && val.end)
+    }
     return !!val
 }
 
@@ -514,6 +517,70 @@ function renderField(field, values, onChange, errors, formId) {
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <input type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "date_range") {
+        // Değer field.key altında TEK bir obje: { start, end } (ISO tarih
+        // dizgeleri). dynamicFieldHasValue ikisinin de dolu olmasını arar —
+        // yarım bir aralık (sadece başlangıç girilmiş) "dolu" sayılmaz.
+        const range = val && typeof val === "object" ? val : {}
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <div className="grid grid-cols-2 gap-2">
+                    <input type="date" value={range.start || ""} onChange={e => onChange(field.key, { ...range, start: e.target.value })}
+                           className={fieldInputClass(err)} />
+                    <input type="date" value={range.end || ""} min={range.start || undefined}
+                           onChange={e => onChange(field.key, { ...range, end: e.target.value })}
+                           className={fieldInputClass(err)} />
+                </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "time") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <input type="time" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                       className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "email") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <input type="email" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                       placeholder="ornek@eposta.com" className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "phone") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <input type="tel" value={val || ""} onChange={e => onChange(field.key, e.target.value.replace(/[^0-9 +()-]/g, ""))}
+                       placeholder="0555 555 55 55" className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "url") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <input type="url" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                       placeholder="https://..." className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
