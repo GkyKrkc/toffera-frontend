@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { ChevronDown, Loader2, Link2 } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench } from "lucide-react"
 import api from "@/lib/axios"
 
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
@@ -45,6 +45,14 @@ export function dynamicFieldHasValue(field, val) {
             const v = val[lvl.key]
             return Array.isArray(v) ? v.length > 0 : !!v
         })
+    }
+    if (field.type === "component_status") {
+        // "Sorunsuz" (varsayılan durum) hiçbir zaman veriye yazılmaz (bkz.
+        // ComponentStatusField.set) — yani boş obje {} de GEÇERLİ, TAMAMLANMIŞ
+        // bir cevaptır ("hiçbir parçada sorun yok" demek). Bu yüzden "dolu
+        // sayma" ölçütü diğer tiplerden farklı: obje varlığı yeterli, en az
+        // bir anahtar dolu olması ARANMAZ.
+        return val !== undefined && val !== null && typeof val === "object"
     }
     return !!val
 }
@@ -214,6 +222,83 @@ function CascadeField({ field, val, onChange, err }) {
     )
 }
 
+// VehicleDamageSchema.jsx (components/portfolio/) ile AYNI görsel dil —
+// araç kategorisinin kendi özel hasar sistemine BİLEREK DOKUNULMADI, bu
+// BAŞKA kategoriler için admin'in serbestçe tanımladığı bir "parça/bileşen
+// × durum" ızgarası. İlk durum seçeneği "varsayılan/sorunsuz" kabul edilir
+// ve seçildiğinde objeden silinir — sadece farklı işaretlenen parçalar
+// veriye yazılır (bkz. dynamicFieldHasValue).
+const COMPONENT_STATUS_PALETTE = [
+    { color: "text-gray-500",    bg: "bg-gray-100",    dot: "bg-gray-400"    },
+    { color: "text-amber-700",   bg: "bg-amber-50",    dot: "bg-amber-400"   },
+    { color: "text-purple-700",  bg: "bg-purple-50",   dot: "bg-purple-600"  },
+    { color: "text-red-700",     bg: "bg-red-50",      dot: "bg-red-600"     },
+    { color: "text-blue-700",    bg: "bg-blue-50",     dot: "bg-blue-600"    },
+    { color: "text-emerald-700", bg: "bg-emerald-50",  dot: "bg-emerald-600" },
+]
+
+function ComponentStatusField({ field, val, onChange, err }) {
+    const parts = field.parts || []
+    const statuses = field.statuses || []
+    const value = val && typeof val === "object" ? val : {}
+    const durumlar = statuses.map((s, i) => ({ ...s, ...COMPONENT_STATUS_PALETTE[i % COMPONENT_STATUS_PALETTE.length] }))
+    const defaultVal = statuses[0]?.value
+
+    if (!parts.length || !statuses.length) return null
+
+    const set = (key, v) => {
+        const next = { ...value }
+        if (v === defaultVal) delete next[key]
+        else next[key] = v
+        onChange(field.key, next)
+    }
+
+    return (
+        <div key={field.key} className="sm:col-span-2 border border-amber-100 bg-amber-50/30 rounded-md p-3 flex flex-col gap-2 text-left">
+            <div className="flex items-center gap-1.5">
+                <Wrench size={11} className="text-amber-700 flex-shrink-0" />
+                <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
+                {field.required && <span className="text-red-500 text-[10px]">*</span>}
+            </div>
+            <div className="overflow-x-auto">
+                <div className="grid gap-0 mb-1 min-w-fit" style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
+                    <div className="text-[9px] font-bold uppercase tracking-wider text-gray-400 pl-2 pb-1">Parça</div>
+                    {durumlar.map(d => (
+                        <div key={d.value} className="flex flex-col items-center gap-1 pb-1">
+                            <div className={`w-2.5 h-2.5 rounded-full ${d.dot}`} />
+                            <span className={`text-[8px] font-bold uppercase tracking-wider text-center leading-tight ${d.color}`}>{d.label}</span>
+                        </div>
+                    ))}
+                </div>
+                <div className="flex flex-col gap-0.5">
+                    {parts.map((p, i) => {
+                        const current = value[p.key] || defaultVal
+                        const aktif = durumlar.find(d => d.value === current) || durumlar[0]
+                        return (
+                            <div key={p.key} className={`grid items-center rounded py-1.5 transition-colors ${current !== defaultVal ? aktif.bg : i % 2 === 0 ? "bg-gray-50" : "bg-white"}`}
+                                 style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
+                                <span className={`text-[11px] font-bold pl-2 leading-tight ${current !== defaultVal ? aktif.color : "text-gray-700"}`}>{p.label}</span>
+                                {durumlar.map(d => {
+                                    const sel = current === d.value
+                                    return (
+                                        <div key={d.value} className="flex justify-center">
+                                            <button type="button" onClick={() => set(p.key, d.value)}
+                                                    className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${sel ? `${d.dot} border-transparent` : "bg-white border-gray-200 hover:border-gray-300"}`}>
+                                                {sel && <div className="w-2 h-2 rounded-full bg-white" />}
+                                            </button>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )
+                    })}
+                </div>
+            </div>
+            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        </div>
+    )
+}
+
 function renderField(field, values, onChange, errors) {
     const val = values[field.key]
     const err = errors[field.key]
@@ -221,6 +306,10 @@ function renderField(field, values, onChange, errors) {
 
     if (field.type === "cascade") {
         return <CascadeField key={field.key} field={field} val={val} onChange={onChange} err={err} />
+    }
+
+    if (field.type === "component_status") {
+        return <ComponentStatusField key={field.key} field={field} val={val} onChange={onChange} err={err} />
     }
 
     if (field.type === "textarea") {
