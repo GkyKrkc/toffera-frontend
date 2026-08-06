@@ -73,6 +73,13 @@ export default function GenericDemandPage() {
     }, [categorySlug])
 
     const schema = category?.form_schema || []
+    // "divider" (ayırıcı çizgi) gerçek bir alan değil, salt görsel bir
+    // öğe — zorunlu/doldurulma sayaçlarına ASLA dahil edilmemeli (payda
+    // şişip "X/Y özellik dolduruldu" yanlış görünür). Render için hâlâ
+    // TAM schema kullanılıyor (bkz. <DynamicCategoryFields schema={schema}
+    // .../>), sadece istatistik/doğrulama burada filtrelenmiş schema
+    // (statSchema) kullanıyor.
+    const statSchema = schema.filter(f => f.type !== "divider")
 
     const f = useDemandForm({
         categorySlug,
@@ -89,7 +96,7 @@ export default function GenericDemandPage() {
 
     const validateAndSubmit = () => {
         const e = {}
-        schema.forEach(field => {
+        statSchema.forEach(field => {
             if (!field.required) return
             const val = features[field.key]
             const empty = !dynamicFieldHasValue(field, val)
@@ -157,7 +164,7 @@ export default function GenericDemandPage() {
         )
     }
 
-    const filledDynamicCount = schema.filter(field => dynamicFieldHasValue(field, features[field.key])).length
+    const filledDynamicCount = statSchema.filter(field => dynamicFieldHasValue(field, features[field.key])).length
 
     return (
         <DemandLayout
@@ -291,8 +298,8 @@ export default function GenericDemandPage() {
                             <p className="text-[10px] text-purple-700 font-medium">
                                 {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
                             </p>
-                            {schema.length > 0 && (
-                                <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{schema.length} özellik dolduruldu</p>
+                            {statSchema.length > 0 && (
+                                <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
                             )}
                         </>
                     }
@@ -300,7 +307,7 @@ export default function GenericDemandPage() {
                         { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
                         { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
                         { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
-                        ...schema.filter(f => f.required).map(f => ({
+                        ...statSchema.filter(f => f.required).map(f => ({
                             ok: dynamicFieldHasValue(f, features[f.key]),
                             label: `${f.label} dolduruldu`,
                             warn: `${f.label} dolduruldu`,

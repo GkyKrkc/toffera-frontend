@@ -29,12 +29,39 @@ import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "
 import api from "@/lib/axios"
 import { FIELD_ICONS } from "./fieldIcons.js"
 
+// Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
+// width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
+const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "file", "date_range", "divider"]
+
+function defaultFieldWidth(type) {
+    return WIDE_TYPES.includes(type) ? 12 : 6
+}
+
+function fieldWidth(field) {
+    const w = Number(field.width)
+    return w >= 1 && w <= 12 ? w : defaultFieldWidth(field.type)
+}
+
+// 12'lik grid — admin FormPreviewModal.jsx'teki AYNI statik eşleme.
+// Tailwind CSS 4 JIT tarayıcısı dinamik olarak kurulan class string'lerini
+// (ör. `sm:col-span-${n}`) TESPİT EDEMEZ — bu yüzden 1-12 arası her
+// genişlik için TAM class adı burada elle, sabit yazılı olmalı.
+const COL_SPAN_CLASSES = {
+    1: "sm:col-span-1", 2: "sm:col-span-2", 3: "sm:col-span-3", 4: "sm:col-span-4",
+    5: "sm:col-span-5", 6: "sm:col-span-6", 7: "sm:col-span-7", 8: "sm:col-span-8",
+    9: "sm:col-span-9", 10: "sm:col-span-10", 11: "sm:col-span-11", 12: "sm:col-span-12",
+}
+
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
 // eder — checkbox/multiselect boş dizi olabilir (![] === false olduğu için
 // çıplak !val YANLIŞ sonuç verir), cascade ise iç içe bir obje (tüm
 // kademelerin dolu olması gerekir). GenericDemandPage.jsx'in zorunlu alan
 // doğrulaması ve "X/Y özellik dolduruldu" sayaçları bunu kullanır.
 export function dynamicFieldHasValue(field, val) {
+    // "divider" gerçek bir alan değil, hiçbir zaman "dolu" sayılmaz —
+    // asıl koruma statSchema filtrelemesinde (bkz. GenericDemandPage.jsx)
+    // ama burada da açıkça belirtiliyor.
+    if (field.type === "divider") return false
     if (field.type === "checkbox" || field.type === "multiselect") {
         return Array.isArray(val) && val.length > 0
     }
@@ -452,6 +479,14 @@ function renderField(field, values, onChange, errors, formId) {
         return <FileField key={field.key} field={field} val={val} onChange={onChange} err={err} formId={formId} />
     }
 
+    if (field.type === "divider") {
+        // Gerçek bir alan değil — salt görsel bir ayırıcı çizgi, değer
+        // taşımaz. Rengi inline style ile uygulanıyor (Tailwind class değil,
+        // admin serbestçe her rengi seçebilsin diye — bkz. admin
+        // FormBuilderCanvas.jsx FieldPreview aynı yaklaşım).
+        return <div key={field.key} className="w-full h-[2px] rounded-full my-1" style={{ backgroundColor: field.color || "#e2e8f0" }} />
+    }
+
     if (field.type === "textarea") {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
@@ -686,26 +721,41 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
     if (!hasNamedSections) {
         return (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {schema.map(field => renderField(field, values, onChange, errors, formId))}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                {schema.map(field => (
+                    <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]}>
+                        {renderField(field, values, onChange, errors, formId)}
+                    </div>
+                ))}
             </div>
         )
     }
 
     return (
         <div className="flex flex-col gap-5">
-            {groups.map(({ section, fields }) => (
-                <div key={section || "__ungrouped__"}>
-                    {section !== "" && (
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
-                            {section}
-                        </p>
-                    )}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {fields.map(field => renderField(field, values, onChange, errors, formId))}
+            {groups.map(({ section, fields }) => {
+                // Bölümün arkaplan rengi — aynı section'daki alanlardan
+                // İLKİNİN section_color'ı esas alınır (bkz. admin
+                // FormBuilderCanvas.jsx updateSectionColor, aynı adı taşıyan
+                // TÜM alanlara aynı anda yazıyor).
+                const sectionColor = fields.find(f => f.section_color)?.section_color
+                return (
+                    <div key={section || "__ungrouped__"} className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
+                        {section !== "" && (
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+                                {section}
+                            </p>
+                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            {fields.map(field => (
+                                <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]}>
+                                    {renderField(field, values, onChange, errors, formId)}
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                </div>
-            ))}
+                )
+            })}
         </div>
     )
 }
