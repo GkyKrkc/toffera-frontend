@@ -28,6 +28,7 @@ import { useState, useEffect, useRef, Suspense } from "react"
 import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
+import DateRangeCalendar from "./DateRangeCalendar.jsx"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
@@ -643,27 +644,15 @@ function renderField(field, values, onChange, errors, formId) {
         // dizgeleri). dynamicFieldHasValue ikisinin de dolu olmasını arar —
         // yarım bir aralık (sadece başlangıç girilmiş) "dolu" sayılmaz.
         // date_limit: "none" (varsayılan) | "past" (bugün ve öncesi) |
-        // "future" (bugün ve sonrası) — admin builder'da seçilir, hem
-        // başlangıç hem bitişe uygulanır (bkz. FormBuilderCanvas.jsx aynı
-        // mantık).
+        // "future" (bugün ve sonrası) — admin builder'da seçilir, DateRangeCalendar
+        // kendi içinde günleri devre dışı bırakarak uyguluyor (bkz.
+        // DateRangeCalendar.jsx). Görsel takvim — eski iki ayrı native
+        // <input type="date"> kutusu yerine (bkz. dosya başındaki not).
         const range = val && typeof val === "object" ? val : {}
-        const limit = field.date_limit || "none"
-        const today = new Date().toISOString().slice(0, 10)
-        const startProps = limit === "past" ? { max: today } : limit === "future" ? { min: today } : {}
-        const endProps = {
-            min: limit === "future" ? (range.start || today) : (range.start || undefined),
-            ...(limit === "past" ? { max: today } : {}),
-        }
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
-                <div className="grid grid-cols-2 gap-2">
-                    <input type="date" value={range.start || ""} {...startProps} onChange={e => onChange(field.key, { ...range, start: e.target.value })}
-                           className={fieldInputClass(err)} />
-                    <input type="date" value={range.end || ""} {...endProps}
-                           onChange={e => onChange(field.key, { ...range, end: e.target.value })}
-                           className={fieldInputClass(err)} />
-                </div>
+                <DateRangeCalendar value={range} onChange={next => onChange(field.key, next)} dateLimit={field.date_limit || "none"} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
