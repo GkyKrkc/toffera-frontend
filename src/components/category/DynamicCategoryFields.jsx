@@ -24,7 +24,7 @@
 // onChange: (key, value) => void
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect, Suspense } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
@@ -164,6 +164,61 @@ function cascadeStaticOptionsFor(level, parentValue) {
     return (map[parentValue] || []).map(v => ({ value: v, label: v }))
 }
 
+// Çoklu seçim kademeleri (ör. Mahalle) için — eski native <select multiple>
+// (ctrl+tıkla seç, hep açık, kaç seçenek sığdığı belli olmayan) yerine, tek
+// satırlık bir "select list" görünümü: tıklayınca açılan bir panelde her
+// seçenek bir CHECKBOX satırı. Kapalıyken seçili olanlar özetlenir (admin
+// CascadePreview.jsx'teki AYNI bileşenin canlı form karşılığı).
+function CheckboxMultiSelect({ options, value, onChange, disabled, loading, placeholder = "Seçin..." }) {
+    const [open, setOpen] = useState(false)
+    const ref = useRef(null)
+
+    useEffect(() => {
+        if (!open) return
+        const handleClick = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+        document.addEventListener("mousedown", handleClick)
+        return () => document.removeEventListener("mousedown", handleClick)
+    }, [open])
+
+    const arr = Array.isArray(value) ? value : []
+    const toggle = v => onChange(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v])
+
+    const selectedLabels = options.filter(o => arr.includes(o.value)).map(o => o.label)
+    const summary = arr.length === 0
+        ? (disabled ? placeholder : loading ? "Yükleniyor..." : "Seçin...")
+        : selectedLabels.length <= 2
+            ? selectedLabels.join(", ")
+            : `${arr.length} seçili`
+
+    return (
+        <div ref={ref} className="relative">
+            <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setOpen(o => !o)}
+                className={`flex items-center justify-between text-left ${fieldInputClass(false)} disabled:opacity-40 disabled:cursor-not-allowed ${disabled ? "" : "cursor-pointer"}`}
+            >
+                <span className={`truncate ${arr.length === 0 ? "text-gray-400" : "text-gray-700"}`}>{summary}</span>
+                {loading ? <Loader2 size={11} className="text-gray-400 animate-spin flex-shrink-0 ml-2" /> : <ChevronDown size={11} className="text-gray-400 flex-shrink-0 ml-2" />}
+            </button>
+            {open && !disabled && (
+                <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded shadow-lg py-1">
+                    {options.length === 0 && <p className="px-3 py-2 text-[11px] text-gray-400">Seçenek yok</p>}
+                    {options.map(o => {
+                        const checked = arr.includes(o.value)
+                        return (
+                            <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 hover:bg-purple-50 cursor-pointer">
+                                <input type="checkbox" checked={checked} onChange={() => toggle(o.value)} className="w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                                <span className="text-xs font-medium text-gray-700 truncate">{o.label}</span>
+                            </label>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
+    )
+}
+
 // "cascade" (kademeli seçim, ör. Marka→Model→Donanım, İl→İlçe→Mahalle) —
 // admin panelde tanımlanan levels[] sırasıyla N adet birbirine bağlı
 // select render eder. Değer field.key altında TEK bir obje olarak tutulur:
@@ -246,15 +301,17 @@ function CascadeField({ field, val, onChange, err }) {
                     const levelVal = value[level.key]
 
                     if (level.multiple) {
-                        const arr = Array.isArray(levelVal) ? levelVal : []
                         return (
                             <div key={level.key} className="flex flex-col gap-1">
                                 <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{level.label}</label>
-                                <select multiple disabled={disabled} value={arr}
-                                        onChange={e => setLevelValue(index, Array.from(e.target.selectedOptions).map(o => o.value))}
-                                        className={`${fieldInputClass(false)} h-24 disabled:opacity-40 disabled:cursor-not-allowed`}>
-                                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                </select>
+                                <CheckboxMultiSelect
+                                    options={options}
+                                    value={levelVal}
+                                    onChange={v => setLevelValue(index, v)}
+                                    disabled={disabled}
+                                    loading={loading}
+                                    placeholder="Önce üst kademeyi seç"
+                                />
                             </div>
                         )
                     }
