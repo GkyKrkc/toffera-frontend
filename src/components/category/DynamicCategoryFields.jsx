@@ -24,10 +24,10 @@
 // onChange: (key, value) => void
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "lucide-react"
 import api from "@/lib/axios"
-import { FIELD_ICONS } from "./fieldIcons.js"
+import { fieldIconComponent } from "./fieldIcons.js"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
@@ -92,10 +92,14 @@ export function dynamicFieldHasValue(field, val) {
 }
 
 function FieldLabel({ label, required, icon, helpText }) {
-    const Icon = icon ? FIELD_ICONS[icon] : null
+    const Icon = icon ? fieldIconComponent(icon) : null
     return (
         <label className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-gray-500">
-            {Icon && <Icon size={11} className="text-gray-400 flex-shrink-0" />}
+            {Icon && (
+                <Suspense fallback={null}>
+                    <Icon size={11} className="text-gray-400 flex-shrink-0" />
+                </Suspense>
+            )}
             <span>{label}{required && <span className="text-red-500 ml-0.5">*</span>}</span>
             {helpText && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={helpText} />}
         </label>
