@@ -554,7 +554,7 @@ function renderField(field, values, onChange, errors, formId) {
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <textarea rows={3} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                          className={`${fieldInputClass(err)} resize-none`} />
+                          placeholder={field.placeholder || ""} className={`${fieldInputClass(err)} resize-none`} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -567,7 +567,7 @@ function renderField(field, values, onChange, errors, formId) {
                 <div className="relative">
                     <select value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                             className={`appearance-none cursor-pointer ${fieldInputClass(err)}`}>
-                        <option value="">Seçin...</option>
+                        <option value="">{field.placeholder || "Seçin..."}</option>
                         {options.map(o => <option key={o} value={o}>{o}</option>)}
                     </select>
                     <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -674,7 +674,7 @@ function renderField(field, values, onChange, errors, formId) {
             <div key={field.key} className="flex flex-col gap-1 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <input type="email" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                       placeholder="ornek@eposta.com" className={fieldInputClass(err)} />
+                       placeholder={field.placeholder || "ornek@eposta.com"} className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -685,7 +685,7 @@ function renderField(field, values, onChange, errors, formId) {
             <div key={field.key} className="flex flex-col gap-1 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <input type="tel" value={formatTRPhone(val || "")} onChange={e => onChange(field.key, sanitizeTRPhoneDigits(e.target.value))}
-                       placeholder="(555) 555 55 55" className={fieldInputClass(err)} />
+                       placeholder={field.placeholder || "(555) 555 55 55"} className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -696,7 +696,7 @@ function renderField(field, values, onChange, errors, formId) {
             <div key={field.key} className="flex flex-col gap-1 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
                 <input type="url" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                       placeholder="https://..." className={fieldInputClass(err)} />
+                       placeholder={field.placeholder || "https://..."} className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
@@ -719,6 +719,7 @@ function renderField(field, values, onChange, errors, formId) {
                         type="text"
                         inputMode={format === "decimal" ? "decimal" : "numeric"}
                         value={displayVal}
+                        placeholder={field.placeholder || ""}
                         onChange={e => {
                             const raw = format === "decimal"
                                 ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
@@ -738,7 +739,7 @@ function renderField(field, values, onChange, errors, formId) {
         <div key={field.key} className="flex flex-col gap-1 text-left">
             <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
             <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                   className={fieldInputClass(err)} />
+                   placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
             {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
         </div>
     )
