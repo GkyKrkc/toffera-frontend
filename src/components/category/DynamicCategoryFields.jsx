@@ -824,11 +824,15 @@ export function isSectionWizard(schema, useSteps) {
 // sekmenin ucunu karşılayan bir çentiğe kırpılır; sekmeler arasında ok
 // derinliği kadar negatif margin bırakılarak şeritler kenetlenir. Tailwind
 // JIT dinamik class üretemediği için clip-path DOĞRUDAN inline style'da.
+// NOT: köşe radius'u YOK (rounded-* class'ı bilerek kullanılmıyor) ve her
+// sekmenin margin'i (dört yönden) 0 — negatif margin ile kenetleme YAPILMIYOR,
+// sekmeler doğrudan bitişik (flex'in kendi varsayılan davranışı, ayrı bir
+// boşluk/gap class'ı da yok).
 const STEP_ARROW_DEPTH = 14
 
 function StepBar({ groups, safeStep, onStepClick }) {
     return (
-        <div className="flex w-full rounded-xl overflow-hidden">
+        <div className="flex w-full">
             {groups.map((g, i) => {
                 const step = i + 1
                 const isActive = safeStep === step
@@ -847,8 +851,8 @@ function StepBar({ groups, safeStep, onStepClick }) {
                         key={g.section || i}
                         type="button"
                         onClick={() => onStepClick(step)}
-                        style={{ clipPath: clip, marginLeft: isFirst ? 0 : -STEP_ARROW_DEPTH, zIndex: isActive ? 2 : 1 }}
-                        className={`relative flex-1 flex items-center justify-center gap-2 min-w-0 px-5 py-3 transition-colors ${
+                        style={{ clipPath: clip, margin: 0, zIndex: isActive ? 2 : 1 }}
+                        className={`relative flex-1 flex items-center justify-center gap-2 min-w-0 px-5 py-3 rounded-none transition-colors ${
                             isActive ? "bg-purple-600"
                                 : isPassed ? "bg-purple-50 hover:bg-purple-100"
                                     : "bg-[#f9fafb] hover:bg-gray-100"
