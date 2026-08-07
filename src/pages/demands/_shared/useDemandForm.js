@@ -3,8 +3,12 @@
 // Tüm talep (demand) kategorilerinin PAYLAŞTIĞI state ve iş mantığı.
 // Kategoriye özel alanlar (features, kaskad seçimler) index.jsx'te kalır;
 // burada yalnızca her kategoride tekrar eden ortak alanlar yönetilir:
-//   condition, features, maxBudget, title, desc, duration, matchPercent,
-//   errors, submit akışı, dosya yükleme.
+//   condition, features, maxBudget, title, desc, duration, errors, submit
+//   akışı, dosya yükleme.
+//
+// NOT: "matchPercent" (Minimum Eşleşme Oranı) buradan tamamen kaldırıldı —
+// özellik tümüyle silindi, talep sahibi zaten gelen her teklifte gerçek
+// eşleşme yüzdesini görüyor (bkz. GenericDemandPage.jsx üstündeki not).
 //
 // Kategoriye özel index.jsx bu hook'u çağırır, dönen değerleri form/left/right'a
 // props olarak dağıtır. Ortak bir davranışı değiştirmek gerektiğinde (ör. submit
@@ -43,9 +47,6 @@ export function useDemandForm({
         duration_hours: initialDurationHours,
         expires_at: new Date(Date.now() + initialDurationHours * 3600000).toISOString(),
     })
-    // Talep sahibinin istediği minimum eşleşme yüzdesi.
-    // null = "Farketmez" (eşik uygulanmaz); 60 | 80 | 100 = katı eşik.
-    const [matchPercent, setMatchPercent] = useState(null)
     const [errors, setErrors] = useState({})
     const [currentStep, setCurrentStep] = useState(1)
     const [submitting, setSubmitting] = useState(false)
@@ -72,7 +73,6 @@ export function useDemandForm({
         setTitle("")
         setDesc("")
         setUploadFile(null)
-        setMatchPercent(null)
         setErrors({})
         setCurrentStep(1)
     }, [])
@@ -125,7 +125,6 @@ export function useDemandForm({
                 duration_hours: duration.duration_hours || null,
                 expires_at: duration.expires_at || null,
                 features: featurePayload,
-                min_match_percent: matchPercent,
             })
 
             // Backend'den dönen talep verisini sakla (talep no vb.)
@@ -144,7 +143,7 @@ export function useDemandForm({
         }
     }, [
         categorySlug, condition, features, maxBudget, title, desc,
-        duration, uploadFile, matchPercent, resolveUzmanlik, buildFeatures,
+        duration, uploadFile, resolveUzmanlik, buildFeatures,
         validateBeforeSubmit, onSubmitted,
     ])
 
@@ -161,7 +160,6 @@ export function useDemandForm({
         desc, setDesc,
         uploadFile, setUploadFile,
         duration, setDuration, setDurationHours,
-        matchPercent, setMatchPercent,
         errors, setErrors, setError, clearError,
         currentStep, setCurrentStep,
         submitting, submitted, result,

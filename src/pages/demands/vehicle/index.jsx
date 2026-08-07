@@ -60,7 +60,6 @@ export default function VehicleDemandPage() {
         authLoading, condition, setCondition, features, setFeature, setFeatures,
         maxBudget, setMaxBudget, title, setTitle, desc, setDesc,
         uploadFile, setUploadFile, duration, setDurationHours,
-        matchPercent, setMatchPercent,
         errors, setErrors, currentStep, submitting, submitted, result,
         resetForm, nextStep, prevStep, submit,
     } = f
@@ -169,7 +168,6 @@ export default function VehicleDemandPage() {
                     title={title} setTitle={setTitle}
                     desc={desc} setDesc={setDesc}
                     duration={duration} setDurationHours={setDurationHours}
-                    matchPercent={matchPercent} setMatchPercent={setMatchPercent}
                     uploadFile={uploadFile} setUploadFile={setUploadFile}
                     errors={errors}
                     currentStep={currentStep}

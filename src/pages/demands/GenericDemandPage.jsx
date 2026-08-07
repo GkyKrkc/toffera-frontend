@@ -13,8 +13,14 @@
 // alanları topladığı için uzmanlar teklif verirken birebir kıyaslanabilir.
 //
 // Ortak state/submit akışı için _shared/useDemandForm.js kullanılır
-// (aynı /buyer/demands endpoint'i, aynı budget/duration/matchPercent
-// mantığı — sadece kategoriye özel alanlar burada dinamik).
+// (aynı /buyer/demands endpoint'i, aynı budget/duration mantığı — sadece
+// kategoriye özel alanlar burada dinamik).
+//
+// NOT: "Minimum Eşleşme Oranı" (talep sahibinin önceden bir minimum
+// eşleşme yüzdesi belirlemesi) özelliği tamamen kaldırıldı — talep sahibi
+// zaten gelen her teklifte gerçek eşleşme yüzdesini görüyor, ayrıca bir
+// eşik istemek gereksiz bulundu (bkz. backend DynamicForm model
+// dokümanı).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
@@ -33,41 +39,6 @@ import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
     return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
-}
-
-// Eskiden 4 sabit buton ("Farketmez"/"%60+"/"%80+"/"%100") olan minimum
-// eşleşme oranı seçimi, artık gerçek bir kaydırma çubuğu (0-100, herhangi
-// bir % değeri) — bkz. backend DynamicForm::$match_percent_enabled. 0 =
-// "Farketmez" (eşik uygulanmaz, matchPercent state'inde null ile aynı
-// anlama gelir) — ayrı bir toggle/buton gerekmeden çubuğu en sola çekmek
-// yeterli.
-function MatchPercentSlider({ value, onChange }) {
-    const pct = value ?? 0
-    const label = pct === 0 ? "Farketmez" : `%${pct} ve üzeri`
-    return (
-        <div className="flex flex-col gap-2 max-w-sm">
-            <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-purple-700">{label}</span>
-                <span className="text-[9px] text-gray-400 font-medium">Kaydırarak ayarlayın</span>
-            </div>
-            <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={pct}
-                onChange={e => {
-                    const v = Number(e.target.value)
-                    onChange(v === 0 ? null : v)
-                }}
-                className="w-full h-1.5 accent-purple-600 cursor-pointer"
-            />
-            <div className="flex items-center justify-between text-[9px] font-medium text-gray-400">
-                <span>Farketmez</span>
-                <span>%100</span>
-            </div>
-        </div>
-    )
 }
 
 // Kategori ağacında slug'a göre YAPRAK kategoriyi arar (sınırsız derinlik).
@@ -119,26 +90,23 @@ export default function GenericDemandPage() {
     // gösteriyor — "{kategori} ÖZELLİKLERİ" üst başlığı bu durumda
     // tekrarlı/gereksiz görünüyordu, sadece o zaman gizleniyor.
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
-    // Bütçe/İlan Süresi/Minimum Eşleşme Oranı — eskiden TÜM kategorilerde
-    // sabit, aynı seçeneklerle gösterilen bloklardı. Artık formun (bkz.
+    // Bütçe/İlan Süresi — eskiden TÜM kategorilerde sabit, aynı
+    // seçeneklerle gösterilen bloklardı. Artık formun (bkz.
     // backend DynamicForm::$budget_enabled vb.) "hazır modül" ayarlarına
     // göre kategori bazında açılıp kapanabiliyor / özelleştirilebiliyor —
     // form bağlı değilse (category.form_*  alanları yoksa) eski sabit
     // davranışla birebir aynı: hepsi açık, varsayılan süre listesi.
     const budgetEnabled = category?.budget_enabled !== false
     const budgetFormat = category?.budget_number_format === "decimal" ? "decimal" : "integer"
-    const matchPercentEnabled = category?.match_percent_enabled !== false
     const durationPresets = category?.duration_presets?.length ? category.duration_presets : DURATION_PRESETS
-    // Admin artık Bütçe/Süre/Eşleşme Oranı/Başlık/Açıklama'yı "Bütçe / Süre /
-    // Eşleşme / Başlık" hazır modülüyle GERÇEK form elemanı olarak (schema
-    // içine, istediği adıma/genişlikte) ekleyebiliyor (bkz. admin
-    // fieldModules.js). Bu durumda aşağıdaki eski SABİT bloklar (satır
-    // ~261'den itibaren) gizlenir — aksi halde aynı alan iki kez görünürdü.
-    // Modül kullanılmayan kategorilerde hiçbir şey değişmez (eski davranış
-    // birebir korunur).
+    // Admin artık Bütçe/Süre/Başlık/Açıklama'yı "Bütçe / Süre / Başlık"
+    // hazır modülüyle GERÇEK form elemanı olarak (schema içine, istediği
+    // adıma/genişlikte) ekleyebiliyor (bkz. admin fieldModules.js). Bu
+    // durumda aşağıdaki eski SABİT bloklar gizlenir — aksi halde aynı alan
+    // iki kez görünürdü. Modül kullanılmayan kategorilerde hiçbir şey
+    // değişmez (eski davranış birebir korunur).
     const hasSystemBudget = schema.some(sf => sf.type === "system_budget")
     const hasSystemDuration = schema.some(sf => sf.type === "system_duration")
-    const hasSystemMatchPercent = schema.some(sf => sf.type === "system_match_percent")
     const hasSystemTitle = schema.some(sf => sf.type === "system_title")
     // Sihirbaz (wizard) aktifken gönder butonu her adımda görünüyordu —
     // DynamicCategoryFields kendi adım state'ini KENDİ İÇİNDE tuttuğu için
@@ -158,32 +126,29 @@ export default function GenericDemandPage() {
         authLoading, features, setFeature,
         maxBudget, setMaxBudget, title, setTitle, desc, setDesc,
         duration, setDurationHours,
-        matchPercent, setMatchPercent,
         errors, setErrors, submitting, submitted, result,
         submit, toast,
     } = f
 
     // DynamicCategoryFields generic "values[key] / onChange(key, val)"
-    // sözleşmesiyle konuşur — Bütçe/Süre/Eşleşme Oranı/Başlık/Açıklama için
-    // (bkz. yukarıdaki hasSystemBudget vb.) bu köprü, rezerve anahtarları
-    // (max_budget, duration_hours, min_match_percent, title, description)
-    // "features" yerine bu sayfanın kendi ilgili state/setter'ına yönlendirir
-    // — veri hâlâ demands tablosunun ilk sınıf kolonlarına gidiyor, sadece
-    // NEREDE render edildiği (schema içinde, herhangi bir adımda) artık
-    // admin'in elinde. Modül kullanılmayan kategorilerde bu objede fazladan
-    // birkaç anahtar olması hiçbir şeyi etkilemez.
+    // sözleşmesiyle konuşur — Bütçe/Süre/Başlık/Açıklama için (bkz.
+    // yukarıdaki hasSystemBudget vb.) bu köprü, rezerve anahtarları
+    // (max_budget, duration_hours, title, description) "features" yerine
+    // bu sayfanın kendi ilgili state/setter'ına yönlendirir — veri hâlâ
+    // demands tablosunun ilk sınıf kolonlarına gidiyor, sadece NEREDE
+    // render edildiği (schema içinde, herhangi bir adımda) artık admin'in
+    // elinde. Modül kullanılmayan kategorilerde bu objede fazladan birkaç
+    // anahtar olması hiçbir şeyi etkilemez.
     const mergedValues = {
         ...features,
         max_budget: maxBudget,
         duration_hours: duration.duration_hours,
-        min_match_percent: matchPercent,
         title,
         description: desc,
     }
     const mergedOnChange = (key, value) => {
         if (key === "max_budget") { setMaxBudget(value); return }
         if (key === "duration_hours") { setDurationHours(value); return }
-        if (key === "min_match_percent") { setMatchPercent(value); return }
         if (key === "title") { setTitle(value); return }
         if (key === "description") { setDesc(value); return }
         setFeature(key, value)
@@ -348,13 +313,6 @@ export default function GenericDemandPage() {
                                         )
                                     })}
                                 </div>
-                            </div>
-                        )}
-
-                        {matchPercentEnabled && !hasSystemMatchPercent && (
-                            <div>
-                                <SectionHeader>MİNİMUM EŞLEŞME ORANI</SectionHeader>
-                                <MatchPercentSlider value={matchPercent} onChange={setMatchPercent} />
                             </div>
                         )}
 

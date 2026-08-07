@@ -98,7 +98,6 @@ export default function RealEstateForm(props) {
         maxBudget, setMaxBudget,
         title, setTitle, desc, setDesc,
         duration, setDurationHours,
-        matchPercent, setMatchPercent,
         uploadFile, setUploadFile,
         errors, currentStep, onPrev, onNext,
         submitting, onSubmit,
@@ -332,35 +331,6 @@ export default function RealEstateForm(props) {
                                 <span className="text-[10px] font-bold text-purple-800">{new Date(duration.expires_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" })} tarihine kadar yayında kalacak</span>
                             </div>
                         )}
-                    </div>
-
-                    {/* Minimum Eşleşme Oranı */}
-                    <div>
-                        <SectionHeader>MİNİMUM EŞLEŞME ORANI</SectionHeader>
-                        <div className="flex gap-2">
-                            {[
-                                { label: "Farketmez", value: null },
-                                { label: "%60+", value: 60 },
-                                { label: "%80+", value: 80 },
-                                { label: "%100", value: 100 },
-                            ].map(({ label, value }) => {
-                                const sel = matchPercent === value
-                                return (
-                                    <button key={label} type="button" onClick={() => setMatchPercent(value)}
-                                            className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
-                                        {label}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                        <div className="mt-2.5 bg-purple-50 border border-purple-100 rounded px-3 py-2 flex items-start gap-2">
-                            <AlertCircle size={11} className="text-purple-600 mt-0.5 flex-shrink-0" />
-                            <span className="text-[10px] font-bold text-purple-800 leading-relaxed">
-                {matchPercent === null
-                    ? "Kriterlerinize kısmen uyan tekliflere de açıksınız."
-                    : `Sadece ilanınızla en az %${matchPercent} uyuşan tekliflere izin verilecek.`}
-              </span>
-                        </div>
                     </div>
 
                     {/* Başlık & Açıklama */}

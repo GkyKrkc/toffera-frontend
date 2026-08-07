@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────
 // realestate/index.jsx
 // Gayrimenkul talebi "beyni": tüm state ve iş mantığı burada.
-//   - Ortak alanlar (condition, duration, matchPercent, submit...) useDemandForm hook'undan.
+//   - Ortak alanlar (condition, duration, submit...) useDemandForm hook'undan.
 //   - Lokasyon (il/ilçe/mahalle) useTurkiyeLocation hook'undan.
 //   - Mahalle ÇOKLU seçim: loc.selectedNeighborhoods (obje dizisi) + loc.toggleNeighborhood.
 //   - Otomatik başlık & açıklama üretimi useEffect ile.
@@ -59,7 +59,6 @@ export default function RealEstateDemandPage() {
         authLoading, condition, setCondition, features, setFeature,
         maxBudget, setMaxBudget, title, setTitle, desc, setDesc,
         uploadFile, setUploadFile, duration, setDurationHours,
-        matchPercent, setMatchPercent,
         errors, setErrors, currentStep, submitting, submitted, result,
         resetForm, nextStep, prevStep, submit,
     } = f
@@ -186,7 +185,6 @@ export default function RealEstateDemandPage() {
                     title={title} setTitle={setTitle}
                     desc={desc} setDesc={setDesc}
                     duration={duration} setDurationHours={setDurationHours}
-                    matchPercent={matchPercent} setMatchPercent={setMatchPercent}
                     uploadFile={uploadFile} setUploadFile={setUploadFile}
                     errors={errors}
                     currentStep={currentStep}
