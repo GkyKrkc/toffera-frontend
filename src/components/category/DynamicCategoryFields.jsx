@@ -216,6 +216,18 @@ function CheckboxMultiSelect({ options, value, onChange, disabled, loading, plac
                     })}
                 </div>
             )}
+            {arr.length > 0 && (
+                <div className="flex flex-wrap gap-1 mt-1.5">
+                    {selectedLabels.map((label, i) => (
+                        <span key={arr[i]} className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-medium">
+                            {label}
+                            <button type="button" onClick={() => toggle(arr[i])} className="p-0.5 rounded-full hover:bg-purple-200 text-purple-500 hover:text-purple-700 transition-colors">
+                                <X size={9} />
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
         </div>
     )
 }
