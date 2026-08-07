@@ -1015,7 +1015,14 @@ function StepBar({ groups, safeStep, onStepClick }) {
 // bileşenin DIŞINDA kalan öğelerin (bkz. GenericDemandPage.jsx "Yayın
 // Ayarları" adımı SON adım değilken de görünen buton şikayeti) "şu an son
 // adımda mıyız" bilgisine ihtiyacı olduğunda kullanılır.
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange }) {
+// stepBarFullBleed (opsiyonel, varsayılan false): true ise step bar'a
+// -mx-6 negatif kenar boşluğu uygulanır — SADECE çağıran sayfanın bu
+// bileşeni px-6 iç boşluklu bir kapta render ettiği durumlarda (bkz.
+// GenericDemandPage.jsx) step bar'ı o boşluğu iptal edip panelin sol/sağ
+// kenarına tam yaslamak için kullanılır. PortfolioCategoryPage.jsx
+// (px-5'lik modal içeriği) bu prop'u vermiyor — varsayılan davranış
+// (boşluksuz stil değişikliği yok) aynen korunuyor.
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false }) {
     const [currentStep, setCurrentStep] = useState(1)
     // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
     // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
@@ -1115,7 +1122,9 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
 
     return (
         <div className="flex flex-col gap-5">
-            <StepBar groups={groups} safeStep={safeStep} onStepClick={goToStep} />
+            <div className={stepBarFullBleed ? "-mx-6" : undefined}>
+                <StepBar groups={groups} safeStep={safeStep} onStepClick={goToStep} />
+            </div>
 
             <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
