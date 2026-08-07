@@ -126,6 +126,7 @@ export default function GenericDemandPage() {
     // form bağlı değilse (category.form_*  alanları yoksa) eski sabit
     // davranışla birebir aynı: hepsi açık, varsayılan süre listesi.
     const budgetEnabled = category?.budget_enabled !== false
+    const budgetFormat = category?.budget_number_format === "decimal" ? "decimal" : "integer"
     const matchPercentEnabled = category?.match_percent_enabled !== false
     const durationPresets = category?.duration_presets?.length ? category.duration_presets : DURATION_PRESETS
 
@@ -263,10 +264,22 @@ export default function GenericDemandPage() {
                                 <div className="flex flex-col gap-1 text-left max-w-xs">
                                     <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{category.budget_label || "Maksimum Bütçe"} <span className="text-red-500">*</span></label>
                                     <div className="relative">
-                                        <input type="text" inputMode="numeric"
-                                               value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""}
-                                               onChange={e => setMaxBudget(e.target.value.replace(/[^0-9]/g, ""))}
-                                               placeholder="ör. 15.000"
+                                        {/* budget_number_format "decimal" ise virgüllü/kuruşlu giriş
+                                            serbest bırakılır — bu durumda binlik ayraçlı gösterim
+                                            YAPILMAZ (yazarken imleç sıçraması/yanlış yuvarlama
+                                            olmasın diye, bkz. DynamicCategoryFields.jsx number
+                                            alanındaki AYNI "decimal ham, currency ayraçlı" ayrımı).
+                                            Varsayılan "integer" formatta davranış eskisiyle BİREBİR
+                                            AYNI. */}
+                                        <input type="text" inputMode={budgetFormat === "decimal" ? "decimal" : "numeric"}
+                                               value={budgetFormat === "decimal" ? (maxBudget || "") : (maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : "")}
+                                               onChange={e => {
+                                                   const raw = budgetFormat === "decimal"
+                                                       ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
+                                                       : e.target.value.replace(/[^0-9]/g, "")
+                                                   setMaxBudget(raw)
+                                               }}
+                                               placeholder={budgetFormat === "decimal" ? "ör. 15000.50" : "ör. 15.000"}
                                                className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
                                     </div>
