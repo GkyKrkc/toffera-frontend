@@ -205,7 +205,7 @@ export default function GenericDemandPage() {
                         {schema.length > 0 && (
                             <div>
                                 <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>
-                                <DynamicCategoryFields schema={schema} values={features} onChange={setFeature} errors={errors} formId={category.form_id} />
+                                <DynamicCategoryFields schema={schema} values={features} onChange={setFeature} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} />
                             </div>
                         )}
 

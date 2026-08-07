@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef, Suspense } from "react"
-import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
 import DateRangeCalendar from "./DateRangeCalendar.jsx"
@@ -774,11 +774,34 @@ function groupBySection(schema) {
     return order.map(key => ({ section: key, fields: map.get(key) }))
 }
 
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId }) {
+// useSteps=true VE en az bir alan section taşıyorsa (ve 2+ section
+// varsa), alanlar TEK uzun kaydırmalı sayfa yerine section'lara göre
+// Geri/Sonraki'li bir sihirbaz (wizard) olarak gösterilir — bkz. admin
+// DynamicFormBuilderPage.jsx "Adım Adım Göster" anahtarı, backend
+// DynamicForm::$use_steps. Bütçe/süre/başlık/açıklama bu bileşenin
+// DIŞINDA kalır (GenericDemandPage.jsx/PortfolioCategoryPage.jsx kendi
+// düzeninde, her zaman görünür) — SADECE kategoriye özel alanlar adımlanır.
+// Section'sız formlarda useSteps true olsa bile davranış DEĞİŞMEZ.
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false }) {
+    const [currentStep, setCurrentStep] = useState(1)
+    // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
+    // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
+    // ilgili alanların altında gösterilir (parent'ın state'ine dokunmadan —
+    // bu bileşenin kendi iç doğrulaması, GenericDemandPage'in submit'teki
+    // TAM şema doğrulamasının yerini almaz, ona ek bir ilk-savunma hattı).
+    const [stepErrors, setStepErrors] = useState({})
+
+    // Kategori/form değişince (formId farklılaşınca) sihirbaz baştan başlar.
+    useEffect(() => {
+        setCurrentStep(1)
+        setStepErrors({})
+    }, [formId])
+
     if (!schema.length) return null
 
     const groups = groupBySection(schema)
     const hasNamedSections = groups.some(g => g.section !== "")
+    const isWizard = useSteps && hasNamedSections && groups.length > 1
 
     // Hiçbir alan section taşımıyorsa eskisiyle birebir aynı: tek düz grid,
     // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
@@ -794,31 +817,104 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
         )
     }
 
+    if (!isWizard) {
+        return (
+            <div className="flex flex-col gap-5">
+                {groups.map(({ section, fields }) => {
+                    // Bölümün arkaplan rengi — aynı section'daki alanlardan
+                    // İLKİNİN section_color'ı esas alınır (bkz. admin
+                    // FormBuilderCanvas.jsx updateSectionColor, aynı adı taşıyan
+                    // TÜM alanlara aynı anda yazıyor).
+                    const sectionColor = fields.find(f => f.section_color)?.section_color
+                    return (
+                        <div key={section || "__ungrouped__"} className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
+                            {section !== "" && (
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+                                    {section}
+                                </p>
+                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                                {fields.map(field => (
+                                    <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]}>
+                                        {renderField(field, values, onChange, errors, formId)}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )
+                })}
+            </div>
+        )
+    }
+
+    // ── Sihirbaz (wizard) render ────────────────────────────────
+    const safeStep = Math.min(Math.max(currentStep, 1), groups.length)
+    const group = groups[safeStep - 1]
+    const sectionColor = group.fields.find(f => f.section_color)?.section_color
+    const mergedErrors = { ...errors, ...stepErrors }
+
+    const goNext = () => {
+        const errs = {}
+        group.fields.forEach(f => {
+            if (f.type === "divider" || !f.required) return
+            if (!dynamicFieldHasValue(f, values[f.key])) errs[f.key] = `${f.label} zorunludur.`
+        })
+        if (Object.keys(errs).length > 0) { setStepErrors(errs); return }
+        setStepErrors({})
+        setCurrentStep(s => Math.min(s + 1, groups.length))
+    }
+    const goPrev = () => { setStepErrors({}); setCurrentStep(s => Math.max(s - 1, 1)) }
+
     return (
         <div className="flex flex-col gap-5">
-            {groups.map(({ section, fields }) => {
-                // Bölümün arkaplan rengi — aynı section'daki alanlardan
-                // İLKİNİN section_color'ı esas alınır (bkz. admin
-                // FormBuilderCanvas.jsx updateSectionColor, aynı adı taşıyan
-                // TÜM alanlara aynı anda yazıyor).
-                const sectionColor = fields.find(f => f.section_color)?.section_color
-                return (
-                    <div key={section || "__ungrouped__"} className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
-                        {section !== "" && (
-                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
-                                {section}
-                            </p>
-                        )}
-                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                            {fields.map(field => (
-                                <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]}>
-                                    {renderField(field, values, onChange, errors, formId)}
+            <div className="grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
+                {groups.map((g, i) => {
+                    const step = i + 1
+                    const isActive = safeStep === step
+                    const isPassed = safeStep > step
+                    return (
+                        <div key={g.section || i} className="flex flex-col items-center gap-1">
+                            <div className="flex items-center gap-1.5">
+                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all flex-shrink-0 ${
+                                    isActive ? "bg-purple-600 text-white shadow-sm ring-4 ring-purple-50"
+                                        : isPassed ? "bg-green-100 text-green-800"
+                                            : "bg-gray-100 text-gray-400"
+                                }`}>
+                                    {isPassed ? <Check size={12} className="stroke-[3]" /> : step}
                                 </div>
-                            ))}
+                                <span className={`hidden sm:inline text-[11px] font-bold truncate ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
+                                    {g.section || `Adım ${step}`}
+                                </span>
+                            </div>
                         </div>
-                    </div>
-                )
-            })}
+                    )
+                })}
+            </div>
+
+            <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    {group.fields.map(field => (
+                        <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]}>
+                            {renderField(field, values, onChange, mergedErrors, formId)}
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                {safeStep > 1 ? (
+                    <button type="button" onClick={goPrev}
+                            className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-[11px] font-bold uppercase tracking-wider transition-all">
+                        <ArrowLeft size={13} /> Geri
+                    </button>
+                ) : <div />}
+                {safeStep < groups.length ? (
+                    <button type="button" onClick={goNext}
+                            className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded text-[11px] font-bold uppercase tracking-wider transition-all ml-auto">
+                        Sonraki <ArrowRight size={13} />
+                    </button>
+                ) : null}
+            </div>
         </div>
     )
 }

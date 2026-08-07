@@ -344,6 +344,7 @@ export default function PortfolioCategoryPage() {
                                         values={form.features}
                                         onChange={(key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))}
                                         formId={category.form_id}
+                                        useSteps={!!category.form_uses_steps}
                                     />
                                 </div>
                             )}
