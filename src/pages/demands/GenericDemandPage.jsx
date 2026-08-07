@@ -35,6 +35,41 @@ function SectionHeader({ children }) {
     return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
 }
 
+// Eskiden 4 sabit buton ("Farketmez"/"%60+"/"%80+"/"%100") olan minimum
+// eşleşme oranı seçimi, artık gerçek bir kaydırma çubuğu (0-100, herhangi
+// bir % değeri) — bkz. backend DynamicForm::$match_percent_enabled. 0 =
+// "Farketmez" (eşik uygulanmaz, matchPercent state'inde null ile aynı
+// anlama gelir) — ayrı bir toggle/buton gerekmeden çubuğu en sola çekmek
+// yeterli.
+function MatchPercentSlider({ value, onChange }) {
+    const pct = value ?? 0
+    const label = pct === 0 ? "Farketmez" : `%${pct} ve üzeri`
+    return (
+        <div className="flex flex-col gap-2 max-w-sm">
+            <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-purple-700">{label}</span>
+                <span className="text-[9px] text-gray-400 font-medium">Kaydırarak ayarlayın</span>
+            </div>
+            <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={pct}
+                onChange={e => {
+                    const v = Number(e.target.value)
+                    onChange(v === 0 ? null : v)
+                }}
+                className="w-full h-1.5 accent-purple-600 cursor-pointer"
+            />
+            <div className="flex items-center justify-between text-[9px] font-medium text-gray-400">
+                <span>Farketmez</span>
+                <span>%100</span>
+            </div>
+        </div>
+    )
+}
+
 // Kategori ağacında slug'a göre YAPRAK kategoriyi arar (sınırsız derinlik).
 function findCategoryBySlug(nodes, slug) {
     for (const node of nodes) {
@@ -84,6 +119,15 @@ export default function GenericDemandPage() {
     // gösteriyor — "{kategori} ÖZELLİKLERİ" üst başlığı bu durumda
     // tekrarlı/gereksiz görünüyordu, sadece o zaman gizleniyor.
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
+    // Bütçe/İlan Süresi/Minimum Eşleşme Oranı — eskiden TÜM kategorilerde
+    // sabit, aynı seçeneklerle gösterilen bloklardı. Artık formun (bkz.
+    // backend DynamicForm::$budget_enabled vb.) "hazır modül" ayarlarına
+    // göre kategori bazında açılıp kapanabiliyor / özelleştirilebiliyor —
+    // form bağlı değilse (category.form_*  alanları yoksa) eski sabit
+    // davranışla birebir aynı: hepsi açık, varsayılan süre listesi.
+    const budgetEnabled = category?.budget_enabled !== false
+    const matchPercentEnabled = category?.match_percent_enabled !== false
+    const durationPresets = category?.duration_presets?.length ? category.duration_presets : DURATION_PRESETS
 
     const f = useDemandForm({
         categorySlug,
@@ -107,7 +151,7 @@ export default function GenericDemandPage() {
             if (empty) e[field.key] = `${field.label} zorunludur.`
         })
         if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
-        if (!maxBudget || Number(maxBudget) <= 0) e.maxBudget = "Maksimum bütçe girilmelidir."
+        if (budgetEnabled && (!maxBudget || Number(maxBudget) <= 0)) e.maxBudget = "Maksimum bütçe girilmelidir."
         if (!duration.expires_at) e.duration = "İlan süresi seçiniz."
 
         setErrors(e)
@@ -213,26 +257,28 @@ export default function GenericDemandPage() {
                             </div>
                         )}
 
-                        <div>
-                            <SectionHeader>BÜTÇE LİMİTİ</SectionHeader>
-                            <div className="flex flex-col gap-1 text-left max-w-xs">
-                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Maksimum Bütçe <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <input type="text" inputMode="numeric"
-                                           value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""}
-                                           onChange={e => setMaxBudget(e.target.value.replace(/[^0-9]/g, ""))}
-                                           placeholder="ör. 15.000"
-                                           className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                        {budgetEnabled && (
+                            <div>
+                                <SectionHeader>BÜTÇE LİMİTİ</SectionHeader>
+                                <div className="flex flex-col gap-1 text-left max-w-xs">
+                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{category.budget_label || "Maksimum Bütçe"} <span className="text-red-500">*</span></label>
+                                    <div className="relative">
+                                        <input type="text" inputMode="numeric"
+                                               value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""}
+                                               onChange={e => setMaxBudget(e.target.value.replace(/[^0-9]/g, ""))}
+                                               placeholder="ör. 15.000"
+                                               className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                                    </div>
+                                    {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
                                 </div>
-                                {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
                             </div>
-                        </div>
+                        )}
 
                         <div>
                             <SectionHeader>İLAN AKTİF KALMA SÜRESİ</SectionHeader>
                             <div className="flex gap-2">
-                                {DURATION_PRESETS.map(({ label, hrs }) => {
+                                {durationPresets.map(({ label, hrs }) => {
                                     const sel = duration.duration_hours === hrs
                                     return (
                                         <button key={hrs} type="button" onClick={() => setDurationHours(hrs)}
@@ -244,25 +290,12 @@ export default function GenericDemandPage() {
                             </div>
                         </div>
 
-                        <div>
-                            <SectionHeader>MİNİMUM EŞLEŞME ORANI</SectionHeader>
-                            <div className="flex gap-2">
-                                {[
-                                    { label: "Farketmez", value: null },
-                                    { label: "%60+", value: 60 },
-                                    { label: "%80+", value: 80 },
-                                    { label: "%100", value: 100 },
-                                ].map(({ label, value }) => {
-                                    const sel = matchPercent === value
-                                    return (
-                                        <button key={label} type="button" onClick={() => setMatchPercent(value)}
-                                                className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
-                                            {label}
-                                        </button>
-                                    )
-                                })}
+                        {matchPercentEnabled && (
+                            <div>
+                                <SectionHeader>MİNİMUM EŞLEŞME ORANI</SectionHeader>
+                                <MatchPercentSlider value={matchPercent} onChange={setMatchPercent} />
                             </div>
-                        </div>
+                        )}
 
                         <div>
                             <SectionHeader>TALEP BAŞLIĞI & AÇIKLAMA</SectionHeader>
