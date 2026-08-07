@@ -251,11 +251,11 @@ export default function GenericDemandPage() {
             }
             form={
                 <>
-                    <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-white">
-                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
-                            <Tag className="w-5 h-5 text-purple-600" /> {category.name} Talebi
+                    <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
+                        <h1 className="text-xs font-bold text-gray-800 uppercase tracking-wide flex items-center gap-1.5">
+                            <Tag className="w-3.5 h-3.5 text-purple-600" /> {category.name} Talebi
                         </h1>
-                        <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
+                        <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
                             Aradığınız {category.name.toLowerCase()} için detayları girin
                         </p>
