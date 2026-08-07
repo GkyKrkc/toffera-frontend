@@ -129,6 +129,17 @@ export default function GenericDemandPage() {
     const budgetFormat = category?.budget_number_format === "decimal" ? "decimal" : "integer"
     const matchPercentEnabled = category?.match_percent_enabled !== false
     const durationPresets = category?.duration_presets?.length ? category.duration_presets : DURATION_PRESETS
+    // Admin artık Bütçe/Süre/Eşleşme Oranı/Başlık/Açıklama'yı "Bütçe / Süre /
+    // Eşleşme / Başlık" hazır modülüyle GERÇEK form elemanı olarak (schema
+    // içine, istediği adıma/genişlikte) ekleyebiliyor (bkz. admin
+    // fieldModules.js). Bu durumda aşağıdaki eski SABİT bloklar (satır
+    // ~261'den itibaren) gizlenir — aksi halde aynı alan iki kez görünürdü.
+    // Modül kullanılmayan kategorilerde hiçbir şey değişmez (eski davranış
+    // birebir korunur).
+    const hasSystemBudget = schema.some(sf => sf.type === "system_budget")
+    const hasSystemDuration = schema.some(sf => sf.type === "system_duration")
+    const hasSystemMatchPercent = schema.some(sf => sf.type === "system_match_percent")
+    const hasSystemTitle = schema.some(sf => sf.type === "system_title")
 
     const f = useDemandForm({
         categorySlug,
@@ -143,16 +154,42 @@ export default function GenericDemandPage() {
         submit, toast,
     } = f
 
+    // DynamicCategoryFields generic "values[key] / onChange(key, val)"
+    // sözleşmesiyle konuşur — Bütçe/Süre/Eşleşme Oranı/Başlık/Açıklama için
+    // (bkz. yukarıdaki hasSystemBudget vb.) bu köprü, rezerve anahtarları
+    // (max_budget, duration_hours, min_match_percent, title, description)
+    // "features" yerine bu sayfanın kendi ilgili state/setter'ına yönlendirir
+    // — veri hâlâ demands tablosunun ilk sınıf kolonlarına gidiyor, sadece
+    // NEREDE render edildiği (schema içinde, herhangi bir adımda) artık
+    // admin'in elinde. Modül kullanılmayan kategorilerde bu objede fazladan
+    // birkaç anahtar olması hiçbir şeyi etkilemez.
+    const mergedValues = {
+        ...features,
+        max_budget: maxBudget,
+        duration_hours: duration.duration_hours,
+        min_match_percent: matchPercent,
+        title,
+        description: desc,
+    }
+    const mergedOnChange = (key, value) => {
+        if (key === "max_budget") { setMaxBudget(value); return }
+        if (key === "duration_hours") { setDurationHours(value); return }
+        if (key === "min_match_percent") { setMatchPercent(value); return }
+        if (key === "title") { setTitle(value); return }
+        if (key === "description") { setDesc(value); return }
+        setFeature(key, value)
+    }
+
     const validateAndSubmit = () => {
         const e = {}
         statSchema.forEach(field => {
             if (!field.required) return
-            const val = features[field.key]
+            const val = mergedValues[field.key]
             const empty = !dynamicFieldHasValue(field, val)
             if (empty) e[field.key] = `${field.label} zorunludur.`
         })
         if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
-        if (budgetEnabled && (!maxBudget || Number(maxBudget) <= 0)) e.maxBudget = "Maksimum bütçe girilmelidir."
+        if (budgetEnabled && (!maxBudget || Number(maxBudget) <= 0)) { e.maxBudget = "Maksimum bütçe girilmelidir."; e.max_budget = "Maksimum bütçe girilmelidir." }
         if (!duration.expires_at) e.duration = "İlan süresi seçiniz."
 
         setErrors(e)
@@ -213,7 +250,7 @@ export default function GenericDemandPage() {
         )
     }
 
-    const filledDynamicCount = statSchema.filter(field => dynamicFieldHasValue(field, features[field.key])).length
+    const filledDynamicCount = statSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
 
     return (
         <DemandLayout
@@ -254,11 +291,11 @@ export default function GenericDemandPage() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={features} onChange={setFeature} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} />
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} />
                             </div>
                         )}
 
-                        {budgetEnabled && (
+                        {budgetEnabled && !hasSystemBudget && (
                             <div>
                                 <SectionHeader>BÜTÇE LİMİTİ</SectionHeader>
                                 <div className="flex flex-col gap-1 text-left max-w-xs">
@@ -288,38 +325,42 @@ export default function GenericDemandPage() {
                             </div>
                         )}
 
-                        <div>
-                            <SectionHeader>İLAN AKTİF KALMA SÜRESİ</SectionHeader>
-                            <div className="flex gap-2">
-                                {durationPresets.map(({ label, hrs }) => {
-                                    const sel = duration.duration_hours === hrs
-                                    return (
-                                        <button key={hrs} type="button" onClick={() => setDurationHours(hrs)}
-                                                className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
-                                            {label}
-                                        </button>
-                                    )
-                                })}
+                        {!hasSystemDuration && (
+                            <div>
+                                <SectionHeader>İLAN AKTİF KALMA SÜRESİ</SectionHeader>
+                                <div className="flex gap-2">
+                                    {durationPresets.map(({ label, hrs }) => {
+                                        const sel = duration.duration_hours === hrs
+                                        return (
+                                            <button key={hrs} type="button" onClick={() => setDurationHours(hrs)}
+                                                    className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
+                                                {label}
+                                            </button>
+                                        )
+                                    })}
+                                </div>
                             </div>
-                        </div>
+                        )}
 
-                        {matchPercentEnabled && (
+                        {matchPercentEnabled && !hasSystemMatchPercent && (
                             <div>
                                 <SectionHeader>MİNİMUM EŞLEŞME ORANI</SectionHeader>
                                 <MatchPercentSlider value={matchPercent} onChange={setMatchPercent} />
                             </div>
                         )}
 
-                        <div>
-                            <SectionHeader>TALEP BAŞLIĞI & AÇIKLAMA</SectionHeader>
-                            <input type="text" value={title} onChange={e => setTitle(e.target.value)}
-                                   placeholder={`${category.name} arıyorum`}
-                                   className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                            {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                            <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={4}
-                                      placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
-                                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
-                        </div>
+                        {!hasSystemTitle && (
+                            <div>
+                                <SectionHeader>TALEP BAŞLIĞI & AÇIKLAMA</SectionHeader>
+                                <input type="text" value={title} onChange={e => setTitle(e.target.value)}
+                                       placeholder={`${category.name} arıyorum`}
+                                       className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={4}
+                                          placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
+                                          className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
+                            </div>
+                        )}
 
                         <div className="pt-4 border-t border-gray-100">
                             <button type="button" onClick={validateAndSubmit} disabled={submitting}
@@ -357,10 +398,10 @@ export default function GenericDemandPage() {
                         { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
                         { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
                         { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
-                        ...statSchema.filter(f => f.required).map(f => ({
-                            ok: dynamicFieldHasValue(f, features[f.key]),
-                            label: `${f.label} dolduruldu`,
-                            warn: `${f.label} dolduruldu`,
+                        ...statSchema.filter(sf => sf.required).map(sf => ({
+                            ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
+                            label: `${sf.label} dolduruldu`,
+                            warn: `${sf.label} dolduruldu`,
                         })),
                     ]}
                     tips={[

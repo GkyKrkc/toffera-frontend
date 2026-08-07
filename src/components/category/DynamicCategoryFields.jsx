@@ -32,7 +32,24 @@ import DateRangeCalendar from "./DateRangeCalendar.jsx"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
-const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "file", "date_range", "divider"]
+const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "file", "date_range", "divider", "system_duration", "system_match_percent", "system_title", "system_description"]
+
+// "Sistem alanları" — Bütçe/İlan Aktif Kalma Süresi/Minimum Eşleşme Oranı/
+// Talep Başlığı/Açıklama. Admin bunları "Bütçe / Süre / Eşleşme / Başlık"
+// hazır modülüyle (bkz. admin fieldModules.js) forma, diğer alanlarla AYNI
+// adım/grid mekanizmasıyla ekleyebilir — ama değerleri "features" değil,
+// demands tablosundaki ilk sınıf kolonlar (max_budget, duration_hours,
+// min_match_percent, title, description), çünkü PortfolioMatcher/
+// OfferController doğrudan bu kolonlara bağımlı. GenericDemandPage.jsx
+// bu köprüyü "mergedValues/mergedOnChange" ile kurar — bu bileşen sadece
+// generic values[key]/onChange(key,val) sözleşmesiyle konuşur, farkı bile
+// bilmez (bkz. GenericDemandPage.jsx üstündeki AYNI not).
+const DEFAULT_DURATION_PRESETS = [
+    { label: "1 Gün", hrs: 24 },
+    { label: "2 Gün", hrs: 48 },
+    { label: "3 Gün", hrs: 72 },
+    { label: "5 Gün", hrs: 120 },
+]
 
 function defaultFieldWidth(type) {
     return WIDE_TYPES.includes(type) ? 12 : 6
@@ -773,6 +790,104 @@ function renderField(field, values, onChange, errors, formId) {
                         className={`${fieldInputClass(err)} ${format === "currency" ? "pr-8" : ""}`} />
                     {format === "currency" && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">{symbol}</span>}
                 </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "system_budget") {
+        // "number" tipiyle AYNI ham-değer/format mantığı (bkz. yukarıdaki
+        // "number" dalı) — tek fark sembol her zaman ₺ (sabit), döviz
+        // seçeneği YOK (bkz. dosya başındaki DEFAULT_DURATION_PRESETS notu).
+        const format = field.number_format || "integer"
+        const displayVal = format === "decimal" ? (val || "") : (val ? Number(val).toLocaleString("tr-TR") : "")
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <div className="relative">
+                    <input
+                        type="text"
+                        inputMode={format === "decimal" ? "decimal" : "numeric"}
+                        value={displayVal}
+                        onChange={e => {
+                            const raw = format === "decimal"
+                                ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
+                                : e.target.value.replace(/[^0-9]/g, "")
+                            onChange(field.key, raw)
+                        }}
+                        placeholder={field.placeholder || (format === "decimal" ? "ör. 15000.50" : "ör. 15.000")}
+                        className={`${fieldInputClass(err)} pr-8`} />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
+                </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "system_duration") {
+        const presets = field.duration_presets?.length ? field.duration_presets : DEFAULT_DURATION_PRESETS
+        return (
+            <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <div className="flex gap-2">
+                    {presets.map(p => {
+                        const sel = val === p.hrs
+                        return (
+                            <button key={p.hrs} type="button" onClick={() => onChange(field.key, p.hrs)}
+                                    className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
+                                {p.label}
+                            </button>
+                        )
+                    })}
+                </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "system_match_percent") {
+        // 0 = "Farketmez" (eşik uygulanmaz) — matchPercent state'inde null
+        // ile aynı anlama gelir (bkz. GenericDemandPage.jsx eski
+        // MatchPercentSlider ile BİREBİR AYNI mantık).
+        const pct = val ?? 0
+        return (
+            <div key={field.key} className="flex flex-col gap-2 text-left sm:col-span-2 max-w-sm">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-purple-700">{pct === 0 ? "Farketmez" : `%${pct} ve üzeri`}</span>
+                    <span className="text-[9px] text-gray-400 font-medium">Kaydırarak ayarlayın</span>
+                </div>
+                <input type="range" min={0} max={100} step={5} value={pct}
+                       onChange={e => {
+                           const v = Number(e.target.value)
+                           onChange(field.key, v === 0 ? null : v)
+                       }}
+                       className="w-full h-1.5 accent-purple-600 cursor-pointer" />
+                <div className="flex items-center justify-between text-[9px] font-medium text-gray-400">
+                    <span>Farketmez</span><span>%100</span>
+                </div>
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "system_title") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                       placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "system_description") {
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
+                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} />
+                <textarea rows={4} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+                          placeholder={field.placeholder || ""} className={`${fieldInputClass(err)} resize-none`} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
