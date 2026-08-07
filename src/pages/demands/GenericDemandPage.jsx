@@ -261,7 +261,7 @@ export default function GenericDemandPage() {
                         </p>
                     </div>
 
-                    <div className="p-6 space-y-5">
+                    <div className={wizardActive ? "px-6 pb-6 space-y-5" : "p-6 space-y-5"}>
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
