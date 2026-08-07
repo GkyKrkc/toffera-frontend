@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef, Suspense } from "react"
-import { ChevronDown, ChevronRight, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
 import DateRangeCalendar from "./DateRangeCalendar.jsx"
@@ -815,43 +815,56 @@ export function isSectionWizard(schema, useSteps) {
     return !!useSteps && groups.some(g => g.section !== "") && groups.length > 1
 }
 
-// Adım çubuğu — zeminle uyumlu, soluk gri (#f9fafb) bir şerit üzerinde,
-// kendi başına duran (birbirine kenetlenmeyen) rozetler. İlk adım sola, son
-// adım sağa yaslı, aradakiler eşit boşluklu (justify-between); rozetler
-// arasında sağa doğru geçişi belirten bir ok ikonu var. Çerçeve/border YOK —
-// arkaplan rengi tek başına sayfanın geri kalanıyla (kartların içindeki
-// hafif gri bölümlerle) uyumlu bir "zemin" hissi veriyor.
+// Adım çubuğu — bağlı ok/şerit sekmeler, referans ekran görüntüsündeki
+// (2. El Araç Talebi'nin eski sihirbazı) tasarımla birebir aynı: her
+// sekme <button> (TIKLANABİLİR) ama görsel olarak "kutu içinde duran bir
+// buton" gibi DEĞİL — tüm şerit yüksekliğini/genişliğini kaplayan, birbirine
+// ok ucuyla kenetlenen renkli bir bölüm gibi. CSS clip-path ile her sekmenin
+// sağ kenarı bir ok ucuna, ilk sekme hariç sol kenarı ise bir önceki
+// sekmenin ucunu karşılayan bir çentiğe kırpılır; sekmeler arasında ok
+// derinliği kadar negatif margin bırakılarak şeritler kenetlenir. Tailwind
+// JIT dinamik class üretemediği için clip-path DOĞRUDAN inline style'da.
+const STEP_ARROW_DEPTH = 14
+
 function StepBar({ groups, safeStep, onStepClick }) {
     return (
-        <div className="flex items-center justify-between bg-[#f9fafb] rounded-xl px-3 py-2.5">
+        <div className="flex w-full rounded-xl overflow-hidden">
             {groups.map((g, i) => {
                 const step = i + 1
                 const isActive = safeStep === step
                 const isPassed = safeStep > step
+                const isFirst = i === 0
+                const isLast = i === groups.length - 1
+                const clip = isFirst && isLast
+                    ? "none"
+                    : isFirst
+                        ? `polygon(0 0, calc(100% - ${STEP_ARROW_DEPTH}px) 0, 100% 50%, calc(100% - ${STEP_ARROW_DEPTH}px) 100%, 0 100%)`
+                        : isLast
+                            ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, ${STEP_ARROW_DEPTH}px 50%)`
+                            : `polygon(0 0, calc(100% - ${STEP_ARROW_DEPTH}px) 0, 100% 50%, calc(100% - ${STEP_ARROW_DEPTH}px) 100%, 0 100%, ${STEP_ARROW_DEPTH}px 50%)`
                 return (
-                    <div key={g.section || i} className="flex items-center min-w-0">
-                        <button
-                            type="button"
-                            onClick={() => onStepClick(step)}
-                            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors min-w-0 ${
-                                isActive ? "bg-purple-600" : isPassed ? "bg-purple-100/70 hover:bg-purple-100" : "hover:bg-white"
-                            }`}
-                        >
-                            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${
-                                isActive ? "bg-white/25 text-white"
-                                    : isPassed ? "bg-purple-600 text-white"
-                                        : "bg-gray-200 text-gray-500"
-                            }`}>
-                                {isPassed ? <Check size={12} className="stroke-[3]" /> : step}
-                            </span>
-                            <span className={`hidden sm:inline text-[11px] font-bold truncate max-w-[140px] ${
-                                isActive ? "text-white" : isPassed ? "text-purple-800" : "text-gray-500"
-                            }`}>
-                                {g.section || `Adım ${step}`}
-                            </span>
-                        </button>
-                        {step < groups.length && <ChevronRight size={15} className="text-gray-300 mx-1 flex-shrink-0" />}
-                    </div>
+                    <button
+                        key={g.section || i}
+                        type="button"
+                        onClick={() => onStepClick(step)}
+                        style={{ clipPath: clip, marginLeft: isFirst ? 0 : -STEP_ARROW_DEPTH, zIndex: isActive ? 2 : 1 }}
+                        className={`relative flex-1 flex items-center justify-center gap-2 min-w-0 px-5 py-3 transition-colors ${
+                            isActive ? "bg-purple-600"
+                                : isPassed ? "bg-purple-50 hover:bg-purple-100"
+                                    : "bg-[#f9fafb] hover:bg-gray-100"
+                        }`}
+                    >
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                            isActive ? "bg-white/25 text-white"
+                                : isPassed ? "bg-purple-600 text-white"
+                                    : "bg-gray-200 text-gray-500"
+                        }`}>
+                            {isPassed ? <Check size={11} className="stroke-[3]" /> : step}
+                        </span>
+                        <span className={`text-[11px] font-bold truncate ${isActive ? "text-white" : isPassed ? "text-purple-800" : "text-gray-500"}`}>
+                            {g.section || `Adım ${step}`}
+                        </span>
+                    </button>
                 )
             })}
         </div>
