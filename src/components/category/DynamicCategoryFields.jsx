@@ -998,7 +998,14 @@ function StepBar({ groups, safeStep, onStepClick }) {
 // DIŞINDA kalır (GenericDemandPage.jsx/PortfolioCategoryPage.jsx kendi
 // düzeninde, her zaman görünür) — SADECE kategoriye özel alanlar adımlanır.
 // Section'sız formlarda useSteps true olsa bile davranış DEĞİŞMEZ.
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false }) {
+//
+// onStepChange (opsiyonel): { isWizard, currentStep, totalSteps } ile her
+// adım değişikliğinde çağrılır — bu bileşenin adım state'i KENDİ İÇİNDE
+// yaşadığı için (dışarıdan currentStep prop'u YOK), submit butonu gibi
+// bileşenin DIŞINDA kalan öğelerin (bkz. GenericDemandPage.jsx "Yayın
+// Ayarları" adımı SON adım değilken de görünen buton şikayeti) "şu an son
+// adımda mıyız" bilgisine ihtiyacı olduğunda kullanılır.
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange }) {
     const [currentStep, setCurrentStep] = useState(1)
     // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
     // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
@@ -1013,11 +1020,20 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
         setStepErrors({})
     }, [formId])
 
-    if (!schema.length) return null
-
+    // Hook kuralları gereği (koşulsuz, her render'da aynı sırada çağrılmalı)
+    // groups/isWizard/safeStep hesaplaması ve onStepChange effect'i, altdaki
+    // erken return'lerden (schema boşsa/section yoksa/wizard değilse) ÖNCE
+    // yapılıyor — schema boşken groupBySection([]) boş dizi döner, güvenli.
     const groups = groupBySection(schema)
     const hasNamedSections = groups.some(g => g.section !== "")
     const isWizard = useSteps && hasNamedSections && groups.length > 1
+    const safeStep = Math.min(Math.max(currentStep, 1), groups.length || 1)
+
+    useEffect(() => {
+        onStepChange?.({ isWizard, currentStep: isWizard ? safeStep : 1, totalSteps: isWizard ? groups.length : 1 })
+    }, [isWizard, safeStep, groups.length])
+
+    if (!schema.length) return null
 
     // Hiçbir alan section taşımıyorsa eskisiyle birebir aynı: tek düz grid,
     // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
@@ -1064,7 +1080,8 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     }
 
     // ── Sihirbaz (wizard) render ────────────────────────────────
-    const safeStep = Math.min(Math.max(currentStep, 1), groups.length)
+    // safeStep yukarıda (early return'lerden önce, onStepChange effect'i
+    // için) zaten hesaplandı — burada tekrar hesaplanmıyor.
     const group = groups[safeStep - 1]
     const sectionColor = group.fields.find(f => f.section_color)?.section_color
     const mergedErrors = { ...errors, ...stepErrors }

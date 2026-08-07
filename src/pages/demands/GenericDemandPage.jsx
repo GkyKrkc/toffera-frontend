@@ -140,6 +140,15 @@ export default function GenericDemandPage() {
     const hasSystemDuration = schema.some(sf => sf.type === "system_duration")
     const hasSystemMatchPercent = schema.some(sf => sf.type === "system_match_percent")
     const hasSystemTitle = schema.some(sf => sf.type === "system_title")
+    // Sihirbaz (wizard) aktifken gönder butonu her adımda görünüyordu —
+    // DynamicCategoryFields kendi adım state'ini KENDİ İÇİNDE tuttuğu için
+    // (dışarıdan currentStep prop'u yok), bu bileşenin dışında kalan gönder
+    // butonunun "şu an son adımdayız" bilgisine ihtiyacı var — bkz.
+    // DynamicCategoryFields.jsx onStepChange notu. Wizard değilken (ya da
+    // schema/section yokken) her zaman son adımdaymış gibi davranılır —
+    // eski (buton her zaman görünür) davranış birebir korunur.
+    const [wizardStepInfo, setWizardStepInfo] = useState({ isWizard: false, currentStep: 1, totalSteps: 1 })
+    const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
 
     const f = useDemandForm({
         categorySlug,
@@ -291,7 +300,7 @@ export default function GenericDemandPage() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} />
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} />
                             </div>
                         )}
 
@@ -362,20 +371,22 @@ export default function GenericDemandPage() {
                             </div>
                         )}
 
-                        <div className="pt-4 border-t border-gray-100">
-                            <button type="button" onClick={validateAndSubmit} disabled={submitting}
-                                    className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                {submitting
-                                    ? <><Loader2 size={15} className="animate-spin" /> Talep Gönderiliyor...</>
-                                    : <><CheckCircle size={15} /> Talebi Onaylı Satıcılara Gönder</>}
-                            </button>
-                            <div className="flex items-start gap-2.5 mt-3.5 bg-purple-50/50 border border-purple-100 rounded p-3">
-                                <AlertCircle size={14} className="text-purple-600 mt-0.5 flex-shrink-0" />
-                                <p className="text-[10px] text-purple-800 font-semibold leading-relaxed">
-                                    Talep yayınlandığında, kriterlerinize uyan onaylı satıcılara anlık bildirim gönderilerek teklif sunmaları sağlanır.
-                                </p>
+                        {isLastWizardStep && (
+                            <div className="pt-4 border-t border-gray-100">
+                                <button type="button" onClick={validateAndSubmit} disabled={submitting}
+                                        className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                    {submitting
+                                        ? <><Loader2 size={15} className="animate-spin" /> Talep Gönderiliyor...</>
+                                        : <><CheckCircle size={15} /> Talebi Onaylı Satıcılara Gönder</>}
+                                </button>
+                                <div className="flex items-start gap-2.5 mt-3.5 bg-purple-50/50 border border-purple-100 rounded p-3">
+                                    <AlertCircle size={14} className="text-purple-600 mt-0.5 flex-shrink-0" />
+                                    <p className="text-[10px] text-purple-800 font-semibold leading-relaxed">
+                                        Talep yayınlandığında, kriterlerinize uyan onaylı satıcılara anlık bildirim gönderilerek teklif sunmaları sağlanır.
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </>
             }
