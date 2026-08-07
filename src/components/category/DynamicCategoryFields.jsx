@@ -980,7 +980,7 @@ function StepBar({ groups, safeStep, onStepClick }) {
                         className={`relative flex-1 flex items-center justify-center gap-2 min-w-0 px-5 py-3 rounded-none transition-colors ${
                             isActive ? "bg-purple-600"
                                 : isPassed ? "bg-purple-50 hover:bg-purple-100"
-                                    : "bg-[#f9fafb] hover:bg-gray-100"
+                                    : "bg-[#f9f5fe] hover:bg-gray-100"
                         }`}
                     >
                         <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
