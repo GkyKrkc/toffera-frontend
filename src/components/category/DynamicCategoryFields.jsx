@@ -25,7 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef, Suspense } from "react"
-import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
+import { ChevronDown, ChevronRight, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
 import DateRangeCalendar from "./DateRangeCalendar.jsx"
@@ -92,6 +92,38 @@ export function dynamicFieldHasValue(field, val) {
     return !!val
 }
 
+// Alan etiketinin yanındaki (?) yardım balonu — eskiden native `title`
+// niteliğine güveniyordu (fareyle üzerine gelip GECİKMELİ görünen, dokunmatik
+// cihazlarda HİÇ görünmeyen tarayıcı tooltip'i) — bu yüzden admin'in
+// yazdığı açıklamalar pratikte "görünmüyor" gibi algılanıyordu. Artık kendi
+// çizdiğimiz, hover VE tıklamayla açılıp kapanan (dokunmatik uyumlu) koyu
+// bir balon — bkz. CheckboxMultiSelect'teki aynı "kendi bileşenimiz" felsefesi.
+function HelpIcon({ text }) {
+    const [open, setOpen] = useState(false)
+    if (!text) return null
+    return (
+        <span
+            className="relative inline-flex flex-shrink-0"
+            onMouseEnter={() => setOpen(true)}
+            onMouseLeave={() => setOpen(false)}
+        >
+            <button
+                type="button"
+                onClick={e => { e.preventDefault(); e.stopPropagation(); setOpen(o => !o) }}
+                className="text-gray-300 hover:text-purple-500 cursor-help"
+            >
+                <Info size={12} />
+            </button>
+            {open && (
+                <span className="absolute z-30 left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-max max-w-[220px] px-2.5 py-1.5 rounded bg-gray-900 text-white text-[10px] font-medium leading-snug shadow-lg normal-case tracking-normal">
+                    {text}
+                    <span className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-4 border-transparent border-t-gray-900" />
+                </span>
+            )}
+        </span>
+    )
+}
+
 function FieldLabel({ label, required, icon, helpText }) {
     const Icon = icon ? fieldIconComponent(icon) : null
     return (
@@ -102,7 +134,7 @@ function FieldLabel({ label, required, icon, helpText }) {
                 </Suspense>
             )}
             <span>{label}{required && <span className="text-red-500 ml-0.5">*</span>}</span>
-            {helpText && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={helpText} />}
+            <HelpIcon text={helpText} />
         </label>
     )
 }
@@ -302,7 +334,7 @@ function CascadeField({ field, val, onChange, err }) {
                 <Link2 size={11} className="text-purple-600 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700">{field.label}</span>
                 {field.required && <span className="text-red-500 text-[10px]">*</span>}
-                {field.help_text && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={field.help_text} />}
+                <HelpIcon text={field.help_text} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {levels.map((level, index) => {
@@ -391,7 +423,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                 <Wrench size={11} className="text-amber-700 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
                 {field.required && <span className="text-red-500 text-[10px]">*</span>}
-                {field.help_text && <Info size={11} className="text-gray-300 hover:text-purple-500 flex-shrink-0 cursor-help" title={field.help_text} />}
+                <HelpIcon text={field.help_text} />
             </div>
             <div className="overflow-x-auto">
                 <div className="grid gap-0 mb-1 min-w-fit" style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
@@ -760,7 +792,7 @@ function renderField(field, values, onChange, errors, formId) {
 // schema'yı section'a göre gruplar — ilk görülme sırasını korur. Boş/tanımsız
 // section ("") için de bir grup oluşur (başlıksız, en sonda değil, sırasına
 // sadık kalınır — backend'deki collect()->groupBy() ile birebir aynı davranış).
-function groupBySection(schema) {
+export function groupBySection(schema) {
     const order = []
     const map = new Map()
     for (const field of schema) {
@@ -772,6 +804,15 @@ function groupBySection(schema) {
         map.get(key).push(field)
     }
     return order.map(key => ({ section: key, fields: map.get(key) }))
+}
+
+// Bu bileşenin içindeki isWizard koşuluyla BİREBİR AYNI — sayfa seviyesinde
+// (GenericDemandPage.jsx, PortfolioCategoryPage.jsx) sihirbaz aktifken zaten
+// adım çubuğunun gösterdiği "{kategori} ÖZELLİKLERİ" gibi tekrarlı üst
+// başlığı gizlemek için dışa açıldı.
+export function isSectionWizard(schema, useSteps) {
+    const groups = groupBySection(schema)
+    return !!useSteps && groups.some(g => g.section !== "") && groups.length > 1
 }
 
 // useSteps=true VE en az bir alan section taşıyorsa (ve 2+ section
@@ -864,28 +905,44 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
         setCurrentStep(s => Math.min(s + 1, groups.length))
     }
     const goPrev = () => { setStepErrors({}); setCurrentStep(s => Math.max(s - 1, 1)) }
+    // Adım rozetlerine doğrudan tıklayarak istenen adıma atlanabilir —
+    // ileri/geri fark etmeksizin serbest gezinme (nihai doğrulama zaten
+    // GenericDemandPage'in submit'inde TAM şema üzerinden tekrar yapılıyor,
+    // bkz. bu dosyanın üst dokümantasyonu).
+    const goToStep = step => { setStepErrors({}); setCurrentStep(step) }
 
     return (
         <div className="flex flex-col gap-5">
-            <div className="grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
+            {/* İlk adım sola, son adım sağa yaslı, aradakiler eşit boşluklu
+                (justify-between) — her adım rozeti + varsa ardından gelen
+                ok, TEK bir flex child olarak grupluyor ki space-between
+                doğru dağılım versin. Sayfanın geri kalanındaki bölüm
+                başlıklarıyla (border-gray-100) tutarlı bir alt çizgiyle
+                ayrılıyor. */}
+            <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                 {groups.map((g, i) => {
                     const step = i + 1
                     const isActive = safeStep === step
                     const isPassed = safeStep > step
                     return (
-                        <div key={g.section || i} className="flex flex-col items-center gap-1">
-                            <div className="flex items-center gap-1.5">
-                                <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all flex-shrink-0 ${
+                        <div key={g.section || i} className="flex items-center min-w-0">
+                            <button
+                                type="button"
+                                onClick={() => goToStep(step)}
+                                className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md transition-colors min-w-0 ${isActive ? "bg-purple-50" : "hover:bg-gray-50"}`}
+                            >
+                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all flex-shrink-0 ${
                                     isActive ? "bg-purple-600 text-white shadow-sm ring-4 ring-purple-50"
                                         : isPassed ? "bg-green-100 text-green-800"
                                             : "bg-gray-100 text-gray-400"
                                 }`}>
                                     {isPassed ? <Check size={12} className="stroke-[3]" /> : step}
-                                </div>
-                                <span className={`hidden sm:inline text-[11px] font-bold truncate ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
+                                </span>
+                                <span className={`hidden sm:inline text-[11px] font-bold truncate max-w-[140px] ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
                                     {g.section || `Adım ${step}`}
                                 </span>
-                            </div>
+                            </button>
+                            {step < groups.length && <ChevronRight size={15} className="text-gray-300 mx-1 flex-shrink-0" />}
                         </div>
                     )
                 })}

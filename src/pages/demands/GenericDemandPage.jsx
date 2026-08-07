@@ -27,7 +27,7 @@ import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
-import DynamicCategoryFields, { dynamicFieldHasValue } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
@@ -80,6 +80,10 @@ export default function GenericDemandPage() {
     // .../>), sadece istatistik/doğrulama burada filtrelenmiş schema
     // (statSchema) kullanıyor.
     const statSchema = schema.filter(f => f.type !== "divider")
+    // Sihirbaz aktifken adım çubuğu zaten hangi bölümde olunduğunu
+    // gösteriyor — "{kategori} ÖZELLİKLERİ" üst başlığı bu durumda
+    // tekrarlı/gereksiz görünüyordu, sadece o zaman gizleniyor.
+    const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
 
     const f = useDemandForm({
         categorySlug,
@@ -204,7 +208,7 @@ export default function GenericDemandPage() {
                     <div className="p-6 space-y-5">
                         {schema.length > 0 && (
                             <div>
-                                <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>
+                                {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
                                 <DynamicCategoryFields schema={schema} values={features} onChange={setFeature} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} />
                             </div>
                         )}

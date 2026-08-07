@@ -8,7 +8,7 @@ import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
-import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { isSectionWizard } from "@/components/category/DynamicCategoryFields"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 
@@ -336,9 +336,11 @@ export default function PortfolioCategoryPage() {
                                 Talep tarafındaki (GenericDemandPage) AYNI şema/bileşen. */}
                             {category?.form_schema?.length > 0 && (
                                 <div className="pt-1">
-                                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 pb-1.5 border-b border-gray-100">
-                                        {category.name} Özellikleri
-                                    </p>
+                                    {!isSectionWizard(category.form_schema, category.form_uses_steps) && (
+                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 pb-1.5 border-b border-gray-100">
+                                            {category.name} Özellikleri
+                                        </p>
+                                    )}
                                     <DynamicCategoryFields
                                         schema={category.form_schema}
                                         values={form.features}
