@@ -2,13 +2,12 @@ import { useState, useEffect } from "react"
 import { useParams, useNavigate, Link } from "react-router-dom"
 import {
     Plus, Search, X, RefreshCw, Edit2, Trash2, Image as ImageIcon,
-    ChevronRight, Package, AlertCircle, Loader2,
+    ChevronRight, Package, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
-import DynamicCategoryFields, { isSectionWizard } from "@/components/category/DynamicCategoryFields"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 
@@ -16,14 +15,6 @@ const STATUS_LABEL = {
     available: { label: "Satışta", cls: "bg-green-100 text-green-700" },
     reserved:  { label: "Rezerve", cls: "bg-amber-100 text-amber-700" },
     sold:      { label: "Satıldı", cls: "bg-gray-100 text-gray-500" },
-}
-
-function EmptyForm(categoryId) {
-    return {
-        category_id: categoryId,
-        title: "", description: "", price: "", district: "",
-        features: {},
-    }
 }
 
 export default function PortfolioCategoryPage() {
@@ -37,11 +28,6 @@ export default function PortfolioCategoryPage() {
     const [itemsLoading, setItemsLoading] = useState(true)
     const [search, setSearch] = useState("")
     const [statusFilter, setStatusFilter] = useState("")
-
-    const [showForm, setShowForm] = useState(false)
-    const [editingItem, setEditingItem] = useState(null)
-    const [form, setForm] = useState(EmptyForm(null))
-    const [saving, setSaving] = useState(false)
 
     const [imageItem, setImageItem] = useState(null)
 
@@ -75,56 +61,12 @@ export default function PortfolioCategoryPage() {
         return true
     })
 
-    const limitReached = category && category.limit !== null && category.current >= category.limit && !editingItem
+    const limitReached = category && category.limit !== null && category.current >= category.limit
 
-    const openAddForm = () => {
-        setEditingItem(null)
-        setForm(EmptyForm(category?.id))
-        setShowForm(true)
-    }
-
-    const openEditForm = (item) => {
-        setEditingItem(item)
-        setForm({
-            category_id: category?.id,
-            title: item.title || "",
-            description: item.description || "",
-            price: item.price || "",
-            district: item.district || "",
-            features: item.features || {},
-        })
-        setShowForm(true)
-    }
-
-    const closeForm = () => { setShowForm(false); setEditingItem(null) }
-
-    const handleSave = async () => {
-        if (!form.title.trim()) { toast({ message: "Başlık zorunludur.", type: "error" }); return }
-        setSaving(true)
-        try {
-            if (editingItem) {
-                await api.put(`/my-portfolio/${editingItem.id}`, form)
-                toast({ message: "Güncellendi." })
-            } else {
-                await api.post("/portfolio", form)
-                toast({ message: "Portföy kalemi eklendi." })
-            }
-            closeForm()
-            fetchItems()
-            // limit/kullanım sayacı değişmiş olabilir, kategori bilgisini tazele
-            api.get("/my-portfolio/available-categories").then(res => {
-                const cat = (res.data.data || []).find(c => c.slug === categorySlug)
-                setCategory(cat || null)
-            })
-        } catch (err) {
-            const msg = err.response?.data?.message ||
-                Object.values(err.response?.data?.errors || {})[0]?.[0] ||
-                "İşlem başarısız."
-            toast({ message: msg, type: "error" })
-        } finally {
-            setSaving(false)
-        }
-    }
+    // Ekleme/Düzenleme artık bir MODAL değil, talep formuyla (demands/create/
+    // :slug) aynı yapıdaki TAM SAYFA — bkz. PortfolioCategoryFormPage.jsx.
+    const openAddForm = () => navigate(`/portfolio/${categorySlug}/add`)
+    const openEditForm = (item) => navigate(`/portfolio/${categorySlug}/${item.id}/edit`)
 
     const handleDelete = async (item) => {
         if (!confirm(`"${item.title}" silinsin mi?`)) return
@@ -154,32 +96,40 @@ export default function PortfolioCategoryPage() {
 
                 <PanelHeader />
 
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">{category?.name || "..."}</span>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <div>
-                        <div className="flex items-center gap-2 mb-1">
-                            <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700">
-                                <Package size={14} />
-                            </div>
-                            <h1 className="text-xl font-bold text-gray-800">{category?.name || "Portföy"}</h1>
-                        </div>
-                        <p className="text-gray-400 text-xs font-medium">
-                            {category
-                                ? category.limit === null
-                                    ? "Sınırsız portföy ekleyebilirsiniz."
-                                    : `${category.current}/${category.limit} kullanıldı.`
-                                : "Yükleniyor..."}
-                        </p>
+                {/* Breadcrumb + kategori başlığı — ÖNCEDEN PanelHeader'ın hemen
+                    altında, kendi kabı olmadan (çıplak metin) duruyordu; üstteki
+                    rozet satırıyla (Teklif/Kabul/Kota) görsel olarak birbirine
+                    karışıyordu. Artık diğer sayfalardaki (ör. GenericDemandPage.jsx
+                    başlık barı) desenle tutarlı, kendi beyaz kartında — net bir
+                    ayrım çizgisi oluşuyor. */}
+                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden mb-6">
+                    <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 px-4 pt-3">
+                        <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
+                        <ChevronRight size={10} />
+                        <span className="text-gray-700">{category?.name || "..."}</span>
                     </div>
-                    <button onClick={openAddForm} disabled={categoryLoading || limitReached}
-                            className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                        <Plus size={13} /> {limitReached ? "Limit Doldu" : "Yeni Ekle"}
-                    </button>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3">
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700 flex-shrink-0">
+                                    <Package size={14} />
+                                </div>
+                                <h1 className="text-base font-bold text-gray-800">{category?.name || "Portföy"}</h1>
+                            </div>
+                            <p className="text-gray-400 text-xs font-medium">
+                                {category
+                                    ? category.limit === null
+                                        ? "Sınırsız portföy ekleyebilirsiniz."
+                                        : `${category.current}/${category.limit} kullanıldı.`
+                                    : "Yükleniyor..."}
+                            </p>
+                        </div>
+                        <button onClick={openAddForm} disabled={categoryLoading || limitReached}
+                                className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex-shrink-0">
+                            <Plus size={13} /> {limitReached ? "Limit Doldu" : "Yeni Ekle"}
+                        </button>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
@@ -298,71 +248,6 @@ export default function PortfolioCategoryPage() {
                     </div>
                 </div>
             </main>
-
-            {/* Ekle / Düzenle Formu */}
-            {showForm && (
-                <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={closeForm}>
-                    <div onClick={e => e.stopPropagation()} className={`bg-white rounded-sm shadow-2xl w-full overflow-hidden flex flex-col max-h-[90vh] ${category?.form_schema?.length > 0 ? "max-w-lg" : "max-w-md"}`}>
-                        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
-                            <h3 className="text-sm font-bold text-gray-800">{editingItem ? "Düzenle" : "Yeni Ekle"} — {category?.name}</h3>
-                            <button onClick={closeForm} className="text-gray-400 hover:text-gray-700"><X size={16} /></button>
-                        </div>
-                        <div className="p-5 space-y-3 overflow-y-auto">
-                            <div>
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Başlık *</label>
-                                <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                       className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400" />
-                            </div>
-                            <div>
-                                <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Açıklama</label>
-                                <textarea rows={3} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                                          className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 resize-none" />
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">Fiyat (TL)</label>
-                                    <input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
-                                           className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400" />
-                                </div>
-                                <div>
-                                    <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1 block">İlçe</label>
-                                    <input type="text" value={form.district} onChange={e => setForm(f => ({ ...f, district: e.target.value }))}
-                                           className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded text-sm outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400" />
-                                </div>
-                            </div>
-
-                            {/* Kategoriye özel alanlar — admin panelinde (Filament
-                                CategoryResource → "Form Alanları") tanımlanan form_schema.
-                                Talep tarafındaki (GenericDemandPage) AYNI şema/bileşen. */}
-                            {category?.form_schema?.length > 0 && (
-                                <div className="pt-1">
-                                    {!isSectionWizard(category.form_schema, category.form_uses_steps) && (
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-2 pb-1.5 border-b border-gray-100">
-                                            {category.name} Özellikleri
-                                        </p>
-                                    )}
-                                    <DynamicCategoryFields
-                                        schema={category.form_schema}
-                                        values={form.features}
-                                        onChange={(key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))}
-                                        formId={category.form_id}
-                                        useSteps={!!category.form_uses_steps}
-                                    />
-                                </div>
-                            )}
-                        </div>
-                        <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2 flex-shrink-0">
-                            <button onClick={closeForm} className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded transition-colors">
-                                Vazgeç
-                            </button>
-                            <button onClick={handleSave} disabled={saving}
-                                    className="px-4 py-2 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 disabled:opacity-60 rounded transition-colors flex items-center gap-1.5">
-                                {saving && <Loader2 size={12} className="animate-spin" />} Kaydet
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {imageItem && (
                 <ImageUploadModal

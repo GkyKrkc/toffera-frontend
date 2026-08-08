@@ -1,17 +1,28 @@
 // ─────────────────────────────────────────────────────────────
 // DemandLayout.jsx
-// Tüm talep kategorilerinin ortak 3-parçalı grid iskeleti.
+// Tüm talep kategorilerinin ORTAK 3-parçalı grid iskeleti — artık sadece
+// talep tarafına özel değil: portföy tarafındaki jenerik (dinamik şemalı)
+// kategori ekleme/düzenleme sayfası da (PortfolioCategoryFormPage.jsx)
+// AYNI bileşeni kullanıyor. Amaç: ileride eklenecek sol/sağ widget
+// panelinin (bkz. FormWidgets.jsx) hem talep hem portföy tarafında TEK
+// bir yerleşim koduna bağlı kalması — iki ayrı grid kodu birbirinden
+// sapmasın.
 //   Sol grid (3 kolon)  : left  slot  → Sıfır/2.El + widget'lar
 //   Orta      (8 kolon)  : form  slot  → kategoriye özel form
 //   Sağ grid  (4 kolon)  : right slot  → özet / tamamlanma / ipuçları
 //
 // Sadece yerleşimden sorumlu; içerik bilmez. Slot'lar props ile gelir.
+//
+// panelLabel/panelHref (opsiyonel): breadcrumb'daki ORTA halka —
+// varsayılan "Panelim" → /dashboard (talep akışı). Portföy tarafı
+// "Portföy" → /portfolio geçiyor, iki taraf farklı panellere ait olduğu
+// için.
 // ─────────────────────────────────────────────────────────────
 import { ChevronRight } from "lucide-react"
 import { Link } from "react-router-dom"
 import Header from "@/components/layout/Header.jsx"
 
-export default function DemandLayout({ breadcrumb, left, form, right }) {
+export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard" }) {
     return (
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
@@ -22,7 +33,7 @@ export default function DemandLayout({ breadcrumb, left, form, right }) {
                 <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6" aria-label="Breadcrumb">
                     <Link to="/" className="hover:text-purple-700 transition-colors">Anasayfa</Link>
                     <ChevronRight size={12} className="text-gray-300" />
-                    <Link to="/dashboard" className="hover:text-purple-700 transition-colors">Panelim</Link>
+                    <Link to={panelHref} className="hover:text-purple-700 transition-colors">{panelLabel}</Link>
                     <ChevronRight size={12} className="text-gray-300" />
                     <span className="text-gray-600">{breadcrumb || "Talep Oluştur"}</span>
                 </nav>

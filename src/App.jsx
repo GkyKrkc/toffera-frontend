@@ -9,6 +9,7 @@ import AccountPage from "./pages/AccountPage.jsx"
 import SettingsPage from "./pages/SettingsPage.jsx"
 import PortfolioRedirect from "./pages/PortfolioRedirect.jsx"
 import PortfolioCategoryPage from "./pages/PortfolioCategoryPage.jsx"
+import PortfolioCategoryFormPage from "./pages/portfolio/PortfolioCategoryFormPage.jsx"
 import VehicleListPage from "./pages/portfolio/vehicle/VehicleListPage.jsx"
 import VehicleFormPage from "./pages/portfolio/vehicle/VehicleFormPage.jsx"
 import RealEstateListPage from "./pages/portfolio/realestate/RealEstateListPage.jsx"
@@ -63,6 +64,15 @@ export default function App() {
                         <Route path="/portfolio/realestate" element={<RealEstateListPage />} />
                         <Route path="/portfolio/realestate/add" element={<RealEstateFormPage />} />
                         <Route path="/portfolio/realestate/:id/edit" element={<RealEstateFormPage />} />
+                        {/* Jenerik (dinamik şemalı) kategorilerde "Yeni Ekle"/"Düzenle" —
+                            eskiden PortfolioCategoryPage içinde bir modaldı, artık talep
+                            formuyla (demands/create/:slug) aynı tam-sayfa yapı (bkz.
+                            PortfolioCategoryFormPage.jsx dosya başı doküman notu). Bu iki
+                            route, aşağıdaki :categorySlug catch-all'dan ÖNCE (React Router
+                            v6 zaten statik segmentleri otomatik önceliklendirir ama okunurluk
+                            için burada da sıralı tutuluyor). */}
+                        <Route path="/portfolio/:categorySlug/add" element={<PortfolioCategoryFormPage />} />
+                        <Route path="/portfolio/:categorySlug/:id/edit" element={<PortfolioCategoryFormPage />} />
                         {/* Genel, kategori parametreli portföy sayfası — /vehicle ve /realestate
                             gibi özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
                             korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
