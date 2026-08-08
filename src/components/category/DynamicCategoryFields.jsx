@@ -382,7 +382,7 @@ function CascadeField({ field, val, onChange, err }) {
     }
 
     return (
-        <div key={field.key} className="sm:col-span-2 border border-purple-100 bg-purple-50/30 rounded-md p-1.5 flex flex-col gap-2 text-left">
+        <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
             <div className="flex items-center gap-1.5">
                 <Link2 size={11} className="text-purple-600 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-purple-700">{field.label}</span>
@@ -471,7 +471,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
     }
 
     return (
-        <div key={field.key} className="sm:col-span-2 border border-amber-100 bg-amber-50/30 rounded-md p-1.5 flex flex-col gap-2 text-left">
+        <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
             <div className="flex items-center gap-1.5">
                 <Wrench size={11} className="text-amber-700 flex-shrink-0" />
                 <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
