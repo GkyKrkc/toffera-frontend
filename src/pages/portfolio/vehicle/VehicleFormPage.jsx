@@ -14,6 +14,7 @@ import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import VehicleDamageSchema from "@/components/portfolio/VehicleDamageSchema"
 import FormShell from "@/pages/demands/_shared/FormShell"
+import FormWidgets from "@/components/category/FormWidgets"
 // Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
 // formla AYNI kaynaktan besleniyor: marka/model/yıl, KM, yakıt, vites, renk,
 // boya/değişen sınıfı ve seçenek metinleri buradan geliyor. Amaç: talep ile
@@ -530,6 +531,19 @@ export default function VehicleFormPage() {
                                                                  options={carVersions.map(v => ({ value: v.ad, label: `${v.ad} — ${v.yakit}, ${v.vites}` }))}
                                                                  placeholder={selModel ? "Donanım Seçin" : "Önce Model"} />
                                                 </div>
+                                                )}
+
+                                                {/* Marka/model seçildiğinde canlı fiyat kıyaslama widget'ı —
+                                                    bkz. Widget Kütüphanesi "vehicle_price_benchmark" tipi,
+                                                    kategoriye bağlıysa burada anlık güncellenir. */}
+                                                {selectedCategory && selBrand && (
+                                                    <div className="mt-3">
+                                                        <FormWidgets
+                                                            widgets={selectedCategory.middle_widgets}
+                                                            categoryId={selectedCategory.id}
+                                                            contextValues={{ marka: selBrand, model: selModel }}
+                                                        />
+                                                    </div>
                                                 )}
                                             </div>
 

@@ -24,7 +24,7 @@
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, Suspense } from "react"
 import { Link } from "react-router-dom"
-import { ArrowRight, ExternalLink, Package } from "lucide-react"
+import { ArrowRight, ExternalLink, Package, TrendingUp } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
@@ -68,6 +68,51 @@ const BADGE_COLORS = {
     amber:  "bg-amber-50 text-amber-700 border-amber-200",
     red:    "bg-red-50 text-red-700 border-red-200",
     gray:   "bg-gray-100 text-gray-600 border-gray-200",
+}
+
+// YouTube/Vimeo linklerini gömülü oynatıcı URL'ine çevirir; tanınmayan
+// host'lar (ör. doğrudan .gif/.mp4 dosyası ya da başka bir video sitesi)
+// için null döner — o durumda güvenli bir "İzle" linkine düşülür.
+function videoEmbedUrl(url) {
+    if (!url) return null
+    const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([\w-]+)/)
+    if (yt) return `https://www.youtube.com/embed/${yt[1]}`
+    const vimeo = url.match(/vimeo\.com\/(\d+)/)
+    if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`
+    return null
+}
+
+// "adsense" bloğu — SADECE admin'de girilen ad_client/ad_slot ile Google'ın
+// kendi standart <ins class="adsbygoogle"> snippet'ini render eder, serbest
+// script YOK (bkz. backend WidgetController::rules() doküman notu, bilinçli
+// güvenlik tercihi). Loader script'i sayfada bir kez eklenir.
+function AdSenseBlock({ block }) {
+    useEffect(() => {
+        if (!block.ad_client || !block.ad_slot) return
+        if (!window.__toffera_adsbygoogle_loaded__) {
+            const script = document.createElement("script")
+            script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${block.ad_client}`
+            script.async = true
+            script.crossOrigin = "anonymous"
+            document.head.appendChild(script)
+            window.__toffera_adsbygoogle_loaded__ = true
+        }
+        try {
+            (window.adsbygoogle = window.adsbygoogle || []).push({})
+        } catch { /* reklam engelleyici vs. — sessizce yut */ }
+    }, [block.ad_client, block.ad_slot])
+
+    if (!block.ad_client || !block.ad_slot) return null
+    return (
+        <ins
+            className="adsbygoogle"
+            style={{ display: "block" }}
+            data-ad-client={block.ad_client}
+            data-ad-slot={block.ad_slot}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+        />
+    )
 }
 
 function BlockIcon({ name, size, style }) {
@@ -137,6 +182,36 @@ function Block({ block, containerIsDark }) {
             )
         case "divider":
             return <hr className={containerIsDark ? "border-gray-800" : "border-gray-100"} />
+        case "image":
+            if (!block.image_url) return null
+            return <img src={block.image_url} alt={block.alt || ""} className="w-full rounded-sm object-cover" />
+        case "video": {
+            if (!block.video_url) return null
+            const embed = videoEmbedUrl(block.video_url)
+            if (embed) {
+                return (
+                    <div className="relative w-full rounded-sm overflow-hidden" style={{ paddingTop: "56.25%" }}>
+                        <iframe
+                            src={embed}
+                            title="video"
+                            className="absolute inset-0 w-full h-full"
+                            frameBorder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowFullScreen
+                        />
+                    </div>
+                )
+            }
+            // Tanınmayan host (ör. doğrudan .gif/.mp4 linki) — gömme yerine
+            // güvenli, tıklanabilir bir link gösterilir.
+            return (
+                <a href={block.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-700 hover:text-purple-900 underline">
+                    İzle <ExternalLink size={11} />
+                </a>
+            )
+        }
+        case "adsense":
+            return <AdSenseBlock block={block} />
         default:
             return null
     }
@@ -227,7 +302,136 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
     )
 }
 
-export default function FormWidgets({ widgets = [], categoryId }) {
+// Ortak "az emsal → dürüst uyarı" kartı — hem vasıta hem emlak fiyat
+// kıyaslama widget'larında AYNI görünüm kullanılıyor.
+function BenchmarkShell({ icon: Icon, title, text, children }) {
+    return (
+        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+            <div className="h-[3px] bg-purple-600" />
+            <div className="p-4">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
+                        <Icon size={20} />
+                    </div>
+                    <div>
+                        <p className="text-sm font-bold text-gray-800">{title}</p>
+                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{text}</p>
+                    </div>
+                </div>
+                {children}
+            </div>
+        </div>
+    )
+}
+
+function formatTL(v) {
+    return Number(v).toLocaleString("tr-TR") + " ₺"
+}
+
+// vehicle_price_benchmark — seçili marka/model'e göre son 5 "satıldı"
+// aracın ortalama fiyatı. "DÜRÜST VERİ": marka seçilmeden HİÇ render
+// edilmez, yeterli emsal (bkz. backend MIN_COMPS) yoksa sahte bir ortalama
+// göstermek yerine açıkça "yeterli veri yok" gösterir.
+function VehiclePriceBenchmarkWidgetCard({ widget, contextValues }) {
+    const marka = contextValues?.marka
+    const model = contextValues?.model
+    const [data, setData] = useState(null)
+
+    useEffect(() => {
+        if (!marka) { setData(null); return }
+        let cancelled = false
+        setData(null)
+        api.get("/vehicle-price-benchmark", { params: { marka, model: model || undefined } })
+            .then(res => { if (!cancelled) setData(res.data) })
+            .catch(() => { if (!cancelled) setData({ has_data: false, count: 0 }) })
+        return () => { cancelled = true }
+    }, [marka, model])
+
+    if (!marka) return null
+
+    const title = widget.config?.title || widget.title || "Fiyat Kıyaslama"
+    const text = widget.config?.text || widget.text || `${marka}${model ? " " + model : ""} — son satışlara göre`
+
+    if (!data) {
+        return <div className="bg-white border border-gray-200 rounded-sm shadow-sm h-[132px] animate-pulse" />
+    }
+
+    return (
+        <BenchmarkShell icon={TrendingUp} title={title} text={text}>
+            {data.has_data ? (
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                        <span className="text-gray-500 font-bold">Ortalama Fiyat</span>
+                        <span className="font-bold text-gray-800">{formatTL(data.average_price)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                        <span className="text-gray-500 font-bold">Fiyat Aralığı</span>
+                        <span className="font-bold text-gray-800">{formatTL(data.min_price)} – {formatTL(data.max_price)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] py-1">
+                        <span className="text-gray-500 font-bold">Emsal Sayısı</span>
+                        <span className="font-bold text-gray-800">{data.count}</span>
+                    </div>
+                </div>
+            ) : (
+                <p className="text-[11px] text-gray-400 font-medium italic">Bu marka/model için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+            )}
+        </BenchmarkShell>
+    )
+}
+
+// realestate_price_benchmark — seçili emlak türü + il/ilçe'ye göre son 5
+// "satıldı" ilanın ortalama fiyatı. Aynı "dürüst veri" kuralı geçerli.
+function RealEstatePriceBenchmarkWidgetCard({ widget, categoryId, contextValues }) {
+    const emlakTipi = contextValues?.emlakTipi
+    const il = contextValues?.il
+    const ilce = contextValues?.ilce
+    const [data, setData] = useState(null)
+
+    useEffect(() => {
+        if (!il) { setData(null); return }
+        let cancelled = false
+        setData(null)
+        api.get("/realestate-price-benchmark", { params: { category_id: categoryId, emlak_tipi: emlakTipi || undefined, il, ilce: ilce || undefined } })
+            .then(res => { if (!cancelled) setData(res.data) })
+            .catch(() => { if (!cancelled) setData({ has_data: false, count: 0 }) })
+        return () => { cancelled = true }
+    }, [categoryId, emlakTipi, il, ilce])
+
+    if (!il) return null
+
+    const title = widget.config?.title || widget.title || "Fiyat Kıyaslama"
+    const text = widget.config?.text || widget.text || [emlakTipi, ilce, il].filter(Boolean).join(" — ")
+
+    if (!data) {
+        return <div className="bg-white border border-gray-200 rounded-sm shadow-sm h-[132px] animate-pulse" />
+    }
+
+    return (
+        <BenchmarkShell icon={TrendingUp} title={title} text={text}>
+            {data.has_data ? (
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                        <span className="text-gray-500 font-bold">Ortalama Fiyat</span>
+                        <span className="font-bold text-gray-800">{formatTL(data.average_price)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                        <span className="text-gray-500 font-bold">Fiyat Aralığı</span>
+                        <span className="font-bold text-gray-800">{formatTL(data.min_price)} – {formatTL(data.max_price)}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] py-1">
+                        <span className="text-gray-500 font-bold">Emsal Sayısı</span>
+                        <span className="font-bold text-gray-800">{data.count}</span>
+                    </div>
+                </div>
+            ) : (
+                <p className="text-[11px] text-gray-400 font-medium italic">Bu bölge/emlak türü için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+            )}
+        </BenchmarkShell>
+    )
+}
+
+export default function FormWidgets({ widgets = [], categoryId, contextValues }) {
     if (!widgets?.length) return null
     return (
         <>
@@ -237,6 +441,16 @@ export default function FormWidgets({ widgets = [], categoryId }) {
                     // sahte/sıfır sayı göstermek yerine hiç render etmiyoruz.
                     if (!categoryId) return null
                     return <PortfolioStatsWidgetCard key={i} widget={w} categoryId={categoryId} />
+                }
+                if (w.type === "vehicle_price_benchmark") {
+                    // marka seçilmeden (contextValues.marka yok) HİÇ render
+                    // edilmez — bkz. VehiclePriceBenchmarkWidgetCard doküman notu.
+                    if (!contextValues?.marka) return null
+                    return <VehiclePriceBenchmarkWidgetCard key={i} widget={w} contextValues={contextValues} />
+                }
+                if (w.type === "realestate_price_benchmark") {
+                    if (!categoryId || !contextValues?.il) return null
+                    return <RealEstatePriceBenchmarkWidgetCard key={i} widget={w} categoryId={categoryId} contextValues={contextValues} />
                 }
                 if (w.config?.blocks?.length) {
                     return <BlockWidgetCard key={i} widget={w} />

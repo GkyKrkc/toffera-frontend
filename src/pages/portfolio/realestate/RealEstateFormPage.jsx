@@ -27,6 +27,7 @@ import { EMLAK_TIPLER, FIELD_GROUPS, FIELD_META } from "@/data/realEstateData"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import FormShell from "@/pages/demands/_shared/FormShell"
+import FormWidgets from "@/components/category/FormWidgets"
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
@@ -429,6 +430,23 @@ export default function RealEstateFormPage() {
                                                     <div className="mt-3 flex items-center gap-2 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-3 py-2 rounded">
                                                         <MapPin size={11} className="flex-shrink-0" />
                                                         {loc.locationString}
+                                                    </div>
+                                                )}
+
+                                                {/* İl seçildiğinde canlı fiyat kıyaslama widget'ı — bkz.
+                                                    Widget Kütüphanesi "realestate_price_benchmark" tipi,
+                                                    aynı il/ilçe + emlak türü eşleşmesine göre anlık güncellenir. */}
+                                                {selectedCategory && loc.selectedProvince && (
+                                                    <div className="mt-3">
+                                                        <FormWidgets
+                                                            widgets={selectedCategory.middle_widgets}
+                                                            categoryId={selectedCategory.id}
+                                                            contextValues={{
+                                                                emlakTipi,
+                                                                il: loc.selectedProvince?.name || "",
+                                                                ilce: loc.selectedDistrict?.name || "",
+                                                            }}
+                                                        />
                                                     </div>
                                                 )}
                                             </div>
