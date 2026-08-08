@@ -9,12 +9,10 @@
 // TAM SAYFA, 3 sütunlu (DemandLayout) yapının birebir aynısı.
 //
 // Bilerek DemandLayout paylaşılıyor (ayrı bir "PortfolioLayout" DEĞİL) —
-// ileride eklenecek sol/sağ widget paneli (bkz. FormWidgets.jsx, şu an
-// SADECE talep tarafında dolduruluyor) hem talep hem portföy tarafında
-// AYNI yerleşim koduna bağlı kalsın, iki taraf birbirinden sapmasın.
-// left/right slot'larda "// TODO widget" işaretli yerler, o iş
-// yapıldığında sadece <FormWidgets widgets={category.left_widgets} />
-// eklenmesi yeterli olacak (bkz. GenericDemandPage.jsx'teki AYNI kullanım).
+// sol/sağ widget paneli (bkz. FormWidgets.jsx) hem talep hem portföy
+// tarafında AYNI yerleşim koduna bağlı kalıyor, iki taraf birbirinden
+// sapmıyor. FormWidgets'a categoryId geçiliyor ki "portfolio_stats" tipi
+// (canlı stok özeti) widget'lar doğru kategoriye göre hesaplansın.
 //
 // Talep formundan FARKLI olan noktalar (bilerek):
 //   - Bütçe/İlan Süresi YOK — bunlar talebe özel (demands.max_budget/
@@ -33,6 +31,7 @@ import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
+import FormWidgets from "@/components/category/FormWidgets"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 
@@ -195,8 +194,7 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
                     </div>
-                    {/* TODO widget: ileride <FormWidgets widgets={category.left_widgets} />
-                        (bkz. dosya başı doküman notu — GenericDemandPage.jsx'teki AYNI kullanım) */}
+                    <FormWidgets widgets={category.left_widgets} categoryId={category.id} />
                 </>
             }
             form={
@@ -271,30 +269,31 @@ export default function PortfolioCategoryFormPage() {
                 </>
             }
             right={
-                <RightPanel
-                    summaryTitle="Kayıt Özeti"
-                    summary={
-                        <>
-                            <p className="text-xs font-bold text-purple-950 truncate">{form.title || `${category.name} Kaydı`}</p>
-                            <p className="text-[10px] text-purple-700 font-medium">
-                                {form.price ? `Fiyat: ${Number(form.price).toLocaleString("tr-TR")} ₺` : "Fiyat belirtilmedi"}
-                            </p>
-                            {statSchema.length > 0 && (
-                                <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
-                            )}
-                        </>
-                    }
-                    checks={[
-                        { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-                        ...statSchema.filter(sf => sf.required).map(sf => ({
-                            ok: dynamicFieldHasValue(sf, form.features[sf.key]),
-                            label: `${sf.label} dolduruldu`,
-                            warn: `${sf.label} dolduruldu`,
-                        })),
-                    ]}
-                />
-                // TODO widget: ileride <FormWidgets widgets={category.right_widgets} />
-                // (bkz. dosya başı doküman notu)
+                <>
+                    <RightPanel
+                        summaryTitle="Kayıt Özeti"
+                        summary={
+                            <>
+                                <p className="text-xs font-bold text-purple-950 truncate">{form.title || `${category.name} Kaydı`}</p>
+                                <p className="text-[10px] text-purple-700 font-medium">
+                                    {form.price ? `Fiyat: ${Number(form.price).toLocaleString("tr-TR")} ₺` : "Fiyat belirtilmedi"}
+                                </p>
+                                {statSchema.length > 0 && (
+                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
+                                )}
+                            </>
+                        }
+                        checks={[
+                            { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
+                            ...statSchema.filter(sf => sf.required).map(sf => ({
+                                ok: dynamicFieldHasValue(sf, form.features[sf.key]),
+                                label: `${sf.label} dolduruldu`,
+                                warn: `${sf.label} dolduruldu`,
+                            })),
+                        ]}
+                    />
+                    <FormWidgets widgets={category.right_widgets} categoryId={category.id} />
+                </>
             }
         />
     )
