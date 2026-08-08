@@ -351,6 +351,8 @@ export default function GenericDemandPage() {
                             </div>
                         )}
 
+                        <FormWidgets widgets={category.middle_widgets} />
+
                         {isLastWizardStep && (
                             <div className="pt-4 border-t border-gray-100">
                                 <button type="button" onClick={validateAndSubmit} disabled={submitting}

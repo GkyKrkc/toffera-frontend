@@ -1,31 +1,32 @@
 // ─────────────────────────────────────────────────────────────
 // FormWidgets.jsx
-// Admin panelde (Kategori Yönetimi > Formlar > bir form) tanımlanan
-// sol/sağ panel widget'larını render eder — bkz. DynamicForm.left_widgets/
-// right_widgets, DemandController::categories() (withCustomerFormSchema),
-// PortfolioController::availableCategories(). Aynı liste hem müşteri/talep
-// tarafında (GenericDemandPage.jsx) hem de jenerik portföy tarafında
-// (PortfolioCategoryFormPage.jsx) render edilir.
+// Admin panelde (Widget Kütüphanesi + bir kategorinin "Widget Yerleşimi"
+// bölümü) tanımlanan sol/orta/sağ panel widget'larını render eder — bkz.
+// Category::widgetsFor(), PortfolioController::availableCategories(),
+// DemandController::categories(). Aynı liste hem müşteri/talep tarafında
+// (GenericDemandPage.jsx) hem de jenerik portföy tarafında
+// (PortfolioCategoryFormPage.jsx) render edilir; "middle" zone form
+// alanlarının ALTINDA, gönder butonunun ÜSTÜNDE kullanılır.
 //
-// widget: { title, text, link_url, link_label, style, type }
-//   type: "content" (varsayılan, boşsa da aynı) = sabit metin kartı.
+// widget: { title, text, link_url, link_label, style, type, config }
+//   type: "content" (varsayılan) = BLOK TABANLI kompozit kart — bkz.
+//         BlockWidgetCard. config.blocks içinde heading/text/icon/button/
+//         badge/list/divider blokları sırayla render edilir, config.container
+//         kartın kendi görünümünü (stil/hizalama) belirler. Blok YOKSA (eski
+//         düz {title,text,link_url,link_label,style} şekli) WidgetCard'a
+//         (aşağıda) geri düşülür — geriye dönük uyumluluk.
 //         "portfolio_stats" = SADECE portföy tarafında (categoryId prop'u
 //         verildiğinde) anlamlı — kullanıcının bu kategorideki portföy
 //         kayıtlarından Toplam/Satışta/Rezerve/Satıldı sayılarını anlık
-//         hesaplar (bkz. Vasıta portföy formundaki "Vasıta Portföyü"
-//         kartının admin panelden yönetilebilir karşılığı). categoryId
-//         verilmezse (müşteri/talep tarafı) sessizce hiç render edilmez —
-//         "dürüst veri" ilkesi: sahte/0 sayı göstermek yerine hiç gösterme.
-//   style: "light" (beyaz kart) | "dark" (koyu "İpucu" kartı) |
-//          "purple" (mor dikkat kutusu) — üçü de sitede zaten var olan
-//          görsel dilin aynısı, yeni bir stil icat edilmedi.
-//   link_url: "/" ile başlıyorsa dahili (react-router Link), aksi halde
-//             harici (yeni sekmede açılan <a>) kabul edilir.
+//         hesaplar. categoryId verilmezse (müşteri/talep tarafı) sessizce
+//         hiç render edilmez — "dürüst veri" ilkesi: sahte/0 sayı
+//         göstermek yerine hiç gösterme.
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, ExternalLink, Package } from "lucide-react"
 import api from "@/lib/axios"
+import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
 const STYLES = {
     light:  { wrap: "bg-white border border-gray-200 rounded-sm shadow-sm p-4",       title: "text-gray-800", text: "text-gray-500", link: "text-purple-700 hover:text-purple-800" },
@@ -33,6 +34,7 @@ const STYLES = {
     purple: { wrap: "bg-purple-50/60 border border-purple-100 rounded-sm p-4",        title: "text-purple-900", text: "text-purple-700", link: "text-purple-700 hover:text-purple-900" },
 }
 
+// Eski, düz (blok içermeyen) widget şekli — geriye dönük uyumluluk.
 function WidgetCard({ widget }) {
     const { title, text, link_url, link_label, style } = widget
     const s = STYLES[style] || STYLES.light
@@ -53,6 +55,115 @@ function WidgetCard({ widget }) {
                     </a>
                 )
             )}
+        </div>
+    )
+}
+
+const HEADING_SIZE = { sm: "text-xs", md: "text-sm", lg: "text-base" }
+const TEXT_SIZE = { xs: "text-[10px]", sm: "text-[11px]" }
+const ICON_SIZE = { sm: 16, md: 22, lg: 32 }
+const BADGE_COLORS = {
+    purple: "bg-purple-50 text-purple-700 border-purple-200",
+    green:  "bg-green-50 text-green-700 border-green-200",
+    amber:  "bg-amber-50 text-amber-700 border-amber-200",
+    red:    "bg-red-50 text-red-700 border-red-200",
+    gray:   "bg-gray-100 text-gray-600 border-gray-200",
+}
+
+function BlockIcon({ name, size, style }) {
+    const Icon = name ? fieldIconComponent(name) : null
+    if (!Icon) return null
+    return (
+        <Suspense fallback={null}>
+            <Icon size={size} style={style} />
+        </Suspense>
+    )
+}
+
+// Tek bir bloğu render eder — bkz. admin WidgetBuilderPage.jsx'teki AYNI
+// blok tipi listesi (heading/text/icon/button/badge/list/divider).
+function Block({ block, containerIsDark }) {
+    const colorStyle = block.color ? { color: block.color } : undefined
+    const mutedText = containerIsDark ? "text-gray-400" : "text-gray-500"
+    const align = block.align === "center" ? "text-center justify-center" : block.align === "right" ? "text-right justify-end" : "text-left justify-start"
+
+    switch (block.type) {
+        case "heading":
+            return (
+                <h3 className={`font-bold leading-snug flex items-center gap-1.5 ${HEADING_SIZE[block.size] || HEADING_SIZE.md} ${align}`} style={colorStyle}>
+                    {block.icon && <BlockIcon name={block.icon} size={14} />}
+                    {block.text}
+                </h3>
+            )
+        case "text":
+            return (
+                <p className={`font-medium leading-relaxed ${TEXT_SIZE[block.size] || TEXT_SIZE.sm} ${mutedText}`} style={colorStyle}>
+                    {block.text}
+                </p>
+            )
+        case "icon":
+            return (
+                <div className={`flex ${align}`}>
+                    <BlockIcon name={block.icon} size={ICON_SIZE[block.size] || ICON_SIZE.md} style={colorStyle} />
+                </div>
+            )
+        case "button": {
+            const isInternal = (block.link_url || "").startsWith("/")
+            const cls = block.style === "outline"
+                ? "border border-purple-400 text-purple-700 hover:bg-purple-50"
+                : "bg-purple-600 hover:bg-purple-700 text-white"
+            const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-[11px] font-bold uppercase tracking-wider transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
+            if (!block.link_url) return btnBody
+            return isInternal
+                ? <Link to={block.link_url}>{btnBody}</Link>
+                : <a href={block.link_url} target="_blank" rel="noopener noreferrer">{btnBody}</a>
+        }
+        case "badge":
+            return (
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${BADGE_COLORS[block.color] || BADGE_COLORS.purple}`}>
+                    {block.label}
+                </span>
+            )
+        case "list":
+            return (
+                <ul className="flex flex-col gap-1.5">
+                    {(block.items || []).map((item, i) => (
+                        <li key={i} className={`flex items-start gap-2 text-[11px] font-medium ${mutedText}`}>
+                            {item.icon && <span className="mt-0.5 flex-shrink-0"><BlockIcon name={item.icon} size={13} /></span>}
+                            <span>{item.text}</span>
+                        </li>
+                    ))}
+                </ul>
+            )
+        case "divider":
+            return <hr className={containerIsDark ? "border-gray-800" : "border-gray-100"} />
+        default:
+            return null
+    }
+}
+
+// Yeni, blok tabanlı widget kartı — config.container kartın dış görünümünü,
+// config.blocks sırayla iç içeriğini belirler.
+function BlockWidgetCard({ widget }) {
+    const container = widget.config?.container || {}
+    const blocks = widget.config?.blocks || []
+    const style = container.style || widget.style || "light"
+    const isDark = style === "dark"
+    const isCustom = style === "custom"
+
+    const wrapClass = isCustom
+        ? "rounded-sm shadow-sm p-4 border"
+        : (STYLES[style] || STYLES.light).wrap
+    const wrapStyle = isCustom
+        ? { backgroundColor: container.bg_color || "#ffffff", color: container.text_color || undefined, borderColor: "rgba(0,0,0,0.08)" }
+        : undefined
+    const alignClass = container.align === "center" ? "items-center text-center" : "items-start text-left"
+
+    return (
+        <div className={wrapClass} style={wrapStyle}>
+            <div className={`flex flex-col gap-2.5 ${alignClass}`}>
+                {blocks.map((b, i) => <Block key={b.id || i} block={b} containerIsDark={isDark} />)}
+            </div>
         </div>
     )
 }
@@ -94,8 +205,8 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
                         <Package size={20} />
                     </div>
                     <div>
-                        <p className="text-sm font-bold text-gray-800">{widget.title || "Portföy Özeti"}</p>
-                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{widget.text || "Stok özetiniz"}</p>
+                        <p className="text-sm font-bold text-gray-800">{widget.config?.title || widget.title || "Portföy Özeti"}</p>
+                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{widget.config?.text || widget.text || "Stok özetiniz"}</p>
                     </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -126,6 +237,9 @@ export default function FormWidgets({ widgets = [], categoryId }) {
                     // sahte/sıfır sayı göstermek yerine hiç render etmiyoruz.
                     if (!categoryId) return null
                     return <PortfolioStatsWidgetCard key={i} widget={w} categoryId={categoryId} />
+                }
+                if (w.config?.blocks?.length) {
+                    return <BlockWidgetCard key={i} widget={w} />
                 }
                 return <WidgetCard key={i} widget={w} />
             })}

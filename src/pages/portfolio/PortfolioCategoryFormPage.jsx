@@ -255,6 +255,8 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
 
+                        <FormWidgets widgets={category.middle_widgets} categoryId={category.id} />
+
                         {isLastWizardStep && (
                             <div className="pt-4 border-t border-gray-100">
                                 <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached}
