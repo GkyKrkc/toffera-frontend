@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, Suspense } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
@@ -6,32 +6,14 @@ import api from "@/lib/axios"
 import echo from "@/lib/echo"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
+import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import {
     Search,
     Car, Wrench,
     ChevronRight, MapPin, Building2, Laptop,
     Filter, ShieldCheck, Clock, MessageSquare,
     Tag, ChevronDown, Lock,
-    Home, Briefcase, ShoppingBag, Smartphone, Cpu,
 } from 'lucide-react';
-
-// Kategori ikonları Filament admin panelinde serbest metin olarak
-// (kebab-case lucide-react ikon adı, örn. "building-2") giriliyor.
-// Bütün lucide-react kütüphanesini import etmemek için (bundle boyutu),
-// bilinen/olası kategori ikonları burada elle eşleniyor — eşleşme
-// bulunamazsa ikon basitçe gösterilmez.
-const CATEGORY_ICON_MAP = {
-    "building-2": Building2,
-    "car": Car,
-    "laptop": Laptop,
-    "home": Home,
-    "briefcase": Briefcase,
-    "shopping-bag": ShoppingBag,
-    "smartphone": Smartphone,
-    "cpu": Cpu,
-    "tag": Tag,
-    "wrench": Wrench,
-};
 
 // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan yatay kategori şeridi.
 // amac: "buy" → talep (demand) oluşturma sayfalarına götürür.
@@ -111,14 +93,21 @@ function DemandCountdown({ expiresAt }) {
 
 // --- YARDIMCI BİLEŞEN: Katlanabilir (Accordion) Kategori Menüsü ---
 // `cat` backend'deki /api/categories'ten geliyor (bkz. DemandController::
-// categories()) — alt kategoriler `children` alanında, ikon ise
-// CATEGORY_ICON_MAP ile eşleşen bir kebab-case string (`cat.icon`).
+// categories()) — alt kategoriler `children` alanında, ikon ise admin
+// panelinde IconPicker ile seçilen kebab-case bir lucide-react ikon adı
+// (`cat.icon`, ör. "laptop", "car-front"). ÖNCEDEN burada sadece 10
+// ikonluk elle-yazılmış bir CATEGORY_ICON_MAP vardı — admin'in kürate
+// listesi (bkz. admin fieldIcons.js, şu an 40 ikon) veya serbest metinle
+// girilen ~1500 ikondan biri eşleşmediğinde ikon HİÇ görünmüyordu. Artık
+// diğer her yerde (DynamicCategoryFields.jsx FieldLabel) kullanılan AYNI
+// paylaşılan çözümleyici (fieldIconComponent) kullanılıyor — kürate 24/40
+// ikon anında, kürate dışı her geçerli isim tek bir lazy chunk'tan.
 const CategoryItem = ({ cat, level = 0 }) => {
     const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
     const children = cat.children || [];
     const hasChildren = children.length > 0;
-    const Icon = CATEGORY_ICON_MAP[cat.icon] || null;
+    const Icon = cat.icon ? fieldIconComponent(cat.icon) : null;
 
     // YAPRAK kategoriye tıklanınca: kategorinin admin panelinde seçilen
     // "Kullanılacak Form"a (form_component) göre doğru talep oluşturma
@@ -141,7 +130,11 @@ const CategoryItem = ({ cat, level = 0 }) => {
             >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                        {Icon && <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />}
+                        {Icon && (
+                            <Suspense fallback={null}>
+                                <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />
+                            </Suspense>
+                        )}
                         <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[12px]'}`}>{cat.name}</span>
                     </div>
                     {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
