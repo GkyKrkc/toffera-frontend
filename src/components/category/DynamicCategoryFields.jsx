@@ -145,6 +145,112 @@ export function dynamicFieldHasValue(field, val) {
     return !!val
 }
 
+// "7 Ağu 2026" biçiminde kısa TR tarih gösterimi — description/otomatik
+// başlık üretiminde (bkz. describeDynamicFieldValue) kullanılıyor, diğer
+// sayfalardaki (DashboardPage.jsx, NotificationsPage.jsx vb.) AYNI
+// toLocaleDateString("tr-TR", {day,month}) kalıbıyla tutarlı.
+function formatTrDateShort(dateStr) {
+    if (!dateStr) return ""
+    const d = new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return String(dateStr)
+    return d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" })
+}
+
+// Bir alanın DOLU değerini kısa, okunur bir metne çevirir (ör. cascade
+// { il: "İstanbul", ilçe: "Kadıköy" } -> "İstanbul / Kadıköy") — otomatik
+// talep başlığı/açıklaması üretiminde (bkz. buildAutoTitleDescription,
+// GenericDemandPage.jsx) kullanılıyor. Alan boşsa/anlamsızsa null döner.
+// divider/file/system_* tipleri BİLEREK hiç metne çevrilmez — bunlar ya
+// gerçek bir "özellik" değil (divider) ya da zaten kendi başlarına
+// başlık/açıklama alanı (system_title/system_description, dairesel
+// bağımlılığı önlemek için) ya da metne dökülemez ikili veri (file).
+export function describeDynamicFieldValue(field, val) {
+    if (val === undefined || val === null || val === "") return null
+    const skip = ["divider", "file", "system_budget", "system_duration", "system_title", "system_description"]
+    if (skip.includes(field.type)) return null
+
+    if (field.type === "checkbox" || field.type === "multiselect") {
+        return Array.isArray(val) && val.length ? val.join(", ") : null
+    }
+    if (field.type === "toggle") {
+        return val ? field.label : null
+    }
+    if (field.type === "cascade") {
+        if (!val || typeof val !== "object") return null
+        const parts = (field.levels || [])
+            .map(lvl => val[lvl.key])
+            .filter(v => (Array.isArray(v) ? v.length : v))
+            .map(v => Array.isArray(v) ? v.join(", ") : v)
+        return parts.length ? parts.join(" / ") : null
+    }
+    if (field.type === "component_status") {
+        if (!val || typeof val !== "object") return null
+        const statuses = field.statuses || []
+        const defaultVal = statuses[0]?.value
+        const parts = (field.parts || [])
+            .filter(p => val[p.key] && val[p.key] !== defaultVal)
+            .map(p => {
+                const st = statuses.find(s => s.value === val[p.key])
+                return `${p.label}: ${st?.label || val[p.key]}`
+            })
+        return parts.length ? parts.join(", ") : null
+    }
+    if (field.type === "date_range") {
+        if (!val?.start || !val?.end) return null
+        return `${formatTrDateShort(val.start)} – ${formatTrDateShort(val.end)}`
+    }
+    if (field.type === "date") {
+        return formatTrDateShort(val)
+    }
+    if (field.type === "phone") {
+        return formatTRPhone(val) || null
+    }
+    if (field.type === "number") {
+        const num = Number(val)
+        if (!Number.isFinite(num)) return null
+        return field.number_format === "currency"
+            ? `${num.toLocaleString("tr-TR")} ${field.currency_symbol || "₺"}`
+            : String(val)
+    }
+    // text/textarea/select/radio/email/url/time — değer zaten okunur bir
+    // metin (select/radio'da options'ın kendisi, bkz. dosya başı dokümanı).
+    return String(val).trim() || null
+}
+
+// Kategori adı + doldurulmuş form alanlarından otomatik bir talep başlığı
+// ve açıklaması üretir — GenericDemandPage.jsx bunu kullanıcı elle
+// düzenlemediği SÜRECE (bkz. titleTouched/descTouched state'i) her alan
+// değişikliğinde yeniden çağırıp Talep Başlığı/Açıklama kutularını
+// canlı doldurur. Kullanıcı bir kez elle değiştirdiğinde bu otomatik
+// doldurma o alan için durur — üretilen değer sadece bir "akıllı
+// varsayılan", zorunlu/tek seçenek değil.
+export function buildAutoTitleDescription(categoryName, schema, values) {
+    const parts = []
+    ;(schema || []).forEach(field => {
+        const text = describeDynamicFieldValue(field, values?.[field.key])
+        if (text) parts.push({ label: field.label, text })
+    })
+
+    if (!categoryName) return { title: "", description: "" }
+    if (!parts.length) return { title: `${categoryName} Talebi`, description: "" }
+
+    // Başlığa sadece ilk birkaç anlamlı değer eklenir (kısa/okunur kalsın
+    // diye) — sayısal/tarihsel alanlarda etiket de eklenir (tek başına
+    // "3" ya da "7 Ağu 2026" anlamsız kalır), select/cascade gibi zaten
+    // kendini açıklayan alanlarda sadece değer yazılır.
+    const needsLabel = new Set(["number", "date", "date_range", "time"])
+    const titleBits = parts.slice(0, 3).map(p => {
+        const field = schema.find(f => f.label === p.label)
+        return needsLabel.has(field?.type) ? `${p.label}: ${p.text}` : p.text
+    })
+    let title = `${titleBits.join(", ")} — ${categoryName} Talebi`
+    if (title.length > 100) title = title.slice(0, 97) + "…"
+
+    const description = `${categoryName} arıyorum:\n` + parts.map(p => `• ${p.label}: ${p.text}`).join("\n")
+
+    return { title, description }
+}
+
 // Alan etiketinin yanındaki (?) yardım balonu — eskiden native `title`
 // niteliğine güveniyordu (fareyle üzerine gelip GECİKMELİ görünen, dokunmatik
 // cihazlarda HİÇ görünmeyen tarayıcı tooltip'i) — bu yüzden admin'in

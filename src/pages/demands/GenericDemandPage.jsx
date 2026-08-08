@@ -33,7 +33,7 @@ import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
@@ -146,11 +146,33 @@ export default function GenericDemandPage() {
         title,
         description: desc,
     }
+
+    // Talep başlığı/açıklaması artık seçilen form elemanlarına göre OTOMATİK
+    // üretilir (bkz. DynamicCategoryFields.jsx buildAutoTitleDescription) —
+    // ama sadece kullanıcı o alana HİÇ elle dokunmadığı sürece; ilk elle
+    // düzenlemeden sonra o alan için otomatik doldurma tamamen durur (akıllı
+    // varsayılan, dayatma değil). handleTitleChange/handleDescChange hem
+    // sistem alanı (system_title/system_description, mergedOnChange
+    // üzerinden) hem de eski sabit input/textarea (hasSystemTitle false
+    // olduğunda) için TEK ortak "elle değiştirildi" işaretleme noktası.
+    const [titleTouched, setTitleTouched] = useState(false)
+    const [descTouched, setDescTouched] = useState(false)
+    const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
+    const handleDescChange = value => { setDescTouched(true); setDesc(value) }
+
+    useEffect(() => {
+        if (titleTouched && descTouched) return
+        const auto = buildAutoTitleDescription(category?.name, statSchema, mergedValues)
+        if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
+        if (!descTouched && auto.description !== desc) setDesc(auto.description)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [JSON.stringify(mergedValues), category?.name, titleTouched, descTouched])
+
     const mergedOnChange = (key, value) => {
         if (key === "max_budget") { setMaxBudget(value); return }
         if (key === "duration_hours") { setDurationHours(value); return }
-        if (key === "title") { setTitle(value); return }
-        if (key === "description") { setDesc(value); return }
+        if (key === "title") { handleTitleChange(value); return }
+        if (key === "description") { handleDescChange(value); return }
         setFeature(key, value)
     }
 
@@ -319,11 +341,11 @@ export default function GenericDemandPage() {
                         {!hasSystemTitle && (
                             <div>
                                 <SectionHeader>TALEP BAŞLIĞI & AÇIKLAMA</SectionHeader>
-                                <input type="text" value={title} onChange={e => setTitle(e.target.value)}
+                                <input type="text" value={title} onChange={e => handleTitleChange(e.target.value)}
                                        placeholder={`${category.name} arıyorum`}
                                        className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                 {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                                <textarea value={desc} onChange={e => setDesc(e.target.value)} rows={4}
+                                <textarea value={desc} onChange={e => handleDescChange(e.target.value)} rows={4}
                                           placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
                                           className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
                             </div>
