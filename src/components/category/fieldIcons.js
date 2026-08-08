@@ -23,13 +23,21 @@ import { LUCIDE_ICON_NAMES } from "./lucideIconNames.js"
 import {
   Car, Home, Smartphone, User, MapPin, Calendar, Banknote, Percent, Ruler, Gauge, Fuel, Palette,
   Shield, FileText, Tag, Star, Phone, Mail, Clock, Package, Wrench, Layers, Building2, Sofa,
+  Laptop, Tablet, Watch, Headphones, Shirt, Baby, Dumbbell, BookOpen, Gamepad2, Camera, Tv,
+  Truck, PawPrint, Gem, ShoppingBag, Cpu,
 } from "lucide-react"
 
+// admin/src/components/categories/fieldIcons.js İLE BİREBİR AYNI — 24'ten
+// 40'a çıkarıldı (kategori ikonları form alanı ikonlarından daha geniş bir
+// pazaryeri alan setini kapsamalı).
 export const FIELD_ICONS = {
   car: Car, home: Home, smartphone: Smartphone, user: User, "map-pin": MapPin, calendar: Calendar,
   banknote: Banknote, percent: Percent, ruler: Ruler, gauge: Gauge, fuel: Fuel, palette: Palette,
   shield: Shield, "file-text": FileText, tag: Tag, star: Star, phone: Phone, mail: Mail,
   clock: Clock, package: Package, wrench: Wrench, layers: Layers, building: Building2, sofa: Sofa,
+  laptop: Laptop, tablet: Tablet, watch: Watch, headphones: Headphones, shirt: Shirt, baby: Baby,
+  dumbbell: Dumbbell, book: BookOpen, gamepad: Gamepad2, camera: Camera, tv: Tv, truck: Truck,
+  "paw-print": PawPrint, gem: Gem, "shopping-bag": ShoppingBag, cpu: Cpu,
 }
 
 // "car-front" gibi kebab-case bir ikon adını lucide-react'in PascalCase
