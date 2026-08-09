@@ -32,7 +32,6 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
-import RightPanel from "@/pages/demands/_shared/RightPanel"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
@@ -373,36 +372,43 @@ export default function GenericDemandPage() {
                 </>
             }
             right={
-                <>
-                <RightPanel
-                    summaryTitle="Talep Özeti"
-                    summary={
-                        <>
-                            <p className="text-xs font-bold text-purple-950 truncate">{title || `${category.name} Talebi`}</p>
-                            <p className="text-[10px] text-purple-700 font-medium">
-                                {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
-                            </p>
-                            {statSchema.length > 0 && (
-                                <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
-                            )}
-                        </>
-                    }
-                    checks={[
-                        { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-                        { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
-                        { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
-                        ...statSchema.filter(sf => sf.required).map(sf => ({
-                            ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
-                            label: `${sf.label} dolduruldu`,
-                            warn: `${sf.label} dolduruldu`,
-                        })),
-                    ]}
-                    tips={[
-                        { icon: <Zap size={13} />, color: "text-amber-400", bg: "border-gray-800", text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
-                    ]}
+                <FormWidgets
+                    widgets={category.right_widgets}
+                    contextValues={{
+                        summaryTitle: "Talep Özeti",
+                        // "Talep Özeti" + "Form Tamamlanma Oranı" paneli artık
+                        // hardcoded değil — bir "hazır widget" (form_progress_summary,
+                        // bkz. FormWidgets.jsx). İçeriği sayfaya özgü olduğu için
+                        // (schema/başlık/bütçe burada hesaplanıyor) contextValues
+                        // ile besleniyor, tıpkı fiyat kıyaslama widget'larının
+                        // contextValues.marka/model beklemesi gibi. Admin bu
+                        // widget'ı kategoriden kaldırırsa panel görünmez.
+                        summary: (
+                            <>
+                                <p className="text-xs font-bold text-purple-950 truncate">{title || `${category.name} Talebi`}</p>
+                                <p className="text-[10px] text-purple-700 font-medium">
+                                    {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
+                                </p>
+                                {statSchema.length > 0 && (
+                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
+                                )}
+                            </>
+                        ),
+                        checks: [
+                            { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
+                            { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
+                            { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
+                            ...statSchema.filter(sf => sf.required).map(sf => ({
+                                ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
+                                label: `${sf.label} dolduruldu`,
+                                warn: `${sf.label} dolduruldu`,
+                            })),
+                        ],
+                        tips: [
+                            { icon: <Zap size={13} />, color: "text-amber-400", bg: "border-gray-800", text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
+                        ],
+                    }}
                 />
-                <FormWidgets widgets={category.right_widgets} />
-                </>
             }
         />
     )

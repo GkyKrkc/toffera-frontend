@@ -28,6 +28,7 @@ import { ArrowRight, ExternalLink, Package, TrendingUp } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import CategoryTree from "@/components/category/CategoryTree.jsx"
+import RightPanel from "@/pages/demands/_shared/RightPanel.jsx"
 
 // portfolio_stats kartının üst şeridi + ikon kutusu rengi — kategoriye bağlı
 // kullanımda hep mor'du, artık SAYFA bazlı (categoryId'siz, widget.config.
@@ -339,6 +340,33 @@ function DemandCategoryTreeWidgetCard({ widget }) {
     return <CategoryTree title={widget.config?.title || widget.title || "Almak İstiyorum"} />
 }
 
+// form_progress_summary — GenericDemandPage.jsx/PortfolioCategoryFormPage.jsx
+// gibi sihirbaz/form sayfalarındaki "Talep/Kayıt Özeti" + "Form Tamamlanma
+// Oranı" panelini (bkz. RightPanel.jsx) saran hazır widget. Bu widget
+// KENDİ BAŞINA veri üretmez — panelin içeriği (canlı önizleme JSX'i,
+// doluluk kontrol listesi) inherently sayfaya özgü olduğu için, çağıran
+// sayfa bunları contextValues.summary/checks/tips ile besler (tıpkı fiyat
+// kıyaslama widget'larının contextValues.marka/model beklemesi gibi).
+// contextValues.checks yoksa (yanlışlıkla context'siz bir sayfaya
+// eklenirse) "dürüst veri" ilkesiyle sessizce render edilmez.
+//
+// Başlık: sayfa "Talep Özeti" (müşteri) ya da "Kayıt Özeti" (uzman/galeri
+// portföy) gibi FARKLI metinler kullanabiliyor ama widget TANIMI (config.
+// title) her iki tarafta da AYNI paylaşılan kayıt — bu yüzden sayfanın
+// verdiği contextValues.summaryTitle, admin'in widget.config.title'ından
+// ÖNCELİKLİDİR.
+function FormProgressSummaryWidgetCard({ widget, contextValues }) {
+    if (!contextValues?.checks?.length) return null
+    return (
+        <RightPanel
+            summaryTitle={contextValues.summaryTitle || widget.config?.title || widget.title || "Talep Özeti"}
+            summary={contextValues.summary}
+            checks={contextValues.checks}
+            tips={contextValues.tips || []}
+        />
+    )
+}
+
 // Ortak "az emsal → dürüst uyarı" kartı — hem vasıta hem emlak fiyat
 // kıyaslama widget'larında AYNI görünüm kullanılıyor.
 function BenchmarkShell({ icon: Icon, title, text, children }) {
@@ -483,6 +511,9 @@ export default function FormWidgets({ widgets = [], categoryId, contextValues })
                 }
                 if (w.type === "demand_category_tree") {
                     return <DemandCategoryTreeWidgetCard key={i} widget={w} />
+                }
+                if (w.type === "form_progress_summary") {
+                    return <FormProgressSummaryWidgetCard key={i} widget={w} contextValues={contextValues} />
                 }
                 if (w.type === "vehicle_price_benchmark") {
                     // marka seçilmeden (contextValues.marka yok) HİÇ render

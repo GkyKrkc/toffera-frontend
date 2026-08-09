@@ -30,7 +30,6 @@ import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck } from "lucide-
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
-import RightPanel from "@/pages/demands/_shared/RightPanel"
 import FormWidgets from "@/components/category/FormWidgets"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
@@ -271,10 +270,16 @@ export default function PortfolioCategoryFormPage() {
                 </>
             }
             right={
-                <>
-                    <RightPanel
-                        summaryTitle="Kayıt Özeti"
-                        summary={
+                <FormWidgets
+                    widgets={category.right_widgets}
+                    categoryId={category.id}
+                    contextValues={{
+                        // bkz. GenericDemandPage.jsx'teki AYNI dönüşüm notu —
+                        // "Kayıt Özeti" + "Form Tamamlanma Oranı" paneli artık
+                        // form_progress_summary hazır widget'ı, contextValues
+                        // ile besleniyor.
+                        summaryTitle: "Kayıt Özeti",
+                        summary: (
                             <>
                                 <p className="text-xs font-bold text-purple-950 truncate">{form.title || `${category.name} Kaydı`}</p>
                                 <p className="text-[10px] text-purple-700 font-medium">
@@ -284,18 +289,17 @@ export default function PortfolioCategoryFormPage() {
                                     <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
                                 )}
                             </>
-                        }
-                        checks={[
+                        ),
+                        checks: [
                             { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
                             ...statSchema.filter(sf => sf.required).map(sf => ({
                                 ok: dynamicFieldHasValue(sf, form.features[sf.key]),
                                 label: `${sf.label} dolduruldu`,
                                 warn: `${sf.label} dolduruldu`,
                             })),
-                        ]}
-                    />
-                    <FormWidgets widgets={category.right_widgets} categoryId={category.id} />
-                </>
+                        ],
+                    }}
+                />
             }
         />
     )
