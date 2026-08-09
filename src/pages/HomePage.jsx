@@ -7,6 +7,7 @@ import echo from "@/lib/echo"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import FormWidgets from "@/components/category/FormWidgets"
+import PageGrid from "@/components/layout/PageGrid"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import {
     Search,
@@ -174,13 +175,13 @@ export default function HomePage() {
 
     // Kategoriden BAĞIMSIZ, admin panelden Anasayfa'ya (page_key="homepage")
     // bağlanan sol/orta/sağ widget'lar — bkz. backend Widget::PAGE_KEYS,
-    // GET /page-widgets/{pageKey}. BİLEREK PageGrid'e (12'lik grid) TAŞINMADI
-    // — bu sayfanın sol menüsü (kategori ağacı) mobilde hamburger'la aç/kapa
-    // yapıyor ve canlı talep listesi WebSocket'e bağlı animasyonlar taşıyor;
-    // PageGrid'in sıralama/breakpoint davranışı bunları bozabilirdi. Bunun
-    // yerine widget'lar mevcut flex düzenine EKLENDİ (sol menünün altına,
-    // içeriğin üstüne, sağa yeni bir kolon olarak) — davranış aynı, sadece
-    // widget varsa görünür.
+    // GET /page-widgets/{pageKey}. Artık diğer sayfalarla (Vitrin, Vasıta/
+    // Emlak Portföy Listeleri) AYNI paylaşılan PageGrid iskeletini kullanıyor
+    // — mobil hamburger aç/kapa davranışı `left` prop'unun İÇERİĞİNE
+    // (isMobileMenuOpen ? 'block' : 'hidden' lg:block) taşındı, PageGrid'in
+    // kendisi sadece kolon genişliği/sırası ile ilgileniyor. WebSocket'e
+    // bağlı canlı talep listesi animasyonları (rowRefs/listRef) merkez
+    // kolonun İÇİNDE, değişmeden duruyor.
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] });
 
     useEffect(() => {
@@ -538,10 +539,14 @@ export default function HomePage() {
             {/* ANA İÇERİK - HOME VİEW */}
             <div className="flex flex-col flex-1 w-full">
 
-                <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex flex-col md:flex-row gap-6 flex-1">
-
-                    {/* SOL MENÜ */}
-                    <div className={`${isMobileMenuOpen ? 'flex' : 'hidden'} md:flex w-full md:w-64 flex-shrink-0 flex-col gap-4`}>
+                <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+                    <PageGrid
+                        leftSpan={3}
+                        centerSpan={pageWidgets.right_widgets.length > 0 ? 8 : 12}
+                        rightSpan={4}
+                        wrapCenter={false}
+                        left={
+                            <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
                         <aside className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden h-max">
                             <div className="bg-gray-100 p-3 border-b border-gray-200">
                                 <h2 className="font-bold text-gray-700 text-sm">Almak İstiyorum</h2>
@@ -562,10 +567,10 @@ export default function HomePage() {
                         {pageWidgets.left_widgets.length > 0 && (
                             <FormWidgets widgets={pageWidgets.left_widgets} />
                         )}
-                    </div>
-
-                    {/* SAĞ İÇERİK */}
-                    <section className="flex-1 w-full overflow-hidden">
+                            </div>
+                        }
+                        center={
+                            <div className="overflow-hidden">
 
                         {pageWidgets.middle_widgets.length > 0 && (
                             <div className="flex flex-col gap-4 mb-6">
@@ -824,15 +829,14 @@ export default function HomePage() {
                                 )
                             })}
                         </ul>
-                    </section>
-
-                    {/* SAĞ WIDGET KOLONU — sadece Anasayfa'ya (page_key=
-                        "homepage") bağlı sağ widget varsa render edilir. */}
-                    {pageWidgets.right_widgets.length > 0 && (
-                        <aside className="w-full md:w-72 flex-shrink-0 flex flex-col gap-4 h-max">
-                            <FormWidgets widgets={pageWidgets.right_widgets} />
-                        </aside>
-                    )}
+                            </div>
+                        }
+                        right={
+                            pageWidgets.right_widgets.length > 0
+                                ? <FormWidgets widgets={pageWidgets.right_widgets} />
+                                : null
+                        }
+                    />
                 </main>
             </div>
 

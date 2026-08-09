@@ -8,6 +8,8 @@ import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
+import PageGrid from "@/components/layout/PageGrid"
+import FormWidgets from "@/components/category/FormWidgets"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 
@@ -132,11 +134,26 @@ export default function PortfolioCategoryPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <PageGrid
+                    leftSpan={3}
+                    centerSpan={category?.right_widgets?.length ? 8 : 12}
+                    rightSpan={4}
+                    wrapCenter={false}
+                    right={category?.right_widgets?.length ? <FormWidgets widgets={category.right_widgets} /> : null}
+                    left={
+                        <>
+                            <PortfolioSidebar />
+                            {category?.left_widgets?.length > 0 && (
+                                <FormWidgets widgets={category.left_widgets} />
+                            )}
+                        </>
+                    }
+                    center={
+                        <div className="space-y-4">
 
-                    <PortfolioSidebar />
-
-                    <div className="md:col-span-3 space-y-4">
+                        {category?.middle_widgets?.length > 0 && (
+                            <FormWidgets widgets={category.middle_widgets} />
+                        )}
 
                         {!categoryLoading && !category && (
                             <div className="bg-amber-50 border border-amber-200 rounded-sm p-4 flex items-start gap-2.5">
@@ -245,8 +262,9 @@ export default function PortfolioCategoryPage() {
                                 </div>
                             )}
                         </div>
-                    </div>
-                </div>
+                        </div>
+                    }
+                />
             </main>
 
             {imageItem && (
