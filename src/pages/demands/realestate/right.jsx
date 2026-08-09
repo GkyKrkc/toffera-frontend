@@ -8,20 +8,30 @@
 // olarak veriliyor — bkz. realestate/index.jsx'in "gayrimenkul"
 // kategorisinden çektiği rightWidgets (Category::widgetsFor()). Admin
 // bu widget'ı "Gayrimenkul" kategorisinden kaldırırsa panel görünmez.
+//
+// "kategori"/"islem_tipi" artık DÜZ prop değil, dinamik şemanın "select"
+// alanları — değerleri ZATEN okunur Türkçe etiket (ör. "Satılık",
+// "Arsa & Arazi"), eskisi gibi value→label çevirisi (katLabelOf/
+// islemLabelOf) GEREKMİYOR. Lokasyon da artık "konum" cascade alanı
+// ({il, ilce, mahalleler}) — useTurkiyeLocation hook'u kaldırıldı.
 import { Zap, Shield, AlertTriangle } from "lucide-react"
 import FormWidgets from "@/components/category/FormWidgets"
-import { katLabelOf, islemLabelOf } from "./realEstateConfig"
 
-export default function RealEstateRight({ condition, kategori, islemTipi, il, ilce, mahalleler, maxBudget, duration, features, uploadFile, rightWidgets = [] }) {
-    const katLabel = katLabelOf(kategori).split(" ")[0]
-    const islemLabel = islemLabelOf(islemTipi)
+export default function RealEstateRight({ condition, maxBudget, duration, features, uploadFile, rightWidgets = [] }) {
+    const kategori = features.kategori || ""
+    const islemLabel = features.islem_tipi || ""
+    const konum = features.konum || {}
+    const il = konum.il
+    const ilce = konum.ilce
+    const mahalleler = konum.mahalleler || []
+    const katLabel = kategori.split(" ")[0]
 
     const checks = [
-        { ok: !!islemTipi, label: "İşlem tipi seçildi", warn: "İşlem tipi seçilmedi" },
+        { ok: !!islemLabel, label: "İşlem tipi seçildi", warn: "İşlem tipi seçilmedi" },
         { ok: !!kategori, label: "Gayrimenkul kategorisi seçildi", warn: "Kategori seçilmedi" },
         { ok: !!il, label: "Şehir seçildi", warn: "Şehir seçilmedi" },
         { ok: !!ilce, label: "İlçe seçildi", warn: "İlçe seçilmedi" },
-        { ok: !!features.oda_sayisi || kategori === "arsa", label: "Oda sayısı girildi", warn: "Oda sayısı belirtilmedi" },
+        { ok: !!features.oda_sayisi || kategori === "Arsa & Arazi", label: "Oda sayısı girildi", warn: "Oda sayısı belirtilmedi" },
         { ok: !!features.metrekare, label: "Metrekare girildi", warn: "Metrekare belirtilmedi" },
         { ok: !!maxBudget && Number(maxBudget) > 0, label: "Maksimum bütçe belirlendi", warn: "Bütçe girilmedi" },
         { ok: !!duration.expires_at, label: "Yayım süresi belirlendi", warn: "Yayım süresi seçilmedi" },
@@ -33,7 +43,7 @@ export default function RealEstateRight({ condition, kategori, islemTipi, il, il
         { icon: <Shield size={12} />, color: "text-purple-400", bg: "bg-purple-400/10 border-purple-400/20", text: "Kredi uygunluğu ve tapu durumunu belirtmeniz mülk sahiplerinin dikkatini çeker." },
     ]
 
-    const mahStr = (mahalleler || []).length
+    const mahStr = mahalleler.length
         ? (mahalleler.length <= 2 ? mahalleler.join(", ") : `${mahalleler.slice(0, 2).join(", ")} +${mahalleler.length - 2}`)
         : ""
 

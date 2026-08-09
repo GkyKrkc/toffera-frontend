@@ -2,20 +2,19 @@ import { useState, useEffect } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import {
     Car, ChevronRight, Save, ChevronDown, Loader2, Image, ImagePlus, FileText,
-    RefreshCw, AlertTriangle, AlertCircle,
+    RefreshCw, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
-import CAR_DATA from "@/data/carData"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
-import VehicleDamageSchema from "@/components/portfolio/VehicleDamageSchema"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
+import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
 // Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
 // formla AYNI kaynaktan besleniyor: marka/model/yıl, KM, yakıt, vites, renk,
 // boya/değişen sınıfı ve seçenek metinleri buradan geliyor. Amaç: talep ile
@@ -32,14 +31,17 @@ import PageGrid from "@/components/layout/PageGrid"
 // "KATEGORİ & MARKA" bölümünde, formun İÇİNDE (ayrı bir tam ekran adım DEĞİL)
 // bir buton grubu olarak yapılıyor — kullanıcının hesabına atanmış gerçek DB
 // kategorileri arasından seçilen category_id doğrudan kaydediliyor.
-import {
-    BOYA_OPTIONS, DEGISEN_OPTIONS, KABUL_EDILEMEZ,
-    YILLAR, YAKIT_OPTIONS, VITES_OPTIONS, RENK_OPTIONS,
-} from "@/pages/demands/vehicle/vehicleConfig"
-// Not: KM alanı talep formunda "0-10.000 km" gibi bir ARALIK (KM_OPTIONS) ile
-// seçiliyor çünkü alıcı bir tercih aralığı belirtiyor. Galerici ise elindeki
-// aracın GERÇEK kilometresini bildiği için burada net bir sayı giriyor —
-// bu yüzden KM_OPTIONS bilerek kullanılmıyor.
+// Marka/Model/Donanım, Yıl, KM, Yakıt, Vites, Renk, Boya & Değişen Durumu,
+// Hasar Şeması (parça bazlı), Ekspertiz & Geçmiş alanları ARTIK hardcoded
+// değil — "Vasıta" DynamicForm'unun agent şemasından (bkz.
+// selectedCategory.form_schema, backend
+// 2026_08_09_140000_seed_vehicle_dynamic_form.php + AYRICA leaf kategorileri
+// (vasita-2el-arac-otomobil vb.) o forma bağlayan
+// 2026_08_10_100000_link_leaf_categories_to_dynamic_forms.php) DynamicCategoryFields
+// ile render ediliyor — talep formuyla (vehicle/form.jsx) AYNI şema, AYNI
+// bileşen. Not: KM alanı talep formunda bir ARALIK (KM_OPTIONS) iken burada
+// (agent_fields'ta) galericinin GERÇEK kilometresini girdiği bir sayı
+// alanı — iki taraf farklı ama BİLEREK ayrı tanımlı (bkz. migration notu).
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
@@ -47,14 +49,14 @@ const STATUS_OPTIONS = [
     { value: "sold",      label: "Satıldı" },
 ]
 
-// Portföy (satıcı/galerici) tarafında boya_degisen_tipi aynı değerlerle
-// (talep formuyla birebir aynı) tutuluyor — sadece etiket metni "olabilir"
-// gibi olasılıksal değil, aracın gerçek/bilinen durumunu yansıtacak şekilde.
-const BOYA_DEGISEN_TIPI_OPTIONS = [
-    { value: "boyasiz_degisensiz",     label: "Boyasız & Değişensiz", cls: "bg-gray-700 text-white border-gray-700" },
-    { value: "boya_degisen_olabilir",  label: "Boyalı / Değişen Var", cls: "bg-amber-500 text-white border-amber-500" },
-    { value: "agir_hasarli",           label: "Ağır Hasar Kaydı Var", cls: "bg-red-600 text-white border-red-600" },
-]
+// Portföy (satıcı/galerici) tarafında boya_degisen_tipi ARTIK dinamik
+// "select" alanı — DynamicCategoryFields'ta gösterilen METİN = saklanan
+// DEĞER (ayrım yok, bkz. agent_fields şeması), yani form.features.
+// boya_degisen_tipi doğrudan bu etiketlerden biri: "Boyasız & Değişensiz" /
+// "Boyalı / Değişen Var" / "Ağır Hasar Kaydı Var" — eski ham enum
+// ("boyasiz_degisensiz" vb.) DEĞİL. Bu sabit artık sadece açıklama
+// üretiminde "Boyalı / Değişen Var" durumunu tanımak için kullanılıyor.
+const BOYA_DEGISEN_OLABILIR_LABEL = "Boyalı / Değişen Var"
 
 // 81 il plaka kodu — plaka girilince il otomatik seçilsin diye.
 const PLAKA_IL = {1:"Adana",2:"Adıyaman",3:"Afyonkarahisar",4:"Ağrı",5:"Amasya",6:"Ankara",7:"Antalya",8:"Artvin",9:"Aydın",10:"Balıkesir",11:"Bilecik",12:"Bingöl",13:"Bitlis",14:"Bolu",15:"Burdur",16:"Bursa",17:"Çanakkale",18:"Çankırı",19:"Çorum",20:"Denizli",21:"Diyarbakır",22:"Edirne",23:"Elazığ",24:"Erzincan",25:"Erzurum",26:"Eskişehir",27:"Gaziantep",28:"Giresun",29:"Gümüşhane",30:"Hakkari",31:"Hatay",32:"Isparta",33:"Mersin",34:"İstanbul",35:"İzmir",36:"Kars",37:"Kastamonu",38:"Kayseri",39:"Kırklareli",40:"Kırşehir",41:"Kocaeli",42:"Konya",43:"Kütahya",44:"Malatya",45:"Manisa",46:"Kahramanmaraş",47:"Mardin",48:"Muğla",49:"Muş",50:"Nevşehir",51:"Niğde",52:"Ordu",53:"Rize",54:"Sakarya",55:"Samsun",56:"Siirt",57:"Sinop",58:"Sivas",59:"Tekirdağ",60:"Tokat",61:"Trabzon",62:"Tunceli",63:"Şanlıurfa",64:"Uşak",65:"Van",66:"Yozgat",67:"Zonguldak",68:"Aksaray",69:"Bayburt",70:"Karaman",71:"Kırıkkale",72:"Batman",73:"Şırnak",74:"Bartın",75:"Ardahan",76:"Iğdır",77:"Yalova",78:"Karabük",79:"Kilis",80:"Osmaniye",81:"Düzce"}
@@ -76,8 +78,8 @@ function buildPortfolioVehicleTitle({ isSifir, categoryName, selBrand, selModel,
 function buildPortfolioVehicleDescription({ isSifir, categoryName, selBrand, selModel, selVersion, features, price }) {
     if (!selBrand) return ""
     const katLbl = categoryName
-    const bt = features.boya_degisen_tipi || "boyasiz_degisensiz"
-    const btLabel = BOYA_DEGISEN_TIPI_OPTIONS.find(o => o.value === bt)?.label || ""
+    const bt = features.boya_degisen_tipi || "Boyasız & Değişensiz"
+    const btLabel = bt
 
     const satirlar = []
     satirlar.push(`${isSifir ? "Sıfır" : "2. El"} ${katLbl} kategorisinde ${selBrand}${selModel ? " " + selModel : ""}${selVersion ? " " + selVersion : ""} satışa sunulmuştur.`)
@@ -91,7 +93,7 @@ function buildPortfolioVehicleDescription({ isSifir, categoryName, selBrand, sel
     if (teknik.length) satirlar.push("Teknik özellikler — " + teknik.join(", ") + ".")
 
     let hasarStr = `Boya & değişen durumu: ${btLabel}`
-    if (bt === "boya_degisen_olabilir") {
+    if (bt === BOYA_DEGISEN_OLABILIR_LABEL) {
         const ek = []
         if (features.boya_durumu) ek.push(`boya: ${features.boya_durumu}`)
         if (features.degisen_parca) ek.push(`değişen: ${features.degisen_parca}`)
@@ -142,25 +144,6 @@ function SelectField({ label, value, onChange, options, required, error, placeho
     )
 }
 
-function CheckboxField({ checked, onChange, label, sub, color = "purple" }) {
-    const colors = {
-        purple: { wrap: checked ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-purple-600 border-purple-600" : "border-gray-300", text: checked ? "text-purple-800" : "text-gray-800", sub: checked ? "text-purple-600" : "text-gray-400" },
-        green:  { wrap: checked ? "bg-green-50 border-green-300"  : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-green-600 border-green-600"   : "border-gray-300", text: checked ? "text-green-800"  : "text-gray-800", sub: checked ? "text-green-600"  : "text-gray-400" },
-    }
-    const c = colors[color] || colors.purple
-    return (
-        <label onClick={onChange} className={`flex items-start gap-2.5 p-2.5 border rounded cursor-pointer transition-all select-none ${c.wrap}`}>
-            <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${c.box}`}>
-                {checked && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
-            </div>
-            <div>
-                <p className={`text-xs font-bold ${c.text}`}>{label}</p>
-                {sub && <p className={`text-[10px] mt-0.5 ${c.sub}`}>{sub}</p>}
-            </div>
-        </label>
-    )
-}
-
 export default function VehicleFormPage() {
     const { id } = useParams()
     const navigate = useNavigate()
@@ -185,13 +168,6 @@ export default function VehicleFormPage() {
     const [itemCategoryId, setItemCategoryId] = useState(null) // edit modunda kayıttan gelen category_id
 
     const isSifir = !!selectedCategory?.slug?.includes("sifir-arac")
-
-    const [selBrand, setSelBrand] = useState("")
-    const [selModel, setSelModel] = useState("")
-    const [selVersion, setSelVersion] = useState("")
-
-    const carModels = CAR_DATA.find(b => b.marka === selBrand)?.modeller || []
-    const carVersions = carModels.find(m => m.ad === selModel)?.versiyonlar || []
 
     const [form, setForm] = useState({
         title: "", description: "", price: "", status: "available", district: "", features: {},
@@ -225,7 +201,29 @@ export default function VehicleFormPage() {
 
     const getImageUrl = (img) => img?.url || img?.path || img?.full_url || img
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
-    const boyaTipi = form.features.boya_degisen_tipi || "boyasiz_degisensiz"
+    // Marka/model/donanım artık DÜZ state değil, dinamik "cascade" alanının
+    // nesnesi (bkz. dosya başı notu) — form.features.marka_model_donanim.
+    const cascade = form.features.marka_model_donanim || {}
+    const selBrand = cascade.marka || ""
+    const selModel = cascade.model || ""
+    const selVersion = cascade.donanim || ""
+    // Adım 1/2'nin agent şeması — kategori seçilene kadar boş, "durum"
+    // (Sıfır/2.El) sentetik olarak isSifir'den türetilip values'a EKLENİYOR
+    // (rendered şemadan BİLEREK çıkarıldı — bu sayfada gerçek DB kategorisi
+    // zaten "Sıfır Araç"/"2. El Araç" ayrımını taşıyor, ikinci bir "durum"
+    // seçici gereksiz) — sadece km/boya_degisen_tipi/parca_durumlari gibi
+    // visible_if:{durum} taşıyan alanların doğru görünüp/gizlenmesi için.
+    const agentSchema = selectedCategory?.form_schema || []
+    const dynamicValues = { ...form.features, durum: isSifir ? "Sıfır" : "2. El" }
+    const handleDynamicChange = (key, val) => setFeature(key, val)
+    const TECH_KEYS = ["marka_model_donanim", "yil", "km", "yakit", "vites", "renk"]
+    const DAMAGE_KEYS = [
+        "boya_degisen_tipi", "boya_durumu", "degisen_parca", "mevcut_agir_sorunlar",
+        "parca_durumlari", "muayene_tarihi", "agir_bakim_yapildi", "eksper_raporu_mevcut",
+        "tramer_bilgisi_paylasiyorum", "tramer_tutari", "tramer_tarihi", "katilim_finansi_uyumlu",
+    ]
+    const technicalSchema = agentSchema.filter(f => TECH_KEYS.includes(f.key)).map(f => ({ ...f, section: "" }))
+    const damageSchema = agentSchema.filter(f => DAMAGE_KEYS.includes(f.key)).map(f => ({ ...f, section: "" }))
 
     // Adım 0: kullanıcının hesabına atanmış vasıta kategorileri — hem create
     // hem edit modunda gerekli (edit modunda kayıttaki category_id'yi bu
@@ -265,10 +263,16 @@ export default function VehicleFormPage() {
                 setModerationNote(item.moderation_note || null)
                 setOwnershipVerifiedAt(item.ownership_verified_at || null)
                 setItemCategoryId(item.category_id || null)
+                // Eski kayıtlar DÜZ marka/model/versiyon key'leriyle kaydedilmiş
+                // (bkz. handleSubmit) — dinamik cascade alanının DÜZENLEME
+                // görünümü için bunları tek seferlik {marka,model,donanim}
+                // nesnesine topluyoruz. Zaten cascade key'iyle kaydedilmiş
+                // yeni kayıtlarda (item.features.marka_model_donanim) bu adım
+                // gereksiz ama zararsız (spread ile ezilir).
                 if (item.features?.marka) {
-                    setSelBrand(item.features.marka)
-                    if (item.features.model) setSelModel(item.features.model)
-                    if (item.features.versiyon) setSelVersion(item.features.versiyon)
+                    setForm(f => ({ ...f, features: { ...f.features, marka_model_donanim: {
+                        marka: item.features.marka, model: item.features.model || "", donanim: item.features.versiyon || "",
+                    } } }))
                 }
                 if (item.features?.il) {
                     const tryRestore = (attempt = 0) => {
@@ -316,7 +320,7 @@ export default function VehicleFormPage() {
         const e = {}
         if (step === 1) {
             if (!selectedCategory) e.category = "Önce bir kategori seçmelisiniz."
-            if (!selBrand) e.brand = "Araç markası zorunludur."
+            if (!selBrand) e.marka_model_donanim = "Araç markası zorunludur."
             if (!form.features.yil) e.yil = "Model yılı seçmelisiniz."
             // Sıfır araçta KM zorunlu değil — Adım 0'da "Sıfır Araç" kategorisi
             // seçilebilir hale geldiğinden bu ayrım gerekti.
@@ -342,6 +346,11 @@ export default function VehicleFormPage() {
         if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selBrand || !form.features.yil || (!isSifir && !form.features.km) ? 1 : 3); return }
         setSaving(true)
         try {
+            // "marka_model_donanim" sadece FORM İÇİ (cascade) gösterim amaçlı —
+            // matcher/liste/detay sayfaları hâlâ DÜZ marka/model/versiyon
+            // okuyor, bu yüzden kaydetmeden önce açılıp features'tan çıkarılıyor
+            // (vehicle/index.jsx'teki (talep formu) AYNI buildFeatures köprüsü).
+            const { marka_model_donanim, ...featuresWithoutCascade } = form.features
             const payload = {
                 // Eskiden sabit "type: vasita" gönderiliyordu — backend bunu
                 // Vasıta KÖK kategorisine eşliyordu, kullanıcının izinleri ise
@@ -355,7 +364,7 @@ export default function VehicleFormPage() {
                     ? [loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
                     : form.district || null,
                 features: {
-                    ...form.features,
+                    ...featuresWithoutCascade,
                     arac_tipi: selectedCategory.name,
                     marka: selBrand, model: selModel || null, versiyon: selVersion || null,
                     il: loc.selectedProvince?.name || form.features.il || "",
@@ -496,23 +505,16 @@ export default function VehicleFormPage() {
                                                         Devam etmek için yukarıdan bir kategori seçin.
                                                     </p>
                                                 ) : (
-                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                    <SelectField label="Marka" required error={errors.brand}
-                                                                 value={selBrand}
-                                                                 onChange={v => { setSelBrand(v); setSelModel(""); setSelVersion("") }}
-                                                                 options={CAR_DATA.map(b => b.marka)}
-                                                                 placeholder="Marka Seçin" />
-                                                    <SelectField label="Model"
-                                                                 value={selModel}
-                                                                 onChange={v => { setSelModel(v); setSelVersion("") }}
-                                                                 options={carModels.map(m => m.ad)}
-                                                                 placeholder={selBrand ? "Model Seçin" : "Önce Marka"} />
-                                                    <SelectField label="Donanım / Motor"
-                                                                 value={selVersion}
-                                                                 onChange={v => { const ver = carVersions.find(x => x.ad === v); setSelVersion(v); setFeature("yakit", ver?.yakit || form.features.yakit || ""); setFeature("vites", ver?.vites || form.features.vites || "") }}
-                                                                 options={carVersions.map(v => ({ value: v.ad, label: `${v.ad} — ${v.yakit}, ${v.vites}` }))}
-                                                                 placeholder={selModel ? "Donanım Seçin" : "Önce Model"} />
-                                                </div>
+                                                    // Marka/Model/Donanım (cascade) + Yıl + KM + Yakıt + Vites + Renk —
+                                                    // artık talep formuyla (vehicle/form.jsx) AYNI "Vasıta" DynamicForm
+                                                    // agent şemasından (bkz. dosya başı TECH_KEYS notu).
+                                                    <DynamicCategoryFields
+                                                        schema={technicalSchema}
+                                                        values={dynamicValues}
+                                                        onChange={handleDynamicChange}
+                                                        errors={errors}
+                                                        formId={selectedCategory.form_id}
+                                                    />
                                                 )}
 
                                                 {/* Marka/model seçildiğinde canlı fiyat kıyaslama widget'ı —
@@ -531,25 +533,8 @@ export default function VehicleFormPage() {
 
                                             {selectedCategory && (
                                             <div>
-                                                <SectionHeader>TEKNİK ÖZELLİKLER</SectionHeader>
-                                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                                    <SelectField label="Model Yılı" required error={errors.yil} value={form.features.yil} onChange={v => setFeature("yil", v)} options={YILLAR} />
-                                                    <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                                            Kilometre <span className="text-red-500">*</span>
-                                                        </label>
-                                                        <div className="relative">
-                                                            <input type="text" inputMode="numeric" placeholder="örn. 78.500"
-                                                                   value={form.features.km ? Number(form.features.km).toLocaleString("tr-TR") : ""}
-                                                                   onChange={e => setFeature("km", sanitizePrice(e.target.value))}
-                                                                   className={`w-full px-3 py-2.5 pr-9 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.km ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                                            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">km</span>
-                                                        </div>
-                                                        {errors.km && <p className="text-[10px] text-red-600 font-bold">{errors.km}</p>}
-                                                    </div>
-                                                    <SelectField label="Yakıt Tipi" value={form.features.yakit} onChange={v => setFeature("yakit", v)} options={YAKIT_OPTIONS} />
-                                                    <SelectField label="Vites" value={form.features.vites} onChange={v => setFeature("vites", v)} options={VITES_OPTIONS} />
-                                                    <SelectField label="Renk" value={form.features.renk} onChange={v => setFeature("renk", v)} options={RENK_OPTIONS} />
+                                                <SectionHeader>PLAKA & ŞASİ <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <div className="flex flex-col gap-1 text-left">
                                                         <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Plaka İli</label>
                                                         <div className="relative">
@@ -563,14 +548,6 @@ export default function VehicleFormPage() {
                                                             <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </div>
-                                            )}
-
-                                            {selectedCategory && (
-                                            <div>
-                                                <SectionHeader>PLAKA & ŞASİ <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div className="flex flex-col gap-1 text-left">
                                                         <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
                                                             Plaka <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
@@ -613,115 +590,20 @@ export default function VehicleFormPage() {
                                         </div>
                                     )}
 
-                                    {/* ── ADIM 2: Durum & Geçmiş ── */}
+                                    {/* ── ADIM 2: Durum & Geçmiş (dinamik) ──
+                                        Boya & Değişen Durumu, parça bazlı Hasar Şeması
+                                        (component_status — VehicleDamageSchema.jsx ile
+                                        AYNI parça/durum slug'ları, bkz. dosya başı notu),
+                                        Ekspertiz & Araç Geçmişi — hepsi artık "Vasıta"
+                                        DynamicForm agent şemasından (DAMAGE_KEYS). */}
                                     {currentStep === 2 && (
-                                        <div className="space-y-4">
-                                            <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-3">
-                                                <SectionHeader>BOYA & DEĞİŞEN DURUMU <span className="normal-case font-medium text-gray-400">— talep formuyla aynı sınıflandırma</span></SectionHeader>
-                                                <div className="grid grid-cols-3 gap-2">
-                                                    {BOYA_DEGISEN_TIPI_OPTIONS.map(opt => {
-                                                        const sel = boyaTipi === opt.value
-                                                        return (
-                                                            <button key={opt.value} type="button"
-                                                                    onClick={() => { setFeature("boya_degisen_tipi", opt.value); setFeature("boya_durumu", ""); setFeature("degisen_parca", ""); setFeature("mevcut_agir_sorunlar", []) }}
-                                                                    className={`py-1.5 px-2 text-center border rounded text-[10px] font-bold transition-all leading-tight ${sel ? opt.cls : "bg-white text-gray-700 border-gray-200 hover:border-gray-300"}`}>
-                                                                {opt.label}
-                                                            </button>
-                                                        )
-                                                    })}
-                                                </div>
-                                                {boyaTipi === "boya_degisen_olabilir" && (
-                                                    <div className="space-y-3 pt-1">
-                                                        <div className="flex flex-col gap-1.5">
-                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Boya Durumu</label>
-                                                            <div className="flex gap-2">{BOYA_OPTIONS.map(opt => { const sel = form.features.boya_durumu === opt; return <button key={opt} type="button" onClick={() => setFeature("boya_durumu", sel ? "" : opt)} className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-600 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{opt}</button> })}</div>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1.5">
-                                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Değişen Parça</label>
-                                                            <div className="flex gap-2">{DEGISEN_OPTIONS.map(opt => { const sel = form.features.degisen_parca === opt; return <button key={opt} type="button" onClick={() => setFeature("degisen_parca", sel ? "" : opt)} className={`flex-1 py-1 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-600 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{opt}</button> })}</div>
-                                                        </div>
-                                                        <div className="border-t border-gray-200 pt-3">
-                                                            <p className="text-[9px] font-bold uppercase tracking-wider text-red-600 mb-2">Bu Araçta Olan Ciddi Durumlar</p>
-                                                            <div className="flex flex-wrap gap-1.5">
-                                                                {KABUL_EDILEMEZ.map(opt => { const sel = (form.features.mevcut_agir_sorunlar || []).includes(opt); return <button key={opt} type="button" onClick={() => { const curr = form.features.mevcut_agir_sorunlar || []; setFeature("mevcut_agir_sorunlar", sel ? curr.filter(v => v !== opt) : [...curr, opt]) }} className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-red-600 text-white border-red-600" : "bg-white text-gray-600 border-gray-200 hover:border-red-300 hover:bg-red-50"}`}>{opt}</button> })}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                                {boyaTipi === "agir_hasarli" && (
-                                                    <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded p-3">
-                                                        <AlertTriangle size={13} className="text-red-500 flex-shrink-0 mt-0.5" />
-                                                        <p className="text-[10px] text-red-700 font-semibold leading-relaxed">Araç ağır hasar kaydıyla listelenecek. Ekspertiz raporu eklemeniz önerilir.</p>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div>
-                                                <SectionHeader>DETAYLI HASAR ŞEMASI <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
-                                                <VehicleDamageSchema
-                                                    value={form.features.parca_durumlari || {}}
-                                                    onChange={v => setFeature("parca_durumlari", v)}
-                                                />
-                                            </div>
-
-                                            <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-3">
-                                                <SectionHeader>EKSPERTİZ & ARAÇ GEÇMİŞİ</SectionHeader>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                    <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Muayene Geçerlilik Tarihi</label>
-                                                        <input type="date"
-                                                               value={form.features.muayene_tarihi || ""}
-                                                               onChange={e => setFeature("muayene_tarihi", e.target.value)}
-                                                               className="px-3 py-2.5 bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all" />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2.5">
-                                                    <CheckboxField
-                                                        checked={!!form.features.agir_bakim_yapildi}
-                                                        onChange={() => setFeature("agir_bakim_yapildi", !form.features.agir_bakim_yapildi)}
-                                                        label="Ağır Bakımları Yapılmış"
-                                                        sub="Periyodik büyük bakım (triger/debriyaj/rot-balans vb.) yapıldı" />
-                                                    <CheckboxField
-                                                        checked={!!form.features.eksper_raporu_mevcut}
-                                                        onChange={() => setFeature("eksper_raporu_mevcut", !form.features.eksper_raporu_mevcut)}
-                                                        label="Eksper Raporu Mevcut"
-                                                        sub="Yetkili eksper tarafından hazırlanan rapor elinizde var" />
-                                                    <CheckboxField
-                                                        checked={!!form.features.tramer_bilgisi_paylasiyorum}
-                                                        onChange={() => { setFeature("tramer_bilgisi_paylasiyorum", !form.features.tramer_bilgisi_paylasiyorum); if (form.features.tramer_bilgisi_paylasiyorum) { setFeature("tramer_tutari", ""); setFeature("tramer_tarihi", "") } }}
-                                                        label="Tramer Bilgisini Paylaşıyorum"
-                                                        sub="Kaza geçmişi ve tramer kaydı şeffaf paylaşılsın" />
-                                                    {form.features.tramer_bilgisi_paylasiyorum && (
-                                                        <div className="ml-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                                            <div className="flex flex-col gap-1">
-                                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tutarı (₺)</label>
-                                                                <div className="relative">
-                                                                    <input type="text" inputMode="numeric"
-                                                                           value={form.features.tramer_tutari ? Number(form.features.tramer_tutari).toLocaleString("tr-TR") : ""}
-                                                                           onChange={e => setFeature("tramer_tutari", sanitizePrice(e.target.value))}
-                                                                           placeholder="ör. 45.000"
-                                                                           className="w-full px-3 py-2.5 pr-8 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex flex-col gap-1">
-                                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Tramer Tarihi</label>
-                                                                <input type="date"
-                                                                       value={form.features.tramer_tarihi || ""}
-                                                                       onChange={e => setFeature("tramer_tarihi", e.target.value)}
-                                                                       className="w-full px-3 py-2.5 bg-white border border-purple-200 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none transition-all" />
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                    <CheckboxField
-                                                        checked={!!form.features.katilim_finansi_uyumlu}
-                                                        onChange={() => setFeature("katilim_finansi_uyumlu", !form.features.katilim_finansi_uyumlu)}
-                                                        label="Katılım Finansı ile Satışa Uygun"
-                                                        sub="Faizsiz finansman kuruluşlarıyla çalışmaya uygunuz"
-                                                        color="green" />
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <DynamicCategoryFields
+                                            schema={damageSchema}
+                                            values={dynamicValues}
+                                            onChange={handleDynamicChange}
+                                            errors={errors}
+                                            formId={selectedCategory?.form_id}
+                                        />
                                     )}
 
                                     {/* ── ADIM 3: Fiyat & Yayın ── */}

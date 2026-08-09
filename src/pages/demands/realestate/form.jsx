@@ -1,67 +1,41 @@
 // ─────────────────────────────────────────────────────────────
 // realestate/form.jsx
 // SADECE emlak formunun gövdesi. Formu değiştirmek için yalnızca buraya dokunulur.
-//   Adım 1: İşlem tipi + kategori + il/ilçe + mahalle (ÇOKLU seçim)
-//   Adım 2: Yapısal özellikler (oda, m², kat, ısıtma, bina yaşı) + kabul edilemez + deprem
-//   Adım 3: Bütçe + tapu/kredi + süre + min. eşleşme oranı + otomatik başlık/açıklama + yayınla
+//   Adım 1: İşlem Tipi + Kategori + Bekleme + Lokasyon   → step1Schema (dinamik)
+//   Adım 2: Yapısal Özellikler + Kabul Edilemez + Deprem → step2Schema (dinamik)
+//   Adım 3: Bütçe + (satılıksa) Tapu & Finansman + Belge + Süre + Başlık/Açıklama + Yayınla
 //
-// Lokasyon: useTurkiyeLocation hook'u index.jsx'te çağrılır, `loc` prop'u ile gelir.
-// Mahalle çoklu seçim: loc.selectedNeighborhoods (obje dizisi) + loc.toggleNeighborhood(n).
+// Adım 1/2 artık HARDCODED JSX/useTurkiyeLocation DEĞİL — admin panelinde
+// "Gayrimenkul" kategorisine bağlı DynamicForm şemasından (bkz. index.jsx'in
+// step1Schema/step2Schema/step3Schema, backend
+// 2026_08_09_150000_seed_realestate_dynamic_form.php) DynamicCategoryFields
+// ile render ediliyor. Sayfanın KENDİ 3 adımlı kabuğu (FormShell) hâlâ adım
+// navigasyonunun tek otoritesi — DynamicCategoryFields'ın kendi iç
+// sihirbazı BİLEREK kullanılmıyor (vehicle/form.jsx'teki AYNI gerekçe).
+//
+// "Tapu & Finansman" alanları (tapu_durumu, kredi_uygunluk) şemada zaten
+// visible_if:{islem_tipi=Satılık} taşıyor — DynamicCategoryFields bunları
+// otomatik gizler, ama etraflarındaki başlıklı kutu yine de features.islem_tipi
+// kontrolüyle GİZLENİYOR (boş kutu görünmesin diye).
+//
+// "Tapu / Ekspertiz Belgesi" yükleme alanı BİLEREK dinamik şemaya DAHİL
+// EDİLMEDİ — vehicle/form.jsx'teki ExpertiseUpload ile AYNI gerekçe:
+// useDemandForm'un kendi tekil dosya state'i (uploadFile/setUploadFile →
+// submit'te belgedosya_url olarak yükleniyor, bkz. index.jsx buildFeatures).
 // ─────────────────────────────────────────────────────────────
 import { useRef } from "react"
 import {
-    Building2, ChevronDown, MapPin, Upload, FileText, X, Check,
-    CheckCircle, AlertCircle, AlertTriangle, Loader2,
+    Building2, Upload, FileText, X, CheckCircle, AlertCircle, Loader2,
 } from "lucide-react"
 import { sanitizePrice } from "@/pages/demands/_shared/demandFormUtils"
 import FormShell from "@/pages/demands/_shared/FormShell"
-import {
-    GAYRIMENKUL_KATEGORILERI, ISLEM_TIPLERI, ODA_SAYILARI, ISITMA_TIPLERI,
-    BULUNDUGU_KATLAR, BINA_YASLARI, KABUL_EDILEMEZ_KUSURLAR, TAPU_DURUMLARI,
-    KREDI_UYGUNLUK, BEKLEME_OPTIONS, DURATION_PRESETS, katLabelOf,
-} from "./realEstateConfig"
+import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
+import { DURATION_PRESETS } from "./realEstateConfig"
 
-// ── Küçük yardımcılar ─────────────────────────────────────────
-function SectionHeader({ children }) {
-    return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
-}
-
-function SelectField({ label, value, onChange, options, required, placeholder = "Seçin...", getVal = o => o, getLabel = o => o }) {
-    return (
-        <div className="flex flex-col gap-1 text-left">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                {label}{required && <span className="text-red-500 ml-0.5">*</span>}
-            </label>
-            <div className="relative">
-                <select value={value || ""} onChange={e => onChange(e.target.value)}
-                        className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
-                    <option value="">{placeholder}</option>
-                    {options.map(o => <option key={getVal(o)} value={getVal(o)}>{getLabel(o)}</option>)}
-                </select>
-                <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            </div>
-        </div>
-    )
-}
-
-function CheckboxField({ checked, onChange, label, sub, color = "purple" }) {
-    const colors = {
-        purple: { wrap: checked ? "bg-purple-50 border-purple-300" : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-purple-600 border-purple-600" : "border-gray-300", text: checked ? "text-purple-800" : "text-gray-800", sub: checked ? "text-purple-600" : "text-gray-400" },
-        green: { wrap: checked ? "bg-green-50 border-green-300" : "bg-white border-gray-200 hover:border-gray-300", box: checked ? "bg-green-600 border-green-600" : "border-gray-300", text: checked ? "text-green-800" : "text-gray-800", sub: checked ? "text-green-600" : "text-gray-400" },
-    }
-    const c = colors[color] || colors.purple
-    return (
-        <label onClick={onChange} className={`flex items-start gap-2.5 p-2.5 border rounded cursor-pointer transition-all select-none ${c.wrap}`}>
-            <div className={`w-4 h-4 mt-0.5 flex-shrink-0 rounded border-2 flex items-center justify-center transition-all ${c.box}`}>
-                {checked && <svg viewBox="0 0 10 8" className="w-2.5 h-2 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" /></svg>}
-            </div>
-            <div>
-                <p className={`text-xs font-bold ${c.text}`}>{label}</p>
-                {sub && <p className={`text-[10px] mt-0.5 ${c.sub}`}>{sub}</p>}
-            </div>
-        </label>
-    )
-}
+// section başlığını şemadan siler — FormShell zaten adım rozetinde aynı
+// başlığı gösterdiği için DynamicCategoryFields'ın kendi bölüm başlığı
+// tekrar basılmasın diye (vehicle/form.jsx'teki AYNI yardımcı).
+const stripSection = schema => schema.map(f => ({ ...f, section: "" }))
 
 function DocumentUpload({ file, onChange }) {
     const ref = useRef(null)
@@ -92,8 +66,7 @@ function DocumentUpload({ file, onChange }) {
 // ── Form gövdesi ──────────────────────────────────────────────
 export default function RealEstateForm(props) {
     const {
-        condition, kategori, setKategori, islemTipi, setIslemTipi,
-        loc,                       // useTurkiyeLocation() nesnesi
+        condition, step1Schema, step2Schema, step3Schema, formId,
         features, setFeature,
         maxBudget, setMaxBudget,
         title, setTitle, desc, setDesc,
@@ -103,8 +76,8 @@ export default function RealEstateForm(props) {
         submitting, onSubmit,
     } = props
 
-    const katLabel = katLabelOf(kategori)
-    const seciliMahalleler = loc.selectedNeighborhoods || []
+    const isSatilik = features.islem_tipi === "Satılık"
+    const handleDynamicChange = (key, value) => setFeature(key, value)
 
     return (
         <FormShell
@@ -123,163 +96,28 @@ export default function RealEstateForm(props) {
             currentStep={currentStep}
             onPrev={onPrev}
             onNext={onNext}
-            resetKey={`${condition}-${kategori}`}
+            resetKey={`${condition}-${features.kategori || ""}`}
         >
-            {/* ── ADIM 1 ── */}
+            {/* ── ADIM 1 — Lokasyon & Mülk Tipi (dinamik) ── */}
             {currentStep === 1 && (
-                <div className="space-y-4">
-                    <div>
-                        <SectionHeader>GAYRİMENKUL SINIFI & TALEBİN TÜRÜ</SectionHeader>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <SelectField label="Talep Türü" required value={islemTipi} onChange={setIslemTipi}
-                                         options={ISLEM_TIPLERI} getVal={o => o.value} getLabel={o => o.label} placeholder="İşlem tipi" />
-                            <SelectField label="Gayrimenkul Grubu" required value={kategori} onChange={setKategori}
-                                         options={GAYRIMENKUL_KATEGORILERI} getVal={o => o.value} getLabel={o => o.label} placeholder="Kategori" />
-                            <SelectField label="Bekleme / Teslim" value={features.bekleme_suresi} onChange={v => setFeature("bekleme_suresi", v)}
-                                         options={BEKLEME_OPTIONS} />
-                        </div>
-                    </div>
-
-                    {/* Lokasyon kaskadı */}
-                    <div>
-                        <SectionHeader>LOKASYON SEÇİMİ</SectionHeader>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {/* İl */}
-                            <div className="flex flex-col gap-1 text-left">
-                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İl <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <select value={loc.selectedProvince?.id || ""}
-                                            onChange={e => { const p = loc.provinces.find(p => p.id === Number(e.target.value)); loc.setSelectedProvince(p || null) }}
-                                            className={`w-full appearance-none px-3 py-2.5 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all focus:bg-white focus:ring-1 focus:ring-purple-400 ${errors.location ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`}>
-                                        <option value="">{loc.loadingProv ? "Yükleniyor..." : "İl Seçin"}</option>
-                                        {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                    </select>
-                                    <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                </div>
-                            </div>
-                            {/* İlçe */}
-                            <div className="flex flex-col gap-1 text-left">
-                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İlçe <span className="text-red-500">*</span></label>
-                                <div className="relative">
-                                    <select value={loc.selectedDistrict?.id || ""} disabled={!loc.selectedProvince}
-                                            onChange={e => { const d = loc.districts.find(d => d.id === Number(e.target.value)); loc.setSelectedDistrict(d || null) }}
-                                            className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer disabled:opacity-40 transition-all">
-                                        <option value="">{loc.loadingDist ? "Yükleniyor..." : loc.selectedProvince ? "İlçe Seçin" : "Önce İl"}</option>
-                                        {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                    </select>
-                                    <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Mahalle — ÇOKLU seçim */}
-                        <div className="mt-3 flex flex-col gap-1 text-left">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                Mahalleler <span className="text-gray-300 font-normal normal-case">(birden fazla seçebilirsiniz)</span>
-                            </label>
-
-                            {!loc.selectedDistrict ? (
-                                <div className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-[11px] font-medium text-gray-400">
-                                    Önce ilçe seçin
-                                </div>
-                            ) : loc.loadingNeigh ? (
-                                <div className="px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-[11px] font-medium text-gray-400 flex items-center gap-2">
-                                    <Loader2 size={12} className="animate-spin" /> Mahalleler yükleniyor...
-                                </div>
-                            ) : (
-                                <>
-                                    {/* Seçili çipler */}
-                                    {seciliMahalleler.length > 0 && (
-                                        <div className="flex flex-wrap gap-1.5 mb-2">
-                                            {seciliMahalleler.map(n => (
-                                                <span key={n.id} className="inline-flex items-center gap-1 text-[10px] font-bold bg-purple-600 text-white px-2.5 py-1 rounded">
-                                                    {n.name}
-                                                    <button type="button" onClick={() => loc.toggleNeighborhood(n)} className="hover:text-purple-200"><X size={10} /></button>
-                                                </span>
-                                            ))}
-                                        </div>
-                                    )}
-                                    {/* Seçilebilir liste */}
-                                    <div className="max-h-40 overflow-y-auto border border-gray-200 rounded bg-white divide-y divide-gray-100">
-                                        {(loc.neighborhoods || []).length === 0 && (
-                                            <p className="px-3 py-2.5 text-[11px] font-medium text-gray-400">Bu ilçe için mahalle bulunamadı.</p>
-                                        )}
-                                        {(loc.neighborhoods || []).map(n => {
-                                            const sel = seciliMahalleler.some(x => x.id === n.id)
-                                            return (
-                                                <button key={n.id} type="button" onClick={() => loc.toggleNeighborhood(n)}
-                                                        className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-colors ${sel ? "bg-purple-50" : "hover:bg-gray-50"}`}>
-                                                    <span className={`w-3.5 h-3.5 flex-shrink-0 rounded border flex items-center justify-center ${sel ? "bg-purple-600 border-purple-600" : "border-gray-300"}`}>
-                                                        {sel && <Check size={9} className="text-white stroke-[3]" />}
-                                                    </span>
-                                                    <span className={`text-[11px] font-medium ${sel ? "text-purple-800" : "text-gray-700"}`}>{n.name}</span>
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-
-                        {errors.location && <p className="text-[10px] text-red-600 font-bold mt-1.5">{errors.location}</p>}
-                        {loc.selectedProvince && (
-                            <p className="text-[10px] text-purple-700 font-bold mt-2 flex items-center gap-1.5">
-                                <MapPin size={10} />
-                                {[seciliMahalleler.length ? `${seciliMahalleler.length} mahalle` : null, loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")}
-                            </p>
-                        )}
-                    </div>
-                </div>
+                <DynamicCategoryFields
+                    schema={stripSection(step1Schema)}
+                    values={features}
+                    onChange={handleDynamicChange}
+                    errors={errors}
+                    formId={formId}
+                />
             )}
 
-            {/* ── ADIM 2 ── */}
+            {/* ── ADIM 2 — Yapısal Özellikler (dinamik) ── */}
             {currentStep === 2 && (
-                <div className="space-y-4">
-                    <div>
-                        <SectionHeader>YAPISAL ÖZELLİKLER</SectionHeader>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                            {kategori !== "arsa" && (
-                                <SelectField label="Oda Sayısı" value={features.oda_sayisi} onChange={v => setFeature("oda_sayisi", v)} options={ODA_SAYILARI} />
-                            )}
-                            <div className="flex flex-col gap-1 text-left">
-                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Metrekare (m²)</label>
-                                <div className="relative">
-                                    <input type="text" inputMode="numeric" value={features.metrekare ? Number(features.metrekare).toLocaleString("tr-TR") : ""} onChange={e => setFeature("metrekare", sanitizePrice(e.target.value))} placeholder="ör. 120" className="w-full px-3 py-2.5 pr-10 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-xs font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-gray-400">m²</span>
-                                </div>
-                            </div>
-                            {kategori !== "arsa" && (
-                                <>
-                                    <SelectField label="Bina Yaşı" value={features.bina_yasi} onChange={v => setFeature("bina_yasi", v)} options={BINA_YASLARI} />
-                                    <SelectField label="Bulunduğu Kat" value={features.bulundugu_kat} onChange={v => setFeature("bulundugu_kat", v)} options={BULUNDUGU_KATLAR} />
-                                    <SelectField label="Isıtma" value={features.isitma} onChange={v => setFeature("isitma", v)} options={ISITMA_TIPLERI} />
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Kabul edilemez kusurlar */}
-                    <div className="bg-gray-50 border border-gray-200 rounded p-3">
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-red-600 mb-2">Kabul Edilemez Kriterler</p>
-                        <div className="flex flex-wrap gap-1.5">
-                            {KABUL_EDILEMEZ_KUSURLAR.map(opt => {
-                                const sel = (features.kabul_edilemez || []).includes(opt)
-                                return <button key={opt} type="button" onClick={() => { const curr = features.kabul_edilemez || []; setFeature("kabul_edilemez", sel ? curr.filter(v => v !== opt) : [...curr, opt]) }} className={`px-2.5 py-1 rounded text-[10px] font-bold border transition-all ${sel ? "bg-red-600 text-white border-red-600" : "bg-white text-gray-600 border-gray-200 hover:border-red-300 hover:bg-red-50"}`}>{opt}</button>
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Deprem yönetmeliği */}
-                    <div className="bg-gray-50 border border-gray-200 rounded p-3">
-                        <SectionHeader>GÜVENLİK & YÖNETMELİK</SectionHeader>
-                        <CheckboxField
-                            checked={!!features.deprem_yonetmeligi}
-                            onChange={() => setFeature("deprem_yonetmeligi", !features.deprem_yonetmeligi)}
-                            label="Yalnızca 2018 Deprem Yönetmeliğine Uygun Binalar"
-                            sub="Statik raporu doğrulanmış, zemin etüdü yapılmış yeni nesil yapılar"
-                            color="green" />
-                    </div>
-                </div>
+                <DynamicCategoryFields
+                    schema={stripSection(step2Schema)}
+                    values={features}
+                    onChange={handleDynamicChange}
+                    errors={errors}
+                    formId={formId}
+                />
             )}
 
             {/* ── ADIM 3 ── */}
@@ -287,13 +125,13 @@ export default function RealEstateForm(props) {
                 <div className="space-y-4">
                     {/* Bütçe */}
                     <div>
-                        <SectionHeader>BÜTÇE LİMİTLERİ</SectionHeader>
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">BÜTÇE LİMİTLERİ</p>
                         <div className="flex flex-col gap-1 text-left max-w-xs">
                             <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                {islemTipi === "satilik" ? "Maksimum Satın Alma Bütçesi" : "Maksimum Aylık Kira Bütçesi"} <span className="text-red-500">*</span>
+                                {isSatilik ? "Maksimum Satın Alma Bütçesi" : "Maksimum Aylık Kira Bütçesi"} <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
-                                <input type="text" inputMode="numeric" value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""} onChange={e => setMaxBudget(sanitizePrice(e.target.value))} placeholder={islemTipi === "satilik" ? "ör. 4.500.000" : "ör. 25.000"} className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                <input type="text" inputMode="numeric" value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""} onChange={e => setMaxBudget(sanitizePrice(e.target.value))} placeholder={isSatilik ? "ör. 4.500.000" : "ör. 25.000"} className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
                             </div>
                             {maxBudget && Number(maxBudget) > 0 && <p className="text-[10px] text-purple-700 font-bold">{Number(maxBudget).toLocaleString("tr-TR")} ₺ ve altı teklifler</p>}
@@ -301,14 +139,17 @@ export default function RealEstateForm(props) {
                         </div>
                     </div>
 
-                    {/* Tapu & Kredi — sadece satılık */}
-                    {islemTipi === "satilik" && (
+                    {/* Tapu & Kredi — sadece satılık (dinamik alanlar + bespoke belge yükleme) */}
+                    {isSatilik && (
                         <div className="bg-gray-50 border border-gray-200 rounded p-3 space-y-3">
-                            <SectionHeader>TAPU & KREDİ BİLGİSİ</SectionHeader>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <SelectField label="Aranan Tapu Durumu" value={features.tapu_durumu} onChange={v => setFeature("tapu_durumu", v)} options={TAPU_DURUMLARI} />
-                                <SelectField label="Kredi Uygunluğu" value={features.kredi_uygunluk} onChange={v => setFeature("kredi_uygunluk", v)} options={KREDI_UYGUNLUK} />
-                            </div>
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-1">TAPU & KREDİ BİLGİSİ</p>
+                            <DynamicCategoryFields
+                                schema={stripSection(step3Schema)}
+                                values={features}
+                                onChange={handleDynamicChange}
+                                errors={errors}
+                                formId={formId}
+                            />
                             <div className="border-t border-gray-200 pt-3">
                                 <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-1">Tapu / Ekspertiz Belgesi <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></p>
                                 <DocumentUpload file={uploadFile} onChange={setUploadFile} />
@@ -318,7 +159,7 @@ export default function RealEstateForm(props) {
 
                     {/* Yayım Süresi */}
                     <div>
-                        <SectionHeader>TALEBİN AKTİF KALACAĞI SÜRE</SectionHeader>
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TALEBİN AKTİF KALACAĞI SÜRE</p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             {DURATION_PRESETS.map(({ label, hrs }) => {
                                 const sel = duration.duration_hours === hrs
@@ -335,7 +176,7 @@ export default function RealEstateForm(props) {
 
                     {/* Başlık & Açıklama */}
                     <div>
-                        <SectionHeader>TALEP BAŞLIĞI & DETAYLI AÇIKLAMA</SectionHeader>
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TALEP BAŞLIĞI & DETAYLI AÇIKLAMA</p>
                         <div className="flex items-center gap-2 mb-1.5">
                             <input type="text" value={title} onChange={e => setTitle(e.target.value)}
                                    placeholder="Lokasyon seçince otomatik oluşur..."

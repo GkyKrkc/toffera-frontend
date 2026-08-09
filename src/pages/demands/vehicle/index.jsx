@@ -2,8 +2,23 @@
 // vehicle/index.jsx
 // Araç talebi "beyni": tüm state ve iş mantığı burada toplanır.
 //   - Ortak alanlar (condition, duration, submit...) useDemandForm hook'undan.
-//   - Araca özel alanlar (kategori, marka/model/donanım kaskadı, takas) burada.
-//   - Otomatik başlık & açıklama üretimi useEffect ile.
+//   - Araca özel alanlar artık HARDCODED DEĞİL — admin panelinde "Vasıta"
+//     kategorisine bağlı DynamicForm'un customer_fields şeması, tıpkı
+//     GenericDemandPage.jsx'teki jenerik kategoriler gibi (bkz. backend
+//     2026_08_09_140000_seed_vehicle_dynamic_form.php). Marka/model/donanım
+//     TEK bir "cascade" alanı (features.marka_model_donanim = {marka,model,
+//     donanim}) — PortfolioMatcher.php hâlâ DÜZ marka/model/versiyon
+//     bekliyor, bu yüzden submit anında (buildFeatures) açılıp flatten
+//     ediliyor, aşağıdaki notlara bkz.
+//   - "durum" (Sıfır/2. El) artık GERÇEK bir şema alanı — useDemandForm'un
+//     kendi "condition" state'i (submit body'sinde ayrı gönderiliyor,
+//     uzmanlık/route mantığı ona bağlı) features.durum'dan TÜRETİLİYOR
+//     (aşağıdaki useEffect), tek yönlü senkron.
+//   - Otomatik başlık & açıklama artık GenericDemandPage.jsx'teki AYNI
+//     jenerik üretici (buildAutoTitleDescription) — eski elle yazılmış
+//     Türkçe cümle üreticisi (vehicleConfig.js buildVehicleTitle/
+//     buildVehicleDescription) BİLEREK bırakıldı, çünkü artık hangi
+//     alanların var olduğunu admin belirliyor, kod önceden bilemez.
 //   - Görünüm: DemandLayout içine left / form / right yerleştirilir.
 //
 // Formu değiştirmek → form.jsx | Sol widget → left.jsx | Sağ özet → right.jsx
@@ -18,9 +33,8 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import FormWidgets from "@/components/category/FormWidgets"
-import {
-    ARAC_KATEGORILERI, buildVehicleTitle, buildVehicleDescription,
-} from "./vehicleConfig"
+import { dynamicFieldHasValue, isFieldVisible, buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
+import { ARAC_KATEGORILERI } from "./vehicleConfig"
 import VehicleLeft from "./left"
 import VehicleForm from "./form"
 import VehicleRight from "./right"
@@ -28,12 +42,11 @@ import VehicleRight from "./right"
 export default function VehicleDemandPage() {
     const [searchParams] = useSearchParams()
 
-    // "Vasıta" kök kategorisinin hazır widget verisi (form_progress_summary
-    // "Araç Talep Özeti" paneli + sol/orta ek widget'lar varsa). GenericDemandPage.jsx
-    // ile AYNI kaynak (Category::widgetsFor → /api/categories), tek fark:
-    // "vasita" ÜST DÜZEY kök kategori olduğu için (bkz. CategorySeeder) alt
-    // ağaçta arama yapmaya gerek yok, düz .find() yeterli. Admin bu widget'ı
-    // kaldırırsa panel görünmez (right.jsx zaten [] widgets ile boş render eder).
+    // "Vasıta" kök kategorisi — hem hazır widget verisini (right_widgets/
+    // left_widgets) HEM ARTIK şema/form bilgisini (form_schema, form_id,
+    // form_uses_steps) taşıyor — GenericDemandPage.jsx ile AYNI kaynak
+    // (/api/categories → DemandController::categories()). "vasita" ÜST
+    // DÜZEY kök kategori olduğu için düz .find() yeterli.
     const [pageCategory, setPageCategory] = useState(null)
     useEffect(() => {
         api.get("/categories")
@@ -42,19 +55,19 @@ export default function VehicleDemandPage() {
     }, [])
     const rightWidgets = pageCategory?.right_widgets || []
     const leftWidgets = pageCategory?.left_widgets || []
-
-    const [kategori, setKategori] = useState("otomobil")
-    const [selBrand, setSelBrand] = useState("")
-    const [selModel, setSelModel] = useState("")
-    const [selVersion, setSelVersion] = useState("")
-    const [takasBrand, setTakasBrand] = useState("")
-    const [takasModel, setTakasModel] = useState("")
-    const [takasVersion, setTakasVersion] = useState("")
-
-    const kategoriRef = useRef(kategori); kategoriRef.current = kategori
-    const selBrandRef = useRef(selBrand); selBrandRef.current = selBrand
-    const selModelRef = useRef(selModel); selModelRef.current = selModel
-    const selVersionRef = useRef(selVersion); selVersionRef.current = selVersion
+    // form_schema = shared_fields + customer_fields (bkz. DynamicForm::fieldsFor("customer"))
+    const schema = pageCategory?.form_schema || []
+    const statSchema = schema.filter(f => f.type !== "divider")
+    // Adım 1/Adım 2 ayrımı hâlâ VAR (bkz. FormShell step pill'leri, form.jsx) —
+    // ama artık section adına göre şemadan FİLTRELENİYOR, hardcoded JSX değil.
+    // "durum" (Sıfır/2. El) BİLEREK render şemasından ÇIKARILDI — bu alan
+    // hâlâ SOL panelden (VehicleLeft, bkz. changeCondition) seçiliyor, forma
+    // İKİNCİ bir kontrol olarak tekrar basılmıyor; ama statSchema'da (aşağıda,
+    // otomatik başlık/açıklama ve zorunlu alan sayacı için) KALIYOR çünkü
+    // changeCondition her zaman bir değer atıyor ve "Sıfır/2. El" ibaresinin
+    // otomatik başlığın en başında çıkması isteniyor (bkz. describeDynamicFieldValue).
+    const step1Schema = schema.filter(f => f.section === "Model & Donanım" && f.key !== "durum")
+    const step2Schema = schema.filter(f => f.section === "Kozmetik & Geçmiş")
 
     const f = useDemandForm({
         categorySlug: "vasita",
@@ -63,18 +76,32 @@ export default function VehicleDemandPage() {
         resolveUzmanlik: (condition) =>
             condition === "sifir" ? UZMANLIK_MAP["vasita-sifir"] : UZMANLIK_MAP["vasita-ikinci_el"],
         validateBeforeSubmit: () => validateStep(3),
-        buildFeatures: ({ uploadUrl }) => ({
-            ...featuresRef.current,
-            arac_tipi: kategoriRef.current,
-            marka: selBrandRef.current,
-            model: selModelRef.current || null,
-            versiyon: selVersionRef.current || null,
-            ...(uploadUrl ? { expertise_url: uploadUrl } : {}),
-        }),
+        // marka/model/donanım şemada TEK bir cascade alanı (marka_model_donanim)
+        // olarak tutuluyor — PortfolioMatcher.php ve liste/detay sayfaları
+        // (VehicleListPage.jsx, DemandDetailPage.jsx) hâlâ DÜZ marka/model/
+        // versiyon key'i okuyor, bu yüzden submit anında açılıp flatten
+        // ediliyor. Takas için de AYNI kaskad (takas_marka_model) kullanıldı
+        // — takas KAPALIYSA bu alanlar hiç gönderilmez (zaten boş kalırdı).
+        buildFeatures: ({ uploadUrl }) => {
+            const src = featuresRef.current
+            const { marka_model_donanim, takas_marka_model, ...rest } = src
+            return {
+                ...rest,
+                marka: marka_model_donanim?.marka || null,
+                model: marka_model_donanim?.model || null,
+                versiyon: marka_model_donanim?.donanim || null,
+                ...(src.takas ? {
+                    takas_marka: takas_marka_model?.marka || null,
+                    takas_model: takas_marka_model?.model || null,
+                    takas_versiyon: takas_marka_model?.donanim || null,
+                } : {}),
+                ...(uploadUrl ? { expertise_url: uploadUrl } : {}),
+            }
+        },
     })
 
     const {
-        authLoading, condition, setCondition, features, setFeature, setFeatures,
+        authLoading, condition, setCondition, features, setFeature,
         maxBudget, setMaxBudget, title, setTitle, desc, setDesc,
         uploadFile, setUploadFile, duration, setDurationHours,
         errors, setErrors, currentStep, submitting, submitted, result,
@@ -83,39 +110,60 @@ export default function VehicleDemandPage() {
 
     const featuresRef = useRef(features); featuresRef.current = features
 
-    // URL param → condition & kategori
+    // useDemandForm'un KENDİ "condition" state'i (submit body'sine ayrı
+    // gönderiliyor, resolveUzmanlik ona bağlı — bkz. useDemandForm.js) hâlâ
+    // var, ama artık TEK yönlü olarak features.durum'dan TÜRETİLİYOR — kaynak
+    // artık şema alanı, "durum" değişince bu efekt hook'un iç state'ini
+    // senkronda tutuyor. features.durum henüz seçilmemişse (ilk yüklemede)
+    // varsayılan "2. El" kabul edilir — initialCondition="ikinci_el" ile
+    // BİREBİR AYNI eski varsayılan.
+    useEffect(() => {
+        const derived = features.durum === "Sıfır" ? "sifir" : "ikinci_el"
+        if (derived !== condition) setCondition(derived)
+    }, [features.durum])
+
+    // URL param → durum & araç kategorisi (eski selectbox VALUE'larını,
+    // ör. "otomobil", yeni şemanın LABEL tabanlı arac_tipi değerine çevirir
+    // — bkz. ARAC_KATEGORILERI hâlâ value/label çifti taşıyor, sadece
+    // artık şema tarafında value=label aynı string).
     useEffect(() => {
         const path = window.location.pathname
         const c = searchParams.get("condition")
             || (path.includes("new-vehicle") ? "sifir" : null)
             || (path.includes("used-vehicle") ? "ikinci_el" : null)
         const k = searchParams.get("kategori")
-        if (c === "sifir" || c === "ikinci_el") setCondition(c)
-        if (k && ARAC_KATEGORILERI.find(x => x.value === k)) setKategori(k)
+        if (c === "sifir" || c === "ikinci_el") setFeature("durum", c === "sifir" ? "Sıfır" : "2. El")
+        const katMatch = k && ARAC_KATEGORILERI.find(x => x.value === k)
+        if (katMatch) setFeature("arac_tipi", katMatch.label)
     }, [])
 
     const changeCondition = (newCondition) => {
-        setCondition(newCondition)
-        setSelBrand(""); setSelModel(""); setSelVersion("")
-        setTakasBrand(""); setTakasModel(""); setTakasVersion("")
         resetForm()
+        setFeature("durum", newCondition === "sifir" ? "Sıfır" : "2. El")
         window.history.replaceState(null, "",
-            "/demands/create/vehicle?condition=" + newCondition + "&kategori=" + kategori)
+            "/demands/create/vehicle?condition=" + newCondition)
     }
 
-    // Otomatik başlık & açıklama
+    // Otomatik başlık & açıklama — GenericDemandPage.jsx'teki AYNI jenerik
+    // üretici + "elle değiştirdiyse durma" deseni (titleTouched/descTouched).
+    const [titleTouched, setTitleTouched] = useState(false)
+    const [descTouched, setDescTouched] = useState(false)
+    const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
+    const handleDescChange = value => { setDescTouched(true); setDesc(value) }
     useEffect(() => {
-        if (!selBrand) return
-        setTitle(buildVehicleTitle({ condition, kategori, selBrand, selModel, selVersion }))
-        setDesc(buildVehicleDescription({ condition, kategori, selBrand, selModel, selVersion, features, maxBudget }))
-    }, [condition, kategori, selBrand, selModel, selVersion, features, maxBudget])
+        if (titleTouched && descTouched) return
+        const auto = buildAutoTitleDescription("Araç", statSchema, features)
+        if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
+        if (!descTouched && auto.description !== desc) setDesc(auto.description)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [JSON.stringify(features), titleTouched, descTouched])
 
     const validateStep = (step) => {
         const e = {}
         if (step === 1) {
-            if (!selBrand) e.brand = "Araç markası zorunludur."
-            if (!features.yil) e.yil = "Model yılı seçmelisiniz."
-            if (condition === "ikinci_el" && !features.km) e.km = "Kilometre limiti seçmelisiniz."
+            step1Schema.filter(field => field.required && isFieldVisible(field, features)).forEach(field => {
+                if (!dynamicFieldHasValue(field, features[field.key])) e[field.key] = `${field.label} zorunludur.`
+            })
         }
         if (step === 3) {
             if (!maxBudget || Number(maxBudget) <= 0) e.maxBudget = "Maksimum bütçe girilmelidir."
@@ -144,6 +192,7 @@ export default function VehicleDemandPage() {
     // Talep gönderildi → başarı ekranı
     if (submitted) {
         const durumLbl = condition === "sifir" ? "Sıfır" : "2. El"
+        const cascadeVal = features.marka_model_donanim || {}
         return (
             <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />
@@ -152,7 +201,7 @@ export default function VehicleDemandPage() {
                     demandNo={result?.demandNo}
                     title={title}
                     info={[
-                        { label: "Araç", value: [durumLbl, selBrand, selModel].filter(Boolean).join(" ") || "—" },
+                        { label: "Araç", value: [durumLbl, cascadeVal.marka, cascadeVal.model].filter(Boolean).join(" ") || "—" },
                         { label: "Maks. Bütçe", value: maxBudget ? Number(maxBudget).toLocaleString("tr-TR") + " ₺" : "—" },
                         { label: "Model Yılı", value: features.yil || "—" },
                         { label: "Yayın Süresi", value: duration.duration_hours ? duration.duration_hours / 24 + " Gün" : "—" },
@@ -177,17 +226,13 @@ export default function VehicleDemandPage() {
             form={
                 <VehicleForm
                     condition={condition}
-                    kategori={kategori} setKategori={setKategori}
-                    selBrand={selBrand} setSelBrand={setSelBrand}
-                    selModel={selModel} setSelModel={setSelModel}
-                    selVersion={selVersion} setSelVersion={setSelVersion}
-                    takasBrand={takasBrand} setTakasBrand={setTakasBrand}
-                    takasModel={takasModel} setTakasModel={setTakasModel}
-                    takasVersion={takasVersion} setTakasVersion={setTakasVersion}
+                    step1Schema={step1Schema}
+                    step2Schema={step2Schema}
+                    formId={pageCategory?.form_id}
                     features={features} setFeature={setFeature}
                     maxBudget={maxBudget} setMaxBudget={setMaxBudget}
-                    title={title} setTitle={setTitle}
-                    desc={desc} setDesc={setDesc}
+                    title={title} setTitle={handleTitleChange}
+                    desc={desc} setDesc={handleDescChange}
                     duration={duration} setDurationHours={setDurationHours}
                     uploadFile={uploadFile} setUploadFile={setUploadFile}
                     errors={errors}
@@ -202,13 +247,9 @@ export default function VehicleDemandPage() {
                 rightWidgets.length > 0 &&
                 <VehicleRight
                     condition={condition}
-                    kategori={kategori}
-                    selBrand={selBrand}
-                    selModel={selModel}
                     maxBudget={maxBudget}
                     duration={duration}
                     features={features}
-                    uploadFile={uploadFile}
                     rightWidgets={rightWidgets}
                 />
             }
