@@ -13,6 +13,8 @@ import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import api from "@/lib/axios"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
+import PageGrid from "@/components/layout/PageGrid"
+import FormWidgets from "@/components/category/FormWidgets"
 import {
     User, MessageSquare, ShoppingBag,
     Car, ChevronRight, Heart, MapPin, X, Building2,
@@ -45,6 +47,23 @@ export default function VitrinPage() {
     const [portfolioItems, setPortfolioItems] = useState([]);
     const [portfolioLoading, setPortfolioLoading] = useState(true);
     const [selectedType, setSelectedType] = useState("");
+
+    // Kategoriden BAĞIMSIZ, admin panelden bu sayfaya (page_key="vitrin")
+    // bağlanan sol/orta/sağ widget'lar — bkz. backend Widget::PAGE_KEYS,
+    // GET /page-widgets/{pageKey}. Hiç widget bağlanmamışsa diziler boş
+    // kalır, PageGrid ilgili kolonu hiç render etmez (bkz. aşağıdaki
+    // kullanım) — sayfa görsel olarak eskisi gibi kalır.
+    const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] });
+
+    useEffect(() => {
+        api.get("/page-widgets/vitrin", { params: { side: "customer" } })
+            .then(r => setPageWidgets({
+                left_widgets: r.data.left_widgets || [],
+                middle_widgets: r.data.middle_widgets || [],
+                right_widgets: r.data.right_widgets || [],
+            }))
+            .catch(() => {});
+    }, []);
 
     const fetchPortfolio = (params = {}) => {
         setPortfolioLoading(true);
@@ -87,153 +106,174 @@ export default function VitrinPage() {
                         <ArrowLeft size={14} /> Taleplere Dön
                     </button>
 
-                    {/* FİLTRE & ARAMA */}
-                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-6">
-                        <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
-                            <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <div className="flex flex-col">
-                                    <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Kategori</label>
-                                    <select
-                                        value={selectedType}
-                                        onChange={e => setSelectedType(e.target.value)}
-                                        className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
-                                        <option value="">Tüm Kategoriler</option>
-                                        <option value="gayrimenkul">Gayrimenkul</option>
-                                        <option value="vasita">Vasıta</option>
-                                    </select>
-                                </div>
-                                <div className="flex flex-col">
-                                    <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İl</label>
-                                    <select
-                                        value={loc.selectedProvince?.id || ""}
-                                        onChange={e => {
-                                            const p = loc.provinces.find(p => p.id === Number(e.target.value));
-                                            loc.setSelectedProvince(p || null);
-                                        }}
-                                        className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
-                                        <option value="">{loc.loadingProv ? "Yükleniyor..." : "Tüm İller"}</option>
-                                        {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                    </select>
-                                </div>
-                                <div className="flex flex-col">
-                                    <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İlçe</label>
-                                    <select
-                                        value={loc.selectedDistrict?.id || ""}
-                                        disabled={!loc.selectedProvince}
-                                        onChange={e => {
-                                            const d = loc.districts.find(d => d.id === Number(e.target.value));
-                                            loc.setSelectedDistrict(d || null);
-                                        }}
-                                        className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
-                                        <option value="">{loc.loadingDist ? "Yükleniyor..." : "Tüm İlçeler"}</option>
-                                        {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="flex w-full lg:w-auto items-center justify-between lg:justify-end gap-2 mt-2 lg:mt-0">
-                                <button
-                                    onClick={handleFilterClick}
-                                    className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-1.5 rounded text-[11px] font-bold transition-all shadow-sm"
-                                >
-                                    <Filter size={14} /> Filtrele
-                                </button>
-
-                                <div className="flex items-center border border-gray-200 rounded bg-gray-50 overflow-hidden h-[28px] flex-shrink-0 shadow-sm">
-                                    <button
-                                        onClick={() => setViewMode('grid')}
-                                        className={`px-2 py-1 transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-purple-100 text-purple-700 shadow-inner' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
-                                    >
-                                        <LayoutGrid size={14} />
-                                    </button>
-                                    <div className="w-px h-full bg-gray-200"></div>
-                                    <button
-                                        onClick={() => setViewMode('list')}
-                                        className={`px-2 py-1 transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-purple-100 text-purple-700 shadow-inner' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
-                                    >
-                                        <List size={14} />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* VİTRİN */}
-                    <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
-                        <h1 className="text-base font-bold text-gray-800 flex items-center gap-2">
-                            Vitrin
-                            <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Öne Çıkanlar</span>
-                        </h1>
-                        <span className="text-[11px] text-gray-400 flex items-center gap-1">
-                            <MapPin size={11} className="text-purple-400" />
-                            {loc.selectedProvince ? `${loc.selectedDistrict?.name ? loc.selectedDistrict.name + ", " : ""}${loc.selectedProvince.name}` : "Tüm Türkiye"}
-                        </span>
-                    </div>
-
-                    <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" : "flex flex-col gap-3"}>
-                        {portfolioLoading ? (
-                            [...Array(12)].map((_, i) => (
-                                <div key={i} className={`bg-white border border-gray-200 rounded-sm overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-40' : 'h-24'}`} />
-                            ))
-                        ) : portfolioItems.length === 0 ? (
-                            <div className="col-span-full flex flex-col items-center justify-center py-16 text-center bg-white border border-gray-200 rounded-sm">
-                                <ShoppingBag size={28} className="text-gray-200 mb-3" />
-                                <p className="text-sm font-bold text-gray-400">Bu filtrelere uyan ilan yok</p>
-                                <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
-                            </div>
-                        ) : portfolioItems.map((item) => {
-                            const { title, location, price, category } = derivePortfolioDisplay(item)
-                            return (
-                                <div
-                                    key={item.id}
-                                    onClick={() => {
-                                        setSelectedItem(item);
-                                        setActiveImageIndex(0);
-                                        // Liste endpoint'i (/portfolio/featured) yalnızca cover_url döndürüyor.
-                                        // Modal'da diğer fotoğrafların gözükmesi için ilanın tam detayını
-                                        // ayrıca çekip selectedItem'ı güncelliyoruz.
-                                        api.get(`/portfolio/${item.id}`)
-                                            .then(r => setSelectedItem(prev => (prev && prev.id === item.id ? { ...prev, ...r.data } : prev)))
-                                            .catch(err => console.error("Portföy detay isteği başarısız:", err.response?.status, err.response?.data || err.message));
-                                    }}
-                                    className={`bg-white border border-gray-200 hover:border-purple-400 hover:shadow-lg transition-all rounded-sm overflow-hidden flex group cursor-pointer relative ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
-                                >
-                                    <button
-                                        onClick={(e) => e.stopPropagation()}
-                                        className="absolute top-1.5 right-1.5 p-1 bg-white/70 hover:bg-white rounded-full z-10 text-gray-400 hover:text-red-500 transition-colors shadow-sm"
-                                    >
-                                        <Heart size={13} />
-                                    </button>
-
-                                    <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full h-24' : 'w-full sm:w-56 h-40 sm:h-32'}`}>
-                                        {item.cover_url ? (
-                                            <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                                                {category === "Gayrimenkul" ? <Building2 size={20} className="text-gray-300" /> : <Car size={20} className="text-gray-300" />}
+                    {/* Sol/orta/sağ widget kolonları — bkz. Widget::PAGE_KEYS
+                        "vitrin", admin panelde Sayfa Widget Yerleşimi. Hiç
+                        widget bağlanmamışsa left/right null geçilir, PageGrid
+                        o kolonu hiç render etmez — sayfa eskisi gibi tam
+                        genişlik kalır. */}
+                    <PageGrid
+                        left={pageWidgets.left_widgets.length ? <FormWidgets widgets={pageWidgets.left_widgets} /> : null}
+                        right={pageWidgets.right_widgets.length ? <FormWidgets widgets={pageWidgets.right_widgets} /> : null}
+                        centerSpan={pageWidgets.right_widgets.length ? 8 : 12}
+                        wrapCenter={false}
+                        center={
+                            <>
+                                {/* FİLTRE & ARAMA */}
+                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-6">
+                                    <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
+                                        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            <div className="flex flex-col">
+                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Kategori</label>
+                                                <select
+                                                    value={selectedType}
+                                                    onChange={e => setSelectedType(e.target.value)}
+                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
+                                                    <option value="">Tüm Kategoriler</option>
+                                                    <option value="gayrimenkul">Gayrimenkul</option>
+                                                    <option value="vasita">Vasıta</option>
+                                                </select>
                                             </div>
-                                        )}
-                                    </div>
-
-                                    <div className={`p-2 flex flex-1 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
-                                        <div className={`${viewMode === 'grid' ? '' : 'flex-1 pr-4'}`}>
-                                            <h3 className={`text-[10.5px] text-gray-700 font-medium leading-snug mb-1 group-hover:text-purple-700 transition-colors ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-2 sm:text-[15px] sm:font-semibold'}`}>
-                                                {title}
-                                            </h3>
+                                            <div className="flex flex-col">
+                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İl</label>
+                                                <select
+                                                    value={loc.selectedProvince?.id || ""}
+                                                    onChange={e => {
+                                                        const p = loc.provinces.find(p => p.id === Number(e.target.value));
+                                                        loc.setSelectedProvince(p || null);
+                                                    }}
+                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
+                                                    <option value="">{loc.loadingProv ? "Yükleniyor..." : "Tüm İller"}</option>
+                                                    {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                                </select>
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İlçe</label>
+                                                <select
+                                                    value={loc.selectedDistrict?.id || ""}
+                                                    disabled={!loc.selectedProvince}
+                                                    onChange={e => {
+                                                        const d = loc.districts.find(d => d.id === Number(e.target.value));
+                                                        loc.setSelectedDistrict(d || null);
+                                                    }}
+                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
+                                                    <option value="">{loc.loadingDist ? "Yükleniyor..." : "Tüm İlçeler"}</option>
+                                                    {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                                                </select>
+                                            </div>
                                         </div>
 
-                                        <div className={`${viewMode === 'grid' ? 'mt-auto' : 'sm:text-right mt-2 sm:mt-0 flex flex-row sm:flex-col justify-between items-center sm:items-end'}`}>
-                                            <p className={`text-purple-700 font-bold ${viewMode === 'grid' ? 'text-[12px] mb-0.5' : 'text-lg sm:mb-2'}`}>{price}</p>
-                                            <div className={`flex items-center text-gray-500 gap-1 border-gray-100 ${viewMode === 'grid' ? 'text-[9px] mt-0.5 border-t pt-1.5' : 'text-xs'}`}>
-                                                <MapPin size={9} className="text-purple-400 flex-shrink-0" />
-                                                <span className="truncate">{location}</span>
+                                        <div className="flex w-full lg:w-auto items-center justify-between lg:justify-end gap-2 mt-2 lg:mt-0">
+                                            <button
+                                                onClick={handleFilterClick}
+                                                className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-1.5 rounded text-[11px] font-bold transition-all shadow-sm"
+                                            >
+                                                <Filter size={14} /> Filtrele
+                                            </button>
+
+                                            <div className="flex items-center border border-gray-200 rounded bg-gray-50 overflow-hidden h-[28px] flex-shrink-0 shadow-sm">
+                                                <button
+                                                    onClick={() => setViewMode('grid')}
+                                                    className={`px-2 py-1 transition-all flex items-center justify-center ${viewMode === 'grid' ? 'bg-purple-100 text-purple-700 shadow-inner' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
+                                                >
+                                                    <LayoutGrid size={14} />
+                                                </button>
+                                                <div className="w-px h-full bg-gray-200"></div>
+                                                <button
+                                                    onClick={() => setViewMode('list')}
+                                                    className={`px-2 py-1 transition-all flex items-center justify-center ${viewMode === 'list' ? 'bg-purple-100 text-purple-700 shadow-inner' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'}`}
+                                                >
+                                                    <List size={14} />
+                                                </button>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            )
-                        })}
-                    </div>
+
+                                {pageWidgets.middle_widgets.length > 0 && (
+                                    <div className="flex flex-col gap-4 mb-6">
+                                        <FormWidgets widgets={pageWidgets.middle_widgets} />
+                                    </div>
+                                )}
+
+                                {/* VİTRİN */}
+                                <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
+                                    <h1 className="text-base font-bold text-gray-800 flex items-center gap-2">
+                                        Vitrin
+                                        <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Öne Çıkanlar</span>
+                                    </h1>
+                                    <span className="text-[11px] text-gray-400 flex items-center gap-1">
+                                        <MapPin size={11} className="text-purple-400" />
+                                        {loc.selectedProvince ? `${loc.selectedDistrict?.name ? loc.selectedDistrict.name + ", " : ""}${loc.selectedProvince.name}` : "Tüm Türkiye"}
+                                    </span>
+                                </div>
+
+                                <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" : "flex flex-col gap-3"}>
+                                    {portfolioLoading ? (
+                                        [...Array(12)].map((_, i) => (
+                                            <div key={i} className={`bg-white border border-gray-200 rounded-sm overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-40' : 'h-24'}`} />
+                                        ))
+                                    ) : portfolioItems.length === 0 ? (
+                                        <div className="col-span-full flex flex-col items-center justify-center py-16 text-center bg-white border border-gray-200 rounded-sm">
+                                            <ShoppingBag size={28} className="text-gray-200 mb-3" />
+                                            <p className="text-sm font-bold text-gray-400">Bu filtrelere uyan ilan yok</p>
+                                            <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
+                                        </div>
+                                    ) : portfolioItems.map((item) => {
+                                        const { title, location, price, category } = derivePortfolioDisplay(item)
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                onClick={() => {
+                                                    setSelectedItem(item);
+                                                    setActiveImageIndex(0);
+                                                    // Liste endpoint'i (/portfolio/featured) yalnızca cover_url döndürüyor.
+                                                    // Modal'da diğer fotoğrafların gözükmesi için ilanın tam detayını
+                                                    // ayrıca çekip selectedItem'ı güncelliyoruz.
+                                                    api.get(`/portfolio/${item.id}`)
+                                                        .then(r => setSelectedItem(prev => (prev && prev.id === item.id ? { ...prev, ...r.data } : prev)))
+                                                        .catch(err => console.error("Portföy detay isteği başarısız:", err.response?.status, err.response?.data || err.message));
+                                                }}
+                                                className={`bg-white border border-gray-200 hover:border-purple-400 hover:shadow-lg transition-all rounded-sm overflow-hidden flex group cursor-pointer relative ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
+                                            >
+                                                <button
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="absolute top-1.5 right-1.5 p-1 bg-white/70 hover:bg-white rounded-full z-10 text-gray-400 hover:text-red-500 transition-colors shadow-sm"
+                                                >
+                                                    <Heart size={13} />
+                                                </button>
+
+                                                <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full h-24' : 'w-full sm:w-56 h-40 sm:h-32'}`}>
+                                                    {item.cover_url ? (
+                                                        <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                                                            {category === "Gayrimenkul" ? <Building2 size={20} className="text-gray-300" /> : <Car size={20} className="text-gray-300" />}
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className={`p-2 flex flex-1 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
+                                                    <div className={`${viewMode === 'grid' ? '' : 'flex-1 pr-4'}`}>
+                                                        <h3 className={`text-[10.5px] text-gray-700 font-medium leading-snug mb-1 group-hover:text-purple-700 transition-colors ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-2 sm:text-[15px] sm:font-semibold'}`}>
+                                                            {title}
+                                                        </h3>
+                                                    </div>
+
+                                                    <div className={`${viewMode === 'grid' ? 'mt-auto' : 'sm:text-right mt-2 sm:mt-0 flex flex-row sm:flex-col justify-between items-center sm:items-end'}`}>
+                                                        <p className={`text-purple-700 font-bold ${viewMode === 'grid' ? 'text-[12px] mb-0.5' : 'text-lg sm:mb-2'}`}>{price}</p>
+                                                        <div className={`flex items-center text-gray-500 gap-1 border-gray-100 ${viewMode === 'grid' ? 'text-[9px] mt-0.5 border-t pt-1.5' : 'text-xs'}`}>
+                                                            <MapPin size={9} className="text-purple-400 flex-shrink-0" />
+                                                            <span className="truncate">{location}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </>
+                        }
+                    />
                 </main>
             </div>
 
