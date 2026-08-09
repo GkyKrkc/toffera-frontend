@@ -1,13 +1,18 @@
 // ─────────────────────────────────────────────────────────────
 // vehicle/right.jsx
 // Sağ grid içeriği: araca özel özet + tamamlanma kontrolleri + ipuçları.
-// Ortak RightPanel kabuğunu kullanır.
-// ─────────────────────────────────────────────────────────────
+// ÖNCEDEN doğrudan <RightPanel> render ediyordu (hep sabit, admin'den
+// kaldırılamaz/stillendirilemezdi). Artık GenericDemandPage.jsx/
+// PortfolioCategoryFormPage.jsx ile AYNI desen: hesaplanan summary/
+// checks/tips, "form_progress_summary" hazır widget'ına contextValues
+// olarak veriliyor — bkz. vehicle/index.jsx'in "vasita" kategorisinden
+// çektiği rightWidgets (Category::widgetsFor()). Admin bu widget'ı
+// "Vasıta" kategorisinden kaldırırsa panel görünmez.
 import { Zap, Shield, AlertTriangle } from "lucide-react"
-import RightPanel from "@/pages/demands/_shared/RightPanel"
+import FormWidgets from "@/components/category/FormWidgets"
 import { katLabelOf } from "./vehicleConfig"
 
-export default function VehicleRight({ condition, kategori, selBrand, selModel, maxBudget, duration, features, uploadFile }) {
+export default function VehicleRight({ condition, kategori, selBrand, selModel, maxBudget, duration, features, uploadFile, rightWidgets = [] }) {
     const katLabel = katLabelOf(kategori)
     const boya_tipi = features.boya_degisen_tipi || "boyasiz_degisensiz"
 
@@ -57,5 +62,10 @@ export default function VehicleRight({ condition, kategori, selBrand, selModel, 
         </>
     )
 
-    return <RightPanel summaryTitle="Araç Talep Özeti" summary={summary} checks={checks} tips={tips} />
+    return (
+        <FormWidgets
+            widgets={rightWidgets}
+            contextValues={{ summaryTitle: "Araç Talep Özeti", summary, checks, tips }}
+        />
+    )
 }

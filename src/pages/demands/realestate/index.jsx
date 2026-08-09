@@ -12,10 +12,12 @@
 import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
+import api from "@/lib/axios.js"
 import { UZMANLIK_MAP } from "@/pages/demands/_shared/demandFormUtils"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
+import FormWidgets from "@/components/category/FormWidgets"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import {
     GAYRIMENKUL_KATEGORILERI, ISLEM_TIPLERI,
@@ -27,6 +29,18 @@ import RealEstateRight from "./right"
 
 export default function RealEstateDemandPage() {
     const [searchParams] = useSearchParams()
+
+    // "Gayrimenkul" kök kategorisinin hazır widget verisi — vehicle/index.jsx
+    // ile AYNI desen (bkz. o dosyadaki yorum). "gayrimenkul" da üst düzey kök
+    // kategori olduğu için düz .find() yeterli.
+    const [pageCategory, setPageCategory] = useState(null)
+    useEffect(() => {
+        api.get("/categories")
+            .then(r => setPageCategory((r.data || []).find(c => c.slug === "gayrimenkul") || null))
+            .catch(() => {})
+    }, [])
+    const rightWidgets = pageCategory?.right_widgets || []
+    const leftWidgets = pageCategory?.left_widgets || []
 
     // Emlağa özel state
     const [kategori, setKategori] = useState("konut")
@@ -168,11 +182,15 @@ export default function RealEstateDemandPage() {
     return (
         <DemandLayout
             breadcrumb="Gayrimenkul Talebi"
+            centerSpan={rightWidgets.length > 0 ? 8 : 12}
             left={
-                <RealEstateLeft
-                    condition={condition}
-                    onConditionChange={changeCondition}
-                />
+                <>
+                    <RealEstateLeft
+                        condition={condition}
+                        onConditionChange={changeCondition}
+                    />
+                    <FormWidgets widgets={leftWidgets} />
+                </>
             }
             form={
                 <RealEstateForm
@@ -195,6 +213,7 @@ export default function RealEstateDemandPage() {
                 />
             }
             right={
+                rightWidgets.length > 0 &&
                 <RealEstateRight
                     condition={condition}
                     kategori={kategori}
@@ -206,6 +225,7 @@ export default function RealEstateDemandPage() {
                     duration={duration}
                     features={features}
                     uploadFile={uploadFile}
+                    rightWidgets={rightWidgets}
                 />
             }
         />

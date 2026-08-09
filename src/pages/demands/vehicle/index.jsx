@@ -12,10 +12,12 @@
 import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
+import api from "@/lib/axios.js"
 import { UZMANLIK_MAP } from "@/pages/demands/_shared/demandFormUtils"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
+import FormWidgets from "@/components/category/FormWidgets"
 import {
     ARAC_KATEGORILERI, buildVehicleTitle, buildVehicleDescription,
 } from "./vehicleConfig"
@@ -25,6 +27,21 @@ import VehicleRight from "./right"
 
 export default function VehicleDemandPage() {
     const [searchParams] = useSearchParams()
+
+    // "Vasıta" kök kategorisinin hazır widget verisi (form_progress_summary
+    // "Araç Talep Özeti" paneli + sol/orta ek widget'lar varsa). GenericDemandPage.jsx
+    // ile AYNI kaynak (Category::widgetsFor → /api/categories), tek fark:
+    // "vasita" ÜST DÜZEY kök kategori olduğu için (bkz. CategorySeeder) alt
+    // ağaçta arama yapmaya gerek yok, düz .find() yeterli. Admin bu widget'ı
+    // kaldırırsa panel görünmez (right.jsx zaten [] widgets ile boş render eder).
+    const [pageCategory, setPageCategory] = useState(null)
+    useEffect(() => {
+        api.get("/categories")
+            .then(r => setPageCategory((r.data || []).find(c => c.slug === "vasita") || null))
+            .catch(() => {})
+    }, [])
+    const rightWidgets = pageCategory?.right_widgets || []
+    const leftWidgets = pageCategory?.left_widgets || []
 
     const [kategori, setKategori] = useState("otomobil")
     const [selBrand, setSelBrand] = useState("")
@@ -150,8 +167,12 @@ export default function VehicleDemandPage() {
     return (
         <DemandLayout
             breadcrumb="Araç Talebi"
+            centerSpan={rightWidgets.length > 0 ? 8 : 12}
             left={
-                <VehicleLeft condition={condition} onConditionChange={changeCondition} />
+                <>
+                    <VehicleLeft condition={condition} onConditionChange={changeCondition} />
+                    <FormWidgets widgets={leftWidgets} />
+                </>
             }
             form={
                 <VehicleForm
@@ -178,6 +199,7 @@ export default function VehicleDemandPage() {
                 />
             }
             right={
+                rightWidgets.length > 0 &&
                 <VehicleRight
                     condition={condition}
                     kategori={kategori}
@@ -187,6 +209,7 @@ export default function VehicleDemandPage() {
                     duration={duration}
                     features={features}
                     uploadFile={uploadFile}
+                    rightWidgets={rightWidgets}
                 />
             }
         />

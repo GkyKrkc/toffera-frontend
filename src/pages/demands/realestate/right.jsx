@@ -1,13 +1,18 @@
 // ─────────────────────────────────────────────────────────────
 // realestate/right.jsx
 // Sağ grid içeriği: emlağa özel özet + tamamlanma kontrolleri + ipuçları.
-// Ortak RightPanel kabuğunu kullanır.
-// ─────────────────────────────────────────────────────────────
+// ÖNCEDEN doğrudan <RightPanel> render ediyordu (hep sabit, admin'den
+// kaldırılamaz/stillendirilemezdi). Artık GenericDemandPage.jsx/
+// PortfolioCategoryFormPage.jsx ile AYNI desen: hesaplanan summary/
+// checks/tips, "form_progress_summary" hazır widget'ına contextValues
+// olarak veriliyor — bkz. realestate/index.jsx'in "gayrimenkul"
+// kategorisinden çektiği rightWidgets (Category::widgetsFor()). Admin
+// bu widget'ı "Gayrimenkul" kategorisinden kaldırırsa panel görünmez.
 import { Zap, Shield, AlertTriangle } from "lucide-react"
-import RightPanel from "@/pages/demands/_shared/RightPanel"
+import FormWidgets from "@/components/category/FormWidgets"
 import { katLabelOf, islemLabelOf } from "./realEstateConfig"
 
-export default function RealEstateRight({ condition, kategori, islemTipi, il, ilce, mahalleler, maxBudget, duration, features, uploadFile }) {
+export default function RealEstateRight({ condition, kategori, islemTipi, il, ilce, mahalleler, maxBudget, duration, features, uploadFile, rightWidgets = [] }) {
     const katLabel = katLabelOf(kategori).split(" ")[0]
     const islemLabel = islemLabelOf(islemTipi)
 
@@ -60,5 +65,10 @@ export default function RealEstateRight({ condition, kategori, islemTipi, il, il
         </>
     )
 
-    return <RightPanel summaryTitle="Gayrimenkul Talep Özeti" summary={summary} checks={checks} tips={tips} />
+    return (
+        <FormWidgets
+            widgets={rightWidgets}
+            contextValues={{ summaryTitle: "Gayrimenkul Talep Özeti", summary, checks, tips }}
+        />
+    )
 }
