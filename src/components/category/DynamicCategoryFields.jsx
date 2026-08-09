@@ -145,6 +145,35 @@ export function dynamicFieldHasValue(field, val) {
     return !!val
 }
 
+// Bir alanın başka bir alanın DEĞERİNE bağlı olarak koşullu gösterilmesi —
+// bkz. admin FormBuilderCanvas.jsx görünürlük editörü ("Görünürlük
+// Koşulu"), backend DynamicFormController fieldRules() visible_if notu.
+// field.visible_if = { key, op, value } — key: AYNI şemadaki başka bir
+// alanın key'i (kendisinden önce tanımlı olmalı, admin editörü sadece
+// önceki alanları listeler). op: "eq"/"neq" (value tek bir ham değer) |
+// "in" (value dizi — actual da dizi ise (checkbox/cascade-kademe) kesişim
+// aranır) | "truthy"/"falsy" (value YOK — toggle/checkbox "işaretli(değil)"
+// için). visible_if tanımsızsa alan HER ZAMAN görünür (geriye dönük
+// uyumluluk — mevcut hiçbir kategori bundan etkilenmez). Koşul
+// sağlanmıyorsa alan hiç render edilmez VE dynamicFieldHasValue tabanlı
+// zorunluluk/tamamlanma sayaçlarına (GenericDemandPage.jsx/
+// PortfolioCategoryFormPage.jsx) dahil edilmemesi ÇAĞIRANIN sorumluluğunda
+// — bu yüzden o sayfalar da statSchema'yı bu fonksiyonla filtrelemeli.
+export function isFieldVisible(field, values) {
+    const cond = field.visible_if
+    if (!cond || !cond.key) return true
+    const actual = values?.[cond.key]
+    const op = cond.op || "eq"
+    if (op === "truthy") return Array.isArray(actual) ? actual.length > 0 : !!actual
+    if (op === "falsy") return Array.isArray(actual) ? actual.length === 0 : !actual
+    if (op === "in") {
+        const wanted = Array.isArray(cond.value) ? cond.value : [cond.value]
+        return Array.isArray(actual) ? actual.some(v => wanted.includes(v)) : wanted.includes(actual)
+    }
+    if (op === "neq") return actual !== cond.value
+    return actual === cond.value // "eq" (varsayılan)
+}
+
 // "7 Ağu 2026" biçiminde kısa TR tarih gösterimi — description/otomatik
 // başlık üretiminde (bkz. describeDynamicFieldValue) kullanılıyor, diğer
 // sayfalardaki (DashboardPage.jsx, NotificationsPage.jsx vb.) AYNI
@@ -1163,7 +1192,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     if (!hasNamedSections) {
         return (
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                {schema.map(field => (
+                {schema.filter(field => isFieldVisible(field, values)).map(field => (
                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                         {renderField(field, values, onChange, errors, formId)}
                     </div>
@@ -1189,7 +1218,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                                 </p>
                             )}
                             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                                {fields.map(field => (
+                                {fields.filter(field => isFieldVisible(field, values)).map(field => (
                                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                                         {renderField(field, values, onChange, errors, formId)}
                                     </div>
@@ -1213,6 +1242,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
         const errs = {}
         group.fields.forEach(f => {
             if (f.type === "divider" || !f.required) return
+            if (!isFieldVisible(f, values)) return
             if (!dynamicFieldHasValue(f, values[f.key])) errs[f.key] = `${f.label} zorunludur.`
         })
         if (Object.keys(errs).length > 0) { setStepErrors(errs); return }
@@ -1234,7 +1264,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
 
             <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                    {group.fields.map(field => (
+                    {group.fields.filter(field => isFieldVisible(field, values)).map(field => (
                         <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                             {renderField(field, values, onChange, mergedErrors, formId)}
                         </div>

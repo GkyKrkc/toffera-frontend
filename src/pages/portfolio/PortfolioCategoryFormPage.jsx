@@ -31,7 +31,7 @@ import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import FormWidgets from "@/components/category/FormWidgets"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
@@ -92,6 +92,10 @@ export default function PortfolioCategoryFormPage() {
 
     const schema = category?.form_schema || []
     const statSchema = schema.filter(f => f.type !== "divider")
+    // bkz. GenericDemandPage.jsx'teki AYNI not — visible_if koşulu
+    // sağlanmayan (şu an ekranda olmayan) alanlar zorunluluk/tamamlanma
+    // sayaçlarına dahil edilmemeli.
+    const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, form.features))
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
     const limitReached = category && category.limit !== null && category.current >= category.limit && !isEdit
 
@@ -102,7 +106,7 @@ export default function PortfolioCategoryFormPage() {
 
     const validateAndSubmit = async () => {
         const e = {}
-        statSchema.forEach(field => {
+        visibleStatSchema.forEach(field => {
             if (!field.required) return
             if (!dynamicFieldHasValue(field, form.features[field.key])) e[field.key] = `${field.label} zorunludur.`
         })
@@ -164,7 +168,7 @@ export default function PortfolioCategoryFormPage() {
         )
     }
 
-    const filledDynamicCount = statSchema.filter(field => dynamicFieldHasValue(field, form.features[field.key])).length
+    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, form.features[field.key])).length
 
     return (
         <DemandLayout
@@ -287,14 +291,14 @@ export default function PortfolioCategoryFormPage() {
                                 <p className="text-[10px] text-purple-700 font-medium">
                                     {form.price ? `Fiyat: ${Number(form.price).toLocaleString("tr-TR")} ₺` : "Fiyat belirtilmedi"}
                                 </p>
-                                {statSchema.length > 0 && (
-                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
+                                {visibleStatSchema.length > 0 && (
+                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
                                 )}
                             </>
                         ),
                         checks: [
                             { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-                            ...statSchema.filter(sf => sf.required).map(sf => ({
+                            ...visibleStatSchema.filter(sf => sf.required).map(sf => ({
                                 ok: dynamicFieldHasValue(sf, form.features[sf.key]),
                                 label: `${sf.label} dolduruldu`,
                                 warn: `${sf.label} dolduruldu`,

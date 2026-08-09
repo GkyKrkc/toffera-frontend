@@ -32,7 +32,7 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, isFieldVisible } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
@@ -146,6 +146,14 @@ export default function GenericDemandPage() {
         description: desc,
     }
 
+    // Koşullu görünürlüğe (visible_if) göre şu an EKRANDA olan alanlar —
+    // gizli bir alan hem zorunlu/tamamlanma sayaçlarına hem otomatik
+    // başlık/açıklama üretimine dahil edilmemeli, aksi halde kullanıcı
+    // hiç görmediği bir alan yüzünden gönderim engellenir ya da açıklamada
+    // görmediği bir değer belirir (bkz. DynamicCategoryFields.jsx
+    // isFieldVisible dokümanı).
+    const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, mergedValues))
+
     // Talep başlığı/açıklaması artık seçilen form elemanlarına göre OTOMATİK
     // üretilir (bkz. DynamicCategoryFields.jsx buildAutoTitleDescription) —
     // ama sadece kullanıcı o alana HİÇ elle dokunmadığı sürece; ilk elle
@@ -161,7 +169,7 @@ export default function GenericDemandPage() {
 
     useEffect(() => {
         if (titleTouched && descTouched) return
-        const auto = buildAutoTitleDescription(category?.name, statSchema, mergedValues)
+        const auto = buildAutoTitleDescription(category?.name, visibleStatSchema, mergedValues)
         if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,7 +185,7 @@ export default function GenericDemandPage() {
 
     const validateAndSubmit = () => {
         const e = {}
-        statSchema.forEach(field => {
+        visibleStatSchema.forEach(field => {
             if (!field.required) return
             const val = mergedValues[field.key]
             const empty = !dynamicFieldHasValue(field, val)
@@ -245,7 +253,7 @@ export default function GenericDemandPage() {
         )
     }
 
-    const filledDynamicCount = statSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
+    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
 
     return (
         <DemandLayout
@@ -391,8 +399,8 @@ export default function GenericDemandPage() {
                                 <p className="text-[10px] text-purple-700 font-medium">
                                     {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
                                 </p>
-                                {statSchema.length > 0 && (
-                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{statSchema.length} özellik dolduruldu</p>
+                                {visibleStatSchema.length > 0 && (
+                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
                                 )}
                             </>
                         ),
@@ -400,7 +408,7 @@ export default function GenericDemandPage() {
                             { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
                             { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
                             { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
-                            ...statSchema.filter(sf => sf.required).map(sf => ({
+                            ...visibleStatSchema.filter(sf => sf.required).map(sf => ({
                                 ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
                                 label: `${sf.label} dolduruldu`,
                                 warn: `${sf.label} dolduruldu`,
