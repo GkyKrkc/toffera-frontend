@@ -420,7 +420,7 @@ export default function VehicleFormPage() {
                     yan yana ayrılıyor, kabul edilebilir küçük bir fark. */}
                 <PageGrid
                     leftSpan={3}
-                    centerSpan={8}
+                    centerSpan={selectedCategory?.right_widgets?.length > 0 ? 8 : 12}
                     rightSpan={4}
                     left={
                         <>

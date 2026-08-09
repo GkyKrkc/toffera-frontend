@@ -250,6 +250,7 @@ export default function GenericDemandPage() {
     return (
         <DemandLayout
             breadcrumb={`${category.name} Talebi`}
+            centerSpan={category.right_widgets?.length > 0 ? 8 : 12}
             left={
                 <>
                     <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
@@ -372,6 +373,7 @@ export default function GenericDemandPage() {
                 </>
             }
             right={
+                category.right_widgets?.length > 0 &&
                 <FormWidgets
                     widgets={category.right_widgets}
                     contextValues={{

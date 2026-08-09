@@ -282,7 +282,7 @@ export default function RealEstateFormPage() {
                     (bkz. o dosyadaki doküman notu). */}
                 <PageGrid
                     leftSpan={3}
-                    centerSpan={8}
+                    centerSpan={selectedCategory?.right_widgets?.length > 0 ? 8 : 12}
                     rightSpan={4}
                     left={
                         <>

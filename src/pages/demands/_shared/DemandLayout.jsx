@@ -23,13 +23,24 @@
 // varsayılan "Panelim" → /dashboard (talep akışı). Portföy tarafı
 // "Portföy" → /portfolio geçiyor, iki taraf farklı panellere ait olduğu
 // için.
+//
+// centerSpan (opsiyonel, varsayılan 8): sağ panel artık HER ZAMAN dolu
+// değil — form_progress_summary widget'ı kategoriden kaldırılırsa
+// (bkz. FormWidgets.jsx) sağ panel boş kalabilir. Bu durumda çağıran
+// sayfa (GenericDemandPage/PortfolioCategoryFormPage) `right` prop'una
+// (widget yoksa) null VE `centerSpan={12}` geçmeli — aksi halde PageGrid
+// "right" prop'unun kendisi (boş render eden ama YİNE DE bir React
+// elemanı olan <FormWidgets/>) truthy kaldığı için sağda boş bir sütun
+// bırakır, orta form daralmış kalır (bkz. VehicleListPage/RealEstateListPage
+// gibi diğer sayfalardaki AYNI "widgets.length ? <FormWidgets/> : null"
+// deseni — buradaki hataya YOL AÇAN, bu deseni UYGULAMAMAK'tı).
 // ─────────────────────────────────────────────────────────────
 import { ChevronRight } from "lucide-react"
 import { Link } from "react-router-dom"
 import Header from "@/components/layout/Header.jsx"
 import PageGrid from "@/components/layout/PageGrid.jsx"
 
-export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard" }) {
+export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8 }) {
     return (
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
             <Header />
@@ -45,7 +56,7 @@ export default function DemandLayout({ breadcrumb, left, form, right, panelLabel
                     <span className="text-gray-600">{breadcrumb || "Talep Oluştur"}</span>
                 </nav>
 
-                <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={8} rightSpan={4} />
+                <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={centerSpan} rightSpan={4} />
             </main>
         </div>
     )

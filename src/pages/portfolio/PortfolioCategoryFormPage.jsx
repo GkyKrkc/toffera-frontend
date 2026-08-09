@@ -171,6 +171,7 @@ export default function PortfolioCategoryFormPage() {
             breadcrumb={`${category.name} — ${isEdit ? "Düzenle" : "Yeni Ekle"}`}
             panelLabel="Portföy"
             panelHref="/portfolio"
+            centerSpan={category.right_widgets?.length > 0 ? 8 : 12}
             left={
                 <>
                     <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
@@ -270,6 +271,7 @@ export default function PortfolioCategoryFormPage() {
                 </>
             }
             right={
+                category.right_widgets?.length > 0 &&
                 <FormWidgets
                     widgets={category.right_widgets}
                     categoryId={category.id}
