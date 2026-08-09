@@ -28,6 +28,7 @@ import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
+import PageGrid from "@/components/layout/PageGrid"
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
@@ -279,10 +280,14 @@ export default function RealEstateFormPage() {
                     <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Gayrimenkul"}</span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-
-                    {/* Sol: stok özeti — RealEstateListPage'deki ile aynı özet kart. */}
-                    <div className="md:col-span-1">
+                {/* PageGrid'e taşındı — VehicleFormPage ile AYNI gerekçe/oranlar
+                    (bkz. o dosyadaki doküman notu). */}
+                <PageGrid
+                    leftSpan={3}
+                    centerSpan={8}
+                    rightSpan={4}
+                    left={
+                        <>
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-amber-500" />
                             <div className="p-4">
@@ -310,16 +315,14 @@ export default function RealEstateFormPage() {
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Sağ: geniş içerik grid'i */}
-                    <div className="md:col-span-3">
-
-                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-                            {/* Form — VehicleFormPage ile AYNI 3 adımlı kabuk (FormShell)
-                                kullanılıyor: Kategori & Mülk Türü / Konum / Fiyat & Yayın. */}
-                            <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                        {/* Kategoriye bağlı sol widget'lar (side=agent). */}
+                        {selectedCategory?.left_widgets?.length > 0 && (
+                            <FormWidgets widgets={selectedCategory.left_widgets} categoryId={selectedCategory.id} />
+                        )}
+                        </>
+                    }
+                    center={
                                 <FormShell
                                     icon={Building2}
                                     title={isEdit ? "Gayrimenkulü Düzenle" : "Yeni Gayrimenkul Ekle"}
@@ -516,11 +519,9 @@ export default function RealEstateFormPage() {
                                         </div>
                                     )}
                                 </FormShell>
-                            </div>
-
-                            {/* Sağ: özet + medya — her adımda görünür (VehicleFormPage ile
-                                aynı mimari, adımlardan bağımsız sabit panel). */}
-                            <div className="xl:col-span-1 flex flex-col gap-4">
+                    }
+                    right={
+                        <>
                                 <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                                     <div className="h-[3px] bg-amber-500" />
                                     <div className="p-4">
@@ -652,11 +653,14 @@ export default function RealEstateFormPage() {
                                         )}
                                     </div>
                                 </div>
-                            </div>
 
-                        </div>
-                    </div>
-                </div>
+                        {/* Kategoriye bağlı sağ widget'lar (side=agent). */}
+                        {selectedCategory?.right_widgets?.length > 0 && (
+                            <FormWidgets widgets={selectedCategory.right_widgets} categoryId={selectedCategory.id} />
+                        )}
+                        </>
+                    }
+                />
             </main>
 
             {showGallery && (

@@ -15,6 +15,7 @@ import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 import VehicleDamageSchema from "@/components/portfolio/VehicleDamageSchema"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
+import PageGrid from "@/components/layout/PageGrid"
 // Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
 // formla AYNI kaynaktan besleniyor: marka/model/yıl, KM, yakıt, vites, renk,
 // boya/değişen sınıfı ve seçenek metinleri buradan geliyor. Amaç: talep ile
@@ -411,12 +412,19 @@ export default function VehicleFormPage() {
                     <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-
-                    {/* Sol: stok özeti — eski PortfolioSidebar burada gereksizdi
-                        (zaten Vasıta > Araç Ekle akışındayız), VehicleListPage'deki
-                        ile aynı özet kart kullanılıyor. */}
-                    <div className="md:col-span-1">
+                {/* PageGrid'e taşındı — DemandLayout/VehicleListPage ile AYNI
+                    ortak grid iskeleti (bkz. PageGrid.jsx). Eski md:grid-cols-4/
+                    xl:grid-cols-3 oranları (25%/75% ve 66.7%/33.3%) korunuyor
+                    (leftSpan=3, centerSpan=8, rightSpan=4 → aynı yüzdeler),
+                    tek fark kırılma noktası: md yerine PageGrid'in lg'si —
+                    tablet genişliğinde (768-1024px) sol özet artık üstte değil
+                    yan yana ayrılıyor, kabul edilebilir küçük bir fark. */}
+                <PageGrid
+                    leftSpan={3}
+                    centerSpan={8}
+                    rightSpan={4}
+                    left={
+                        <>
                         <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="h-[3px] bg-purple-600" />
                             <div className="p-4">
@@ -444,18 +452,15 @@ export default function VehicleFormPage() {
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Sağ: geniş içerik grid'i */}
-                    <div className="md:col-span-3">
-
-                        <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-
-                            {/* Form — talep formuyla (demands/create/vehicle) AYNI 3 adımlı
-                                kabuk (FormShell) kullanılıyor: Model & Donanım / Durum & Geçmiş
-                                / Fiyat & Yayın. Amaç: iki formun aynı yapıdan okunması ve
-                                eşleştirme motoruna aynı formatta veri gitmesi. */}
-                            <div className="xl:col-span-2 bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                        {/* Kategoriye bağlı sol widget'lar (side=agent) — bkz.
+                            Category::widgetsFor(), availableCategories(). */}
+                        {selectedCategory?.left_widgets?.length > 0 && (
+                            <FormWidgets widgets={selectedCategory.left_widgets} categoryId={selectedCategory.id} />
+                        )}
+                        </>
+                    }
+                    center={
                                 <FormShell
                                     icon={Car}
                                     title={isEdit ? "Aracı Düzenle" : "Yeni Araç Ekle"}
@@ -816,10 +821,9 @@ export default function VehicleFormPage() {
                                         </div>
                                     )}
                                 </FormShell>
-                            </div>
-
-                            {/* Sağ: Bilgi + İpuçları */}
-                            <div className="xl:col-span-1 flex flex-col gap-4">
+                    }
+                    right={
+                        <>
                                 <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                                     <div className="h-[3px] bg-purple-600" />
                                     <div className="p-4">
@@ -945,11 +949,14 @@ export default function VehicleFormPage() {
                                         Yakıt, vites, renk ve KM durumu gibi detayları doldurmak; aracınızın gelen taleplerle otomatik eşleşme şansını artırır.
                                     </p>
                                 </div>
-                            </div>
 
-                        </div>
-                    </div>
-                </div>
+                        {/* Kategoriye bağlı sağ widget'lar (side=agent). */}
+                        {selectedCategory?.right_widgets?.length > 0 && (
+                            <FormWidgets widgets={selectedCategory.right_widgets} categoryId={selectedCategory.id} />
+                        )}
+                        </>
+                    }
+                />
             </main>
 
             {showGallery && (

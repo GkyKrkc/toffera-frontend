@@ -11,6 +11,8 @@ import api from "@/lib/axios"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
 import OfferStatsButton from "@/components/portfolio/OfferStatsButton"
 import PortfolioAddMenu from "@/components/portfolio/PortfolioAddMenu"
+import PageGrid from "@/components/layout/PageGrid"
+import FormWidgets from "@/components/category/FormWidgets"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -119,12 +121,29 @@ export default function VehicleListPage() {
     const [imageItem, setImageItem] = useState(null)
     const [counts, setCounts] = useState({ total: 0, available: 0, reserved: 0, sold: 0 })
 
+    // Kategoriden BAĞIMSIZ, admin panelden bu listeye (page_key=
+    // "portfolio_list_vehicle", side="agent") bağlanan widget'lar — bkz.
+    // backend Widget::PAGE_KEYS. Bu sayfa TEK bir kategoriye değil, "vasita"
+    // TÜRÜNDEKİ tüm kategorilere ait araçları listelediği için kategori
+    // bazlı değil, sayfa bazlı widget yerleşimi kullanılıyor.
+    const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] })
+
     useEffect(() => {
         if (authLoading) return
         if (!isAuthenticated) { navigate("/"); return }
         fetchItems(true)
         fetchCounts()
     }, [statusFilter, authLoading, isAuthenticated])
+
+    useEffect(() => {
+        api.get("/page-widgets/portfolio_list_vehicle", { params: { side: "agent" } })
+            .then(r => setPageWidgets({
+                left_widgets: r.data.left_widgets || [],
+                middle_widgets: r.data.middle_widgets || [],
+                right_widgets: r.data.right_widgets || [],
+            }))
+            .catch(() => {})
+    }, [])
 
     const fetchCounts = async () => {
         try {
@@ -207,58 +226,69 @@ export default function VehicleListPage() {
                     <PortfolioAddMenu current="vehicle" />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-
-                    {/* Sol: Özet + CTA — dashboard'daki sol taraftaki grid ile aynı
-                        genişlikte (md:col-span-1). h-full + CTA kartına flex-1 ile
-                        sağ taraftaki liste kartıyla aynı yüksekliğe kadar iniyor. */}
-                    <div className="md:col-span-1 flex flex-col gap-4 h-full">
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
-                            <div className="p-4">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
-                                        <Car size={20} />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-bold text-gray-800">Vasıta Portföyü</p>
-                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">Stok özetiniz</p>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    {[
-                                        { label: "Toplam Stok", value: counts.total },
-                                        { label: "Satışta",     value: counts.available },
-                                        { label: "Rezerve",     value: counts.reserved },
-                                        { label: "Satıldı",     value: counts.sold },
-                                    ].map((s, i) => (
-                                        <div key={i} className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50 last:border-0">
-                                            <span className="text-gray-500 font-bold">{s.label}</span>
-                                            <span className="font-bold text-gray-800">{s.value}</span>
+                <PageGrid
+                    leftSpan={3}
+                    centerSpan={pageWidgets.right_widgets.length ? 8 : 12}
+                    rightSpan={4}
+                    wrapCenter={false}
+                    right={pageWidgets.right_widgets.length ? <FormWidgets widgets={pageWidgets.right_widgets} /> : null}
+                    left={
+                        <>
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="h-[3px] bg-purple-600" />
+                                <div className="p-4">
+                                    <div className="flex items-center gap-3 mb-4">
+                                        <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
+                                            <Car size={20} />
                                         </div>
-                                    ))}
+                                        <div>
+                                            <p className="text-sm font-bold text-gray-800">Vasıta Portföyü</p>
+                                            <p className="text-[11px] text-gray-500 font-medium mt-0.5">Stok özetiniz</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        {[
+                                            { label: "Toplam Stok", value: counts.total },
+                                            { label: "Satışta",     value: counts.available },
+                                            { label: "Rezerve",     value: counts.reserved },
+                                            { label: "Satıldı",     value: counts.sold },
+                                        ].map((s, i) => (
+                                            <div key={i} className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50 last:border-0">
+                                                <span className="text-gray-500 font-bold">{s.label}</span>
+                                                <span className="font-bold text-gray-800">{s.value}</span>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white flex-1 flex flex-col">
-                            <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">Pazaryeri</p>
-                            <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni araç ekle</h3>
-                            <p className="text-gray-400 text-[10px] font-medium leading-relaxed mb-4">
-                                Stoğunuza yeni araç ekleyin, gelen taleplere otomatik eşleşin.
-                            </p>
-                            <Link to="/portfolio/vehicle/add"
-                                  className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all mt-auto">
-                                <Plus size={12} /> Araç Ekle
-                            </Link>
-                        </div>
-                    </div>
+                            <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white flex flex-col">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">Pazaryeri</p>
+                                <h3 className="font-bold text-sm text-white leading-snug mb-1">Yeni araç ekle</h3>
+                                <p className="text-gray-400 text-[10px] font-medium leading-relaxed mb-4">
+                                    Stoğunuza yeni araç ekleyin, gelen taleplere otomatik eşleşin.
+                                </p>
+                                <Link to="/portfolio/vehicle/add"
+                                      className="flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2.5 rounded font-bold text-xs uppercase tracking-wider transition-all mt-auto">
+                                    <Plus size={12} /> Araç Ekle
+                                </Link>
+                            </div>
 
-                    {/* Sağ: geniş liste alanı (md:col-span-3) */}
-                    <div className="md:col-span-3">
+                            {pageWidgets.left_widgets.length > 0 && (
+                                <FormWidgets widgets={pageWidgets.left_widgets} />
+                            )}
+                        </>
+                    }
+                    center={
+                        <>
+                            {pageWidgets.middle_widgets.length > 0 && (
+                                <div className="flex flex-col gap-4 mb-6">
+                                    <FormWidgets widgets={pageWidgets.middle_widgets} />
+                                </div>
+                            )}
 
-                        {/* Filtre + Liste */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            {/* Filtre + Liste */}
+                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
                                 <div className="relative flex-1">
                                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -325,8 +355,9 @@ export default function VehicleListPage() {
                                 </div>
                             )}
                         </div>
-                    </div>
-                </div>
+                        </>
+                    }
+                />
             </main>
 
             {imageItem && (
