@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, Suspense } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
@@ -8,11 +8,10 @@ import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
-import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import {
     Search,
     Car, Wrench,
-    ChevronRight, MapPin, Building2, Laptop,
+    MapPin, Building2, Laptop,
     Filter, ShieldCheck, Clock, MessageSquare,
     Tag, ChevronDown, Lock,
 } from 'lucide-react';
@@ -93,95 +92,29 @@ function DemandCountdown({ expiresAt }) {
     )
 }
 
-// --- YARDIMCI BİLEŞEN: Katlanabilir (Accordion) Kategori Menüsü ---
-// `cat` backend'deki /api/categories'ten geliyor (bkz. DemandController::
-// categories()) — alt kategoriler `children` alanında, ikon ise admin
-// panelinde IconPicker ile seçilen kebab-case bir lucide-react ikon adı
-// (`cat.icon`, ör. "laptop", "car-front"). ÖNCEDEN burada sadece 10
-// ikonluk elle-yazılmış bir CATEGORY_ICON_MAP vardı — admin'in kürate
-// listesi (bkz. admin fieldIcons.js, şu an 40 ikon) veya serbest metinle
-// girilen ~1500 ikondan biri eşleşmediğinde ikon HİÇ görünmüyordu. Artık
-// diğer her yerde (DynamicCategoryFields.jsx FieldLabel) kullanılan AYNI
-// paylaşılan çözümleyici (fieldIconComponent) kullanılıyor — kürate 24/40
-// ikon anında, kürate dışı her geçerli isim tek bir lazy chunk'tan.
-const CategoryItem = ({ cat, level = 0 }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const navigate = useNavigate();
-    const children = cat.children || [];
-    const hasChildren = children.length > 0;
-    const Icon = cat.icon ? fieldIconComponent(cat.icon) : null;
-
-    // YAPRAK kategoriye tıklanınca: kategorinin admin panelinde seçilen
-    // "Kullanılacak Form"a (form_component) göre doğru talep oluşturma
-    // sayfasına götürür. Boşsa (jenerik) form_schema'ya göre dinamik alan
-    // render eden GenericDemandPage'e ("/demands/create/:categorySlug")
-    // düşer — bkz. App.jsx.
-    const handleClick = () => {
-        if (hasChildren) { setIsOpen(!isOpen); return; }
-        if (cat.form_component === "vehicle") { navigate("/demands/create/vehicle"); return; }
-        if (cat.form_component === "real_estate") { navigate("/demands/create/realestate"); return; }
-        navigate(`/demands/create/${cat.slug}`);
-    };
-
-    return (
-        <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-gray-300'}`}>
-            <div
-                onClick={handleClick}
-                style={{ paddingLeft: `${level * 16 + 12}px`, paddingRight: '12px' }}
-                className="group flex flex-col justify-center py-2.5 hover:bg-purple-50 transition-colors cursor-pointer"
-            >
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                        {Icon && (
-                            <Suspense fallback={null}>
-                                <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />
-                            </Suspense>
-                        )}
-                        <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[12px]'}`}>{cat.name}</span>
-                    </div>
-                    {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
-                </div>
-            </div>
-
-            {hasChildren && isOpen && (
-                <ul className="bg-gray-100 flex flex-col">
-                    {children.map(subCat => (
-                        <CategoryItem key={subCat.id} cat={subCat} level={level + 1} />
-                    ))}
-                </ul>
-            )}
-        </li>
-    );
-};
-
 export default function HomePage() {
     const navigate = useNavigate();
     const loc = useTurkiyeLocation();
     const { isAuthenticated } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    // Sol menüdeki "Almak İstiyorum" kategori ağacı — veritabanından
-    // (ana + alt kategoriler, 4 seviyeye kadar). Backend zaten yalnızca
-    // is_active kategorileri döndürüyor — bkz. DemandController::categories().
-    const [categories, setCategories] = useState([]);
-    const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-    useEffect(() => {
-        api.get("/categories")
-            .then(r => setCategories(r.data || []))
-            .catch(() => setCategories([]))
-            .finally(() => setCategoriesLoading(false));
-    }, []);
-
     // Kategoriden BAĞIMSIZ, admin panelden Anasayfa'ya (page_key="homepage")
     // bağlanan sol/orta/sağ widget'lar — bkz. backend Widget::PAGE_KEYS,
-    // GET /page-widgets/{pageKey}. Artık diğer sayfalarla (Vitrin, Vasıta/
-    // Emlak Portföy Listeleri) AYNI paylaşılan PageGrid iskeletini kullanıyor
-    // — mobil hamburger aç/kapa davranışı `left` prop'unun İÇERİĞİNE
+    // GET /page-widgets/{pageKey}. Diğer sayfalarla (Vitrin, Vasıta/Emlak
+    // Portföy Listeleri) AYNI paylaşılan PageGrid iskeletini kullanıyor —
+    // mobil hamburger aç/kapa davranışı `left` prop'unun İÇERİĞİNE
     // (isMobileMenuOpen ? 'block' : 'hidden' lg:block) taşındı, PageGrid'in
     // kendisi sadece kolon genişliği/sırası ile ilgileniyor. WebSocket'e
     // bağlı canlı talep listesi animasyonları (rowRefs/listRef) merkez
     // kolonun İÇİNDE, değişmeden duruyor.
+    //
+    // ÖNEMLİ: Sol kolondaki "Almak İstiyorum" kategori ağacı ARTIK
+    // hardcoded DEĞİL — kendisi de bir "hazır widget" (bkz. FormWidgets.jsx
+    // > "demand_category_tree" tipi, CategoryTree.jsx). Admin bu widget'ı
+    // Sayfa Widget Yerleşimi'nden (page_key="homepage", zone="left")
+    // kaldırırsa sol kolon TAMAMEN kaybolur — "panel pasifleştirme"
+    // ihtiyacı, ayrı bir bayrak/anahtar EKLEMEDEN, widget'ı kaldırmakla
+    // çözülüyor (bkz. proje genelindeki "widget yoksa panel yok" ilkesi).
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] });
 
     useEffect(() => {
@@ -546,28 +479,11 @@ export default function HomePage() {
                         rightSpan={4}
                         wrapCenter={false}
                         left={
-                            <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
-                        <aside className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden h-max">
-                            <div className="bg-gray-100 p-3 border-b border-gray-200">
-                                <h2 className="font-bold text-gray-700 text-sm">Almak İstiyorum</h2>
-                            </div>
-                            <ul className="flex flex-col">
-                                {categoriesLoading ? (
-                                    [...Array(3)].map((_, i) => (
-                                        <li key={i} className="h-10 bg-gray-50 animate-pulse border-b border-gray-100" />
-                                    ))
-                                ) : categories.length === 0 ? (
-                                    <li className="p-3 text-[11px] text-gray-400 text-center">Kategori bulunamadı</li>
-                                ) : categories.map((cat) => (
-                                    <CategoryItem key={cat.id} cat={cat} />
-                                ))}
-                            </ul>
-                        </aside>
-
-                        {pageWidgets.left_widgets.length > 0 && (
-                            <FormWidgets widgets={pageWidgets.left_widgets} />
-                        )}
-                            </div>
+                            pageWidgets.left_widgets.length > 0 ? (
+                                <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
+                                    <FormWidgets widgets={pageWidgets.left_widgets} />
+                                </div>
+                            ) : null
                         }
                         center={
                             <div className="overflow-hidden">

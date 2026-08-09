@@ -206,23 +206,22 @@ export default function VehicleFormPage() {
 
     // Sol taraftaki eski PortfolioSidebar kaldırıldı (bu sayfada gereksizdi —
     // zaten "Vasıta > Araç Ekle" akışındayız, tekrar kategori menüsü görmeye
-    // gerek yok). Yerine VehicleListPage'deki ile aynı stok özeti kartı geldi.
-    const [counts, setCounts] = useState({ total: 0, available: 0, reserved: 0, sold: 0 })
+    // gerek yok). Yerine, VehicleListPage'deki stok özeti kartıyla AYNI
+    // "hazır widget"ı (portfolio_stats, config.portfolio_type=vasita) — ama
+    // AYRI bir page_key'den ("portfolio_form_vehicle") geliyor, çünkü liste
+    // sayfasındaki "Yeni araç ekle" CTA kartı burada TEKRARLANMAMALI (zaten
+    // o akıştayız) — bkz. backend Widget::PAGE_KEYS.
+    const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] })
 
     useEffect(() => {
-        if (authLoading || !isAuthenticated) return
-        api.get("/agent/portfolio", { params: { type: "vasita", per_page: 1000 } })
-            .then(res => {
-                const all = res.data.data || res.data
-                setCounts({
-                    total: all.length,
-                    available: all.filter(i => i.status === "available").length,
-                    reserved: all.filter(i => i.status === "reserved").length,
-                    sold: all.filter(i => i.status === "sold").length,
-                })
-            })
+        api.get("/page-widgets/portfolio_form_vehicle", { params: { side: "agent" } })
+            .then(r => setPageWidgets({
+                left_widgets: r.data.left_widgets || [],
+                middle_widgets: r.data.middle_widgets || [],
+                right_widgets: r.data.right_widgets || [],
+            }))
             .catch(() => {})
-    }, [authLoading, isAuthenticated])
+    }, [])
 
     const getImageUrl = (img) => img?.url || img?.path || img?.full_url || img
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
@@ -425,33 +424,11 @@ export default function VehicleFormPage() {
                     rightSpan={4}
                     left={
                         <>
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                            <div className="h-[3px] bg-purple-600" />
-                            <div className="p-4">
-                                <div className="flex items-center gap-3 mb-4">
-                                    <div className="w-11 h-11 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700 shadow-sm flex-shrink-0">
-                                        <Car size={20} />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-bold text-gray-800">Vasıta Portföyü</p>
-                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">Stok özetiniz</p>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col gap-1.5">
-                                    {[
-                                        { label: "Toplam Stok", value: counts.total },
-                                        { label: "Satışta",     value: counts.available },
-                                        { label: "Rezerve",     value: counts.reserved },
-                                        { label: "Satıldı",     value: counts.sold },
-                                    ].map((s, i) => (
-                                        <div key={i} className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50 last:border-0">
-                                            <span className="text-gray-500 font-bold">{s.label}</span>
-                                            <span className="font-bold text-gray-800">{s.value}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
+                        {/* Sayfa bazlı widget'lar (portfolio_form_vehicle, side=agent)
+                            — Stok Özeti kartı artık burada, "hazır widget" olarak. */}
+                        {pageWidgets.left_widgets.length > 0 && (
+                            <FormWidgets widgets={pageWidgets.left_widgets} />
+                        )}
 
                         {/* Kategoriye bağlı sol widget'lar (side=agent) — bkz.
                             Category::widgetsFor(), availableCategories(). */}
