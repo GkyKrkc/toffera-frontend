@@ -33,7 +33,7 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import FormWidgets from "@/components/category/FormWidgets"
-import { dynamicFieldHasValue, isFieldVisible, buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
+import { dynamicFieldHasValue, isFieldVisible, buildAutoTitleDescription, buildTitleFromTemplate } from "@/components/category/DynamicCategoryFields"
 import { ARAC_KATEGORILERI } from "./vehicleConfig"
 import VehicleLeft from "./left"
 import VehicleForm from "./form"
@@ -153,7 +153,12 @@ export default function VehicleDemandPage() {
     useEffect(() => {
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription("Araç", statSchema, features)
-        if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
+        // Admin Başlık Şablonu seçtiyse (bkz. GenericDemandPage.jsx AYNI
+        // desen) öncelik ondadır, seçilen alanlar henüz boşsa auto.title'a
+        // düşülür.
+        const templateTitle = buildTitleFromTemplate(pageCategory?.title_template, statSchema, features)
+        const nextTitle = templateTitle || auto.title
+        if (!titleTouched && nextTitle && nextTitle !== title) setTitle(nextTitle)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(features), titleTouched, descTouched])
@@ -231,6 +236,10 @@ export default function VehicleDemandPage() {
                     formId={pageCategory?.form_id}
                     features={features} setFeature={setFeature}
                     maxBudget={maxBudget} setMaxBudget={setMaxBudget}
+                    budgetEnabled={pageCategory?.budget_enabled !== false}
+                    budgetLabel={pageCategory?.budget_label}
+                    budgetFormat={pageCategory?.budget_number_format}
+                    durationPresets={pageCategory?.duration_presets?.length ? pageCategory.duration_presets : undefined}
                     title={title} setTitle={handleTitleChange}
                     desc={desc} setDesc={handleDescChange}
                     duration={duration} setDurationHours={setDurationHours}

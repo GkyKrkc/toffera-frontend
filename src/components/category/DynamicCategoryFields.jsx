@@ -280,6 +280,35 @@ export function buildAutoTitleDescription(categoryName, schema, values) {
     return { title, description }
 }
 
+// İlan Başlığı Şablonu — admin panelinde (TitleTemplateEditor.jsx) seçilen
+// alanlardan SIRAYLA ve prefix/suffix ile bir başlık üretir. buildAutoTitleDescription'ın
+// "ilk birkaç doldurulmuş alanı otomatik seç" mantığının YERİNE, admin'in
+// BİLEREK seçtiği alanları kullanır — bkz. backend DynamicForm model
+// dokümanı / 2026_08_10_110000_add_title_template_to_dynamic_forms_table.php.
+//
+// template boşsa (fields tanımsız/boş) ya da seçilen alanların HİÇBİRİ
+// henüz doldurulmamışsa null döner — çağıran taraf (GenericDemandPage.jsx/
+// vehicle/index.jsx/realestate/index.jsx) bu durumda eski otomatik
+// davranışa (buildAutoTitleDescription) düşer, böylece kullanıcı formu
+// doldururken başlık kutusu asla boş kalmaz.
+export function buildTitleFromTemplate(template, schema, values) {
+    const fieldKeys = template?.fields
+    if (!fieldKeys?.length) return null
+
+    const parts = fieldKeys
+        .map(key => (schema || []).find(f => f.key === key))
+        .filter(Boolean)
+        .map(field => describeDynamicFieldValue(field, values?.[field.key]))
+        .filter(Boolean)
+
+    if (!parts.length) return null
+
+    const bits = [template.prefix, parts.join(" "), template.suffix]
+        .map(s => (s || "").trim())
+        .filter(Boolean)
+    return bits.join(" ")
+}
+
 // Alan etiketinin yanındaki (?) yardım balonu — eskiden native `title`
 // niteliğine güveniyordu (fareyle üzerine gelip GECİKMELİ görünen, dokunmatik
 // cihazlarda HİÇ görünmeyen tarayıcı tooltip'i) — bu yüzden admin'in

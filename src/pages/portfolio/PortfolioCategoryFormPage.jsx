@@ -23,6 +23,16 @@
 //     Elle giriliyor, eskisiyle birebir aynı.
 //   - Fiyat (TL) / İlçe alanları var — talep formunda yok, portföy
 //     kaydının kendi sabit alanları (bkz. backend PortfolioController).
+//
+// Fotoğraf/Belge Galerisi: bu sayfanın eskiden HİÇ moderasyonlu foto/belge
+// yükleme yeteneği yoktu (bkz. Explore araştırması) — VehicleFormPage/
+// RealEstateFormPage'deki gibi SABİT bir kart olarak DEĞİL, doğrudan
+// "hazır widget" (portfolio_media_upload, bkz. PortfolioMediaWidget.jsx/
+// FormWidgets.jsx) olarak ekleniyor: admin bu kategoriye Widget
+// Kütüphanesi'nden bu widget'ı sol/orta/sağ panele eklerse görünür, hiçbir
+// şey eklenmediyse eskisi gibi hiç görünmez (kullanıcının "tüm
+// kategorilerde eklenebilir olsun" isteğiyle birebir — SABİT değil,
+// TAMAMEN admin'in tercihine bağlı).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
@@ -57,6 +67,15 @@ export default function PortfolioCategoryFormPage() {
     const [errors, setErrors] = useState({})
     const [saving, setSaving] = useState(false)
 
+    // Fotoğraf/Belge Galerisi widget'ı için (bkz. dosya başı notu) — sadece
+    // edit modunda (kayıt zaten var) anlamlı, create modunda item.id henüz
+    // yok.
+    const [images, setImages] = useState([])
+    const [documents, setDocuments] = useState([])
+    const [moderationStatus, setModerationStatus] = useState(null)
+    const [moderationNote, setModerationNote] = useState(null)
+    const [ownershipVerifiedAt, setOwnershipVerifiedAt] = useState(null)
+
     // Kategori bilgisi (schema/form_id/limit) — liste sayfasıyla AYNI
     // endpoint, tek doğru kaynak.
     useEffect(() => {
@@ -85,6 +104,11 @@ export default function PortfolioCategoryFormPage() {
                     price: item.price || "", district: item.district || "",
                     features: item.features || {},
                 })
+                setImages(item.images || [])
+                setDocuments(item.documents || [])
+                setModerationStatus(item.moderation_status || null)
+                setModerationNote(item.moderation_note || null)
+                setOwnershipVerifiedAt(item.ownership_verified_at || null)
             })
             .catch(() => setNotFound(true))
             .finally(() => setItemLoading(false))
@@ -103,6 +127,17 @@ export default function PortfolioCategoryFormPage() {
     const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
 
     const setFeature = (key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))
+
+    // bkz. dosya başı "Fotoğraf/Belge Galerisi" notu — sadece
+    // portfolio_media_upload widget'ı eklenmişse (contextValues üzerinden)
+    // kullanılır, create modunda itemId olmadığı için widget kendisi
+    // "önce kaydedin" gibi bir uyarı gösterebilir (bkz. PortfolioMediaWidget
+    // isEdit prop'u).
+    const portfolioMediaContext = {
+        itemId: id, itemTitle: form.title, isEdit,
+        images, documents, onImagesChange: setImages, onDocumentsChange: setDocuments,
+        moderationStatus, moderationNote, ownershipVerifiedAt,
+    }
 
     const validateAndSubmit = async () => {
         const e = {}
@@ -198,7 +233,7 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
                     </div>
-                    <FormWidgets widgets={category.left_widgets} categoryId={category.id} />
+                    <FormWidgets widgets={category.left_widgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
                 </>
             }
             form={
@@ -259,7 +294,7 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
 
-                        <FormWidgets widgets={category.middle_widgets} categoryId={category.id} />
+                        <FormWidgets widgets={category.middle_widgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
 
                         {isLastWizardStep && (
                             <div className="pt-4 border-t border-gray-100">
@@ -284,6 +319,7 @@ export default function PortfolioCategoryFormPage() {
                         // "Kayıt Özeti" + "Form Tamamlanma Oranı" paneli artık
                         // form_progress_summary hazır widget'ı, contextValues
                         // ile besleniyor.
+                        portfolioMedia: portfolioMediaContext,
                         summaryTitle: "Kayıt Özeti",
                         summary: (
                             <>

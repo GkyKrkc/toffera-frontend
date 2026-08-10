@@ -77,9 +77,17 @@ export default function VehicleForm(props) {
         title, setTitle, desc, setDesc,
         duration, setDurationHours,
         uploadFile, setUploadFile,
+        budgetEnabled = true, budgetLabel, budgetFormat, durationPresets,
         errors, currentStep, onPrev, onNext,
         submitting, onSubmit,
     } = props
+
+    // Bütçe/Süre artık admin panelinden ("Vasıta" formunun Bütçe/Süre
+    // ayarları, bkz. index.jsx) özelleştirilebiliyor — hiç ayarlanmamışsa
+    // eski sabit vehicleConfig.js değerleriyle BİREBİR AYNI davranış.
+    const presets = durationPresets?.length ? durationPresets : DURATION_PRESETS
+    const budgetDisplayLabel = budgetLabel || "Maksimum Bütçe"
+    const budgetIsDecimal = budgetFormat === "decimal"
 
     const cascade = features.marka_model_donanim || {}
     const titlePlaceholder = cascade.marka
@@ -140,23 +148,28 @@ export default function VehicleForm(props) {
             {/* ── ADIM 3 ── */}
             {currentStep === 3 && (
                 <div className="space-y-4">
+                    {budgetEnabled && (
                     <div>
                         <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">BÜTÇE LİMİTLERİ</p>
                         <div className="flex flex-col gap-1 text-left max-w-xs">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Maksimum Bütçe <span className="text-red-500">*</span></label>
+                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{budgetDisplayLabel} <span className="text-red-500">*</span></label>
                             <div className="relative">
-                                <input type="text" inputMode="numeric" value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""} onChange={e => setMaxBudget(sanitizePrice(e.target.value))} placeholder="ör. 1.500.000" className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                <input type="text" inputMode={budgetIsDecimal ? "decimal" : "numeric"}
+                                       value={budgetIsDecimal ? maxBudget : (maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : "")}
+                                       onChange={e => setMaxBudget(budgetIsDecimal ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1") : sanitizePrice(e.target.value))}
+                                       placeholder="ör. 1.500.000" className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
                             </div>
                             {maxBudget && Number(maxBudget) > 0 && <p className="text-[10px] text-purple-700 font-bold">{Number(maxBudget).toLocaleString("tr-TR")} ₺</p>}
                             {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
                         </div>
                     </div>
+                    )}
 
                     <div>
                         <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">İLAN AKTİF KALMA SÜRESİ</p>
                         <div className="flex gap-2">
-                            {DURATION_PRESETS.map(({ label, hrs }) => {
+                            {presets.map(({ label, hrs }) => {
                                 const sel = duration.duration_hours === hrs
                                 return <button key={hrs} type="button" onClick={() => setDurationHours(hrs)} className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{label}</button>
                             })}

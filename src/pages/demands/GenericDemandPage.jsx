@@ -32,7 +32,7 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, isFieldVisible } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
@@ -170,7 +170,13 @@ export default function GenericDemandPage() {
     useEffect(() => {
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription(category?.name, visibleStatSchema, mergedValues)
-        if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
+        // Admin "İlan Başlığı Şablonu"nda alan seçtiyse (bkz. admin
+        // TitleTemplateEditor.jsx) ÖNCELİK ondadır — seçilen alanların
+        // HİÇBİRİ henüz doldurulmadıysa (null döner) eski otomatik
+        // davranışa (auto.title) düşülür, böylece kutu asla boş kalmaz.
+        const templateTitle = buildTitleFromTemplate(category?.title_template, visibleStatSchema, mergedValues)
+        const nextTitle = templateTitle || auto.title
+        if (!titleTouched && nextTitle && nextTitle !== title) setTitle(nextTitle)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(mergedValues), category?.name, titleTouched, descTouched])

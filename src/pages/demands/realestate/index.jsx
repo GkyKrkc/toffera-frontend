@@ -34,7 +34,7 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import FormWidgets from "@/components/category/FormWidgets"
-import { buildAutoTitleDescription } from "@/components/category/DynamicCategoryFields"
+import { buildAutoTitleDescription, buildTitleFromTemplate } from "@/components/category/DynamicCategoryFields"
 import { GAYRIMENKUL_KATEGORILERI, ISLEM_TIPLERI } from "./realEstateConfig"
 import RealEstateLeft from "./left"
 import RealEstateForm from "./form"
@@ -128,7 +128,11 @@ export default function RealEstateDemandPage() {
     useEffect(() => {
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription("Gayrimenkul", statSchema, features)
-        if (!titleTouched && auto.title && auto.title !== title) setTitle(auto.title)
+        // Admin Başlık Şablonu seçtiyse (bkz. vehicle/index.jsx AYNI desen)
+        // öncelik ondadır, seçilen alanlar henüz boşsa auto.title'a düşülür.
+        const templateTitle = buildTitleFromTemplate(pageCategory?.title_template, statSchema, features)
+        const nextTitle = templateTitle || auto.title
+        if (!titleTouched && nextTitle && nextTitle !== title) setTitle(nextTitle)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(features), titleTouched, descTouched])
@@ -210,6 +214,10 @@ export default function RealEstateDemandPage() {
                     formId={pageCategory?.form_id}
                     features={features} setFeature={setFeature}
                     maxBudget={maxBudget} setMaxBudget={setMaxBudget}
+                    budgetEnabled={pageCategory?.budget_enabled !== false}
+                    budgetLabel={pageCategory?.budget_label}
+                    budgetFormat={pageCategory?.budget_number_format}
+                    durationPresets={pageCategory?.duration_presets?.length ? pageCategory.duration_presets : undefined}
                     title={title} setTitle={handleTitleChange}
                     desc={desc} setDesc={handleDescChange}
                     duration={duration} setDurationHours={setDurationHours}

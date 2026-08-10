@@ -21,6 +21,12 @@
 //         hesaplar. categoryId verilmezse (müşteri/talep tarafı) sessizce
 //         hiç render edilmez — "dürüst veri" ilkesi: sahte/0 sayı
 //         göstermek yerine hiç gösterme.
+//         "portfolio_media_upload" = Fotoğraf/Belge galerisi + moderasyon
+//         rozeti (bkz. PortfolioMediaWidget.jsx) — SADECE portföy (agent)
+//         tarafında, çağıran sayfa contextValues.portfolioMedia ile
+//         itemId/images/documents/moderasyon verisini beslediğinde
+//         render edilir. Herhangi bir kategorinin sol/orta/sağ paneline
+//         eklenebilir — Vasıta/Emlak'a özel DEĞİL.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, Suspense } from "react"
 import { Link } from "react-router-dom"
@@ -29,6 +35,7 @@ import api from "@/lib/axios"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import CategoryTree from "@/components/category/CategoryTree.jsx"
 import RightPanel from "@/pages/demands/_shared/RightPanel.jsx"
+import PortfolioMediaWidget from "@/components/portfolio/PortfolioMediaWidget.jsx"
 
 // portfolio_stats kartının üst şeridi + ikon kutusu rengi — kategoriye bağlı
 // kullanımda hep mor'du, artık SAYFA bazlı (categoryId'siz, widget.config.
@@ -355,6 +362,39 @@ function DemandCategoryTreeWidgetCard({ widget }) {
 // title) her iki tarafta da AYNI paylaşılan kayıt — bu yüzden sayfanın
 // verdiği contextValues.summaryTitle, admin'in widget.config.title'ından
 // ÖNCELİKLİDİR.
+// portfolio_media_upload — Fotoğraf/Belge galerisi + moderasyon rozeti
+// (bkz. PortfolioMediaWidget.jsx) artık Vasıta/Emlak'a ÖZEL değil, herhangi
+// bir kategorinin portföy formuna admin panelden (Widget Kütüphanesi) sağ/
+// sol/orta panele eklenebilen bir widget — kullanıcının açık isteği: "resim
+// ve belge yükleme işlemleri widget gibi sağa sola eklenebilecek şekilde
+// tasarlansın, tamamiyle dinamik bir yapı istiyorum". contextValues.
+// portfolioMedia YOKSA (sayfa henüz item/moderasyon state'i beslemiyorsa)
+// sessizce render edilmez — "dürüst veri" ilkesi, diğer widget'larla aynı.
+function PortfolioMediaUploadWidgetCard({ widget, contextValues }) {
+    const m = contextValues?.portfolioMedia
+    if (!m) return null
+    return (
+        <PortfolioMediaWidget
+            itemId={m.itemId}
+            itemTitle={m.itemTitle}
+            isEdit={m.isEdit !== false}
+            images={m.images}
+            documents={m.documents}
+            onImagesChange={m.onImagesChange}
+            onDocumentsChange={m.onDocumentsChange}
+            moderationStatus={m.moderationStatus}
+            moderationNote={m.moderationNote}
+            ownershipVerifiedAt={m.ownershipVerifiedAt}
+            showImages={widget.config?.show_images !== false}
+            showDocuments={widget.config?.show_documents !== false}
+            imagesLabel={widget.config?.images_label || undefined}
+            documentsLabel={widget.config?.documents_label || undefined}
+            ownershipDocLabel={widget.config?.ownership_doc_label || ""}
+            accent={widget.config?.accent || "purple"}
+        />
+    )
+}
+
 function FormProgressSummaryWidgetCard({ widget, contextValues }) {
     if (!contextValues?.checks?.length) return null
     return (
@@ -524,6 +564,9 @@ export default function FormWidgets({ widgets = [], categoryId, contextValues })
                 if (w.type === "realestate_price_benchmark") {
                     if (!categoryId || !contextValues?.il) return null
                     return <RealEstatePriceBenchmarkWidgetCard key={i} widget={w} categoryId={categoryId} contextValues={contextValues} />
+                }
+                if (w.type === "portfolio_media_upload") {
+                    return <PortfolioMediaUploadWidgetCard key={i} widget={w} contextValues={contextValues} />
                 }
                 if (w.config?.blocks?.length) {
                     return <BlockWidgetCard key={i} widget={w} />

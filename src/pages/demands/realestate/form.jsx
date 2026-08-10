@@ -72,12 +72,19 @@ export default function RealEstateForm(props) {
         title, setTitle, desc, setDesc,
         duration, setDurationHours,
         uploadFile, setUploadFile,
+        budgetEnabled = true, budgetLabel, budgetFormat, durationPresets,
         errors, currentStep, onPrev, onNext,
         submitting, onSubmit,
     } = props
 
     const isSatilik = features.islem_tipi === "Satılık"
     const handleDynamicChange = (key, value) => setFeature(key, value)
+    // Bütçe/Süre artık admin panelinden özelleştirilebiliyor — admin bir
+    // etiket YAZMADIYSA satılık/kiralık'a göre değişen eski akıllı
+    // varsayılan (Satın Alma/Aylık Kira Bütçesi) AYNEN korunuyor.
+    const presets = durationPresets?.length ? durationPresets : DURATION_PRESETS
+    const budgetDisplayLabel = budgetLabel || (isSatilik ? "Maksimum Satın Alma Bütçesi" : "Maksimum Aylık Kira Bütçesi")
+    const budgetIsDecimal = budgetFormat === "decimal"
 
     return (
         <FormShell
@@ -124,20 +131,25 @@ export default function RealEstateForm(props) {
             {currentStep === 3 && (
                 <div className="space-y-4">
                     {/* Bütçe */}
+                    {budgetEnabled && (
                     <div>
                         <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">BÜTÇE LİMİTLERİ</p>
                         <div className="flex flex-col gap-1 text-left max-w-xs">
                             <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                {isSatilik ? "Maksimum Satın Alma Bütçesi" : "Maksimum Aylık Kira Bütçesi"} <span className="text-red-500">*</span>
+                                {budgetDisplayLabel} <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
-                                <input type="text" inputMode="numeric" value={maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : ""} onChange={e => setMaxBudget(sanitizePrice(e.target.value))} placeholder={isSatilik ? "ör. 4.500.000" : "ör. 25.000"} className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                <input type="text" inputMode={budgetIsDecimal ? "decimal" : "numeric"}
+                                       value={budgetIsDecimal ? maxBudget : (maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : "")}
+                                       onChange={e => setMaxBudget(budgetIsDecimal ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1") : sanitizePrice(e.target.value))}
+                                       placeholder={isSatilik ? "ör. 4.500.000" : "ör. 25.000"} className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
                             </div>
                             {maxBudget && Number(maxBudget) > 0 && <p className="text-[10px] text-purple-700 font-bold">{Number(maxBudget).toLocaleString("tr-TR")} ₺ ve altı teklifler</p>}
                             {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
                         </div>
                     </div>
+                    )}
 
                     {/* Tapu & Kredi — sadece satılık (dinamik alanlar + bespoke belge yükleme) */}
                     {isSatilik && (
@@ -161,7 +173,7 @@ export default function RealEstateForm(props) {
                     <div>
                         <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TALEBİN AKTİF KALACAĞI SÜRE</p>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {DURATION_PRESETS.map(({ label, hrs }) => {
+                            {presets.map(({ label, hrs }) => {
                                 const sel = duration.duration_hours === hrs
                                 return <button key={hrs} type="button" onClick={() => setDurationHours(hrs)} className={`py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{label}</button>
                             })}

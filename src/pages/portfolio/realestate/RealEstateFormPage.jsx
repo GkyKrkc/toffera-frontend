@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import {
     Building2, ChevronRight, Save, ArrowLeft,
-    ChevronDown, Loader2, MapPin, Image, ImagePlus, FileText, AlertCircle,
+    ChevronDown, Loader2, MapPin, AlertCircle,
 } from "lucide-react"
 // KATEGORİ: eskiden kaydederken backend'e sabit "type: gayrimenkul" gönderiliyordu
 // — backend bunu Gayrimenkul KÖK kategorisine eşliyordu, kullanıcının izinleri
@@ -24,8 +24,7 @@ import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { EMLAK_TIPLER, FIELD_GROUPS, FIELD_META } from "@/data/realEstateData"
-import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
-import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
+import PortfolioMediaWidget from "@/components/portfolio/PortfolioMediaWidget"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
@@ -107,8 +106,6 @@ export default function RealEstateFormPage() {
     })
     const [images, setImages] = useState([])
     const [documents, setDocuments] = useState([])
-    const [showGallery, setShowGallery] = useState(false)
-    const [showDocs, setShowDocs] = useState(false)
     const [moderationStatus, setModerationStatus] = useState(null)
     const [moderationNote, setModerationNote] = useState(null)
     const [ownershipVerifiedAt, setOwnershipVerifiedAt] = useState(null)
@@ -130,7 +127,25 @@ export default function RealEstateFormPage() {
             .catch(() => {})
     }, [])
 
-    const getImageUrl = (img) => img?.url || img?.path || img?.full_url || img
+    // Fotoğraf/Belge Galerisi artık HARDCODED bir sağ panel kartı değil —
+    // PortfolioMediaWidget.jsx ile AYNI bileşen, "hazır widget" gibi admin
+    // tarafından sol/orta/sağ panele taşınabiliyor (bkz. VehicleFormPage.jsx
+    // AYNI doküman notu). Admin bu kategoriye henüz böyle bir widget
+    // eklemediyse eski sabit davranış AYNEN korunur.
+    const hasMediaWidget = [
+        ...(selectedCategory?.left_widgets || []),
+        ...(selectedCategory?.right_widgets || []),
+        ...(selectedCategory?.middle_widgets || []),
+        ...(pageWidgets.left_widgets || []),
+        ...(pageWidgets.middle_widgets || []),
+        ...(pageWidgets.right_widgets || []),
+    ].some(w => w.type === "portfolio_media_upload")
+    const portfolioMediaContext = {
+        itemId: id, itemTitle: form.title, isEdit,
+        images, documents, onImagesChange: setImages, onDocumentsChange: setDocuments,
+        moderationStatus, moderationNote, ownershipVerifiedAt,
+    }
+
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
 
     const emlakTipi = form.features.emlak_tipi || ""
@@ -289,12 +304,12 @@ export default function RealEstateFormPage() {
                         {/* Sayfa bazlı widget'lar (portfolio_form_realestate, side=agent)
                             — Stok Özeti kartı artık burada, "hazır widget" olarak. */}
                         {pageWidgets.left_widgets.length > 0 && (
-                            <FormWidgets widgets={pageWidgets.left_widgets} />
+                            <FormWidgets widgets={pageWidgets.left_widgets} contextValues={{ portfolioMedia: portfolioMediaContext }} />
                         )}
 
                         {/* Kategoriye bağlı sol widget'lar (side=agent). */}
                         {selectedCategory?.left_widgets?.length > 0 && (
-                            <FormWidgets widgets={selectedCategory.left_widgets} categoryId={selectedCategory.id} />
+                            <FormWidgets widgets={selectedCategory.left_widgets} categoryId={selectedCategory.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
                         )}
                         </>
                     }
@@ -424,6 +439,7 @@ export default function RealEstateFormPage() {
                                                                 emlakTipi,
                                                                 il: loc.selectedProvince?.name || "",
                                                                 ilce: loc.selectedDistrict?.name || "",
+                                                                portfolioMedia: portfolioMediaContext,
                                                             }}
                                                         />
                                                     </div>
@@ -545,106 +561,30 @@ export default function RealEstateFormPage() {
                                             <span className="font-bold text-gray-800">{STATUS_OPTIONS.find(s => s.value === form.status)?.label || "—"}</span>
                                         </div>
 
-                                        {isEdit && moderationStatus && (
-                                            <div className="mt-3 flex items-center justify-between text-[11px]">
-                                                <span className="text-gray-500 font-bold">Onay Durumu</span>
-                                                <span className={`font-bold px-2 py-0.5 rounded text-[10px] ${
-                                                    moderationStatus === "approved" ? "bg-green-50 text-green-700" :
-                                                        moderationStatus === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"
-                                                }`} title={moderationStatus === "rejected" ? moderationNote : undefined}>
-                                                    {moderationStatus === "approved" ? "Onaylandı" : moderationStatus === "rejected" ? "Reddedildi" : "İncelemede"}
-                                                </span>
-                                            </div>
-                                        )}
-                                        {isEdit && moderationStatus === "rejected" && moderationNote && (
-                                            <p className="mt-1.5 text-[10px] text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
-                                                Sebep: {moderationNote}
-                                            </p>
-                                        )}
-                                        {isEdit && !ownershipVerifiedAt && (
-                                            <div className="mt-3 flex items-center justify-between text-[11px] bg-amber-50 border border-amber-100 rounded px-2.5 py-2">
-                                                <span className="text-amber-700 font-bold text-[10px] leading-relaxed">
-                                                    Sahiplik belgesi (tapu) yüklenip onaylanmadan bu mülkle teklif verilemez.
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        {isEdit && (
-                                            <div className="mt-4 pt-4 border-t border-gray-100">
-                                                <div className="flex items-center justify-between mb-2">
-                                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Fotoğraflar ({images.length})</p>
-                                                    <button onClick={() => setShowGallery(true)}
-                                                            className="flex items-center gap-1 text-[9px] font-bold text-amber-700 hover:text-amber-800 uppercase tracking-wider transition-colors">
-                                                        <ImagePlus size={11} /> Galeriyi Yönet
-                                                    </button>
-                                                </div>
-                                                {images.length > 0 ? (
-                                                    <div className="grid grid-cols-3 gap-2">
-                                                        {images.slice(0, 6).map((img, i) => (
-                                                            <div key={img.id || i} onClick={() => setShowGallery(true)}
-                                                                 className="aspect-square rounded overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
-                                                                <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`} className="w-full h-full object-cover" />
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <button onClick={() => setShowGallery(true)}
-                                                            className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-amber-300 hover:bg-amber-50/30 rounded py-5 transition-all">
-                                                        <Image size={18} className="text-gray-400" />
-                                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Fotoğraf Ekle</p>
-                                                    </button>
-                                                )}
-                                            </div>
-                                        )}
-
-                                        {isEdit && (
-                                            <div className="mt-4 pt-4 border-t border-gray-100">
-                                                <div className="flex items-center justify-between mb-2">
-                                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Dökümanlar ({documents.length})</p>
-                                                    <button onClick={() => setShowDocs(true)}
-                                                            className="flex items-center gap-1 text-[9px] font-bold text-amber-700 hover:text-amber-800 uppercase tracking-wider transition-colors">
-                                                        <FileText size={11} /> Belgeleri Yönet
-                                                    </button>
-                                                </div>
-                                                {documents.length > 0 ? (
-                                                    <div className="flex flex-col gap-1.5">
-                                                        {documents.slice(0, 4).map(doc => (
-                                                            <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded">
-                                                                <FileText size={12} className="text-gray-400 flex-shrink-0" />
-                                                                <p className="text-[10px] font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
-                                                            </div>
-                                                        ))}
-                                                        {documents.length > 4 && (
-                                                            <p className="text-[9px] text-gray-400 font-bold text-center">+{documents.length - 4} belge daha</p>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <button onClick={() => setShowDocs(true)}
-                                                            className="w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 hover:border-amber-300 hover:bg-amber-50/30 rounded py-5 transition-all">
-                                                        <FileText size={18} className="text-gray-400" />
-                                                        <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Belge Ekle</p>
-                                                    </button>
-                                                )}
-                                            </div>
-                                        )}
                                     </div>
                                 </div>
 
+                                {/* Fotoğraf/Belge Galerisi — VehicleFormPage.jsx ile
+                                    AYNI mantık: admin bu kategoriye "Fotoğraf & Belge
+                                    Galerisi" widget'ını eklediyse (hasMediaWidget)
+                                    aşağıdaki FormWidgets çağrılarından biri render
+                                    eder; etmediyse eski sabit konum korunur. */}
+                                {!hasMediaWidget && (
+                                    <PortfolioMediaWidget
+                                        {...portfolioMediaContext}
+                                        ownershipDocLabel="tapu"
+                                        accent="amber"
+                                    />
+                                )}
+
                         {/* Kategoriye bağlı sağ widget'lar (side=agent). */}
                         {selectedCategory?.right_widgets?.length > 0 && (
-                            <FormWidgets widgets={selectedCategory.right_widgets} categoryId={selectedCategory.id} />
+                            <FormWidgets widgets={selectedCategory.right_widgets} categoryId={selectedCategory.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
                         )}
                         </>
                     }
                 />
             </main>
-
-            {showGallery && (
-                <ImageUploadModal item={{ id, title: form.title, images }} onClose={() => setShowGallery(false)} onUpdate={setImages} />
-            )}
-            {showDocs && (
-                <DocumentUploadModal item={{ id, title: form.title }} initialDocuments={documents} onClose={() => setShowDocs(false)} onUpdate={setDocuments} />
-            )}
         </div>
     )
 }
