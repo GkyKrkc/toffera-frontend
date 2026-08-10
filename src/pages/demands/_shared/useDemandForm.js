@@ -26,7 +26,6 @@ export function useDemandForm({
                                   categorySlug,          // "vasita" | "gayrimenkul" | ...
                                   initialCondition = "ikinci_el",
                                   initialDurationHours = DEFAULT_HOURS,
-                                  resolveUzmanlik,       // (condition) => uzmanlik_alani string
                                   buildFeatures,         // () => kategoriye özel features nesnesi (index'te tanımlanır)
                                   validateBeforeSubmit,  // () => boolean; false ise submit iptal
                                   onSubmitted,           // opsiyonel: başarı sonrası çağrılır
@@ -118,7 +117,6 @@ export function useDemandForm({
             const res = await api.post("/buyer/demands", {
                 category_slug: categorySlug,
                 condition,
-                uzmanlik_alani: resolveUzmanlik ? resolveUzmanlik(condition) : null,
                 title: title.trim(),
                 description: desc.trim().substring(0, 1000),
                 max_budget: maxBudget || null,
@@ -143,7 +141,7 @@ export function useDemandForm({
         }
     }, [
         categorySlug, condition, features, maxBudget, title, desc,
-        duration, uploadFile, resolveUzmanlik, buildFeatures,
+        duration, uploadFile, buildFeatures,
         validateBeforeSubmit, onSubmitted,
     ])
 

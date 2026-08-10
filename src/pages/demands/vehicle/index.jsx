@@ -28,7 +28,6 @@ import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
 import api from "@/lib/axios.js"
-import { UZMANLIK_MAP } from "@/pages/demands/_shared/demandFormUtils"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
@@ -73,8 +72,6 @@ export default function VehicleDemandPage() {
         categorySlug: "vasita",
         initialCondition: "ikinci_el",
         initialDurationHours: 24,
-        resolveUzmanlik: (condition) =>
-            condition === "sifir" ? UZMANLIK_MAP["vasita-sifir"] : UZMANLIK_MAP["vasita-ikinci_el"],
         validateBeforeSubmit: () => validateStep(3),
         // marka/model/donanım şemada TEK bir cascade alanı (marka_model_donanim)
         // olarak tutuluyor — PortfolioMatcher.php ve liste/detay sayfaları
@@ -111,8 +108,9 @@ export default function VehicleDemandPage() {
     const featuresRef = useRef(features); featuresRef.current = features
 
     // useDemandForm'un KENDİ "condition" state'i (submit body'sine ayrı
-    // gönderiliyor, resolveUzmanlik ona bağlı — bkz. useDemandForm.js) hâlâ
-    // var, ama artık TEK yönlü olarak features.durum'dan TÜRETİLİYOR — kaynak
+    // gönderiliyor — backend bu alanı okumuyor, sadece frontend'in kendi
+    // dallanma mantığı için tutuluyor) hâlâ var, ama artık TEK yönlü olarak
+    // features.durum'dan TÜRETİLİYOR — kaynak
     // artık şema alanı, "durum" değişince bu efekt hook'un iç state'ini
     // senkronda tutuyor. features.durum henüz seçilmemişse (ilk yüklemede)
     // varsayılan "2. El" kabul edilir — initialCondition="ikinci_el" ile

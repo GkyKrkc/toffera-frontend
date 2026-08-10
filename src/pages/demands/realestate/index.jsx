@@ -29,7 +29,6 @@ import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
 import api from "@/lib/axios.js"
-import { UZMANLIK_MAP } from "@/pages/demands/_shared/demandFormUtils"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
@@ -65,8 +64,6 @@ export default function RealEstateDemandPage() {
         categorySlug: "gayrimenkul",
         initialCondition: "ikinci_el",
         initialDurationHours: 168,
-        resolveUzmanlik: (condition) =>
-            condition === "sifir" ? UZMANLIK_MAP["gayrimenkul-sifir"] : UZMANLIK_MAP["gayrimenkul-ikinci_el"],
         validateBeforeSubmit: () => validateStep(3),
         // "konum" şemada TEK bir cascade alanı ({il,ilce,mahalleler}) olarak
         // tutuluyor — DemandController/RegionDealerService hâlâ DÜZ
