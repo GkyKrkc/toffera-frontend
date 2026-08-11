@@ -17,26 +17,39 @@ import PageGrid from "@/components/layout/PageGrid"
 import FormWidgets from "@/components/category/FormWidgets"
 import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
 import { findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
+import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import {
-    User, MessageSquare, ShoppingBag,
-    Car, ChevronRight, Heart, MapPin, X, Building2,
+    User, MessageSquare, ShoppingBag, Package,
+    ChevronRight, Heart, MapPin, X,
     LayoutGrid, List, Filter, Star, Phone, ShieldCheck, ChevronLeft,
     ChevronDown, ArrowLeft,
 } from 'lucide-react';
 
-// Portföy öğesinden ekranda gösterilecek alanları türetir — gayrimenkul
-// ve vasıta farklı `features` şemalarına sahip olduğu için başlık/konum/
-// kategori burada normalize edilir.
-function derivePortfolioDisplay(item) {
-    const isGayr = item.type === "gayrimenkul"
+// Faz 5 (dinamik mimari yol haritası — Vitrin'i tam kategori-bağımsız yap):
+// eskiden burada item.type === "gayrimenkul" ile SADECE 2 kategoriyi
+// (vasita/gayrimenkul) tanıyan bir "isGayr" dalı vardı — başlık/konum/
+// kategori adı/ikon hepsi bu ikisine göre hardcode'luydu, herhangi başka
+// bir kategorinin (ör. Hayvancılık) portföy kaydı Vitrin'de YANLIŞ ya da
+// eksik gösteriliyordu. Artık:
+//   - title: HER kategoride artık zorunlu olan item.title (bkz. Faz 3
+//     PortfolioCategoryFormPage/VehicleFormPage) — marka/model'e özel
+//     bir fallback'e gerek kalmadı.
+//   - location: features.il/ilce (flatten_key ile pek çok kategoride
+//     zaten dolduruluyor, bkz. Faz 1/3) → yoksa district → yoksa "—".
+//   - category/CategoryIcon: item.type (kök kategori slug'ı) categoryTree
+//     içinde (bkz. VitrinPage state'i, GET /categories) aranıp gerçek
+//     kategori adı + admin panelde tanımlı ikonu (bkz. fieldIcons.js,
+//     CategoryTree.jsx'teki AYNI desen) kullanılıyor — kod değişikliği
+//     olmadan yeni bir kategori otomatik doğru görünür.
+function derivePortfolioDisplay(item, categoryTree = []) {
     const f = item.features || {}
-    const title = item.title || [f.marka, f.model, f.yil].filter(Boolean).join(" ") || "Portföy İlanı"
-    const location = isGayr
-        ? [f.ilce, f.il, item.district].filter(Boolean).join(", ") || "—"
-        : (item.district || "—")
+    const title = item.title || "Portföy İlanı"
+    const location = [f.ilce, f.il].filter(Boolean).join(", ") || item.district || "—"
     const price = item.price ? Number(item.price).toLocaleString("tr-TR") + " TL" : "Teklif ile"
-    const category = isGayr ? "Gayrimenkul" : "Vasıta"
-    return { title, location, price, category, isGayr }
+    const categoryNode = findCategoryBySlug(categoryTree, item.type)
+    const category = categoryNode?.name || item.type || "Portföy"
+    const CategoryIcon = categoryNode?.icon ? fieldIconComponent(categoryNode.icon) : null
+    return { title, location, price, category, CategoryIcon }
 }
 
 export default function VitrinPage() {
@@ -177,8 +190,7 @@ export default function VitrinPage() {
                                                     onChange={e => setSelectedType(e.target.value)}
                                                     className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
                                                     <option value="">Tüm Kategoriler</option>
-                                                    <option value="gayrimenkul">Gayrimenkul</option>
-                                                    <option value="vasita">Vasıta</option>
+                                                    {categoryTree.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                                                 </select>
                                             </div>
                                             {/* Faz 4 — bkz. dosya başı state notu: seçilen kök
@@ -288,7 +300,7 @@ export default function VitrinPage() {
                                             <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
                                         </div>
                                     ) : portfolioItems.map((item) => {
-                                        const { title, location, price, category } = derivePortfolioDisplay(item)
+                                        const { title, location, price, category, CategoryIcon } = derivePortfolioDisplay(item, categoryTree)
                                         return (
                                             <div
                                                 key={item.id}
@@ -316,7 +328,7 @@ export default function VitrinPage() {
                                                         <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                                                            {category === "Gayrimenkul" ? <Building2 size={20} className="text-gray-300" /> : <Car size={20} className="text-gray-300" />}
+                                                            {CategoryIcon ? <CategoryIcon size={20} className="text-gray-300" /> : <Package size={20} className="text-gray-300" />}
                                                         </div>
                                                     )}
                                                 </div>
@@ -348,7 +360,7 @@ export default function VitrinPage() {
 
             {/* İLAN DETAY MODAL */}
             {selectedItem && (() => {
-                const { title, location, price, category } = derivePortfolioDisplay(selectedItem)
+                const { title, location, price, category, CategoryIcon } = derivePortfolioDisplay(selectedItem, categoryTree)
                 const gallery = selectedItem.images?.length
                     ? selectedItem.images
                     : (selectedItem.cover_url ? [{ id: "cover", url: selectedItem.cover_url }] : [])
@@ -369,7 +381,7 @@ export default function VitrinPage() {
                                         <img src={activeImg} alt={title} className="w-full h-full object-contain transition-all duration-300" />
                                     ) : (
                                         <div className="w-full h-full flex items-center justify-center bg-gray-900">
-                                            {category === "Gayrimenkul" ? <Building2 size={40} className="text-gray-600" /> : <Car size={40} className="text-gray-600" />}
+                                            {CategoryIcon ? <CategoryIcon size={40} className="text-gray-600" /> : <Package size={40} className="text-gray-600" />}
                                         </div>
                                     )}
                                     <button className="absolute top-3 left-3 z-20 bg-white/80 hover:bg-white text-gray-500 hover:text-red-500 rounded-full p-2 shadow-md transition-colors">
