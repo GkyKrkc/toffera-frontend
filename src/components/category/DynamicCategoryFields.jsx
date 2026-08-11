@@ -1238,8 +1238,11 @@ export function isSectionWizard(schema, useSteps) {
 // NOT: köşe radius'u YOK (rounded-* class'ı bilerek kullanılmıyor) ve her
 // sekmenin margin'i (dört yönden) 0 — negatif margin ile kenetleme YAPILMIYOR,
 // sekmeler doğrudan bitişik (flex'in kendi varsayılan davranışı, ayrı bir
-// boşluk/gap class'ı da yok).
-const STEP_ARROW_DEPTH = 14
+// boşluk/gap class'ı da yok). Ok derinliği ile aynı oranda, iki bitişik
+// sekmenin kesişen kenarları arasında (üstten alta, çapraz) bu derinlik
+// kadar bir boşluk oluşuyor — Gökay'ın isteğiyle (2026-08-12) 14'ten
+// düşürüldü, hem bu boşluğu hem de genel step bar boyutunu küçültmek için.
+const STEP_ARROW_DEPTH = 7
 
 function StepBar({ groups, safeStep, onStepClick }) {
     return (
@@ -1263,20 +1266,20 @@ function StepBar({ groups, safeStep, onStepClick }) {
                         type="button"
                         onClick={() => onStepClick(step)}
                         style={{ clipPath: clip, margin: 0, zIndex: isActive ? 2 : 1 }}
-                        className={`relative flex-1 flex items-center justify-center gap-2 min-w-0 px-5 py-3 rounded-none transition-colors ${
+                        className={`relative flex-1 flex items-center justify-center gap-1.5 min-w-0 px-3 py-2 rounded-none transition-colors ${
                             isActive ? "bg-purple-600"
                                 : isPassed ? "bg-purple-50 hover:bg-purple-100"
                                     : "bg-[#f9f5fe] hover:bg-gray-100"
                         }`}
                     >
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${
+                        <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0 ${
                             isActive ? "bg-white/25 text-white"
                                 : isPassed ? "bg-purple-600 text-white"
                                     : "bg-gray-200 text-gray-500"
                         }`}>
-                            {isPassed ? <Check size={11} className="stroke-[3]" /> : step}
+                            {isPassed ? <Check size={9} className="stroke-[3]" /> : step}
                         </span>
-                        <span className={`text-[11px] font-bold truncate ${isActive ? "text-white" : isPassed ? "text-purple-800" : "text-gray-500"}`}>
+                        <span className={`text-[10px] font-bold truncate ${isActive ? "text-white" : isPassed ? "text-purple-800" : "text-gray-500"}`}>
                             {g.section || `Adım ${step}`}
                         </span>
                     </button>
