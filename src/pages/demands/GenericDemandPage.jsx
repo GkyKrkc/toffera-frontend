@@ -32,24 +32,12 @@ import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
     return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
-}
-
-// Kategori ağacında slug'a göre YAPRAK kategoriyi arar (sınırsız derinlik).
-function findCategoryBySlug(nodes, slug) {
-    for (const node of nodes) {
-        if (node.slug === slug) return node
-        if (node.children?.length) {
-            const found = findCategoryBySlug(node.children, slug)
-            if (found) return found
-        }
-    }
-    return null
 }
 
 export default function GenericDemandPage() {

@@ -24,6 +24,18 @@
 //   - Fiyat (TL) / İlçe alanları var — talep formunda yok, portföy
 //     kaydının kendi sabit alanları (bkz. backend PortfolioController).
 //
+// Faz 2 (dinamik mimari yol haritası — backend/docs/DINAMIK_MIMARI_YOL_
+// HARITASI.md): route'taki :categorySlug bir YAPRAK değil KÖK/GRUP
+// kategoriyse (ör. ileride "Vasıta" gibi çok alt kategorili zengin bir
+// kategori jenerik motora taşınırsa), VehicleFormPage.jsx'teki AYNI desenle
+// — alt kategori sayfa İÇİNDE bir <select> ile seçtiriliyor, URL sabit tek
+// bir yaprağa bağlı KALMIYOR. Bkz. aşağıdaki subcategories/selectedLeaf
+// state'i ve resolveCategory(). Bugün platformda böyle bir jenerik kök
+// kategori YOK (Vasıta/Emlak hâlâ kendi bespoke sayfalarında) — bu, Faz 3
+// öncesi altyapıyı hazırlıyor; mevcut (yaprak) jenerik kategorilerin
+// davranışı BİREBİR AYNI kalıyor (dallanma sadece kök kategori tespit
+// edilirse devreye girer).
+//
 // Fotoğraf/Belge Galerisi: bu sayfanın eskiden HİÇ moderasyonlu foto/belge
 // yükleme yeteneği yoktu (bkz. Explore araştırması) — VehicleFormPage/
 // RealEstateFormPage'deki gibi SABİT bir kart olarak DEĞİL, doğrudan
@@ -36,12 +48,12 @@
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck } from "lucide-react"
+import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck, ChevronDown } from "lucide-react"
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import FormWidgets from "@/components/category/FormWidgets"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
@@ -62,6 +74,12 @@ export default function PortfolioCategoryFormPage() {
     const [categoryLoading, setCategoryLoading] = useState(true)
     const [itemLoading, setItemLoading] = useState(isEdit)
     const [notFound, setNotFound] = useState(false)
+    // Faz 2 — bkz. dosya başı not: :categorySlug bir kök/grup kategoriyse
+    // (children'ı varsa) alt kategori seçenekleri burada tutulur, seçim
+    // sayfa İÇİNDE yapılır (VehicleFormPage.jsx ile aynı desen). Yaprak
+    // kategorilerde bu liste her zaman boş kalır, UI hiç görünmez.
+    const [subcategories, setSubcategories] = useState([])
+    const [groupNode, setGroupNode] = useState(null)
 
     const [form, setForm] = useState(EmptyForm(null))
     const [errors, setErrors] = useState({})
@@ -77,19 +95,51 @@ export default function PortfolioCategoryFormPage() {
     const [ownershipVerifiedAt, setOwnershipVerifiedAt] = useState(null)
 
     // Kategori bilgisi (schema/form_id/limit) — liste sayfasıyla AYNI
-    // endpoint, tek doğru kaynak.
+    // endpoint, tek doğru kaynak. Faz 2: ayrıca kategori AĞACINA bakılıyor —
+    // :categorySlug bir kök/grup kategoriyse (children'ı varsa) yaprak
+    // seçimi sayfa İÇİNDE yapılır, ilk uygun alt kategori otomatik seçilir
+    // (bkz. VehicleFormPage.jsx aynı desen). Edit modunda alt kategori
+    // değiştirilemez (kayıt zaten belirli bir kategoriye bağlı — bkz.
+    // aşağıdaki <select disabled={isEdit}>).
     useEffect(() => {
         setCategoryLoading(true)
-        api.get("/my-portfolio/available-categories")
-            .then(res => {
-                const cat = (res.data.data || []).find(c => c.slug === categorySlug)
+        setNotFound(false)
+        setGroupNode(null)
+        setSubcategories([])
+        Promise.all([
+            api.get("/categories"),
+            api.get("/my-portfolio/available-categories"),
+        ]).then(([treeRes, availRes]) => {
+            const avail = availRes.data.data || []
+            const node = findCategoryBySlug(treeRes.data || [], categorySlug)
+            if (node?.children?.length) {
+                // Kök/grup kategori — alt kategoriyi SAYFA İÇİNDE seçtir.
+                const childIds = new Set(node.children.map(c => c.id))
+                const opts = avail.filter(c => childIds.has(c.parent_id))
+                if (!opts.length) { setNotFound(true); return }
+                setGroupNode(node)
+                setSubcategories(opts)
+                setCategory(opts[0])
+                setForm(f => ({ ...f, category_id: opts[0].id }))
+            } else {
+                const cat = avail.find(c => c.slug === categorySlug)
                 if (!cat) { setNotFound(true); return }
                 setCategory(cat)
                 setForm(f => ({ ...f, category_id: cat.id }))
-            })
-            .catch(() => setNotFound(true))
+            }
+        }).catch(() => setNotFound(true))
             .finally(() => setCategoryLoading(false))
     }, [categorySlug])
+
+    const selectSubcategory = (nextId) => {
+        const next = subcategories.find(c => c.id === Number(nextId))
+        if (!next) return
+        setCategory(next)
+        // bkz. VehicleFormPage.jsx aynı desen — alt kategori değişince
+        // form.features BİLEREK sıfırlanmıyor (kullanıcı zaten girdiği
+        // ortak alanları kaybetmesin diye).
+        setForm(f => ({ ...f, category_id: next.id }))
+    }
 
     // Düzenleme modundaysa kaydın mevcut değerlerini çek.
     useEffect(() => {
@@ -255,6 +305,38 @@ export default function PortfolioCategoryFormPage() {
                                 <p className="text-xs text-amber-800 font-medium leading-relaxed">
                                     Bu kategoride portföy limitinize ({category.limit}) ulaştınız. Kaydetmek için mevcut bir kaydı silmeniz ya da üyelik planınızı yükseltmeniz gerekir.
                                 </p>
+                            </div>
+                        )}
+
+                        {/* Faz 2 — bkz. dosya başı not: sadece :categorySlug bir
+                            kök/grup kategoriyse görünür (bugün platformda yok,
+                            Faz 3 hazırlığı). VehicleFormPage.jsx'teki "Araç
+                            Kategorisi" seçiciyle AYNI görsel desen. */}
+                        {subcategories.length > 0 && (
+                            <div>
+                                <SectionHeader>{groupNode?.name?.toUpperCase() || "KATEGORİ"}</SectionHeader>
+                                <div className="mb-1">
+                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                                        Alt Kategori <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className="relative w-full max-w-lg">
+                                        <select
+                                            value={category?.id || ""}
+                                            disabled={isEdit}
+                                            onChange={e => selectSubcategory(e.target.value)}
+                                            className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all focus:bg-white focus:ring-1 focus:ring-purple-400 disabled:opacity-60 disabled:cursor-not-allowed">
+                                            {subcategories.map(cat => {
+                                                const full = cat.limit !== null && cat.current >= cat.limit && category?.id !== cat.id
+                                                return (
+                                                    <option key={cat.id} value={cat.id} disabled={full}>
+                                                        {cat.name}{cat.limit !== null ? ` (${cat.current}/${cat.limit})` : ""}{full ? " — limit doldu" : ""}
+                                                    </option>
+                                                )
+                                            })}
+                                        </select>
+                                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    </div>
+                                </div>
                             </div>
                         )}
 

@@ -322,6 +322,23 @@ export function buildTitleFromTemplate(template, schema, values) {
 // Dönüş: SADECE flatten edilen ek anahtarları içeren bir obje (values'un
 // kendisi DEĞİL) — çağıran taraf {...values, ...flattenCascadeFeatures(...)}
 // şeklinde birleştirir (bkz. useDemandForm.js submit()).
+// Kategori ağacında slug'a göre kategoriyi arar (sınırsız derinlik, kök DAHİL
+// — sadece yaprak değil). Eskiden GenericDemandPage.jsx'te YEREL (dosyaya
+// özel) bir fonksiyondu; PortfolioCategoryFormPage.jsx da (Faz 2 — kök
+// kategorisi olan kategorilerde sayfa içi alt kategori seçimi) AYNI arama
+// mantığına ihtiyaç duyunca buraya (paylaşılan yardımcı fonksiyonların
+// yanına) taşındı.
+export function findCategoryBySlug(nodes, slug) {
+    for (const node of nodes) {
+        if (node.slug === slug) return node
+        if (node.children?.length) {
+            const found = findCategoryBySlug(node.children, slug)
+            if (found) return found
+        }
+    }
+    return null
+}
+
 export function flattenCascadeFeatures(schema, values) {
     const out = {}
     for (const field of schema || []) {
