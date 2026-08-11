@@ -340,35 +340,6 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
 
-                        <div>
-                            <SectionHeader>BAŞLIK & AÇIKLAMA</SectionHeader>
-                            <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                   placeholder={`${category.name} ilanı için başlık`}
-                                   className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                            {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                            <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={4}
-                                      placeholder="Bu kayıt hakkında ek detay ekleyin (opsiyonel)..."
-                                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
-                        </div>
-
-                        <div>
-                            <SectionHeader>FİYAT & KONUM</SectionHeader>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
-                                <div className="flex flex-col gap-1 text-left">
-                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Fiyat (TL)</label>
-                                    <input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
-                                           placeholder="ör. 15000"
-                                           className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                </div>
-                                <div className="flex flex-col gap-1 text-left">
-                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İlçe</label>
-                                    <input type="text" value={form.district} onChange={e => setForm(f => ({ ...f, district: e.target.value }))}
-                                           placeholder="ör. Kadıköy"
-                                           className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
-                                </div>
-                            </div>
-                        </div>
-
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
@@ -378,15 +349,54 @@ export default function PortfolioCategoryFormPage() {
 
                         <FormWidgets widgets={category.middle_widgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
 
+                        {/* Başlık/Açıklama + Fiyat/Konum — bilerek EN SONDA (kullanıcı
+                            isteği): eskiden sihirbazın ÜSTÜNDE, hep sabit görünüyordu;
+                            bespoke VehicleFormPage.jsx'teki eski akışta bu alanlar SON
+                            adımdaydı (bkz. o dosyanın "Adım 3: Fiyat & Yayın" notu) —
+                            burada da aynı desene dönüldü: sihirbazsız (tek sayfa)
+                            kategorilerde isLastWizardStep zaten hep true olduğu için
+                            sadece EN ALTA taşınmış olur, çok adımlı sihirbazlarda ise
+                            SADECE son adımda görünür. */}
                         {isLastWizardStep && (
-                            <div className="pt-4 border-t border-gray-100">
-                                <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached}
-                                        className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
-                                    {saving
-                                        ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
-                                        : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri Kaydet" : "Portföye Ekle"}</>}
-                                </button>
-                            </div>
+                            <>
+                                <div>
+                                    <SectionHeader>BAŞLIK & AÇIKLAMA</SectionHeader>
+                                    <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                                           placeholder={`${category.name} ilanı için başlık`}
+                                           className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                    {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                    <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={4}
+                                              placeholder="Bu kayıt hakkında ek detay ekleyin (opsiyonel)..."
+                                              className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
+                                </div>
+
+                                <div>
+                                    <SectionHeader>FİYAT & KONUM</SectionHeader>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                                        <div className="flex flex-col gap-1 text-left">
+                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Fiyat (TL)</label>
+                                            <input type="number" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
+                                                   placeholder="ör. 15000"
+                                                   className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
+                                        </div>
+                                        <div className="flex flex-col gap-1 text-left">
+                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">İlçe</label>
+                                            <input type="text" value={form.district} onChange={e => setForm(f => ({ ...f, district: e.target.value }))}
+                                                   placeholder="ör. Kadıköy"
+                                                   className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400" />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="pt-4 border-t border-gray-100">
+                                    <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached}
+                                            className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                        {saving
+                                            ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
+                                            : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri Kaydet" : "Portföye Ekle"}</>}
+                                    </button>
+                                </div>
+                            </>
                         )}
                     </div>
                 </>
