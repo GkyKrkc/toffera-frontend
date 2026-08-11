@@ -32,7 +32,7 @@ import DateRangeCalendar from "./DateRangeCalendar.jsx"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
-const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "file", "date_range", "divider", "system_duration", "system_title", "system_description"]
+const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "equipment_groups", "file", "date_range", "divider", "system_duration", "system_title", "system_description"]
 
 // "Sistem alanları" — Bütçe/İlan Aktif Kalma Süresi/Talep Başlığı/Açıklama.
 // Admin bunları "Bütçe / Süre / Başlık" hazır modülüyle (bkz. admin
@@ -116,7 +116,7 @@ export function dynamicFieldHasValue(field, val) {
     // asıl koruma statSchema filtrelemesinde (bkz. GenericDemandPage.jsx)
     // ama burada da açıkça belirtiliyor.
     if (field.type === "divider") return false
-    if (field.type === "checkbox" || field.type === "multiselect") {
+    if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
         return Array.isArray(val) && val.length > 0
     }
     if (field.type === "cascade") {
@@ -198,7 +198,7 @@ export function describeDynamicFieldValue(field, val) {
     const skip = ["divider", "file", "system_budget", "system_duration", "system_title", "system_description"]
     if (skip.includes(field.type)) return null
 
-    if (field.type === "checkbox" || field.type === "multiselect") {
+    if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
         return Array.isArray(val) && val.length ? val.join(", ") : null
     }
     if (field.type === "toggle") {
@@ -752,6 +752,53 @@ function ComponentStatusField({ field, val, onChange, err }) {
     )
 }
 
+// Donanım Grupları alanı — admin panelde N grup (ör. "Güvenlik", "İç
+// Donanım", "Dış Donanım", "Multimedya"), her grubun altında N madde (ör.
+// "ABS", "AEB", "BAS"...) serbestçe tanımlanır (bkz. admin
+// EquipmentGroupsEditor.jsx). Canlı formda her madde tek tıkla açık (yeşil
+// tik) / kapalı (soluk) işaretlenir — sahibinden.com'daki "Donanım"
+// bölümüyle aynı görsel dil (kullanıcının referans ekran görüntüsü).
+// Değer field.key altında checkbox/multiselect'teki AYNI DÜZ dizi: seçili
+// madde ETİKETLERİ — hangi grupta olduğu bilgisi SADECE şema tanımında
+// (field.groups[].items) tutulur, değerde tekrar edilmez (bir madde adı
+// birden fazla grupta TANIMLANMAMALI — admin editörü bunu engellemez ama
+// pratikte anlamsız olur).
+function EquipmentGroupsField({ field, val, onChange, err }) {
+    const groups = field.groups || []
+    const selected = Array.isArray(val) ? val : []
+    if (!groups.length) return null
+
+    const toggle = item => onChange(field.key, selected.includes(item) ? selected.filter(x => x !== item) : [...selected, item])
+
+    return (
+        <div key={field.key} className="flex flex-col gap-4 text-left">
+            <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
+            {groups.map((g, gi) => (
+                <div key={g.label || gi} className="flex flex-col gap-2">
+                    <p className="text-[12px] font-bold text-blue-600">{g.label}</p>
+                    <div className="bg-amber-50/50 border border-amber-100 rounded-sm p-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
+                            {(g.items || []).map(item => {
+                                const isSel = selected.includes(item)
+                                return (
+                                    <button key={item} type="button" onClick={() => toggle(item)}
+                                            className="flex items-center gap-1.5 text-left min-w-0 group">
+                                        <Check size={13} className={`flex-shrink-0 transition-colors ${isSel ? "text-green-600" : "text-gray-300"}`} />
+                                        <span className={`text-[11px] font-bold truncate transition-colors ${isSel ? "text-gray-800" : "text-gray-400 group-hover:text-gray-500"}`}>
+                                            {item}
+                                        </span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+                    </div>
+                </div>
+            ))}
+            {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+        </div>
+    )
+}
+
 function formatSize(bytes) {
     if (!bytes) return ""
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
@@ -945,6 +992,10 @@ function renderField(field, values, onChange, errors, formId) {
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
             </div>
         )
+    }
+
+    if (field.type === "equipment_groups") {
+        return <EquipmentGroupsField key={field.key} field={field} val={val} onChange={onChange} err={err} />
     }
 
     if (field.type === "toggle") {
