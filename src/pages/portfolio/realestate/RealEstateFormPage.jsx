@@ -23,7 +23,8 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
-import { EMLAK_TIPLER, FIELD_GROUPS, FIELD_META } from "@/data/realEstateData"
+import { EMLAK_TIPLER } from "@/data/realEstateData"
+import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
 import PortfolioMediaWidget from "@/components/portfolio/PortfolioMediaWidget"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
@@ -149,7 +150,19 @@ export default function RealEstateFormPage() {
     const setFeature = (key, val) => setForm(f => ({ ...f, features: { ...f.features, [key]: val } }))
 
     const emlakTipi = form.features.emlak_tipi || ""
-    const activeFields = FIELD_GROUPS[emlakTipi] || []
+    // Faz 3 (dinamik mimari yol haritası) — "TEKNİK ÖZELLİKLER" artık
+    // frontend/src/data/realEstateData.js'teki FIELD_GROUPS/FIELD_META
+    // (ölü koda dönüştü, artık import edilmiyor) yerine gerçek DB
+    // kategorisinin agent_fields şemasından (bkz. backend migration
+    // 2026_08_11_140000_add_visible_if_to_realestate_agent_fields.php)
+    // render ediliyor — o migration, FIELD_GROUPS'taki AYNI emlak_tipi
+    // bazlı görünürlük kurallarını (ör. Arsa'da oda_sayısı/ısıtma hiç
+    // görünmez) visible_if olarak şemaya taşıdı, DynamicCategoryFields
+    // bunu otomatik uyguluyor (bkz. isFieldVisible). "emlak_tipi" alanı
+    // şemadan BİLEREK çıkarıldı — aşağıdaki buton ızgarası (EMLAK_TIPLER)
+    // olarak AYNEN kalıyor, daha iyi bir seçim UX'i.
+    const agentSchema = selectedCategory?.form_schema || []
+    const technicalSchema = agentSchema.filter(f => f.key !== "emlak_tipi").map(f => ({ ...f, section: "" }))
 
     // Kullanıcının hesabına atanmış gayrimenkul kategorileri.
     useEffect(() => {
@@ -389,19 +402,10 @@ export default function RealEstateFormPage() {
                                                 )}
                                             </div>
 
-                                            {selectedCategory && activeFields.length > 0 && (
+                                            {selectedCategory && emlakTipi && technicalSchema.length > 0 && (
                                                 <div>
                                                     <SectionHeader>TEKNİK ÖZELLİKLER</SectionHeader>
-                                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                                                        {activeFields.map(key => {
-                                                            const meta = FIELD_META[key]
-                                                            if (!meta) return null
-                                                            return (
-                                                                <SelectField key={key} label={meta.label} value={form.features[key]}
-                                                                             onChange={v => setFeature(key, v)} options={meta.options} />
-                                                            )
-                                                        })}
-                                                    </div>
+                                                    <DynamicCategoryFields schema={technicalSchema} values={form.features} onChange={setFeature} errors={errors} formId={selectedCategory?.form_id} />
                                                 </div>
                                             )}
                                         </div>
