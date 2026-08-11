@@ -638,13 +638,17 @@ function CascadeField({ field, val, onChange, err }) {
 // × durum" ızgarası. İlk durum seçeneği "varsayılan/sorunsuz" kabul edilir
 // ve seçildiğinde objeden silinir — sadece farklı işaretlenen parçalar
 // veriye yazılır (bkz. dynamicFieldHasValue).
+// "border" sadece özet sayaç rozetlerinde (aşağıda) kullanılıyor — Tailwind
+// JIT tarayıcısı çalışma anında birleştirilen class string'lerini (ör.
+// `"border-" + renk`) TESPİT EDEMEDİĞİ için (bkz. admin FormPreviewModal.jsx
+// AYNI not) her ton burada TAM, sabit bir class string olarak yazılı.
 const COMPONENT_STATUS_PALETTE = [
-    { color: "text-gray-500",    bg: "bg-gray-100",    dot: "bg-gray-400"    },
-    { color: "text-amber-700",   bg: "bg-amber-50",    dot: "bg-amber-400"   },
-    { color: "text-purple-700",  bg: "bg-purple-50",   dot: "bg-purple-600"  },
-    { color: "text-red-700",     bg: "bg-red-50",      dot: "bg-red-600"     },
-    { color: "text-blue-700",    bg: "bg-blue-50",     dot: "bg-blue-600"    },
-    { color: "text-emerald-700", bg: "bg-emerald-50",  dot: "bg-emerald-600" },
+    { color: "text-gray-500",    bg: "bg-gray-100",    dot: "bg-gray-400",    border: "border-gray-200"    },
+    { color: "text-amber-700",   bg: "bg-amber-50",    dot: "bg-amber-400",   border: "border-amber-100"   },
+    { color: "text-purple-700",  bg: "bg-purple-50",   dot: "bg-purple-600",  border: "border-purple-100"  },
+    { color: "text-red-700",     bg: "bg-red-50",      dot: "bg-red-600",     border: "border-red-100"     },
+    { color: "text-blue-700",    bg: "bg-blue-50",     dot: "bg-blue-600",    border: "border-blue-100"    },
+    { color: "text-emerald-700", bg: "bg-emerald-50",  dot: "bg-emerald-600", border: "border-emerald-100" },
 ]
 
 function ComponentStatusField({ field, val, onChange, err }) {
@@ -705,6 +709,27 @@ function ComponentStatusField({ field, val, onChange, err }) {
                     })}
                 </div>
             </div>
+            {/* Özet sayaçlar — varsayılan (ilk/"sorunsuz") durum HARİÇ her
+                durum için, kaç parçanın o durumda işaretlendiği. Eskiden bu
+                sadece Vasıta'nın kendi elle kodlanmış hasar bileşeninde
+                (VehicleDamageSchema.jsx) vardı — artık BURADA, jenerik alan
+                tipinde olduğu için admin'in tanımladığı HERHANGİ bir
+                component_status alanı (hasar ızgarası olsun olmasın) aynı
+                özeti otomatik alır. */}
+            {durumlar.slice(1).some(d => parts.some(p => value[p.key] === d.value)) && (
+                <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-100">
+                    {durumlar.slice(1).map((d, i) => {
+                        const count = parts.filter(p => value[p.key] === d.value).length
+                        if (!count) return null
+                        return (
+                            <div key={d.value} className={`flex items-center gap-1.5 ${d.bg} border ${d.border} px-3 py-1.5 rounded`}>
+                                <div className={`w-2 h-2 rounded-full ${d.dot}`} />
+                                <span className={`text-[11px] font-bold ${d.color}`}>{i + 2}. {d.label}: {count} parça</span>
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
             {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
         </div>
     )
