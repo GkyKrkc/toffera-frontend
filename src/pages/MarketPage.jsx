@@ -17,6 +17,7 @@ import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import api from "@/lib/axios"
+import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
 
 const SORT_OPTIONS = [
     { value: "latest", label: "En Yeni" },
@@ -269,6 +270,25 @@ export default function MarketPage() {
     })
     const setFilter = k => v => { setFilters(f => ({ ...f, [k]: v })); setPage(1) }
 
+    // Faz 4 (dinamik mimari yol haritası — otomatik filtre sistemi):
+    // seçili kategorinin (filters.category — Vasıta/Gayrimenkul sekmesi,
+    // KÖK slug) customer_fields+shared_fields şemasındaki filterable=true
+    // alanları — bkz. DynamicFilterPanel.jsx. Demand'lar bu iki kategoride
+    // KÖK category_id ile kaydediliyor (bkz. vehicle/index.jsx), yaprak
+    // seçimi gerekmiyor — VitrinPage'deki (portföy, yaprak bazlı) alt
+    // kategori seçicisinden FARKLI olarak burada doğrudan filters.category
+    // kullanılabiliyor.
+    const [categoryFilterSchema, setCategoryFilterSchema] = useState([])
+    const [dynamicFilters, setDynamicFilters] = useState({})
+
+    useEffect(() => {
+        setDynamicFilters({})
+        if (!filters.category) { setCategoryFilterSchema([]); return }
+        api.get(`/categories/${filters.category}/filters`, { params: { side: "customer" } })
+            .then(r => setCategoryFilterSchema(r.data || []))
+            .catch(() => setCategoryFilterSchema([]))
+    }, [filters.category])
+
     const locationFilter = [loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
 
     const fetchDemands = useCallback(async (p = page) => {
@@ -279,6 +299,7 @@ export default function MarketPage() {
                 per_page: PER_PAGE,
                 ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== "")),
                 ...(locationFilter ? { district: locationFilter } : {}),
+                ...(Object.keys(dynamicFilters).length > 0 ? { filters: dynamicFilters } : {}),
             }
             const res = await api.get("/demands", { params })
             setDemands(res.data.data || res.data || [])
@@ -286,13 +307,14 @@ export default function MarketPage() {
             setTotal(res.data.total || (res.data.data || res.data || []).length)
         } catch { setDemands([]) }
         finally { setLoading(false) }
-    }, [filters, locationFilter, page])
+    }, [filters, locationFilter, dynamicFilters, page])
 
-    useEffect(() => { setPage(1) }, [filters, locationFilter])
-    useEffect(() => { fetchDemands(page) }, [page, filters, locationFilter])
+    useEffect(() => { setPage(1) }, [filters, locationFilter, dynamicFilters])
+    useEffect(() => { fetchDemands(page) }, [page, filters, locationFilter, dynamicFilters])
 
     const clearFilters = () => {
         setFilters({ search: "", category: "", sort: "latest", min_budget: "", max_budget: "" })
+        setDynamicFilters({})
         loc.reset?.()
         setPage(1)
     }
@@ -363,11 +385,14 @@ export default function MarketPage() {
                 {/* İki Kolon Layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-                    <div className={`lg:col-span-3 ${sidebarOpen ? "block" : "hidden lg:block"}`}>
+                    <div className={`lg:col-span-3 ${sidebarOpen ? "block" : "hidden lg:block"} space-y-4`}>
                         <FilterSidebar
                             filters={filters} setFilter={setFilter} loc={loc}
                             clearFilters={clearFilters} hasActiveFilters={hasActiveFilters}
                             onRefresh={() => fetchDemands(page)} />
+                        {categoryFilterSchema.length > 0 && (
+                            <DynamicFilterPanel schema={categoryFilterSchema} values={dynamicFilters} onChange={setDynamicFilters} />
+                        )}
                     </div>
 
                     <div className="lg:col-span-9">

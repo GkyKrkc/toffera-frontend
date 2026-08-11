@@ -15,6 +15,8 @@ import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import PageGrid from "@/components/layout/PageGrid"
 import FormWidgets from "@/components/category/FormWidgets"
+import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
+import { findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import {
     User, MessageSquare, ShoppingBag,
     Car, ChevronRight, Heart, MapPin, X, Building2,
@@ -47,6 +49,50 @@ export default function VitrinPage() {
     const [portfolioItems, setPortfolioItems] = useState([]);
     const [portfolioLoading, setPortfolioLoading] = useState(true);
     const [selectedType, setSelectedType] = useState("");
+
+    // Faz 4 (dinamik mimari yol haritası — otomatik filtre sistemi):
+    // Kategori (vasita/gayrimenkul) seçilince altındaki YAPRAK
+    // kategoriler burada listelenir ("Alt Kategori" seçici) — bir yaprak
+    // seçildiğinde o kategorinin filterable=true alanları (bkz. admin
+    // FormBuilderCanvas.jsx) DynamicFilterPanel ile otomatik gösterilir.
+    // Kategori/İl/İlçe'nin AKSİNE bunlar "Filtrele" butonuna basılmadan
+    // uygulanmaz — mevcut sayfanın kurulu UX deseniyle tutarlı.
+    const [categoryTree, setCategoryTree] = useState([]);
+    const [selectedLeafSlug, setSelectedLeafSlug] = useState("");
+    const [filterSchema, setFilterSchema] = useState([]);
+    const [filterValues, setFilterValues] = useState({});
+
+    useEffect(() => {
+        api.get("/categories").then(r => setCategoryTree(r.data || [])).catch(() => {});
+    }, []);
+
+    // selectedType'ın (vasita/gayrimenkul) altındaki TÜM yaprak kategoriler
+    // — çok seviyeli olabilir (ör. Vasıta > 2. El Araç > Otomobil).
+    const subcategories = (() => {
+        if (!selectedType) return []
+        const root = findCategoryBySlug(categoryTree, selectedType)
+        if (!root) return []
+        const leaves = []
+        const walk = (node) => {
+            if (!node.children?.length) { leaves.push(node); return }
+            node.children.forEach(walk)
+        }
+        walk(root)
+        return leaves
+    })()
+
+    useEffect(() => {
+        setSelectedLeafSlug("")
+        setFilterSchema([])
+        setFilterValues({})
+    }, [selectedType])
+
+    useEffect(() => {
+        if (!selectedLeafSlug) { setFilterSchema([]); setFilterValues({}); return }
+        api.get(`/categories/${selectedLeafSlug}/filters`, { params: { side: "agent" } })
+            .then(r => setFilterSchema(r.data || []))
+            .catch(() => setFilterSchema([]))
+    }, [selectedLeafSlug])
 
     // Kategoriden BAĞIMSIZ, admin panelden bu sayfaya (page_key="vitrin")
     // bağlanan sol/orta/sağ widget'lar — bkz. backend Widget::PAGE_KEYS,
@@ -84,6 +130,8 @@ export default function VitrinPage() {
         if (selectedType) params.type = selectedType;
         if (loc.selectedProvince?.name) params.il = loc.selectedProvince.name;
         if (loc.selectedDistrict?.name) params.ilce = loc.selectedDistrict.name;
+        if (selectedLeafSlug) params.category = selectedLeafSlug;
+        if (Object.keys(filterValues).length > 0) params.filters = filterValues;
         fetchPortfolio(params);
     };
 
@@ -121,7 +169,7 @@ export default function VitrinPage() {
                                 {/* FİLTRE & ARAMA */}
                                 <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-6">
                                     <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
-                                        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-4 gap-2">
                                             <div className="flex flex-col">
                                                 <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Kategori</label>
                                                 <select
@@ -131,6 +179,21 @@ export default function VitrinPage() {
                                                     <option value="">Tüm Kategoriler</option>
                                                     <option value="gayrimenkul">Gayrimenkul</option>
                                                     <option value="vasita">Vasıta</option>
+                                                </select>
+                                            </div>
+                                            {/* Faz 4 — bkz. dosya başı state notu: seçilen kök
+                                                kategorinin altındaki yaprak kategoriler; biri
+                                                seçilince aşağıda o kategoriye özel detaylı
+                                                filtreler (DynamicFilterPanel) görünür. */}
+                                            <div className="flex flex-col">
+                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Alt Kategori</label>
+                                                <select
+                                                    value={selectedLeafSlug}
+                                                    disabled={!selectedType || subcategories.length === 0}
+                                                    onChange={e => setSelectedLeafSlug(e.target.value)}
+                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
+                                                    <option value="">Tümü</option>
+                                                    {subcategories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                                                 </select>
                                             </div>
                                             <div className="flex flex-col">
@@ -188,6 +251,12 @@ export default function VitrinPage() {
                                         </div>
                                     </div>
                                 </div>
+
+                                {/* Faz 4 — sadece bir Alt Kategori seçilip o kategoride
+                                    filterable=true alan varsa görünür (bkz. state notu). */}
+                                {filterSchema.length > 0 && (
+                                    <DynamicFilterPanel schema={filterSchema} values={filterValues} onChange={setFilterValues} className="mb-6" />
+                                )}
 
                                 {pageWidgets.middle_widgets.length > 0 && (
                                     <div className="flex flex-col gap-4 mb-6">
