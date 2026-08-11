@@ -30,7 +30,7 @@ function VehicleRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors group">
             <div className="relative w-10 h-10 flex-shrink-0">
                 {coverUrl ? (
-                    <img src={coverUrl} alt={item.title} className="w-10 h-10 rounded object-cover border border-gray-200" />
+                    <img src={coverUrl} alt={item.title} loading="lazy" className="w-10 h-10 rounded object-cover border border-gray-200" />
                 ) : (
                     <div className="w-10 h-10 rounded bg-purple-50 border border-purple-100 flex items-center justify-center text-purple-700">
                         <Car size={16} />

@@ -96,7 +96,7 @@ export default function PortfolioMediaWidget({
                                 {images.slice(0, 6).map((img, i) => (
                                     <div key={img.id || i} onClick={() => setShowGallery(true)}
                                          className="aspect-square rounded overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
-                                        <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`} className="w-full h-full object-cover" />
+                                        <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
                                     </div>
                                 ))}
                             </div>

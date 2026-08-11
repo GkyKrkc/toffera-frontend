@@ -46,7 +46,7 @@ function PortfolioItemRow({ item, checked, onToggle }) {
             </div>
 
             {img ? (
-                <img src={img} alt={item.title} className="w-10 h-10 rounded object-cover flex-shrink-0 border border-gray-100" />
+                <img src={img} alt={item.title} loading="lazy" className="w-10 h-10 rounded object-cover flex-shrink-0 border border-gray-100" />
             ) : (
                 <div className="w-10 h-10 rounded bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-300 flex-shrink-0">
                     <Icon size={16} />

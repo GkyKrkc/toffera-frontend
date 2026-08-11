@@ -244,6 +244,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                                          }`}>
                                         <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`}
                                              onClick={() => setLightboxIndex(i)}
+                                             loading="lazy"
                                              className="w-full h-full object-cover cursor-pointer" />
 
                                         <button onClick={e => { e.stopPropagation(); toggleSelect(img.id) }}

@@ -108,7 +108,7 @@ function PremiumGallery({ images, onZoom }) {
                     {list.slice(0, 10).map((img, i) => (
                         <button key={i} type="button" onClick={() => setActive(i)}
                                 className={`aspect-[4/3] rounded overflow-hidden border-2 transition-all ${i === active ? "border-purple-600 opacity-100" : "border-gray-200 opacity-60 hover:opacity-100"}`}>
-                            <img src={getImgSrc(img)} alt="" className="w-full h-full object-cover" />
+                            <img src={getImgSrc(img)} alt="" loading="lazy" className="w-full h-full object-cover" />
                         </button>
                     ))}
                 </div>

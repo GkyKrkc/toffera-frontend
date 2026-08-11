@@ -348,7 +348,7 @@ export default function VitrinPage() {
 
                                                 <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full h-24' : 'w-full sm:w-56 h-40 sm:h-32'}`}>
                                                     {item.cover_url ? (
-                                                        <img src={item.cover_url} alt={title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                        <img src={item.cover_url} alt={title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center bg-gray-100">
                                                             {CategoryIcon ? <CategoryIcon size={20} className="text-gray-300" /> : <Package size={20} className="text-gray-300" />}

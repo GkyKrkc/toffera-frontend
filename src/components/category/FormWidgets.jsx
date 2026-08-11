@@ -205,7 +205,7 @@ function Block({ block, containerIsDark }) {
             return <hr className={containerIsDark ? "border-gray-800" : "border-gray-100"} />
         case "image":
             if (!block.image_url) return null
-            return <img src={block.image_url} alt={block.alt || ""} className="w-full rounded-sm object-cover" />
+            return <img src={block.image_url} alt={block.alt || ""} loading="lazy" className="w-full rounded-sm object-cover" />
         case "video": {
             if (!block.video_url) return null
             const embed = videoEmbedUrl(block.video_url)

@@ -1,31 +1,54 @@
+import { lazy, Suspense } from "react"
 import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
-import HomePage from "./pages/HomePage.jsx"
-import VitrinPage from "./pages/VitrinPage.jsx"
-import AuthPage from "./pages/AuthPage.jsx"
-import DashboardPage from "./pages/DashboardPage.jsx"
-import AccountPage from "./pages/AccountPage.jsx"
-import SettingsPage from "./pages/SettingsPage.jsx"
-import PortfolioRedirect from "./pages/PortfolioRedirect.jsx"
-import PortfolioCategoryPage from "./pages/PortfolioCategoryPage.jsx"
-import PortfolioCategoryFormPage from "./pages/portfolio/PortfolioCategoryFormPage.jsx"
-import VehicleListPage from "./pages/portfolio/vehicle/VehicleListPage.jsx"
-import VehicleFormPage from "./pages/portfolio/vehicle/VehicleFormPage.jsx"
-import RealEstateListPage from "./pages/portfolio/realestate/RealEstateListPage.jsx"
-import RealEstateFormPage from "./pages/portfolio/realestate/RealEstateFormPage.jsx"
-import VehicleDemandPage from "./pages/demands/vehicle/index.jsx"
-import RealEstateDemandPage from "./pages/demands/realestate/index.jsx"
-import GenericDemandPage from "./pages/demands/GenericDemandPage.jsx"
-import MarketPage from "./pages/MarketPage.jsx"
-import DemandDetailPage from "./pages/DemandDetailPage.jsx"
-import OfferDetailPage from "./pages/OfferDetailPage.jsx"
-import PricingPage from "./pages/billing/PricingPage.jsx"
-import CheckoutPage from "./pages/billing/CheckoutPage.jsx"
-import PaymentResultPage from "./pages/billing/PaymentResultPage.jsx"
-import BayilikLoginPage from "./pages/BayilikLoginPage.jsx"
 import RequireAuth from "./components/auth/RequireAuth.jsx"
 import LegalReconsentGate from "./components/legal/LegalReconsentGate.jsx"
+
+// Performans: sayfa bileşenleri artık STATİK değil, React.lazy() ile
+// TEMBEL import ediliyor — Vite her birini AYRI bir JS chunk'ına derliyor,
+// tarayıcı SADECE o an ziyaret edilen rotanın kodunu indiriyor. Öncesinde
+// hepsi tek bir dev bundle'da toplanıyordu (build çıktısında "chunk 500KB'den
+// büyük" uyarısı buradan geliyordu) — ör. sadece /login açan biri Faturalandırma/
+// Portföy/Talep formlarının TAMAMININ kodunu da indirmek zorunda kalıyordu.
+// RequireAuth/LegalReconsentGate/Provider'lar KÜÇÜK, HER sayfada kullanılan
+// çekirdek bileşenler olduğu için statik (eager) kalıyor.
+const HomePage = lazy(() => import("./pages/HomePage.jsx"))
+const VitrinPage = lazy(() => import("./pages/VitrinPage.jsx"))
+const AuthPage = lazy(() => import("./pages/AuthPage.jsx"))
+const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
+const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
+const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
+const PortfolioRedirect = lazy(() => import("./pages/PortfolioRedirect.jsx"))
+const PortfolioCategoryPage = lazy(() => import("./pages/PortfolioCategoryPage.jsx"))
+const PortfolioCategoryFormPage = lazy(() => import("./pages/portfolio/PortfolioCategoryFormPage.jsx"))
+const VehicleListPage = lazy(() => import("./pages/portfolio/vehicle/VehicleListPage.jsx"))
+const VehicleFormPage = lazy(() => import("./pages/portfolio/vehicle/VehicleFormPage.jsx"))
+const RealEstateListPage = lazy(() => import("./pages/portfolio/realestate/RealEstateListPage.jsx"))
+const RealEstateFormPage = lazy(() => import("./pages/portfolio/realestate/RealEstateFormPage.jsx"))
+const VehicleDemandPage = lazy(() => import("./pages/demands/vehicle/index.jsx"))
+const RealEstateDemandPage = lazy(() => import("./pages/demands/realestate/index.jsx"))
+const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.jsx"))
+const MarketPage = lazy(() => import("./pages/MarketPage.jsx"))
+const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
+const OfferDetailPage = lazy(() => import("./pages/OfferDetailPage.jsx"))
+const PricingPage = lazy(() => import("./pages/billing/PricingPage.jsx"))
+const CheckoutPage = lazy(() => import("./pages/billing/CheckoutPage.jsx"))
+const PaymentResultPage = lazy(() => import("./pages/billing/PaymentResultPage.jsx"))
+const BayilikLoginPage = lazy(() => import("./pages/BayilikLoginPage.jsx"))
+
+// Suspense fallback — sayfa chunk'ı indirilirken (genelde <200ms, sonraki
+// ziyaretlerde tarayıcı cache'inden anında) gösterilen minimal yükleniyor
+// göstergesi. Header'ı BİLEREK içermiyor (Header'ın kendisi de birçok API
+// çağrısı yapıyor — bkz. AuthContext/bildirimler — bu ekstra ağırlığı ilk
+// boyamaya katmadan en sade haliyle gösteriyoruz).
+function RouteFallback() {
+    return (
+        <div className="min-h-screen bg-gray-200 flex items-center justify-center">
+            <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+    )
+}
 
 // Aşama 1: HomePage + Login/Register + Dashboard (Panelim) + Account
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
@@ -36,6 +59,7 @@ export default function App() {
         <AuthProvider>
             <ToastProvider>
                 <LegalReconsentGate />
+                <Suspense fallback={<RouteFallback />}>
                 <Routes>
                     {/* ── Herkese açık sayfalar ── */}
                     <Route path="/" element={<HomePage />} />
@@ -94,6 +118,7 @@ export default function App() {
                         <Route path="/odeme/checkout" element={<CheckoutPage />} />
                     </Route>
                 </Routes>
+                </Suspense>
             </ToastProvider>
         </AuthProvider>
     )

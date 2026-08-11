@@ -258,7 +258,7 @@ export default function PortfolioCategoryPage() {
                                             <div className="relative w-12 h-12 flex-shrink-0">
                                                 <div className="w-12 h-12 rounded bg-gray-100 border border-gray-200 flex items-center justify-center overflow-hidden">
                                                     {item.images?.[0]?.url
-                                                        ? <img src={item.images[0].url} alt="" className="w-full h-full object-cover" />
+                                                        ? <img src={item.images[0].url} alt="" loading="lazy" className="w-full h-full object-cover" />
                                                         : <ImageIcon size={16} className="text-gray-300" />}
                                                 </div>
                                                 {item.images?.length > 0 && (
