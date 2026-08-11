@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react"
+import { createPortal } from "react-dom"
 import {
     X, Trash2, CheckSquare, Square,
     ChevronLeft, ChevronRight, Loader2, ImagePlus
@@ -170,7 +171,17 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
         } finally { setDeleting(false) }
     }
 
-    return (
+    // createPortal ile doğrudan document.body'ye render ediliyor — bu widget
+    // PortfolioMediaWidget üzerinden PageGrid'in `left` (sticky) kolonunda
+    // kullanılıyor; sticky kendi stacking context'ini oluşturduğu için,
+    // portal OLMADAN bu modal'ın z-[100]'ü SADECE o sticky kolonun İÇİNDE
+    // geçerli oluyordu — DynamicCategoryFields'teki adım çubuğunun (StepBar)
+    // kendi (daha düşük ama farklı bir stacking context'te) inline
+    // zIndex:1/2'si, sticky kolonun kendisi hiç z-index taşımadığı için
+    // dış context'te modal'ın TAMAMINI ezip üstüne biniyordu (bkz. kullanıcı
+    // ekran görüntüsü). Portal bu sorunu kökten çözüyor — modal artık HİÇBİR
+    // ata elemanın stacking context'ine bağlı değil.
+    return createPortal(
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
              onClick={onClose}>
             <div onClick={e => e.stopPropagation()}
@@ -311,6 +322,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                     </div>
                 </div>
             )}
-        </div>
+        </div>,
+        document.body
     )
 }

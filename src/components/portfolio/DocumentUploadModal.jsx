@@ -1,4 +1,5 @@
 import { useState, useRef } from "react"
+import { createPortal } from "react-dom"
 import {
     X, Upload, Trash2, CheckSquare, Square, Loader2,
     FileText, FileImage, File, Eye, Download
@@ -200,7 +201,11 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
     const toggleSelectAll = () =>
         setSelectedIds(prev => prev.length === documents.length ? [] : documents.map(d => d.id))
 
-    return (
+    // createPortal — bkz. ImageUploadModal.jsx'teki AYNI not: bu modal da
+    // PortfolioMediaWidget üzerinden PageGrid'in sticky `left` kolonunda
+    // kullanılıyor, portal olmadan DynamicCategoryFields'teki adım çubuğunun
+    // (StepBar) inline z-index'i modal'ın üstüne biniyordu.
+    return createPortal(
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
              onClick={onClose}>
             <div onClick={e => e.stopPropagation()}
@@ -318,6 +323,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                     </div>
                 </div>
             )}
-        </div>
+        </div>,
+        document.body
     )
 }
