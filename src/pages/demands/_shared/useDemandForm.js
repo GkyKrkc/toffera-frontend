@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/store/AuthContext.jsx"
 import { useToast } from "@/components/ui/Toast.jsx"
 import api from "@/lib/axios.js"
+import { flattenCascadeFeatures } from "@/components/category/DynamicCategoryFields"
 
 const DEFAULT_HOURS = 24
 
@@ -26,6 +27,14 @@ export function useDemandForm({
                                   categorySlug,          // "vasita" | "gayrimenkul" | ...
                                   initialCondition = "ikinci_el",
                                   initialDurationHours = DEFAULT_HOURS,
+                                  schema,                // opsiyonel: form şeması — VERİLİRSE, cascade alanlarının
+                                                          // flatten_key'i olan kademeleri buildFeatures OVERRIDE
+                                                          // EDİLMEDİYSE otomatik düz "features" anahtarı olarak da
+                                                          // yazılır (bkz. DynamicCategoryFields.jsx
+                                                          // flattenCascadeFeatures notu). buildFeatures verilmişse
+                                                          // (ör. vehicle/index.jsx'in kendi özel akışı) bu ADIM
+                                                          // ATLANIR — o zaman flatten sorumluluğu tamamen
+                                                          // buildFeatures'ta kalır, karışıklık olmasın diye.
                                   buildFeatures,         // () => kategoriye özel features nesnesi (index'te tanımlanır)
                                   validateBeforeSubmit,  // () => boolean; false ise submit iptal
                                   onSubmitted,           // opsiyonel: başarı sonrası çağrılır
@@ -112,7 +121,9 @@ export function useDemandForm({
                 uploadUrl = up.data?.url || null
             }
 
-            const featurePayload = buildFeatures ? buildFeatures({ uploadUrl }) : { ...features }
+            const featurePayload = buildFeatures
+                ? buildFeatures({ uploadUrl })
+                : { ...features, ...flattenCascadeFeatures(schema, features) }
 
             const res = await api.post("/buyer/demands", {
                 category_slug: categorySlug,
@@ -141,7 +152,7 @@ export function useDemandForm({
         }
     }, [
         categorySlug, condition, features, maxBudget, title, desc,
-        duration, uploadFile, buildFeatures,
+        duration, uploadFile, schema, buildFeatures,
         validateBeforeSubmit, onSubmitted,
     ])
 

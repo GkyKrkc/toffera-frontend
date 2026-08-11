@@ -120,6 +120,7 @@ export default function GenericDemandPage() {
     const f = useDemandForm({
         categorySlug,
         initialDurationHours: 24,
+        schema,
     })
     const {
         authLoading, features, setFeature,

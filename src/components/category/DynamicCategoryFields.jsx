@@ -309,6 +309,35 @@ export function buildTitleFromTemplate(template, schema, values) {
     return bits.join(" ")
 }
 
+// "cascade" alanları (Marka→Model→Donanım, İl→İlçe→Mahalle gibi) değerlerini
+// KENDİ iç içe objesinde tutar (values[field.key] = {levelKey: seçilenDeğer}).
+// Bazı backend tüketiciler (PortfolioMatcher marka/model/emlak eşleştirmesi,
+// bölge/il-ilçe eşleştirmesi) hâlâ DÜZ üst seviye "features" anahtarı okuyor
+// — eskiden bu köprü her talep sayfasının kendi elle yazdığı buildFeatures()
+// fonksiyonunda kurulurdu (bkz. vehicle/index.jsx, realestate/index.jsx).
+// Artık bu köprü admin panelden (bkz. admin CascadeLevelsEditor.jsx
+// "Düz Alana da Yaz") KODSUZ kurulabiliyor — bir kademenin flatten_key'i
+// doluysa, o kademenin seçili değeri submit'te AYRICA düz bir "features"
+// anahtarı olarak da yazılır (iç içe obje SİLİNMEZ, sadece yanına eklenir).
+// Dönüş: SADECE flatten edilen ek anahtarları içeren bir obje (values'un
+// kendisi DEĞİL) — çağıran taraf {...values, ...flattenCascadeFeatures(...)}
+// şeklinde birleştirir (bkz. useDemandForm.js submit()).
+export function flattenCascadeFeatures(schema, values) {
+    const out = {}
+    for (const field of schema || []) {
+        if (field.type !== "cascade") continue
+        const val = values?.[field.key]
+        if (!val || typeof val !== "object") continue
+        for (const level of field.levels || []) {
+            if (!level.flatten_key) continue
+            const levelVal = val[level.key]
+            if (levelVal === undefined) continue
+            out[level.flatten_key] = levelVal
+        }
+    }
+    return out
+}
+
 // Alan etiketinin yanındaki (?) yardım balonu — eskiden native `title`
 // niteliğine güveniyordu (fareyle üzerine gelip GECİKMELİ görünen, dokunmatik
 // cihazlarda HİÇ görünmeyen tarayıcı tooltip'i) — bu yüzden admin'in
