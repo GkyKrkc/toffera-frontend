@@ -1,102 +1,43 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
-import * as Icons from "lucide-react"
-import { LayoutDashboard, Package } from "lucide-react"
+import { LayoutDashboard, Package, ChevronRight } from "lucide-react"
 import api from "@/lib/axios"
+import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
 // Portföy sayfalarının (Genel Bakış / kategori bazlı alt sayfalar) hepsinde
 // kullanılan ortak sol menü — Panelim'deki sidebar ile aynı görsel dil.
 //
-// ESKİ TASARIM agent_type (emlakci/galerici/her_ikisi) sabit ENUM'una
-// bakıyordu — yeni, dinamik hesap grupları (Oto Galeri, Plaza, Rent A Car,
-// Bireysel Talep...) bu ENUM'a hiç sığmadığı için o kullanıcılar menüde
-// hiçbir kategori göremiyordu. Artık menü, kullanıcının account_type_group
-// ilişkisine bağlı kategorilerden GET /portfolio/available-categories ile
-// dinamik kuruluyor — hem bireysel müşteri hem uzman için aynı kod çalışır,
-// yeni bir iş kolu eklendiğinde (admin panelinden) kod değişmeden görünür.
+// Kullanıcı isteği: eskiden burada TÜM izinli yaprak kategoriler tek bir
+// DÜZ liste olarak (Ev/Daire, Arsa, Devremülk, Satılık, Kiralık, Konut
+// Projeleri... hepsi aynı seviyede) görünüyordu — kategori sayısı arttıkça
+// liste uzayıp dağınıklaşıyordu. Artık Anasayfa'daki "Almak İstiyorum"
+// kategori ağacıyla (bkz. CategoryTree.jsx) AYNI katlanabilir (accordion)
+// tree deseni: kök kategori (ör. "Gayrimenkul") TEK bir satır, tıklanınca
+// altındaki yaprakları açıyor/kapatıyor — CategoryTree.jsx'ten farkı, buradaki
+// yapraklar TALEP değil PORTFÖY rotasına gidiyor ve kota (current/limit)
+// rozeti taşıyor.
+//
+// Veri kaynağı: GET /categories (tam ağaç — isim/ikon/slug/children, İZİN
+// GÖZETMEZ) + GET /my-portfolio/available-categories (kullanıcının izinli
+// YAPRAK kategorileri — current/limit/form_component). İkisi birleştirilip
+// SADECE izinli bir yaprağı olan (ya da kendisi izinli yaprak olan) dallar
+// tutuluyor — bkz. buildPermittedTree.
 export default function PortfolioSidebar() {
     const location = useLocation()
-    const [categories, setCategories] = useState([])
+    const [tree, setTree] = useState([])
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        api.get("/my-portfolio/available-categories")
-            .then(res => setCategories(res.data.data || []))
-            .catch(() => setCategories([]))
+        Promise.all([
+            api.get("/categories"),
+            api.get("/my-portfolio/available-categories"),
+        ]).then(([treeRes, availRes]) => {
+            const fullTree = treeRes.data || []
+            const leaves = availRes.data.data || []
+            setTree(buildPermittedTree(fullTree, leaves))
+        }).catch(() => setTree([]))
             .finally(() => setLoading(false))
     }, [])
-
-    // form_component: kategorinin backend'de tanımlı sabit React formu var
-    // mı belirtir ("vehicle" → VehicleListPage/VehicleFormPage, "real_estate"
-    // → RealEstateListPage/RealEstateFormPage). Yoksa (null) jenerik
-    // PortfolioCategoryPage'e (/portfolio/:slug) düşer. Bu sayede bireysel
-    // bir kullanıcı da "2.El Araç" kategorisine tıkladığında hasar şeması
-    // gibi zengin formu görür, jenerik başlık/açıklama formuna düşmez.
-    const routeFor = (cat) => {
-        if (cat.form_component === "vehicle")     return "/portfolio/vehicle"
-        if (cat.form_component === "real_estate") return "/portfolio/realestate"
-        return `/portfolio/${cat.slug}`
-    }
-
-    // Aynı form_component'e sahip birden fazla yaprak kategori (ör. galerici
-    // için "Otomobil" + "Arazi, SUV & Pick-up") menüde AYRI satırlar olarak
-    // görünmesin — hepsi zaten aynı zengin forma/listeye gidiyor, tek bir
-    // "Vasıta" / "Gayrimenkul" satırında birleştiriyoruz (sayaçlar toplanır).
-    // form_component'i olmayan (jenerik) kategoriler eskisi gibi tek tek listelenir.
-    const FORM_COMPONENT_LABELS = { vehicle: "Vasıta", real_estate: "Gayrimenkul" }
-
-    const buildSidebarItems = (cats) => {
-        const groups = new Map()
-        const standalone = []
-
-        cats.forEach(cat => {
-            if (!cat.form_component) {
-                standalone.push({
-                    key: `cat-${cat.id}`,
-                    to: `/portfolio/${cat.slug}`,
-                    label: cat.name,
-                    icon: cat.icon,
-                    current: cat.current,
-                    limit: cat.limit,
-                })
-                return
-            }
-
-            if (!groups.has(cat.form_component)) {
-                groups.set(cat.form_component, {
-                    key: `group-${cat.form_component}`,
-                    to: routeFor(cat),
-                    label: FORM_COMPONENT_LABELS[cat.form_component] || cat.name,
-                    icon: cat.icon,
-                    current: 0,
-                    limit: 0,
-                    unlimited: false,
-                })
-            }
-
-            const g = groups.get(cat.form_component)
-            g.current += cat.current
-            if (cat.limit === null) g.unlimited = true
-            else g.limit += cat.limit
-        })
-
-        return [...groups.values(), ...standalone].map(it => ({
-            ...it,
-            limit: it.unlimited ? null : it.limit,
-        }))
-    }
-
-    // Category.icon alanı lucide-react ikon adı olarak tutuluyor (ör. "car",
-    // "building-2") — burada gerçek bileşene çeviriyoruz, bulunamazsa
-    // jenerik bir kutu ikonuna düşüyoruz.
-    const resolveIcon = (iconName) => {
-        if (!iconName) return Package
-        const pascal = iconName
-            .split("-")
-            .map(w => w.charAt(0).toUpperCase() + w.slice(1))
-            .join("")
-        return Icons[pascal] || Package
-    }
 
     return (
         <div className="md:col-span-1">
@@ -113,31 +54,124 @@ export default function PortfolioSidebar() {
                     <div className="p-4 space-y-2">
                         {[1, 2].map(i => <div key={i} className="h-8 bg-gray-100 rounded animate-pulse" />)}
                     </div>
-                ) : categories.length === 0 ? (
+                ) : tree.length === 0 ? (
                     <p className="px-4 py-4 text-[11px] text-gray-400 leading-relaxed">
                         Hesap türünüze tanımlı bir portföy kategorisi bulunamadı.
                     </p>
                 ) : (
-                    buildSidebarItems(categories).map(item => {
-                        const Icon = resolveIcon(item.icon)
-                        const active = location.pathname.startsWith(item.to)
-                        return (
-                            <Link key={item.key} to={item.to}
-                                  className={`w-full flex items-center justify-between gap-2.5 px-4 py-3 text-left border-b border-gray-100 last:border-0 transition-all ${
-                                      active ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
-                                  }`}>
-                                <span className="flex items-center gap-2.5 min-w-0">
-                                    <Icon size={14} className={active ? "text-purple-600" : "text-gray-400"} />
-                                    <span className="text-xs font-bold truncate">{item.label}</span>
-                                </span>
-                                <span className="text-[9px] font-bold text-gray-400 flex-shrink-0">
-                                    {item.limit === null ? "∞" : `${item.current}/${item.limit}`}
-                                </span>
-                            </Link>
-                        )
-                    })
+                    <ul className="flex flex-col">
+                        {tree.map(node => (
+                            <PortfolioCategoryItem key={node.id} node={node} activePath={location.pathname} />
+                        ))}
+                    </ul>
                 )}
             </div>
         </div>
+    )
+}
+
+// form_component: kategorinin backend'de tanımlı sabit React formu var mı
+// belirtir ("vehicle" → VehicleListPage, "real_estate" → RealEstateListPage).
+// Yoksa (null — Faz 3 flip'inden sonra ARTIK NEREDEYSE HİÇBİR kategoride
+// dolu değil, bkz. yol haritası) jenerik PortfolioCategoryPage'e düşer.
+function routeFor(leaf) {
+    if (leaf.form_component === "vehicle") return "/portfolio/vehicle"
+    if (leaf.form_component === "real_estate") return "/portfolio/realestate"
+    return `/portfolio/${leaf.slug}`
+}
+
+// Tam kategori ağacını (GET /categories) kullanıcının izinli yaprak
+// kategorileriyle (GET /my-portfolio/available-categories) kesiştirir —
+// sadece izinli bir yaprağa GİDEN dallar kalır, geri kalan (kullanıcının
+// hiç erişimi olmayan) kök/dal kategoriler menüde hiç görünmez.
+function buildPermittedTree(fullTree, availableLeaves) {
+    const leafMap = new Map(availableLeaves.map(c => [c.id, c]))
+
+    const prune = (node) => {
+        const children = (node.children || []).map(prune).filter(Boolean)
+        const leaf = leafMap.get(node.id) || null
+        if (!leaf && children.length === 0) return null
+        return { id: node.id, slug: node.slug, name: node.name, icon: node.icon, children, leaf }
+    }
+
+    return (fullTree || []).map(prune).filter(Boolean)
+}
+
+// Bir dalın İÇİNDE (kendisi ya da herhangi bir alt seviyesinde) şu an aktif
+// rotaya giden bir yaprak var mı — varsa o dal sayfa ilk açıldığında OTOMATİK
+// açık gelsin diye (kullanıcı "Ev/Daire" sayfasındayken sol menüde
+// "Gayrimenkul" dalının kapalı gelip kendi konumunu göstermemesi istenmez).
+function containsActivePath(node, activePath) {
+    if (node.leaf && activePath.startsWith(routeFor(node.leaf))) return true
+    return node.children.some(c => containsActivePath(c, activePath))
+}
+
+function PortfolioCategoryItem({ node, level = 0, activePath }) {
+    const hasChildren = node.children.length > 0
+    const [isOpen, setIsOpen] = useState(() => hasChildren && containsActivePath(node, activePath))
+    const Icon = node.icon ? fieldIconComponent(node.icon) : null
+    const to = node.leaf ? routeFor(node.leaf) : null
+    const active = !!to && activePath.startsWith(to)
+
+    // Kullanıcı sol menüdeyken (sayfa hiç değişmeden) başka bir yaprağa
+    // geçerse, o yaprağı içeren dal kapalıysa otomatik açılsın.
+    useEffect(() => {
+        if (hasChildren && containsActivePath(node, activePath)) setIsOpen(true)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activePath])
+
+    const rowInner = (
+        <div className="flex items-center justify-between gap-2 min-w-0">
+            <span className="flex items-center gap-2.5 min-w-0">
+                {Icon && (
+                    <Suspense fallback={null}>
+                        <Icon size={level === 0 ? 15 : 13} className={active ? "text-purple-600" : "text-gray-400"} />
+                    </Suspense>
+                )}
+                <span className={`font-bold truncate ${level === 0 ? "text-xs" : "text-[11px]"}`}>{node.name}</span>
+            </span>
+            <span className="flex items-center gap-1.5 flex-shrink-0">
+                {node.leaf && (
+                    <span className="text-[9px] font-bold text-gray-400">
+                        {node.leaf.limit === null ? "∞" : `${node.leaf.current}/${node.leaf.limit}`}
+                    </span>
+                )}
+                {hasChildren && (
+                    <ChevronRight size={13} className={`text-gray-400 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`} />
+                )}
+            </span>
+        </div>
+    )
+
+    // Sol boşluk (girinti) seviyeye göre inline style ile veriliyor (bkz.
+    // CategoryTree.jsx'teki AYNI desen) — Tailwind dinamik class üretemediği
+    // için (bkz. PageGrid.jsx'teki AYNI not) burada da sabit bir pl-* sınıfı
+    // kullanılamıyor.
+    const rowClass = `w-full flex items-center pr-4 py-2.5 text-left border-b border-gray-100 last:border-0 transition-all ${
+        active ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
+    }`
+
+    return (
+        <li>
+            {hasChildren ? (
+                <button type="button" onClick={() => setIsOpen(o => !o)}
+                        style={{ paddingLeft: `${level * 14 + 16}px` }}
+                        className={rowClass}>
+                    {rowInner}
+                </button>
+            ) : (
+                <Link to={to} style={{ paddingLeft: `${level * 14 + 16}px` }} className={rowClass}>
+                    {rowInner}
+                </Link>
+            )}
+
+            {hasChildren && isOpen && (
+                <ul className="bg-gray-50/60 flex flex-col">
+                    {node.children.map(child => (
+                        <PortfolioCategoryItem key={child.id} node={child} level={level + 1} activePath={activePath} />
+                    ))}
+                </ul>
+            )}
+        </li>
     )
 }

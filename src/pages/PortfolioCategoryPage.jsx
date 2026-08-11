@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react"
-import { useParams, useNavigate, Link } from "react-router-dom"
+import { useParams, useNavigate } from "react-router-dom"
 import {
     Plus, Search, X, RefreshCw, Edit2, Trash2, Image as ImageIcon,
-    ChevronRight, Package, AlertCircle,
+    Package, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import PanelHeader from "@/components/dashboard/PanelHeader"
@@ -150,42 +150,17 @@ export default function PortfolioCategoryPage() {
 
                 <PanelHeader />
 
-                {/* Breadcrumb + kategori başlığı — ÖNCEDEN PanelHeader'ın hemen
-                    altında, kendi kabı olmadan (çıplak metin) duruyordu; üstteki
-                    rozet satırıyla (Teklif/Kabul/Kota) görsel olarak birbirine
-                    karışıyordu. Artık diğer sayfalardaki (ör. GenericDemandPage.jsx
-                    başlık barı) desenle tutarlı, kendi beyaz kartında — net bir
-                    ayrım çizgisi oluşuyor. */}
-                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden mb-6">
-                    <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 px-4 pt-3">
-                        <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                        <ChevronRight size={10} />
-                        <span className="text-gray-700">{category?.name || groupNode?.name || "..."}</span>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-4 py-3">
-                        <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <div className="w-7 h-7 bg-purple-50 rounded flex items-center justify-center text-purple-700 flex-shrink-0">
-                                    <Package size={14} />
-                                </div>
-                                <h1 className="text-base font-bold text-gray-800">{category?.name || groupNode?.name || "Portföy"}</h1>
-                            </div>
-                            <p className="text-gray-400 text-xs font-medium">
-                                {groupNode
-                                    ? `Bu kategoriye bağlı tüm alt kategorilerdeki kayıtlar (${counts.total}).`
-                                    : category
-                                        ? category.limit === null
-                                            ? "Sınırsız portföy ekleyebilirsiniz."
-                                            : `${category.current}/${category.limit} kullanıldı.`
-                                        : "Yükleniyor..."}
-                            </p>
-                        </div>
-                        <button onClick={openAddForm} disabled={categoryLoading || limitReached}
-                                className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex-shrink-0">
-                            <Plus size={13} /> {limitReached ? "Limit Doldu" : "Yeni Ekle"}
-                        </button>
-                    </div>
+                {/* Eskiden burada breadcrumb + ikon + başlık + kullanım metnini
+                    taşıyan ayrı bir beyaz kart vardı — PanelHeader'ın hemen
+                    altında, sol menüde (PortfolioSidebar) zaten aynı kategori
+                    adı/kotası görünürken tekrar ediyordu ve tasarımı bozuyordu
+                    (kullanıcı isteği). Kaldırıldı — sadece "Yeni Ekle" butonu,
+                    çıplak/kutusuz halde sağda kalıyor. */}
+                <div className="flex items-center justify-end mb-4">
+                    <button onClick={openAddForm} disabled={categoryLoading || limitReached}
+                            className="inline-flex items-center gap-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex-shrink-0">
+                        <Plus size={13} /> {limitReached ? "Limit Doldu" : "Yeni Ekle"}
+                    </button>
                 </div>
 
                 <PageGrid
