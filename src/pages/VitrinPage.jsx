@@ -113,6 +113,14 @@ export default function VitrinPage() {
     // kalır, PageGrid ilgili kolonu hiç render etmez (bkz. aşağıdaki
     // kullanım) — sayfa görsel olarak eskisi gibi kalır.
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] });
+    // Layout shift önleme: pageWidgets sonucu gelene kadar grid'in nihai
+    // şeklini (left/right kolon var mı, centerSpan 8 mi 12 mi) HİÇ commit
+    // etmiyoruz — aksi halde sayfa önce widget'sız (tam genişlik) boyanıp
+    // istek dönünce aniden daralıyordu ("içerik sıçraması"). İstek küçük/
+    // hızlı olduğu için (admin'in bu sayfaya bağladığı widget listesi) ek
+    // gecikme göz ardı edilebilir düzeyde; buna karşılık grid TEK seferde,
+    // doğru şekliyle boyanıyor.
+    const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false);
 
     useEffect(() => {
         api.get("/page-widgets/vitrin", { params: { side: "customer" } })
@@ -121,7 +129,8 @@ export default function VitrinPage() {
                 middle_widgets: r.data.middle_widgets || [],
                 right_widgets: r.data.right_widgets || [],
             }))
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => setPageWidgetsLoaded(true));
     }, []);
 
     const fetchPortfolio = (params = {}) => {
@@ -147,6 +156,20 @@ export default function VitrinPage() {
         if (Object.keys(filterValues).length > 0) params.filters = filterValues;
         fetchPortfolio(params);
     };
+
+    // bkz. dosya başı pageWidgetsLoaded notu — grid şekli netleşene kadar
+    // sadece Header + spinner (VehicleFormPage.jsx/PortfolioCategoryFormPage.jsx
+    // ile AYNI, yerleşik yükleniyor deseni).
+    if (!pageWidgetsLoaded) {
+        return (
+            <div className="min-h-screen bg-gray-200 flex flex-col">
+                <Header />
+                <div className="flex items-center justify-center flex-1">
+                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">

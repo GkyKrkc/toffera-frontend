@@ -117,6 +117,10 @@ export default function RealEstateFormPage() {
     // page_key'den ("portfolio_form_realestate"), liste sayfasındaki "Yeni
     // gayrimenkul ekle" CTA kartı burada tekrarlanmasın diye.
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] })
+    // Layout shift önleme (bkz. VitrinPage.jsx/VehicleFormPage.jsx'teki AYNI
+    // not) — pageWidgets dönene kadar aşağıdaki genel yükleniyor ekranı
+    // (loadingItem ile aynı koşul) uzatılıyor.
+    const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false)
 
     useEffect(() => {
         api.get("/page-widgets/portfolio_form_realestate", { params: { side: "agent" } })
@@ -126,6 +130,7 @@ export default function RealEstateFormPage() {
                 right_widgets: r.data.right_widgets || [],
             }))
             .catch(() => {})
+            .finally(() => setPageWidgetsLoaded(true))
     }, [])
 
     // Fotoğraf/Belge Galerisi artık HARDCODED bir sağ panel kartı değil —
@@ -279,7 +284,7 @@ export default function RealEstateFormPage() {
         } finally { setSaving(false) }
     }
 
-    if (loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
+    if (!pageWidgetsLoaded || loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
             <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />

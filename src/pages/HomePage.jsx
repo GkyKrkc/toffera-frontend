@@ -116,6 +116,11 @@ export default function HomePage() {
     // ihtiyacı, ayrı bir bayrak/anahtar EKLEMEDEN, widget'ı kaldırmakla
     // çözülüyor (bkz. proje genelindeki "widget yoksa panel yok" ilkesi).
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] });
+    // Layout shift önleme (bkz. VitrinPage.jsx'teki AYNI not) — pageWidgets
+    // dönene kadar grid'in nihai şeklini (left kolon var mı, centerSpan 8
+    // mi 12 mi) commit etmiyoruz, aksi halde sayfa önce tam genişlik açılıp
+    // istek dönünce daralıyordu.
+    const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false);
 
     useEffect(() => {
         api.get("/page-widgets/homepage", { params: { side: "customer" } })
@@ -124,7 +129,8 @@ export default function HomePage() {
                 middle_widgets: r.data.middle_widgets || [],
                 right_widgets: r.data.right_widgets || [],
             }))
-            .catch(() => {});
+            .catch(() => {})
+            .finally(() => setPageWidgetsLoaded(true));
     }, []);
 
     // ── YAPIM AŞAMASI GİRİŞ EKRANI ──────────────────────────────────────
@@ -435,6 +441,18 @@ export default function HomePage() {
                     <p className="text-[10px] text-gray-300 mt-6 flex items-center gap-1">
                         <ShieldCheck size={11} /> Teklif Meydanı © {new Date().getFullYear()}
                     </p>
+                </div>
+            </div>
+        );
+    }
+
+    // bkz. dosya başı pageWidgetsLoaded notu.
+    if (!pageWidgetsLoaded) {
+        return (
+            <div className="min-h-screen bg-gray-200 flex flex-col">
+                <Header />
+                <div className="flex items-center justify-center flex-1">
+                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
                 </div>
             </div>
         );

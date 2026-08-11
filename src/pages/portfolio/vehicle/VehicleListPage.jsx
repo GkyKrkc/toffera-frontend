@@ -127,6 +127,9 @@ export default function VehicleListPage() {
     // TÜRÜNDEKİ tüm kategorilere ait araçları listelediği için kategori
     // bazlı değil, sayfa bazlı widget yerleşimi kullanılıyor.
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] })
+    // Layout shift önleme (bkz. VitrinPage.jsx'teki AYNI not) — pageWidgets
+    // dönene kadar grid'in nihai şeklini commit etmiyoruz.
+    const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false)
 
     useEffect(() => {
         if (authLoading) return
@@ -143,6 +146,7 @@ export default function VehicleListPage() {
                 right_widgets: r.data.right_widgets || [],
             }))
             .catch(() => {})
+            .finally(() => setPageWidgetsLoaded(true))
     }, [])
 
     const fetchCounts = async () => {
@@ -198,6 +202,18 @@ export default function VehicleListPage() {
         i.features?.marka?.toLowerCase().includes(search.toLowerCase()) ||
         i.features?.model?.toLowerCase().includes(search.toLowerCase())
     )
+
+    // bkz. dosya başı pageWidgetsLoaded notu.
+    if (!pageWidgetsLoaded) {
+        return (
+            <div className="min-h-screen bg-gray-200 flex flex-col">
+                <Header />
+                <div className="flex items-center justify-center flex-1">
+                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                </div>
+            </div>
+        )
+    }
 
     return (
         <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">

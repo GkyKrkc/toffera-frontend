@@ -185,6 +185,10 @@ export default function VehicleFormPage() {
     // sayfasındaki "Yeni araç ekle" CTA kartı burada TEKRARLANMAMALI (zaten
     // o akıştayız) — bkz. backend Widget::PAGE_KEYS.
     const [pageWidgets, setPageWidgets] = useState({ left_widgets: [], middle_widgets: [], right_widgets: [] })
+    // Layout shift önleme (bkz. VitrinPage.jsx'teki AYNI not) — pageWidgets
+    // dönene kadar aşağıdaki genel yükleniyor ekranı (loadingItem ile aynı
+    // koşul) uzatılıyor, grid'in nihai şekli tek seferde commit ediliyor.
+    const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false)
 
     useEffect(() => {
         api.get("/page-widgets/portfolio_form_vehicle", { params: { side: "agent" } })
@@ -194,6 +198,7 @@ export default function VehicleFormPage() {
                 right_widgets: r.data.right_widgets || [],
             }))
             .catch(() => {})
+            .finally(() => setPageWidgetsLoaded(true))
     }, [])
 
     // Fotoğraf/Belge Galerisi artık HARDCODED bir sağ panel kartı değil —
@@ -411,7 +416,7 @@ export default function VehicleFormPage() {
     // Edit modunda selectedCategory, kategori listesi + kayıt ikisi de
     // yüklenene kadar boş kalır — bu sürede Adım 0 ekranını YANLIŞLIKLA
     // göstermemek için genel yükleniyor ekranını uzatıyoruz.
-    if (loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
+    if (!pageWidgetsLoaded || loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
             <div className="min-h-screen bg-gray-200 flex flex-col">
                 <Header />

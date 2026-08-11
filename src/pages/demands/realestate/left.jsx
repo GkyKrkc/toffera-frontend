@@ -7,7 +7,7 @@ import LeftPanel from "@/pages/demands/_shared/LeftPanel"
 
 const REALESTATE_CONDITIONS = [
     { id: "sifir", label: "Sıfır Proje", icon: Building2, color: "#7e22ce", desc: "İnşaat firması & yeni proje" },
-    { id: "ikinci_el", label: "Hazır Mülk", icon: Building, color: "#94a3b8", desc: "Emlak ofisi & bireysel" },
+    { id: "ikinci_el", label: "2.El", icon: Building, color: "#94a3b8", desc: "Emlak ofisi & bireysel" },
 ]
 
 export default function RealEstateLeft({ condition, onConditionChange }) {
