@@ -465,12 +465,22 @@ function ChipGroup({ options, isSelected, onToggle }) {
 // [{value,label}] çiftlerine çevirir — admin FormBuilderCanvas'taki
 // CascadeLevelsEditor > StaticOptionsEditor ile AYNI sözleşme: kök kademe
 // düz bir dizi, alt kademeler {üstDeğer: [...]} şeklinde bir harita.
+// Statik kaynaklı bir kademenin, verilen üst değere göre seçeneklerini
+// [{value,label}] çiftlerine çevirir. `source.options` bir DİZİ ise (ör.
+// Yıl — üst değerden BAĞIMSIZ, sabit bir liste) kademenin pozisyonundan
+// (kök mü değil mi) bağımsız olarak HER ZAMAN aynı düz listeyi döner —
+// eskiden bu sadece kök kademede (parentValue === undefined) çalışıyordu,
+// index>0'daki bir DİZİ kaynak sessizce boş dönerdi (Gökay'ın isteğiyle
+// eklenen Model→Yıl→Donanım sıralamasında Yıl kademesi tam bu duruma
+// düşüyordu, bkz. 2026-08-12). `source.options` bir NESNE ise (ör. Model→
+// Donanım, üst değere göre GRUPLANMIŞ liste, {"208":[...],"308":[...]})
+// üst değere göre arama yapılır — bu davranış DEĞİŞMEDİ.
 function cascadeStaticOptionsFor(level, parentValue) {
     const src = level.source?.options
-    if (parentValue === undefined) {
-        return (Array.isArray(src) ? src : []).map(v => ({ value: v, label: v }))
+    if (Array.isArray(src)) {
+        return src.map(v => ({ value: v, label: v }))
     }
-    const map = src && !Array.isArray(src) ? src : {}
+    const map = src && typeof src === "object" ? src : {}
     return (map[parentValue] || []).map(v => ({ value: v, label: v }))
 }
 

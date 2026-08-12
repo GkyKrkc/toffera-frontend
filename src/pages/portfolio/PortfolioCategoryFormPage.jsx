@@ -53,7 +53,7 @@ import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import FormWidgets from "@/components/category/FormWidgets"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug, flattenCascadeFeatures } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 
 function SectionHeader({ children }) {
@@ -205,11 +205,23 @@ export default function PortfolioCategoryFormPage() {
 
         setSaving(true)
         try {
+            // bkz. _shared/useDemandForm.js submit() — talep (müşteri) tarafı
+            // cascade alanlarını (marka/model/donanım, il/ilçe vb.) GÖNDERMEDEN
+            // ÖNCE flatten_key'e göre düz "features" anahtarlarına da açıyordu
+            // (flattenCascadeFeatures), bu sayfa (galeri/uzman portföy formu)
+            // BUNU HİÇ YAPMIYORDU — PortfolioMatcher (pf['marka']/pf['model']/
+            // pf['yil']) ve fiyat benchmark endpoint'leri (features->marka,
+            // features->il vb.) DÜZ anahtar bekliyor; cascade değeri sadece
+            // nested obje olarak kalınca (features.marka_model_donanim.marka)
+            // bu okumalar sessizce boş dönüyordu — eşleştirme/benchmark hiç
+            // çalışmıyordu. Gökay'ın "Yıl"ı cascade'e taşıma isteği üzerine
+            // (2026-08-12) fark edildi, burada düzeltildi.
+            const payload = { ...form, features: { ...form.features, ...flattenCascadeFeatures(schema, form.features) } }
             if (isEdit) {
-                await api.put(`/my-portfolio/${id}`, form)
+                await api.put(`/my-portfolio/${id}`, payload)
                 toast({ message: "Güncellendi." })
             } else {
-                await api.post("/portfolio", form)
+                await api.post("/portfolio", payload)
                 toast({ message: "Portföy kalemi eklendi." })
             }
             navigate(`/portfolio/${categorySlug}`)
