@@ -1386,12 +1386,22 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                     // Bölümün arkaplan rengi — aynı section'daki alanlardan
                     // İLKİNİN section_color'ı esas alınır (bkz. admin
                     // FormBuilderCanvas.jsx updateSectionColor, aynı adı taşıyan
-                    // TÜM alanlara aynı anda yazıyor).
+                    // TÜM alanlara aynı anda yazıyor). Başlığın altındaki ince
+                    // çizgi de AYNI mantıkla section_border_color'dan okunur —
+                    // Kenarlık Rengi'nde (field.style.border_color) olduğu gibi
+                    // BİLEREK varsayılan KAPALI (Gökay'ın isteğiyle, 2026-08-12
+                    // — "başlıkların hemen altında çizgi var" şikayeti üzerine):
+                    // renk seçilmemişse çizgi HİÇ çizilmez, eskiden HER ZAMAN
+                    // sabit gri (border-gray-100) çizilirdi.
                     const sectionColor = fields.find(f => f.section_color)?.section_color
+                    const sectionBorderColor = fields.find(f => f.section_border_color)?.section_border_color
                     return (
                         <div key={section || "__ungrouped__"} className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
                             {section !== "" && (
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+                                <p
+                                    className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2"
+                                    style={sectionBorderColor ? { borderBottom: `1px solid ${sectionBorderColor}` } : undefined}
+                                >
                                     {section}
                                 </p>
                             )}
