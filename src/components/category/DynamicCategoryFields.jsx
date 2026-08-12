@@ -106,6 +106,20 @@ const COL_SPAN_CLASSES = {
     9: "sm:col-span-9", 10: "sm:col-span-10", 11: "sm:col-span-11", 12: "sm:col-span-12",
 }
 
+// Alanlar arası boşluk (ızgara gap'i) — Gökay'ın isteğiyle (2026-08-12)
+// "alanlar iç içe geçmiş gibi görünüyor" şikayeti üzerine genel gap-3'ten
+// (12px, hem satır hem sütun) gap-x-4/gap-y-6'ya (16px yatay, 24px dikey —
+// dikey daha fazla, çünkü sıkışıklık en çok art arda gelen toggle/select
+// SATIRLARI arasında görülüyordu) çıkarıldı. BİLEREK per-alan margin
+// top/bottom/left/right stil seçeneği EKLENMEDİ — field.style zaten
+// bg_color/border_color/radius/label_color/font_size/font_weight taşıyor
+// (bkz. fieldContainerStyle/fieldLabelStyle); margin'i de oraya eklemek
+// admin'in HER alanda elle ayarlaması gereken, tutarsızlığa açık bir yük
+// olurdu. Tek, merkezi ızgara gap'i tüm formlarda otomatik ve tutarlı bir
+// sonuç veriyor — üç kullanım yerinin (düz grid / bölümlü grid / sihirbaz
+// adımı) HEPSİ bu TEK sabiti paylaşıyor, elle senkron tutulmasına gerek yok.
+const FIELD_GRID_GAP = "gap-x-4 gap-y-6"
+
 // Bir alanın "doldurulmuş" sayılıp sayılmayacağını tip-farkında kontrol
 // eder — checkbox/multiselect boş dizi olabilir (![] === false olduğu için
 // çıplak !val YANLIŞ sonuç verir), cascade ise iç içe bir obje (tüm
@@ -1345,7 +1359,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
     if (!hasNamedSections) {
         return (
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                 {schema.filter(field => isFieldVisible(field, values)).map(field => (
                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                         {renderField(field, values, onChange, errors, formId)}
@@ -1371,7 +1385,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                                     {section}
                                 </p>
                             )}
-                            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                            <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                                 {fields.filter(field => isFieldVisible(field, values)).map(field => (
                                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                                         {renderField(field, values, onChange, errors, formId)}
@@ -1417,7 +1431,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
             </div>
 
             <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                     {group.fields.filter(field => isFieldVisible(field, values)).map(field => (
                         <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                             {renderField(field, values, onChange, mergedErrors, formId)}
