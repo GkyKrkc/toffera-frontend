@@ -108,7 +108,12 @@ export default function PortfolioCategoryFormPage() {
         setSubcategories([])
         Promise.all([
             api.get("/categories"),
-            api.get("/my-portfolio/available-categories"),
+            // page_context=form — bkz. PortfolioCategoryPage.jsx'teki AYNI
+            // 2026-08-12 notu (list vs form widget ayrımı). Bu sayfa hem
+            // "Yeni Ekle" hem "Düzenle" için kullanıldığından ikisinde de
+            // "form" — liste sayfasından ayrı, tek kayıt bağlamlı widget'lar
+            // (ör. Fotoğraf & Belge Galerisi) SADECE burada görünür.
+            api.get("/my-portfolio/available-categories", { params: { page_context: "form" } }),
         ]).then(([treeRes, availRes]) => {
             const avail = availRes.data.data || []
             const node = findCategoryBySlug(treeRes.data || [], categorySlug)

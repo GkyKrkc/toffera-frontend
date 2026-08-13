@@ -55,7 +55,12 @@ export default function PortfolioCategoryPage() {
         setGroupNode(null)
         Promise.all([
             api.get("/categories"),
-            api.get("/my-portfolio/available-categories"),
+            // page_context=list — bkz. backend Category::widgetsFor() notu
+            // (2026-08-12): bu SAYFANIN (liste) widget setini, ekle/düzenle
+            // formunun setinden AYIRIR. Aksi halde sadece tek-kayıt bağlamında
+            // anlamlı widget'lar (ör. Fotoğraf & Belge Galerisi) burada da
+            // boş/bozuk görünürdü.
+            api.get("/my-portfolio/available-categories", { params: { page_context: "list" } }),
         ]).then(([treeRes, availRes]) => {
             const avail = availRes.data.data || []
             const node = findCategoryBySlug(treeRes.data || [], categorySlug)
