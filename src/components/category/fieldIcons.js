@@ -8,16 +8,36 @@
 // yazılmışsa) lucide-react'in TÜM ~1500 ikonuna erişilebiliyor — bkz.
 // resolveDynamicIcon.
 //
-// ÖNEMLİ — geçerlilik kontrolü için lucide'nin KENDİ dynamicIconImports.js
-// dosyası DEĞİL, bizim ürettiğimiz düz string listesi (lucideIconNames.js)
-// kullanılıyor. dynamicIconImports.js'in gövdesinde 1463 adet import()
-// ifadesi var — o modülü sadece IMPORT ETMEK bile (fonksiyonları hiç
-// çağırmasak dahi) Vite/Rollup'un her ikon için AYRI bir chunk dosyası
-// üretmesine yol açıyordu (denendi: deploy edilecek dosya sayısı 5-6'dan
-// 1300+'a çıktı). Bunun yerine TÜM ikonları TEK bir toplu dynamic
-// import() ile (icons/index.js) lazy yüklüyoruz — sonuç TEK bir ekstra
-// chunk dosyası, sadece kürate 24'ün dışında bir isim GERÇEKTEN
-// kullanıldığında (müşteri/uzman tarafında) indiriliyor.
+// Geçerlilik kontrolü için lucide'nin kendi dynamicIconImports.js dosyası
+// DEĞİL, bizim ürettiğimiz düz string listesi (lucideIconNames.js)
+// kullanılıyor — asıl ikon ÇÖZÜMLEMESİ (indirme) için ise AŞAĞIDA
+// dynamicIconImports'un KENDİSİ kullanılıyor, bkz. resolveDynamicIcon notu.
+//
+// NOT (2026-08-14, performans düzeltmesi): Öncesinde burada, kürate 40
+// dışındaki İLK ikon istendiğinde lucide-react'in TÜM ~1500 ikonunu TEK bir
+// toplu chunk'a (icons/index.js barrel'ı) indiren bir yaklaşım vardı — build
+// çıktısında dosya sayısını azaltıyordu ama karşılığında Vitrin/Anasayfa
+// gibi en çok ziyaret edilen sayfalarda (kategori ikonları kürate listenin
+// dışına taştığı an) tarayıcı gzip ~101KB'lık, 1300+ modüllük bir paketi
+// indirip parse etmek zorunda kalıyordu — asıl "sayfalar geç açılıyor"
+// şikayetinin büyük kısmı buradan geliyordu.
+//
+// Bunun yerine kendi elle yazdığımız, ikon adını değişken olarak içeren bir
+// dynamic import() (template literal ile) yazmak da denendi ama Vite/Rollup
+// bunu node_modules içinde STATİK olarak çözemiyor — derlenmiş çıktıda
+// "bare" (çözümlenemeyen, gerçek bir dosyaya karşılık gelmeyen) bir import()
+// ifadesi olarak kalıyor, yani üretimde HİÇBİR özel ikon yüklenemezdi (build
+// hatasız tamamlanıyor görünse de runtime'da sessizce kırılırdı — build
+// çıktısı elle incelenerek fark edildi).
+// Doğru çözüm: lucide-react'in KENDİ dynamicIconImports.js'ini (ikon adı ->
+// () => import('./icons/{isim}.js') şeklinde ~1463 GERÇEK, literal-string'li
+// import() İÇEREN bir eşleme objesi) kullanmak — Vite bunu build zamanında
+// düzgün analiz edip HER ikon için gerçek, küçük, ayrı bir chunk üretiyor.
+// Bu haritanın kendisi de EKSTRA bir chunk olarak SADECE ilk özel ikon
+// istendiğinde indiriliyor (aşağıdaki dinamik import), map'in içindeki
+// ~1463 fonksiyon referansı ise sadece GERÇEKTEN çağrılan tekil ikonun
+// indirilmesini tetikliyor — diğerleri build çıktısında var ama hiç
+// indirilmiyor.
 import { lazy } from "react"
 import { LUCIDE_ICON_NAMES } from "./lucideIconNames.js"
 import {
@@ -40,28 +60,25 @@ export const FIELD_ICONS = {
   "paw-print": PawPrint, gem: Gem, "shopping-bag": ShoppingBag, cpu: Cpu,
 }
 
-// "car-front" gibi kebab-case bir ikon adını lucide-react'in PascalCase
-// named export'una çevirir (ör. "car-front" -> "CarFront") — lucide-react'in
-// kendi icons/index.js'i BİREBİR bu kuralı kullanıyor.
-function toPascalCase(kebab) {
-  return kebab.split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join("")
-}
-
-// TÜM ikonları içeren tek modül — sadece İLK özel ikon talep edildiğinde
-// bir kere indirilir, sonraki tüm özel ikonlar aynı (önbelleğe alınmış)
-// promise'i paylaşır.
-let allIconsModulePromise = null
-function loadAllIcons() {
-  if (!allIconsModulePromise) allIconsModulePromise = import("lucide-react/dist/esm/icons/index.js")
-  return allIconsModulePromise
+// dynamicIconImports haritasının kendisi de EN İLK özel ikon talep
+// edildiğinde bir kere indirilir (küçük bir dosya — sadece isim -> fonksiyon
+// referansları, ikonların kendisini İÇERMEZ), sonraki tüm özel ikonlar aynı
+// (önbelleğe alınmış) promise'i paylaşır.
+let dynamicIconImportsPromise = null
+function loadDynamicIconImportsMap() {
+  if (!dynamicIconImportsPromise) {
+    dynamicIconImportsPromise = import("lucide-react/dynamicIconImports").then(mod => mod.default)
+  }
+  return dynamicIconImportsPromise
 }
 
 const dynamicIconCache = {}
 export function resolveDynamicIcon(name) {
   if (!name || FIELD_ICONS[name] || !LUCIDE_ICON_NAMES.has(name)) return null
   if (!dynamicIconCache[name]) {
-    const pascal = toPascalCase(name)
-    dynamicIconCache[name] = lazy(() => loadAllIcons().then(mod => ({ default: mod[pascal] })))
+    // imports[name]() -> SADECE bu tek ikonun kendi küçük dosyasını indirir
+    // (bkz. dosya başı notu) — o an tarayıcıya inen ~1300 diğer ikon değil.
+    dynamicIconCache[name] = lazy(() => loadDynamicIconImportsMap().then(imports => imports[name]()))
   }
   return dynamicIconCache[name]
 }
