@@ -1360,65 +1360,49 @@ export function isSectionWizard(schema, useSteps) {
     return !!useSteps && groups.some(g => g.section !== "") && groups.length > 1
 }
 
-// Adım çubuğu — bağlı ok/şerit sekmeler, referans ekran görüntüsündeki
-// (2. El Araç Talebi'nin eski sihirbazı) tasarımla birebir aynı: her
-// sekme <button> (TIKLANABİLİR) ama görsel olarak "kutu içinde duran bir
-// buton" gibi DEĞİL — tüm şerit yüksekliğini/genişliğini kaplayan, birbirine
-// ok ucuyla kenetlenen renkli bir bölüm gibi. CSS clip-path ile her sekmenin
-// sağ kenarı bir ok ucuna, ilk sekme hariç sol kenarı ise bir önceki
-// sekmenin ucunu karşılayan bir çentiğe kırpılır; sekmeler arasında ok
-// derinliği kadar negatif margin bırakılarak şeritler kenetlenir. Tailwind
-// JIT dinamik class üretemediği için clip-path DOĞRUDAN inline style'da.
-// NOT: köşe radius'u YOK (rounded-* class'ı bilerek kullanılmıyor) ve her
-// sekmenin margin'i (dört yönden) 0 — negatif margin ile kenetleme YAPILMIYOR,
-// sekmeler doğrudan bitişik (flex'in kendi varsayılan davranışı, ayrı bir
-// boşluk/gap class'ı da yok). Ok derinliği ile aynı oranda, iki bitişik
-// sekmenin kesişen kenarları arasında (üstten alta, çapraz) bu derinlik
-// kadar bir boşluk oluşuyor — Gökay'ın isteğiyle (2026-08-12) 14'ten
-// düşürüldü, hem bu boşluğu hem de genel step bar boyutunu küçültmek için.
-const STEP_ARROW_DEPTH = 7
-
+// Adım çubuğu — eskiden bağlı ok/şerit sekmeler (dolgu renkli, birbirine ok
+// ucuyla kenetlenen) tasarımdaydı. Gökay'ın isteğiyle (2026-08-15) talep
+// formundaki BESPOKE sihirbazın (FormShell.jsx "Adım Göstergesi" — bkz. o
+// dosya, /demands/create/vehicle ekran görüntüsü referans alındı) numaralı
+// yuvarlak + etiket stiline birebir çevrildi: açık gri şerit içinde, eşit
+// genişlikte hücrelere yayılmış "○ 1  Adım Adı" grupları — aktif adım mor
+// dolgulu/halkalı, geçilmiş adım yeşil tikli, gelecek adım soluk gri. Tek
+// fark: FormShell.jsx'teki adım göstergesi salt görsel (tıklanamaz), burada
+// HÂLÂ tıklanabilir <button> (serbestçe adımlar arası atlama — nihai
+// doğrulama zaten çağıranın submit'inde tam şema üzerinden tekrar yapılıyor,
+// bkz. bu dosyanın üst dokümantasyonu) — mevcut davranış korunuyor, sadece
+// görünüm değişti.
 function StepBar({ groups, safeStep, onStepClick }) {
     return (
-        <div className="flex w-full">
-            {groups.map((g, i) => {
-                const step = i + 1
-                const isActive = safeStep === step
-                const isPassed = safeStep > step
-                const isFirst = i === 0
-                const isLast = i === groups.length - 1
-                const clip = isFirst && isLast
-                    ? "none"
-                    : isFirst
-                        ? `polygon(0 0, calc(100% - ${STEP_ARROW_DEPTH}px) 0, 100% 50%, calc(100% - ${STEP_ARROW_DEPTH}px) 100%, 0 100%)`
-                        : isLast
-                            ? `polygon(0 0, 100% 0, 100% 100%, 0 100%, ${STEP_ARROW_DEPTH}px 50%)`
-                            : `polygon(0 0, calc(100% - ${STEP_ARROW_DEPTH}px) 0, 100% 50%, calc(100% - ${STEP_ARROW_DEPTH}px) 100%, 0 100%, ${STEP_ARROW_DEPTH}px 50%)`
-                return (
-                    <button
-                        key={g.section || i}
-                        type="button"
-                        onClick={() => onStepClick(step)}
-                        style={{ clipPath: clip, margin: 0, zIndex: isActive ? 2 : 1 }}
-                        className={`relative flex-1 flex items-center justify-center gap-1.5 min-w-0 px-3 py-2 rounded-none transition-colors ${
-                            isActive ? "bg-purple-600"
-                                : isPassed ? "bg-purple-50 hover:bg-purple-100"
-                                    : "bg-[#f9f5fe] hover:bg-gray-100"
-                        }`}
-                    >
-                        <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold flex-shrink-0 ${
-                            isActive ? "bg-white/25 text-white"
-                                : isPassed ? "bg-purple-600 text-white"
-                                    : "bg-gray-200 text-gray-500"
-                        }`}>
-                            {isPassed ? <Check size={9} className="stroke-[3]" /> : step}
-                        </span>
-                        <span className={`text-[10px] font-bold truncate ${isActive ? "text-white" : isPassed ? "text-purple-800" : "text-gray-500"}`}>
-                            {g.section || `Adım ${step}`}
-                        </span>
-                    </button>
-                )
-            })}
+        <div className="w-full bg-gray-50 border-b border-gray-100 px-4 sm:px-6 py-4">
+            <div className="grid gap-2 text-center" style={{ gridTemplateColumns: `repeat(${groups.length}, minmax(0, 1fr))` }}>
+                {groups.map((g, i) => {
+                    const step = i + 1
+                    const isActive = safeStep === step
+                    const isPassed = safeStep > step
+                    return (
+                        <button
+                            key={g.section || i}
+                            type="button"
+                            onClick={() => onStepClick(step)}
+                            className="flex flex-col items-center gap-1 min-w-0"
+                        >
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all ${
+                                    isActive ? "bg-purple-600 text-white shadow-sm ring-4 ring-purple-50"
+                                        : isPassed ? "bg-green-100 text-green-800"
+                                            : "bg-gray-100 text-gray-400"
+                                }`}>
+                                    {isPassed ? <Check size={12} className="stroke-[3]" /> : step}
+                                </span>
+                                <span className={`text-[11px] font-bold truncate ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
+                                    {g.section || `Adım ${step}`}
+                                </span>
+                            </div>
+                        </button>
+                    )
+                })}
+            </div>
         </div>
     )
 }
