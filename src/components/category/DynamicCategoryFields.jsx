@@ -96,6 +96,15 @@ function fieldWidth(field) {
     return w >= 1 && w <= 12 ? w : defaultFieldWidth(field.type)
 }
 
+// Cascade İÇİNDEKİ tek bir kademenin (ör. Marka, Model) kendi genişliği —
+// bkz. admin CascadeLevelsEditor.jsx Kademe kartındaki "Genişlik" alanı.
+// fieldWidth ile AYNI mantık, sadece varsayılanı 6 (yarım) — kademelerin
+// çoğu yan yana ikili gösterilecek şekilde tasarlanıyor.
+function levelWidth(level) {
+    const w = Number(level.width)
+    return w >= 1 && w <= 12 ? w : 6
+}
+
 // 12'lik grid — admin FormPreviewModal.jsx'teki AYNI statik eşleme.
 // Tailwind CSS 4 JIT tarayıcısı dinamik olarak kurulan class string'lerini
 // (ör. `sm:col-span-${n}`) TESPİT EDEMEZ — bu yüzden 1-12 arası her
@@ -623,7 +632,7 @@ function CascadeField({ field, val, onChange, err }) {
                 {field.required && <span className="text-red-500 text-[10px]">*</span>}
                 <HelpIcon text={field.help_text} />
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 {levels.map((level, index) => {
                     const type = level.source?.type || "static"
                     const parentValue = parentValueFor(index)
@@ -634,7 +643,7 @@ function CascadeField({ field, val, onChange, err }) {
 
                     if (level.multiple) {
                         return (
-                            <div key={level.key} className="flex flex-col gap-1">
+                            <div key={level.key} className={`flex flex-col gap-1 ${COL_SPAN_CLASSES[levelWidth(level)]}`}>
                                 <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{level.label}</label>
                                 <CheckboxMultiSelect
                                     options={options}
@@ -649,7 +658,7 @@ function CascadeField({ field, val, onChange, err }) {
                     }
 
                     return (
-                        <div key={level.key} className="flex flex-col gap-1">
+                        <div key={level.key} className={`flex flex-col gap-1 ${COL_SPAN_CLASSES[levelWidth(level)]}`}>
                             <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{level.label}</label>
                             <div className="relative">
                                 <select disabled={disabled} value={levelVal || ""}
