@@ -48,7 +48,7 @@
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
-import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck, ChevronDown } from "lucide-react"
+import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck, ChevronDown, ArrowLeft } from "lucide-react"
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
@@ -171,10 +171,31 @@ export default function PortfolioCategoryFormPage() {
 
     const schema = category?.form_schema || []
     const statSchema = schema.filter(f => f.type !== "divider")
+
+    // "Başlık & Açıklama" hazır modülü (bkz. admin fieldModules.js
+    // "title_description", 2026-08-14) — GenericDemandPage.jsx'teki AYNI
+    // köprü deseni: admin bu modülü şemaya eklerse system_title/
+    // system_description alanı GERÇEK bir form elemanı olarak (konumu,
+    // genişliği admin'in kontrolünde) görünür, değeri yine form.title/
+    // form.description'a (ve dolayısıyla payload'daki ilk sınıf title/
+    // description kolonlarına) yazılır — DynamicCategoryFields'ın genel
+    // values[key]/onChange(key,val) sözleşmesi bu rezerve anahtarları
+    // burada yakalayıp yönlendiriyor. Modül eklenmemişse (hasSystemTitle
+    // false) eskisi gibi sayfanın en altındaki sabit Başlık/Açıklama bloğu
+    // görünür — geriye dönük tam uyumlu.
+    const hasSystemTitle = schema.some(sf => sf.type === "system_title")
+
+    const mergedValues = { ...form.features, title: form.title, description: form.description }
+    const mergedOnChange = (key, value) => {
+        if (key === "title") { setForm(f => ({ ...f, title: value })); return }
+        if (key === "description") { setForm(f => ({ ...f, description: value })); return }
+        setFeature(key, value)
+    }
+
     // bkz. GenericDemandPage.jsx'teki AYNI not — visible_if koşulu
     // sağlanmayan (şu an ekranda olmayan) alanlar zorunluluk/tamamlanma
     // sayaçlarına dahil edilmemeli.
-    const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, form.features))
+    const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, mergedValues))
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
     const limitReached = category && category.limit !== null && category.current >= category.limit && !isEdit
 
@@ -198,9 +219,9 @@ export default function PortfolioCategoryFormPage() {
         const e = {}
         visibleStatSchema.forEach(field => {
             if (!field.required) return
-            if (!dynamicFieldHasValue(field, form.features[field.key])) e[field.key] = `${field.label} zorunludur.`
+            if (!dynamicFieldHasValue(field, mergedValues[field.key])) e[field.key] = `${field.label} zorunludur.`
         })
-        if (!form.title.trim()) e.title = "Başlık boş bırakılamaz."
+        if (!hasSystemTitle && !form.title.trim()) e.title = "Başlık boş bırakılamaz."
 
         setErrors(e)
         if (Object.keys(e).length > 0) {
@@ -270,7 +291,7 @@ export default function PortfolioCategoryFormPage() {
         )
     }
 
-    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, form.features[field.key])).length
+    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
 
     return (
         <DemandLayout
@@ -360,7 +381,7 @@ export default function PortfolioCategoryFormPage() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={form.features} onChange={setFeature} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed />
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed />
                             </div>
                         )}
 
@@ -385,20 +406,42 @@ export default function PortfolioCategoryFormPage() {
                             sadece giriş alanları kaldırıldı. */}
                         {isLastWizardStep && (
                             <>
-                                <div>
-                                    <SectionHeader>BAŞLIK & AÇIKLAMA</SectionHeader>
-                                    <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                           placeholder={`${category.name} ilanı için başlık`}
-                                           className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                    {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                                    <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={4}
-                                              placeholder="Bu kayıt hakkında ek detay ekleyin (opsiyonel)..."
-                                              className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
-                                </div>
+                                {/* Sabit Başlık & Açıklama bloğu — SADECE admin bu kategori
+                                    formuna "Başlık & Açıklama" hazır modülünü (bkz. admin
+                                    fieldModules.js "title_description", 2026-08-14) EKLEMEDİYSE
+                                    görünür (hasSystemTitle false). Modül eklendiyse aynı
+                                    alanlar artık DynamicCategoryFields içinde, admin'in
+                                    belirlediği konum/genişlikte GERÇEK form elemanı olarak
+                                    render edilir (bkz. yukarıdaki mergedValues/mergedOnChange
+                                    köprüsü) — burada TEKRAR gösterilmez. */}
+                                {!hasSystemTitle && (
+                                    <div>
+                                        <SectionHeader>BAŞLIK & AÇIKLAMA</SectionHeader>
+                                        <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
+                                               placeholder={`${category.name} ilanı için başlık`}
+                                               className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
+                                        {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                        <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={4}
+                                                  placeholder="Bu kayıt hakkında ek detay ekleyin (opsiyonel)..."
+                                                  className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
+                                    </div>
+                                )}
 
-                                <div className="pt-4 border-t border-gray-100">
+                                {/* Geri + Portföye Ekle — Gökay'ın ekran görüntüsündeki
+                                    yerleşim (2026-08-14): iki buton yan yana, Geri sol/dar/
+                                    outline, kaydet sağ/geniş/yeşil — eskiden tek başına tam
+                                    genişlikte olan kaydet butonunun yanına eklendi. "Geri"
+                                    kategori listesine döner (navigate hedefi, başarılı
+                                    kayıttaki YÖNLENDİRMEYLE AYNI: /portfolio/:categorySlug) —
+                                    kaydedilmemiş değişiklik uyarısı YOK (bilerek basit
+                                    tutuldu, diğer sayfalarda da böyle bir onay yok). */}
+                                <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
+                                    <button type="button" onClick={() => navigate(`/portfolio/${categorySlug}`)}
+                                            className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 px-5 py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        <ArrowLeft size={15} /> Geri
+                                    </button>
                                     <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached}
-                                            className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                            className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
                                         {saving
                                             ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
                                             : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri Kaydet" : "Portföye Ekle"}</>}
@@ -435,7 +478,7 @@ export default function PortfolioCategoryFormPage() {
                         checks: [
                             { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
                             ...visibleStatSchema.filter(sf => sf.required).map(sf => ({
-                                ok: dynamicFieldHasValue(sf, form.features[sf.key]),
+                                ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
                                 label: `${sf.label} dolduruldu`,
                                 warn: `${sf.label} dolduruldu`,
                             })),
