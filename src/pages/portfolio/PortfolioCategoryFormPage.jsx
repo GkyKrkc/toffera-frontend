@@ -411,26 +411,20 @@ export default function PortfolioCategoryFormPage() {
                             sadece giriş alanları kaldırıldı. */}
                         {isLastWizardStep && (
                             <>
-                                {/* Sabit Başlık & Açıklama bloğu — SADECE admin bu kategori
-                                    formuna "Başlık & Açıklama" hazır modülünü (bkz. admin
-                                    fieldModules.js "title_description", 2026-08-14) EKLEMEDİYSE
-                                    görünür (hasSystemTitle false). Modül eklendiyse aynı
-                                    alanlar artık DynamicCategoryFields içinde, admin'in
-                                    belirlediği konum/genişlikte GERÇEK form elemanı olarak
-                                    render edilir (bkz. yukarıdaki mergedValues/mergedOnChange
-                                    köprüsü) — burada TEKRAR gösterilmez. */}
-                                {!hasSystemTitle && (
-                                    <div>
-                                        <SectionHeader>BAŞLIK & AÇIKLAMA</SectionHeader>
-                                        <input type="text" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                                               placeholder={`${category.name} ilanı için başlık`}
-                                               className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                        {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                                        <textarea value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} rows={4}
-                                                  placeholder="Bu kayıt hakkında ek detay ekleyin (opsiyonel)..."
-                                                  className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
-                                    </div>
-                                )}
+                                {/* Sabit Başlık & Açıklama bloğu KALDIRILDI (2026-08-14,
+                                    Gökay'ın ikinci isteği — "kaldır demiştim, dinamik olarak
+                                    adminden eklenebilsin", eski koşullu fallback YETERSİZ
+                                    bulundu). Artık BAŞLIK/AÇIKLAMA girişi SADECE admin bu
+                                    kategori formuna "Başlık & Açıklama" hazır modülünü (bkz.
+                                    admin fieldModules.js "title_description") eklediyse
+                                    mümkün — o zaman aynı alanlar DynamicCategoryFields
+                                    içinde, admin'in belirlediği konum/genişlikte GERÇEK form
+                                    elemanı olarak render edilir (bkz. yukarıdaki
+                                    mergedValues/mergedOnChange köprüsü). Admin modülü henüz
+                                    eklemediyse form.title/form.description boş kalır ve
+                                    validateAndSubmit aşağıdaki "Başlık boş bırakılamaz"
+                                    hatasını verir — kategori sahibi admin'den modülü eklemesini
+                                    istemeli (bilerek fallback YOK, kullanıcının isteği bu). */}
 
                                 {/* Geri + Portföye Ekle — Gökay'ın ekran görüntüsündeki
                                     yerleşim (2026-08-14): iki buton yan yana, Geri sol/dar/
