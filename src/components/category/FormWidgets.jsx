@@ -205,7 +205,11 @@ function Block({ block, containerIsDark }) {
             return <hr className={containerIsDark ? "border-gray-800" : "border-gray-100"} />
         case "image":
             if (!block.image_url) return null
-            return <img src={block.image_url} alt={block.alt || ""} loading="lazy" className="w-full rounded-sm object-cover" />
+            // Genişlik esas, yükseklik görselin kendi oranına göre otomatik
+            // (bkz. admin WidgetPreview.jsx'teki AYNI düzeltme, 2026-08-14) —
+            // object-cover burada zaten sabit bir yükseklik yoksa etkisizdi,
+            // yine de admin/frontend BİREBİR aynı class kalsın diye kaldırıldı.
+            return <img src={block.image_url} alt={block.alt || ""} loading="lazy" className="w-full h-auto rounded-sm" />
         case "video": {
             if (!block.video_url) return null
             const embed = videoEmbedUrl(block.video_url)
