@@ -58,6 +58,53 @@ function defaultFieldWidth(type) {
     return WIDE_TYPES.includes(type) ? 12 : 6
 }
 
+// TR plaka il kodu → il adı (01-81) — "Plaka" modülünde (bkz. admin
+// fieldModules.js vehicle_plate_chassis, 2026-08-14 Gökay isteği: "Plaka
+// yazıldığında Ait olduğu il otomatik doldurulsun") kullanılıyor. Genel bir
+// mekanizma: HERHANGİ bir type=text alanına field.plate_province_target
+// (aynı şemadaki başka bir alanın key'i) atanırsa, o alana yazılırken
+// baştaki il kodu çözülüp hedef alana otomatik yazılır (bkz. aşağıdaki
+// provinceFromPlate + renderField'daki "text" dalı). Admin
+// FormBuilderCanvas.jsx'te "Alan Tipi" ayarlar panelinden herhangi bir
+// text alanına atanabilir — sadece "Plaka" modülüne özel sabit kodlanmış
+// bir davranış DEĞİL.
+const TR_PLATE_PROVINCES = {
+    "01": "Adana", "02": "Adıyaman", "03": "Afyonkarahisar", "04": "Ağrı", "05": "Amasya",
+    "06": "Ankara", "07": "Antalya", "08": "Artvin", "09": "Aydın", "10": "Balıkesir",
+    "11": "Bilecik", "12": "Bingöl", "13": "Bitlis", "14": "Bolu", "15": "Burdur",
+    "16": "Bursa", "17": "Çanakkale", "18": "Çankırı", "19": "Çorum", "20": "Denizli",
+    "21": "Diyarbakır", "22": "Edirne", "23": "Elazığ", "24": "Erzincan", "25": "Erzurum",
+    "26": "Eskişehir", "27": "Gaziantep", "28": "Giresun", "29": "Gümüşhane", "30": "Hakkâri",
+    "31": "Hatay", "32": "Isparta", "33": "Mersin", "34": "İstanbul", "35": "İzmir",
+    "36": "Kars", "37": "Kastamonu", "38": "Kayseri", "39": "Kırklareli", "40": "Kırşehir",
+    "41": "Kocaeli", "42": "Konya", "43": "Kütahya", "44": "Malatya", "45": "Manisa",
+    "46": "Kahramanmaraş", "47": "Mardin", "48": "Muğla", "49": "Muş", "50": "Nevşehir",
+    "51": "Niğde", "52": "Ordu", "53": "Rize", "54": "Sakarya", "55": "Samsun",
+    "56": "Siirt", "57": "Sinop", "58": "Sivas", "59": "Tekirdağ", "60": "Tokat",
+    "61": "Trabzon", "62": "Tunceli", "63": "Şanlıurfa", "64": "Uşak", "65": "Van",
+    "66": "Yozgat", "67": "Zonguldak", "68": "Aksaray", "69": "Bayburt", "70": "Karaman",
+    "71": "Kırıkkale", "72": "Batman", "73": "Şırnak", "74": "Bartın", "75": "Ardahan",
+    "76": "Iğdır", "77": "Yalova", "78": "Karabük", "79": "Kilis", "80": "Osmaniye", "81": "Düzce",
+}
+
+// Bir plaka metninin BAŞINDAKİ il kodunu çözer — "34 ABC 123", "06A1234",
+// "İstanbul" değil DOĞRUDAN rakam bekler. Kullanıcı HÂLÂ yazıyor olabileceği
+// için (ör. "8" yazıldı — "80" ya da "81" olabilir, henüz belli değil)
+// bilerek TEDBİRLİ: sadece 2 hane girildiyse (kod artık KESİN tamamlanmış,
+// devamında ne gelirse gelsin) YA DA 1 hane girilip HEMEN ARDINDAN rakam
+// DIŞI bir karakter (boşluk/harf) geldiyse (kullanıcı tek haneyi kasıtlı
+// yazıp devam etmiş demektir, ör. "6 ABC" → "06") çözülür — tek başına
+// sondaki tek hane (ör. sadece "8") HENÜZ belirsiz kabul edilip atlanır.
+function provinceFromPlate(value) {
+    const v = (value || "").replace(/^\s+/, "")
+    const m = v.match(/^(\d{1,2})(\D?)/)
+    if (!m) return null
+    const digits = m[1]
+    if (digits.length === 2) return TR_PLATE_PROVINCES[digits] || null
+    if (digits.length === 1 && m[2]) return TR_PLATE_PROVINCES["0" + digits] || null
+    return null
+}
+
 // Alan bazlı stil — admin FormBuilderCanvas.jsx'teki "Stil" popup'ından
 // (bkz. FieldStylePopover.jsx) ayarlanır, field.style objesinde saklanır:
 // { bg_color, border_color, border_width, radius, label_color, font_size,
@@ -1263,11 +1310,24 @@ function renderField(field, values, onChange, errors, formId) {
         )
     }
 
-    // "text" (varsayılan)
+    // "text" (varsayılan) — field.plate_province_target set edilmişse
+    // (bkz. yukarıdaki TR_PLATE_PROVINCES/provinceFromPlate notu) yazılan
+    // değerden il kodu çözülüp AYNI şemadaki belirtilen key'e sahip alana
+    // otomatik yazılır. Hedef alan hâlâ SIRADAN bir metin alanı — admin/
+    // kullanıcı isterse elle üzerine yazıp değiştirebilir (sadece Plaka
+    // TEKRAR değişirse üzerine yazılır, bkz. handleTextChange).
+    const provinceTarget = field.plate_province_target
+    const handleTextChange = v => {
+        onChange(field.key, v)
+        if (provinceTarget) {
+            const province = provinceFromPlate(v)
+            if (province) onChange(provinceTarget, province)
+        }
+    }
     return (
         <div key={field.key} className="flex flex-col gap-1 text-left">
             <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
-            <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
+            <input type="text" value={val || ""} onChange={e => handleTextChange(e.target.value)}
                    placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
             {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
         </div>
