@@ -72,7 +72,12 @@ export default function GenericDemandPage() {
     // TAM schema kullanılıyor (bkz. <DynamicCategoryFields schema={schema}
     // .../>), sadece istatistik/doğrulama burada filtrelenmiş schema
     // (statSchema) kullanıyor.
-    const statSchema = schema.filter(f => f.type !== "divider")
+    // "info_text" — divider gibi değer taşımayan salt görsel/bilgi alanı
+    // (bkz. admin fieldModules.js "Açıklayıcı Metin", 2026-08-14) — dahil
+    // edilirse zorunluluk/tamamlanma sayaçları hiç "dolamayacağı" bir alanı
+    // paydaya katıp yanlış oran gösterirdi (bkz. DynamicCategoryFields.jsx
+    // dynamicFieldHasValue, bu tip için hep false döner).
+    const statSchema = schema.filter(f => f.type !== "divider" && f.type !== "info_text")
     // Sihirbaz aktifken adım çubuğu zaten hangi bölümde olunduğunu
     // gösteriyor — "{kategori} ÖZELLİKLERİ" üst başlığı bu durumda
     // tekrarlı/gereksiz görünüyordu, sadece o zaman gizleniyor.

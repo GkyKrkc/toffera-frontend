@@ -32,7 +32,7 @@ import DateRangeCalendar from "./DateRangeCalendar.jsx"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
-const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "equipment_groups", "file", "date_range", "divider", "system_duration", "system_title", "system_description"]
+const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "equipment_groups", "file", "date_range", "divider", "info_text", "system_duration", "system_title", "system_description"]
 
 // "Sistem alanları" — Bütçe/İlan Aktif Kalma Süresi/Talep Başlığı/Açıklama.
 // Admin bunları "Bütçe / Süre / Başlık" hazır modülüyle (bkz. admin
@@ -135,10 +135,10 @@ const FIELD_GRID_GAP = "gap-x-4 gap-y-6"
 // kademelerin dolu olması gerekir). GenericDemandPage.jsx'in zorunlu alan
 // doğrulaması ve "X/Y özellik dolduruldu" sayaçları bunu kullanır.
 export function dynamicFieldHasValue(field, val) {
-    // "divider" gerçek bir alan değil, hiçbir zaman "dolu" sayılmaz —
-    // asıl koruma statSchema filtrelemesinde (bkz. GenericDemandPage.jsx)
-    // ama burada da açıkça belirtiliyor.
-    if (field.type === "divider") return false
+    // "divider"/"info_text" gerçek bir alan değil, hiçbir zaman "dolu"
+    // sayılmaz — asıl koruma statSchema filtrelemesinde (bkz.
+    // GenericDemandPage.jsx) ama burada da açıkça belirtiliyor.
+    if (field.type === "divider" || field.type === "info_text") return false
     if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
         return Array.isArray(val) && val.length > 0
     }
@@ -218,7 +218,7 @@ function formatTrDateShort(dateStr) {
 // bağımlılığı önlemek için) ya da metne dökülemez ikili veri (file).
 export function describeDynamicFieldValue(field, val) {
     if (val === undefined || val === null || val === "") return null
-    const skip = ["divider", "file", "system_budget", "system_duration", "system_title", "system_description"]
+    const skip = ["divider", "info_text", "file", "system_budget", "system_duration", "system_title", "system_description"]
     if (skip.includes(field.type)) return null
 
     if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
@@ -959,6 +959,47 @@ function renderField(field, values, onChange, errors, formId) {
         // admin serbestçe her rengi seçebilsin diye — bkz. admin
         // FormBuilderCanvas.jsx FieldPreview aynı yaklaşım).
         return <div key={field.key} className="w-full h-[2px] rounded-full my-1" style={{ backgroundColor: field.color || "#e2e8f0" }} />
+    }
+
+    if (field.type === "info_text") {
+        // "Açıklayıcı Metin" — gerçek bir GİRDİ alanı DEĞİL, admin'in
+        // müşteri/uzman formuna serbestçe eklediği bilgi/uyarı/kural metni
+        // (2026-08-14, Gökay isteği). Admin FormBuilderCanvas.jsx'teki
+        // FieldPreview info_text dalıyla BİREBİR AYNI 4 görünüm (span/p/
+        // badge/alert) — ikon varsa metnin BAŞINDA, field.style'daki
+        // "Etiket Rengi/Yazı Boyutu/Yazı Kalınlığı" burada METNİN kendisine
+        // uygulanıyor (fieldLabelStyle bu alan için repurpose edildi).
+        // divider gibi değer taşımaz — dynamicFieldHasValue/statSchema
+        // filtrelemesinde zorunluluk/tamamlanma sayaçlarına dahil edilmez.
+        const Icon = field.icon ? fieldIconComponent(field.icon) : null
+        const iconEl = Icon && (
+            <Suspense fallback={null}>
+                <Icon size={field.display === "badge" ? 11 : 13} className="flex-shrink-0" />
+            </Suspense>
+        )
+        const content = field.content || ""
+        const textStyle = fieldLabelStyle(field)
+        const display = field.display || "p"
+        if (!content) return null
+        if (display === "span") {
+            return <span key={field.key} className="inline-flex items-center gap-1.5 text-xs text-gray-600" style={textStyle}>{iconEl}{content}</span>
+        }
+        if (display === "badge") {
+            return (
+                <span key={field.key} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold" style={textStyle}>
+                    {iconEl}{content}
+                </span>
+            )
+        }
+        if (display === "alert") {
+            return (
+                <div key={field.key} className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+                    {iconEl}<span style={textStyle}>{content}</span>
+                </div>
+            )
+        }
+        // "p" (paragraf) — varsayılan
+        return <p key={field.key} className="flex items-start gap-1.5 text-xs text-gray-600 leading-relaxed" style={textStyle}>{iconEl}{content}</p>
     }
 
     if (field.type === "textarea") {

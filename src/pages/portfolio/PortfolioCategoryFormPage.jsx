@@ -170,7 +170,12 @@ export default function PortfolioCategoryFormPage() {
     }, [isEdit, id])
 
     const schema = category?.form_schema || []
-    const statSchema = schema.filter(f => f.type !== "divider")
+    // "info_text" — divider gibi değer taşımayan salt görsel/bilgi alanı
+    // (bkz. admin fieldModules.js "Açıklayıcı Metin", 2026-08-14) — dahil
+    // edilirse zorunluluk/tamamlanma sayaçları hiç "dolamayacağı" bir alanı
+    // paydaya katıp yanlış oran gösterirdi (bkz. DynamicCategoryFields.jsx
+    // dynamicFieldHasValue, bu tip için hep false döner).
+    const statSchema = schema.filter(f => f.type !== "divider" && f.type !== "info_text")
 
     // "Başlık & Açıklama" hazır modülü (bkz. admin fieldModules.js
     // "title_description", 2026-08-14) — GenericDemandPage.jsx'teki AYNI

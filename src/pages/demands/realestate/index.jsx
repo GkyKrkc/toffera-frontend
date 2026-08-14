@@ -53,7 +53,9 @@ export default function RealEstateDemandPage() {
     const rightWidgets = pageCategory?.right_widgets || []
     const leftWidgets = pageCategory?.left_widgets || []
     const schema = pageCategory?.form_schema || []
-    const statSchema = schema.filter(f => f.type !== "divider")
+    // "info_text" — divider gibi değer taşımayan salt görsel/bilgi alanı
+    // (bkz. admin fieldModules.js "Açıklayıcı Metin", 2026-08-14).
+    const statSchema = schema.filter(f => f.type !== "divider" && f.type !== "info_text")
     // Adım 1/Adım 2/Adım 3 ayrımı hâlâ VAR (bkz. FormShell step pill'leri,
     // form.jsx) — section adına göre şemadan FİLTRELENİYOR.
     const step1Schema = schema.filter(f => f.section === "Lokasyon & Mülk Tipi")
