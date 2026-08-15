@@ -618,6 +618,22 @@ function CascadeField({ field, val, onChange, err }) {
     const value = val && typeof val === "object" ? val : {}
     const [apiOptions, setApiOptions] = useState({})
     const [apiLoading, setApiLoading] = useState({})
+    // Bir kademenin son fetch'te kullandığı parametre seti + o fetch'in
+    // "bilet"i (token) — 2026-08-15 düzeltmesi (Gökay: "Yıl'ı çoklu seçip
+    // sonra Donanım'ı da çoklu seçince Marka/Model'in seçili değeri bir
+    // anda boşalıyor"). Eskiden bu effect, HERHANGİ bir kademe değişince
+    // (value'nun TAMAMI JSON.stringify ile karşılaştırılıyordu) TÜM api
+    // kademelerini (Kategori/Marka/Model/Donanım) YENİDEN çekiyordu — Yıl/
+    // Donanım artık çoklu seçim olduğu için art arda birkaç checkbox
+    // tıklaması bile kısa sürede onlarca gereksiz istek tetikliyordu
+    // (her tıklamada 4 kademe × fetch), bu da muhtemelen rate limit'e
+    // takılıp Marka/Model'in listesini boşaltıyordu. Şimdi: (1) bir
+    // kademe SADECE kendi gerçek atalarının değeri değiştiyse yeniden
+    // çekilir (lastFetchKeyRef), (2) eskimiş (stale) bir yanıt — ör. hızlı
+    // art arda tıklamada önceki isteğin SONRA dönmesi — artık görmezden
+    // gelinir (fetchTokenRef).
+    const lastFetchKeyRef = useRef({})
+    const fetchTokenRef = useRef({})
 
     const parentValueFor = index => {
         if (index === 0) return undefined
@@ -632,7 +648,8 @@ function CascadeField({ field, val, onChange, err }) {
             if (!level.source?.url) return
             const parentValue = parentValueFor(index)
             if (index > 0 && (parentValue === undefined || parentValue === "")) {
-                setApiOptions(prev => ({ ...prev, [index]: [] }))
+                lastFetchKeyRef.current[index] = null
+                setApiOptions(prev => (prev[index]?.length ? { ...prev, [index]: [] } : prev))
                 return
             }
 
@@ -649,16 +666,30 @@ function CascadeField({ field, val, onChange, err }) {
                 if (paramName && ancestorVal !== undefined && ancestorVal !== "") params[paramName] = ancestorVal
             }
 
+            // Bu kademenin fetch'ini belirleyen atalar GERÇEKTEN değişmediyse
+            // (ör. sadece Yıl/Donanım checkbox'ı değişti, Marka'nın tek atası
+            // olan Kategori aynı kaldıysa) hiç fetch etme.
+            const fetchKey = JSON.stringify(params)
+            if (lastFetchKeyRef.current[index] === fetchKey) return
+            lastFetchKeyRef.current[index] = fetchKey
+
+            const token = (fetchTokenRef.current[index] = (fetchTokenRef.current[index] || 0) + 1)
             setApiLoading(prev => ({ ...prev, [index]: true }))
             api.get(level.source.url, { params })
                 .then(res => {
+                    if (fetchTokenRef.current[index] !== token) return // eskimiş yanıt — yok say
                     const valueKey = level.source.value_key || "id"
                     const labelKey = level.source.label_key || "name"
                     const list = Array.isArray(res.data) ? res.data : (res.data?.data || [])
                     setApiOptions(prev => ({ ...prev, [index]: list.map(item => ({ value: item[valueKey], label: item[labelKey] })) }))
                 })
-                .catch(() => setApiOptions(prev => ({ ...prev, [index]: [] })))
-                .finally(() => setApiLoading(prev => ({ ...prev, [index]: false })))
+                .catch(() => {
+                    if (fetchTokenRef.current[index] !== token) return
+                    setApiOptions(prev => ({ ...prev, [index]: [] }))
+                })
+                .finally(() => {
+                    if (fetchTokenRef.current[index] === token) setApiLoading(prev => ({ ...prev, [index]: false }))
+                })
         })
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(levels), JSON.stringify(value)])

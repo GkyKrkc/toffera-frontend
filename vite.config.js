@@ -23,4 +23,8 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    reportCompressedSize: false, // Gzip boyutlarını hesaplamayı kapatır
+    chunkSizeWarningLimit: 1000  // Uyarı limitini biraz yükseltebilirsiniz
+  }
 })
