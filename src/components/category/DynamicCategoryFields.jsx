@@ -361,14 +361,39 @@ export function buildAutoTitleDescription(categoryName, schema, values) {
 // vehicle/index.jsx/realestate/index.jsx) bu durumda eski otomatik
 // davranışa (buildAutoTitleDescription) düşer, böylece kullanıcı formu
 // doldururken başlık kutusu asla boş kalmaz.
+// Bir cascade kademesinin (ör. Yıl, Donanım) TEK BAŞINA değerini kısa bir
+// metne çevirir — describeDynamicFieldValue'nun cascade dalıyla AYNI
+// mantık (diziyse ", " ile birleştir), ama SADECE o kademe için, tüm
+// kademeleri " / " ile birleştirmeden (bkz. buildTitleFromTemplate'teki
+// "alanKey::kademeKey" ayrıştırması, 2026-08-15 Gökay isteği).
+function describeCascadeLevelValue(val) {
+    if (val === undefined || val === null || val === "") return null
+    if (Array.isArray(val)) return val.length ? val.join(", ") : null
+    return String(val)
+}
+
 export function buildTitleFromTemplate(template, schema, values) {
     const fieldKeys = template?.fields
     if (!fieldKeys?.length) return null
 
     const parts = fieldKeys
-        .map(key => (schema || []).find(f => f.key === key))
-        .filter(Boolean)
-        .map(field => describeDynamicFieldValue(field, values?.[field.key]))
+        .map(key => {
+            // "alanKey" (düz alan) ya da "alanKey::kademeKey" (bir cascade'in
+            // TEK bir kademesi, bkz. admin TitleTemplateEditor.jsx
+            // expandTitleTemplateOptions — Yıl/Donanım gibi çoklu seçim
+            // kademelerini tüm cascade'i kalabalıklaştırmadan başlığa
+            // eklemeyi sağlar).
+            const [fieldKey, levelKey] = key.split("::")
+            const field = (schema || []).find(f => f.key === fieldKey)
+            if (!field) return null
+            if (levelKey) {
+                if (field.type !== "cascade") return null
+                const cascadeVal = values?.[field.key]
+                const levelVal = cascadeVal && typeof cascadeVal === "object" ? cascadeVal[levelKey] : undefined
+                return describeCascadeLevelValue(levelVal)
+            }
+            return describeDynamicFieldValue(field, values?.[field.key])
+        })
         .filter(Boolean)
 
     if (!parts.length) return null
