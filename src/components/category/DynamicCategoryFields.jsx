@@ -29,6 +29,7 @@ import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLe
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
 import DateRangeCalendar from "./DateRangeCalendar.jsx"
+import VehicleDamageMap from "./VehicleDamageMap.jsx"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
@@ -818,6 +819,25 @@ function ComponentStatusField({ field, val, onChange, err }) {
         if (v === defaultVal) delete next[key]
         else next[key] = v
         onChange(field.key, next)
+    }
+
+    // "Görsel Araç Haritası" modu — bkz. VehicleDamageMap.jsx dosya başı
+    // notu (2026-08-16, Gökay'ın istediği, ui5-damage-selector-main
+    // örneğinden esinlenen tıklanabilir araç diyagramı). Veri formatı ve
+    // "set" fonksiyonu liste moduyla AYNI, sadece SUNUM farklı.
+    if (field.display_mode === "visual_car") {
+        return (
+            <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
+                <div className="flex items-center gap-1.5">
+                    <Wrench size={11} className="text-amber-700 flex-shrink-0" />
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
+                    {field.required && <span className="text-red-500 text-[10px]">*</span>}
+                    <HelpIcon text={field.help_text} />
+                </div>
+                <VehicleDamageMap parts={parts} statuses={statuses} value={value} onSet={set} />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
     }
 
     return (
