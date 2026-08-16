@@ -135,8 +135,24 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
             setPriceEdited(false)
         } else {
             setSelectedIds([item.id])
-            const garanti = item.features?.garanti_cumlesi || ""
-            const desc = [item.description, garanti].filter(Boolean).join("\n\n")
+            // "Portföy Fiyatı & Hazır Mesaj" modülü (2026-08-16, bkz. admin
+            // fieldModules.js "portfolio_price_message") — uzman bu modülü
+            // kategoriye eklediyse item.features.hazir_mesaj_baslik/
+            // hazir_mesaj_metin ÖNCELİKLİ kullanılır (başlık varsa üstte,
+            // kalın olmayan düz metin olarak, metin altta — Offer.message
+            // tek bir düz metin alanı olduğu için ikisi burada birleştirilir).
+            // Modül henüz eklenmemiş kategorilerde (bu iki key hiç yoksa)
+            // ESKİ davranış (açıklama + garanti_cümlesi) AYNEN korunur —
+            // geriye dönük tam uyumlu.
+            const hazirBaslik = item.features?.hazir_mesaj_baslik || ""
+            const hazirMetin = item.features?.hazir_mesaj_metin || ""
+            let desc
+            if (hazirBaslik || hazirMetin) {
+                desc = [hazirBaslik, hazirMetin].filter(Boolean).join("\n\n")
+            } else {
+                const garanti = item.features?.garanti_cumlesi || ""
+                desc = [item.description, garanti].filter(Boolean).join("\n\n")
+            }
             setForm(f => ({ ...f, price: String(item.price || ""), message: desc }))
             setPriceEdited(false)
         }

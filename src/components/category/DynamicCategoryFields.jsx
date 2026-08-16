@@ -266,7 +266,7 @@ function formatTrDateShort(dateStr) {
 // bağımlılığı önlemek için) ya da metne dökülemez ikili veri (file).
 export function describeDynamicFieldValue(field, val) {
     if (val === undefined || val === null || val === "") return null
-    const skip = ["divider", "info_text", "file", "system_budget", "system_duration", "system_title", "system_description"]
+    const skip = ["divider", "info_text", "file", "system_budget", "system_duration", "system_title", "system_description", "system_price"]
     if (skip.includes(field.type)) return null
 
     if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
@@ -1314,10 +1314,13 @@ function renderField(field, values, onChange, errors, formId) {
         )
     }
 
-    if (field.type === "system_budget") {
+    if (field.type === "system_budget" || field.type === "system_price") {
         // "number" tipiyle AYNI ham-değer/format mantığı (bkz. yukarıdaki
         // "number" dalı) — tek fark sembol her zaman ₺ (sabit), döviz
         // seçeneği YOK (bkz. dosya başındaki DEFAULT_DURATION_PRESETS notu).
+        // system_price (2026-08-16) — system_budget'in UZMAN tarafındaki
+        // eşdeğeri, portfolio_items.price'a bridge olur (bkz.
+        // PortfolioCategoryFormPage.jsx mergedValues/mergedOnChange).
         const format = field.number_format || "integer"
         const displayVal = format === "decimal" ? (val || "") : (val ? Number(val).toLocaleString("tr-TR") : "")
         return (

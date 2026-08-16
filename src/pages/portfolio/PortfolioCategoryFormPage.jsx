@@ -190,12 +190,47 @@ export default function PortfolioCategoryFormPage() {
     // görünür — geriye dönük tam uyumlu.
     const hasSystemTitle = schema.some(sf => sf.type === "system_title")
 
-    const mergedValues = { ...form.features, title: form.title, description: form.description }
+    // "price" — system_price köprüsü (2026-08-16, "Portföy Fiyatı & Hazır
+    // Mesaj" modülü, bkz. admin fieldModules.js) — title/description İLE
+    // AYNI desen: admin bu modülü eklerse system_price alanı GERÇEK bir
+    // form elemanı olarak (konumu/genişliği admin'in kontrolünde) görünür,
+    // değeri yine form.price'a (portfolio_items.price ilk sınıf kolonu)
+    // yazılır. Modül eklenmemiş kategorilerde form.price zaten hiç
+    // gösterilmiyordu (bkz. dosya başı "Fiyat (TL) / İlçe alanları" notu,
+    // 2026-08-14'te sabit girdi kaldırılmıştı) — bu köprü o boşluğu kapatan
+    // TEK giriş yolu.
+    const mergedValues = { ...form.features, title: form.title, description: form.description, price: form.price }
     const mergedOnChange = (key, value) => {
         if (key === "title") { setForm(f => ({ ...f, title: value })); return }
         if (key === "description") { setForm(f => ({ ...f, description: value })); return }
+        if (key === "price") { setForm(f => ({ ...f, price: value })); return }
         setFeature(key, value)
     }
+
+    // Varsayılan Değer tohumlama (2026-08-16, "Portföy Fiyatı & Hazır
+    // Mesaj" modülü isteği: "içinde sonradan düzenlenebilir default olarak
+    // hazır mesaj bulunsun") — SADECE yeni kayıt oluşturulurken (isEdit
+    // false), şema yüklendiğinde BİR KEZ: text/textarea tipli, henüz boş
+    // olan ve admin'in default_value belirlediği alanlar form.features'a
+    // GERÇEKTEN yazılır (placeholder değil — kullanıcı hiç dokunmasa bile
+    // kaydedilecek gerçek bir başlangıç metni). Kullanıcı üzerine yazarsa
+    // artık kendi metni kalır, bu efekt tekrar çalışmaz (seededRef ile bir
+    // kez).
+    const [defaultsSeeded, setDefaultsSeeded] = useState(false)
+    useEffect(() => {
+        if (isEdit || defaultsSeeded || !schema.length) return
+        const seeds = {}
+        schema.forEach(f => {
+            if ((f.type === "text" || f.type === "textarea") && f.default_value && !form.features?.[f.key]) {
+                seeds[f.key] = f.default_value
+            }
+        })
+        if (Object.keys(seeds).length) {
+            setForm(f => ({ ...f, features: { ...f.features, ...seeds } }))
+        }
+        setDefaultsSeeded(true)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isEdit, defaultsSeeded, schema])
 
     // bkz. GenericDemandPage.jsx'teki AYNI not — visible_if koşulu
     // sağlanmayan (şu an ekranda olmayan) alanlar zorunluluk/tamamlanma
