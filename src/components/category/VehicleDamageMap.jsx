@@ -9,39 +9,32 @@ import vehicleMoldImg from "./assets/vehicle-mold.png"
 // burada admin/ComponentStatusEditor.jsx ile AYNI sabit değerlerle yerel
 // olarak tanımlı (frontend admin'i import edemez).
 //
-// ALTINCI ve GÜNCEL tasarım (2026-08-16): bir önceki sürümde SADECE tek bir
-// yandan-görünüm şeridi vardı (o da "sol_*" anahtarlarına bağlıydı) — Gökay
-// bunun yetersiz olduğunu gösterdi ("sol taraflarda artı işareti var sağ
-// tarafta yok, checkbox ile sağ tarafta işaretlenen yerler resimde
-// seçilmemiş gözüküyor"): sadece bir tarafı yeniden ETİKETLEMEK yetmiyor,
-// HER İKİ taraf da diyagramda GERÇEKTEN görünüp tıklanabilmeli. Çözüm:
-// car.svg'nin gerçek çamurluk/kapı şekilleri (SIDE_SHAPES) artık İKİ KEZ
-// render ediliyor — biri "Sol" (olduğu gibi, sol sütunda), biri "Sağ"
-// (aynı şekiller, orijinal SVG uzayında DİKEY olarak aynalanıp saat
-// yönündeki 90° döndürmeyle birleşince nihai görünümde YATAY ayna oluyor —
-// bkz. <g transform={`translate(0,${ORIGINAL_HEIGHT}) scale(1,-1)`}>). Bu
-// sayede Sağ taraf da kendi gerçek path şeklini, kendi "+" işaretçisini ve
-// kendi durum rengini alıyor — tablodaki her iki taraf da artık diyagramda
-// canlı olarak görünür. Kalıp fotoğrafının o bölgesindeki orijinal
-// desen (üst bandın kaput/tavan/bagaj "açılmış" görseli) aynalı şekillerin
-// ALTINDA kalmaya devam ediyor — birebir örtüşmüyor ama işlevsel/hızlı bir
-// çözüm (Gökay'ın "hızlıca uyarla" isteğine uygun).
+// 2026-08-16 GÜNCELLEME (Gökay'ın "tamam bu haliyle oldu" sonrası 4 ek
+// isteği): 1) diyagram ~%20 büyütüldü (md:w-[190px] → md:w-[228px]);
+// 2) buna karşılık sağdaki tablo (başlık/etiket/buton) küçültüldü;
+// 3) en alta "Aracın tüm parçaları orijinaldir" toplu sıfırlama onay kutusu
+// eklendi; 4) yeni "readOnly" prop'u — true verildiğinde "+" işaretçileri
+// hiç render edilmiyor ve tüm tıklama etkileşimleri kapanıyor (müşteri
+// tarafından vitrin ilanı / teklif incelemesinde artı işaretleri
+// gözükmesin isteğine göre — bkz. admin/VehicleDamageMap.jsx dosya başı
+// notu, bu repoda henüz hiçbir sayfa bu bileşeni salt-okunur çağırmıyor,
+// prop yalnızca hazırlık amaçlı eklendi, varsayılanı false).
 //
-// "Bu resmi sağ tarafa doğru, ön tampon yukarı bakacak şekilde 90 derece
-// döndür" isteğine göre TÜM diyagram (fotoğraf + path'ler) tek bir SVG
+// ALTINCI tasarım (önceki not, hâlâ geçerli): bir önceki sürümde SADECE tek
+// bir yandan-görünüm şeridi vardı (o da "sol_*" anahtarlarına bağlıydı) —
+// Gökay bunun yetersiz olduğunu gösterdi: sadece bir tarafı yeniden
+// ETİKETLEMEK yetmiyor, HER İKİ taraf da diyagramda GERÇEKTEN görünüp
+// tıklanabilmeli. Çözüm: car.svg'nin gerçek çamurluk/kapı şekilleri
+// (SIDE_SHAPES) artık İKİ KEZ render ediliyor — biri "Sol" (olduğu gibi),
+// biri "Sağ" (aynı şekiller, orijinal SVG uzayında DİKEY olarak aynalanıp
+// saat yönündeki 90° döndürmeyle birleşince nihai görünümde YATAY ayna
+// oluyor — bkz. <g transform={`translate(0,${ORIGINAL_HEIGHT}) scale(1,-1)`}>).
+//
+// TÜM diyagram (fotoğraf + path'ler) tek bir SVG
 // <g transform="translate(H,0) rotate(90)"> sarmalıyla saat yönünde 90°
 // döndürülüyor — path'lerin "d" verisi DEĞİŞMEDİ (car.svg'den aynen),
-// sadece render sırasında döndürülüyor. viewBox buna göre yer değiştirdi
-// ("0 0 272.64001 367.35999").
-//
-// Kalıptaki 13 gerçek parçadan 5'i taraf ayrımı olmadan (Ön Tampon / Kaput
-// / Tavan / Bagaj / Arka Tampon), 4'ü de HER İKİ tarafta bir kez olmak
-// üzere (Çamurluk×2, Kapı×2 → toplam 8 zon) veri modelimizdeki alanlarla
-// eşleşiyor. Sağdaki tablo TÜM parçaları ("Direkler" gibi diyagramda hiç
-// şekli olmayanlar dahil) satır satır listeler — diyagramda karşılığı
-// olmayan parçalar için de durum seçimi tablodan yapılabilir, veri kaybı
-// yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ field.key altında TEK bir obje:
-// { [parçaKey]: durumValue }.
+// sadece render sırasında döndürülüyor. VERİ FORMATI DEĞİŞMEDİ — hâlâ
+// field.key altında TEK bir obje: { [parçaKey]: durumValue }.
 const ORIGINAL_WIDTH = 367.35999
 const ORIGINAL_HEIGHT = 272.64001
 const ROTATED_VIEWBOX = `0 0 ${ORIGINAL_HEIGHT} ${ORIGINAL_WIDTH}`
@@ -79,7 +72,7 @@ const SHARED_ZONES = [
 
 // Taraf başına 4'er zon (çamurluk/kapı/kapı/çamurluk) — car.svg path12-15,
 // TEK bir gerçek yandan-görünüm şeridi. "role" ile parça anahtarının SOL_
-// ya da SAĞ_ öneki dışındaki kısmı eşleşir (bkz. SIDE_KEY_SETS).
+// ya da SAĞ_ öneki dışındaki kısmı eşleşir.
 const SIDE_SHAPES = [
   {
     role: "on_camurluk",
@@ -127,7 +120,7 @@ function Marker({ cx, cy, active, onClick }) {
   )
 }
 
-function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneClick }) {
+function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneClick, readOnly }) {
   const part = findPart(zoneKeys, parts)
   if (!part) return null
   const defaultVal = statuses[0]?.value
@@ -139,34 +132,51 @@ function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneCl
       <path
         d={d}
         fillRule="evenodd"
-        onClick={() => onZoneClick(part.key)}
+        onClick={readOnly ? undefined : () => onZoneClick(part.key)}
         style={{ fill: idx === 0 ? "transparent" : statusColor(statuses, idx), fillOpacity: idx === 0 ? 1 : 0.7 }}
-        className={`cursor-pointer transition-colors ${
-          isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
+        className={`transition-colors ${readOnly ? "" : "cursor-pointer"} ${
+          isActive && !readOnly ? "stroke-[#5a189a] stroke-[2]" : `stroke-transparent ${readOnly ? "" : "hover:stroke-slate-500 hover:stroke-[1.5]"}`
         }`}
       >
         <title>{part.label}</title>
       </path>
-      <Marker cx={marker[0]} cy={marker[1]} active={isActive} onClick={() => onZoneClick(part.key)} />
+      {!readOnly && <Marker cx={marker[0]} cy={marker[1]} active={isActive} onClick={() => onZoneClick(part.key)} />}
     </>
   )
 }
 
-export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet }) {
+export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet, readOnly = false }) {
   const [activeKey, setActiveKey] = useState(null)
   const defaultVal = statuses[0]?.value
 
   if (!parts.length || !statuses.length) return null
 
+  const allOriginal = parts.every(p => (value[p.key] || defaultVal) === defaultVal)
+  const markAllOriginal = () => {
+    if (readOnly || allOriginal) return
+    parts.forEach(p => onSet(p.key, defaultVal))
+  }
+
   return (
     <div className="flex flex-col md:flex-row gap-5">
-      <div className="relative w-full md:w-[190px] shrink-0 mx-auto md:mx-0">
+      <div className="relative w-full md:w-[228px] shrink-0 mx-auto md:mx-0">
         <svg viewBox={ROTATED_VIEWBOX} className="w-full h-auto block">
           <g transform={`translate(${ORIGINAL_HEIGHT},0) rotate(90)`}>
             <image href={vehicleMoldImg} x="0" y="0" width={ORIGINAL_WIDTH} height={ORIGINAL_HEIGHT} preserveAspectRatio="none" />
 
             {SHARED_ZONES.map((z, i) => (
-              <Zone key={`shared-${i}`} zoneKeys={z.keys} d={z.d} marker={z.marker} parts={parts} statuses={statuses} value={value} activeKey={activeKey} onZoneClick={setActiveKey} />
+              <Zone
+                key={`shared-${i}`}
+                zoneKeys={z.keys}
+                d={z.d}
+                marker={z.marker}
+                parts={parts}
+                statuses={statuses}
+                value={value}
+                activeKey={activeKey}
+                onZoneClick={setActiveKey}
+                readOnly={readOnly}
+              />
             ))}
 
             {/* Sol taraf — olduğu gibi (aynalanmadan). */}
@@ -181,6 +191,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                 value={value}
                 activeKey={activeKey}
                 onZoneClick={setActiveKey}
+                readOnly={readOnly}
               />
             ))}
 
@@ -199,6 +210,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                   value={value}
                   activeKey={activeKey}
                   onZoneClick={setActiveKey}
+                  readOnly={readOnly}
                 />
               ))}
             </g>
@@ -207,22 +219,22 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap gap-x-3 gap-y-1 mb-3">
+        <div className="flex flex-wrap gap-x-2.5 gap-y-1 mb-2">
           {statuses.map((s, i) => (
-            <div key={s.value} className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: statusColor(statuses, i) }} />
-              <span className="text-[9px] font-bold text-slate-500">{s.label}</span>
+            <div key={s.value} className="flex items-center gap-1">
+              <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: statusColor(statuses, i) }} />
+              <span className="text-[8px] font-bold text-slate-500">{s.label}</span>
             </div>
           ))}
         </div>
 
         <div className="overflow-x-auto -mx-1">
-          <table className="w-full text-[11px] border-collapse min-w-[420px]">
+          <table className="w-full text-[10px] border-collapse min-w-[380px]">
             <thead>
               <tr>
-                <th className="text-left font-bold text-slate-400 uppercase tracking-wider text-[9px] px-2 py-1.5 border-b border-slate-100">Parça</th>
+                <th className="text-left font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100">Parça</th>
                 {statuses.map(s => (
-                  <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[9px] px-2 py-1.5 border-b border-slate-100 text-center whitespace-nowrap">
+                  <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
                     {s.label}
                   </th>
                 ))}
@@ -234,23 +246,24 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                 return (
                   <tr
                     key={p.key}
-                    onClick={() => setActiveKey(p.key)}
-                    className={`cursor-pointer transition-colors ${activeKey === p.key ? "bg-purple-50" : "hover:bg-slate-50"}`}
+                    onClick={readOnly ? undefined : () => setActiveKey(p.key)}
+                    className={`transition-colors ${readOnly ? "" : "cursor-pointer"} ${activeKey === p.key && !readOnly ? "bg-purple-50" : !readOnly ? "hover:bg-slate-50" : ""}`}
                   >
-                    <td className="px-2 py-1.5 border-b border-slate-100 font-bold text-slate-700 whitespace-nowrap">{p.label}</td>
+                    <td className="px-1.5 py-1 border-b border-slate-100 font-bold text-slate-700 whitespace-nowrap">{p.label}</td>
                     {statuses.map((s, i) => {
                       const selected = current === s.value
                       return (
-                        <td key={s.value} className="px-2 py-1.5 border-b border-slate-100 text-center">
+                        <td key={s.value} className="px-1.5 py-1 border-b border-slate-100 text-center">
                           <button
                             type="button"
                             title={s.label}
+                            disabled={readOnly}
                             onClick={e => {
                               e.stopPropagation()
                               onSet(p.key, s.value)
                               setActiveKey(p.key)
                             }}
-                            className="w-4 h-4 rounded-full border-2 transition-colors"
+                            className={`w-3.5 h-3.5 rounded-full border-2 transition-colors ${readOnly ? "cursor-default" : ""}`}
                             style={selected ? { backgroundColor: statusColor(statuses, i), borderColor: "transparent" } : { backgroundColor: "#ffffff", borderColor: "#cbd5e1" }}
                           />
                         </td>
@@ -262,6 +275,17 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
             </tbody>
           </table>
         </div>
+
+        <label className={`flex items-center gap-2 pt-2 mt-2 border-t border-slate-100 ${readOnly ? "" : "cursor-pointer select-none"}`}>
+          <input
+            type="checkbox"
+            checked={allOriginal}
+            disabled={readOnly}
+            onChange={markAllOriginal}
+            className="w-3.5 h-3.5 rounded border-slate-300 text-[#5a189a] focus:ring-[#5a189a] focus:ring-offset-0"
+          />
+          <span className="text-[10px] font-bold text-slate-600">Aracın tüm parçaları orijinaldir</span>
+        </label>
       </div>
     </div>
   )
