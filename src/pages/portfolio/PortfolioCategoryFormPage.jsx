@@ -252,7 +252,13 @@ export default function PortfolioCategoryFormPage() {
                 await api.put(`/my-portfolio/${id}`, payload)
                 toast({ message: "Güncellendi." })
             } else {
-                await api.post("/portfolio", payload)
+                // DİKKAT: "/portfolio" DEĞİL — kayıtlı route "/my-portfolio"
+                // (bkz. routes/api.php Route::prefix('my-portfolio'), aynı
+                // desen aşağıdaki isEdit dalında ve yukarıdaki available-
+                // categories çağrısında zaten kullanılıyordu). Düz "/portfolio"
+                // hiç tanımlı bir endpoint değildi — "The route api/portfolio
+                // could not be found" hatasının kaynağı buydu.
+                await api.post("/my-portfolio", payload)
                 toast({ message: "Portföy kalemi eklendi." })
             }
             navigate(`/portfolio/${categorySlug}`)
