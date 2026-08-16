@@ -154,8 +154,11 @@ export default function DemandDetailPage() {
     const [offerSort, setOfferSort] = useState("price_asc")
     const [offerFilter, setOfferFilter] = useState("all")
 
-    const isEmlak = demand?.category?.slug === "gayrimenkul"
-    const isVasita = demand?.category?.slug === "vasita"
+    // bkz. portfolioMatch useEffect'indeki aynı not — demand.category ARTIK
+    // genelde bir YAPRAK kategori, kök karşılaştırması için
+    // category_root_slug (backend DemandController::show()) kullanılmalı.
+    const isEmlak = (demand?.category_root_slug || demand?.category?.slug) === "gayrimenkul"
+    const isVasita = (demand?.category_root_slug || demand?.category?.slug) === "vasita"
     const isOwner = user?.id === demand?.user_id
     const features = demand?.features || {}
 
@@ -215,7 +218,14 @@ export default function DemandDetailPage() {
     useEffect(() => {
         if (!demand || !isAgent || isOwner || !canOffer) return
         setPortfolioChecking(true)
-        const slug = demand.category?.slug
+        // DİKKAT: demand.category ARTIK genelde bir YAPRAK kategori (ör.
+        // "vasita-2el-arac-binek"), PortfolioItem.type kolonu ise HER ZAMAN
+        // KÖK bucket'ı ("vasita") tutuyor — demand.category.slug'ı burada
+        // kullanmak bu ikisini hiç eşleştirmiyordu, "Portföyünüzde ... ürün
+        // bulunmuyor" uyarısı gerçekte ürün olsa bile hep tetikleniyordu
+        // (2026-08-16). category_root_slug backend'de DemandController::
+        // show() içinde $category->root()->slug olarak hesaplanıp ekleniyor.
+        const slug = demand.category_root_slug || demand.category?.slug
         const marka = demand.features?.marka || null
         api.get("/agent/portfolio", { params: { type: slug, status: "available" } })
             .then(res => {
