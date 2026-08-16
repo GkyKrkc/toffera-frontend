@@ -5,44 +5,51 @@ import vehicleMoldImg from "./assets/vehicle-mold.png"
 // tipi için İKİNCİ bir görünüm modu (field.display_mode === "visual_car").
 // Admin repodaki VehicleDamageMap.jsx (components/categories/) İLE BİREBİR
 // AYNI görsel/mantık — bu repoların manuel ikili bakım geleneğine uyar (bkz.
-// CascadePreview.jsx/CascadeField AYNI desen notu).
+// CascadePreview.jsx/CascadeField AYNI desen notu). DEFAULT_STATUS_COLORS
+// burada admin/ComponentStatusEditor.jsx ile AYNI sabit değerlerle yerel
+// olarak tanımlı (frontend admin'i import edemez).
 //
-// BEŞİNCİ ve GÜNCEL tasarım (2026-08-16): Gökay'ın "resim çok güzel olmuş,
-// şablonumuz kesinlikle bu" onayıyla bir önceki sürümdeki gerçek kalıp
-// fotoğrafı (assets/vehicle-mold.png, car.svg'nin İÇİNE GÖMÜLÜ orijinal PNG
-// — aynen çıkarıldı, yeniden çizilmedi) TEK GERÇEK KAYNAK olarak kalıyor.
-// Bu sürümde İKİ ekleme yapıldı:
-// 1) "Bu resmi sağ tarafa doğru, ön tampon yukarı bakacak şekilde 90 derece
-//    döndür" isteğine göre TÜM diyagram (fotoğraf + path'ler) tek bir SVG
-//    <g transform="translate(H,0) rotate(90)"> sarmalıyla saat yönünde 90°
-//    döndürülüyor — path'lerin "d" verisi DEĞİŞMEDİ (car.svg'den aynen),
-//    sadece render sırasında döndürülüyor. viewBox buna göre yer değiştirdi
-//    (genişlik/yükseklik yer değiştirdi: "0 0 272.64001 367.35999").
-// 2) Gökay'ın ilk gönderdiği referans görseldeki modül yapısı (diyagram
-//    üzerinde "+" işaretçiler + sağda parça×durum radyo tablosu) eklendi —
-//    daha önce bu yapı elle çizilmiş şematik bir araçla denenmiş ve "svg
-//    resmi hiç olmamış" denilmişti; bu kez İŞARETÇİLER gerçek kalıp
-//    fotoğrafının ÜZERİNE, her eşlenmiş parçanın gerçek path'inin ağırlık
-//    merkezine yerleştiriliyor (bkz. MAPPED_ZONES[].marker), böylece hem
-//    gerçek görsel hem de referanstaki tıklanabilirlik ipucu bir arada.
+// ALTINCI ve GÜNCEL tasarım (2026-08-16): bir önceki sürümde SADECE tek bir
+// yandan-görünüm şeridi vardı (o da "sol_*" anahtarlarına bağlıydı) — Gökay
+// bunun yetersiz olduğunu gösterdi ("sol taraflarda artı işareti var sağ
+// tarafta yok, checkbox ile sağ tarafta işaretlenen yerler resimde
+// seçilmemiş gözüküyor"): sadece bir tarafı yeniden ETİKETLEMEK yetmiyor,
+// HER İKİ taraf da diyagramda GERÇEKTEN görünüp tıklanabilmeli. Çözüm:
+// car.svg'nin gerçek çamurluk/kapı şekilleri (SIDE_SHAPES) artık İKİ KEZ
+// render ediliyor — biri "Sol" (olduğu gibi, sol sütunda), biri "Sağ"
+// (aynı şekiller, orijinal SVG uzayında DİKEY olarak aynalanıp saat
+// yönündeki 90° döndürmeyle birleşince nihai görünümde YATAY ayna oluyor —
+// bkz. <g transform={`translate(0,${ORIGINAL_HEIGHT}) scale(1,-1)`}>). Bu
+// sayede Sağ taraf da kendi gerçek path şeklini, kendi "+" işaretçisini ve
+// kendi durum rengini alıyor — tablodaki her iki taraf da artık diyagramda
+// canlı olarak görünür. Kalıp fotoğrafının o bölgesindeki orijinal
+// desen (üst bandın kaput/tavan/bagaj "açılmış" görseli) aynalı şekillerin
+// ALTINDA kalmaya devam ediyor — birebir örtüşmüyor ama işlevsel/hızlı bir
+// çözüm (Gökay'ın "hızlıca uyarla" isteğine uygun).
 //
-// Kalıptaki 13 gerçek parçadan sadece 9'u veri modelimizdeki alanlarla
-// eşleşiyor: orta sütun (5 parça, taraf ayrımı yok) → Ön Tampon / Kaput /
-// Tavan / Bagaj / Arka Tampon; sol sütun (4 parça, TEK bir yandan-görünüm
-// olduğu için sadece BİR tarafı temsil edebiliyor) → Sol Ön Çamurluk / Sol
-// Ön Kapı / Sol Arka Kapı / Sol Arka Çamurluk (Gökay'ın "sağ tıklanınca sol
-// işaretleniyor, sağda plus işareti yok" düzeltmesine göre — kalıptaki bu
-// tek yandan-görünüm gerçekte aracın SOL tarafı, önceki sürümde yanlışlıkla
-// "sag_*" anahtarlarına bağlıydı). Sağdaki tablo İSE TÜM parçaları
-// (eşlenmemiş Sağ taraf ve "Direkler" gibi parçalar dahil) satır satır
-// listeler — diyagramda şekli olmayan parçalar için de durum seçimi
-// tablodan yapılabilir, veri kaybı yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ
-// field.key altında TEK bir obje: { [parçaKey]: durumValue }.
+// "Bu resmi sağ tarafa doğru, ön tampon yukarı bakacak şekilde 90 derece
+// döndür" isteğine göre TÜM diyagram (fotoğraf + path'ler) tek bir SVG
+// <g transform="translate(H,0) rotate(90)"> sarmalıyla saat yönünde 90°
+// döndürülüyor — path'lerin "d" verisi DEĞİŞMEDİ (car.svg'den aynen),
+// sadece render sırasında döndürülüyor. viewBox buna göre yer değiştirdi
+// ("0 0 272.64001 367.35999").
+//
+// Kalıptaki 13 gerçek parçadan 5'i taraf ayrımı olmadan (Ön Tampon / Kaput
+// / Tavan / Bagaj / Arka Tampon), 4'ü de HER İKİ tarafta bir kez olmak
+// üzere (Çamurluk×2, Kapı×2 → toplam 8 zon) veri modelimizdeki alanlarla
+// eşleşiyor. Sağdaki tablo TÜM parçaları ("Direkler" gibi diyagramda hiç
+// şekli olmayanlar dahil) satır satır listeler — diyagramda karşılığı
+// olmayan parçalar için de durum seçimi tablodan yapılabilir, veri kaybı
+// yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ field.key altında TEK bir obje:
+// { [parçaKey]: durumValue }.
 const ORIGINAL_WIDTH = 367.35999
 const ORIGINAL_HEIGHT = 272.64001
 const ROTATED_VIEWBOX = `0 0 ${ORIGINAL_HEIGHT} ${ORIGINAL_WIDTH}`
 
-const MAPPED_ZONES = [
+const DEFAULT_STATUS_COLORS = ["#d1d5db", "#fbbf24", "#c084fc", "#f87171", "#60a5fa", "#34d399"]
+
+// Paylaşılan (taraf ayrımı olmayan) 5 zon — orta sütun.
+const SHARED_ZONES = [
   {
     keys: ["on_tampon"],
     marker: [29.0, 134.1],
@@ -68,41 +75,40 @@ const MAPPED_ZONES = [
     marker: [327.3, 135.1],
     d: "M 319.28516 89.496094 L 317.17578 91.607422 L 317.31641 178.42773 L 319.84961 180.67969 L 335.46875 180.53906 L 337.4375 178.28711 L 337.4375 92.029297 L 335.04688 89.636719 L 319.28516 89.496094 z M 326.84961 93.277344 C 330.73104 93.283207 331.10547 97.023438 331.10547 97.023438 L 331.14062 107.29688 C 331.14062 107.29687 330.49654 110.9903 326.79688 110.9375 C 323.09721 110.88473 322.45117 107.40234 322.45117 107.40234 L 322.38086 96.777344 C 322.38086 96.777344 322.96817 93.271444 326.84961 93.277344 z M 326.81445 159.25586 C 330.29719 159.31449 331.17578 162.98438 331.17578 162.98438 L 331.10547 173.39844 C 331.10547 173.39844 330.10961 176.71671 326.74414 176.75781 C 323.37867 176.79885 322.52148 173.43359 322.52148 173.43359 L 322.31055 162.84375 C 322.31055 162.84375 323.33172 159.19726 326.81445 159.25586 z ",
   },
+]
+
+// Taraf başına 4'er zon (çamurluk/kapı/kapı/çamurluk) — car.svg path12-15,
+// TEK bir gerçek yandan-görünüm şeridi. "role" ile parça anahtarının SOL_
+// ya da SAĞ_ öneki dışındaki kısmı eşleşir (bkz. SIDE_KEY_SETS).
+const SIDE_SHAPES = [
   {
-    keys: ["sol_on_camurluk"],
+    role: "on_camurluk",
     marker: [68.95, 241.8],
     d: "m 56.715924,229.64974 c 0,0 -1.562522,3.38 -2.001987,5.0964 -0.439466,1.7164 -0.634806,5.20202 -0.634806,5.20202 l -3.582058,1.39302 v 10.14917 l 2.537291,5e-5 0.02488,2.46267 17.393943,0.0746 c 0,0 -0.06663,-7.92463 4.907906,-14.15442 6.178222,-7.73723 12.051085,-9.07921 12.051085,-9.07921 v -1.14427 z",
   },
   {
-    keys: ["sol_on_kapi"],
+    role: "on_kapi",
     marker: [146.7, 219.45],
     d: "M 192.13672 184.77539 C 192.13672 184.77539 171.05745 185.38659 142.26172 198.65039 C 118.0444 209.8053 101.29297 229.94922 101.29297 229.94922 C 101.29297 229.94922 110.38806 232.23282 115.23047 238.91602 C 120.07287 245.5992 120.79492 253.92773 120.79492 253.92773 L 178.60547 254.12695 C 178.60547 254.12695 182.03294 231.26402 184.24414 219.93164 C 186.54368 208.1465 192.13672 184.77539 192.13672 184.77539 z M 187.95898 188.25781 L 181.58984 217.41016 L 120.35938 217 C 120.35938 217 136.92234 204.37693 153.97852 197.89258 C 174.31971 190.15934 187.95898 188.25781 187.95898 188.25781 z ",
   },
   {
-    keys: ["sol_arka_kapi"],
+    role: "arka_kapi",
     marker: [217.25, 219.25],
     d: "M 194.52539 184.57617 C 194.52539 184.57617 189.15748 207.17706 186.87109 218.52734 C 184.51408 230.22824 180.5957 253.72852 180.5957 253.72852 L 230.54492 253.92773 C 230.54492 253.92773 230.62943 244.00261 237.41211 237.40234 C 244.1948 230.80208 253.92773 229.25195 253.92773 229.25195 L 253.92773 226.66406 L 236.2168 184.57617 L 194.52539 184.57617 z M 197.41211 187.85938 L 233.23242 187.95898 L 245.27148 217.3125 L 190.84375 217.01367 L 197.41211 187.85938 z ",
   },
   {
-    keys: ["sol_arka_camurluk"],
+    role: "arka_camurluk",
     marker: [284.65, 241.8],
     d: "m 264.96038,229.59999 -0.0124,1.29352 c 0,0 7.3661,2.58006 12.27131,9.03071 4.90521,6.45066 4.9176,14.05367 4.9176,14.05367 l 15.89538,0.0497 c 0,0 -0.0236,-2.34918 2.10745,-3.88316 2.13099,-1.53399 4.23578,-1.76356 4.23578,-1.76356 l -0.0995,-7.38799 -5.07458,-4.87558 v -6.46761 z",
   },
 ]
 
-// Renkler artık admin'in ComponentStatusEditor'daki renk kutusundan
-// BAĞIMSIZ olarak belirlediği status.color'dan (hex) geliyor — atanmamış
-// durumlar için DEFAULT_STATUS_COLORS'tan pozisyona göre düşer (2026-08-16,
-// Gökay'ın "değişen ve lokal boya renklerini bağımsız belirleyebilelim"
-// isteği; DEFAULT_STATUS_COLORS admin/ComponentStatusEditor.jsx'teki AYNI
-// sabitle birebir aynı — bu repoların manuel ikili bakım geleneğine uyar).
-// Tailwind'in sabit paletine sığmayan keyfi hex değerler olabileceği için
-// TÜM renkli render inline style ile yapılıyor — Tailwind class'ları burada
-// kullanılmıyor (JIT purge riski de bu şekilde ortadan kalkıyor, bkz. bu
-// dosyanın önceki sürümlerindeki AYNI notun konusu). İLK durum (index 0,
-// "varsayılan/sorunsuz") diyagramda HER ZAMAN şeffaf gösterilir — kendi
-// rengi ne olursa olsun, kalıp fotoğrafı olduğu gibi görünsün diye.
-const DEFAULT_STATUS_COLORS = ["#d1d5db", "#fbbf24", "#c084fc", "#f87171", "#60a5fa", "#34d399"]
+// Renkler admin'in ComponentStatusEditor'daki renk kutusundan BAĞIMSIZ
+// olarak belirlediği status.color'dan (hex) geliyor — atanmamış durumlar
+// için DEFAULT_STATUS_COLORS'tan pozisyona göre düşer. Tailwind'in sabit
+// paletine sığmayan keyfi hex değerler olabileceği için TÜM renkli render
+// inline style ile yapılıyor. İLK durum (index 0, "varsayılan/sorunsuz")
+// diyagramda HER ZAMAN şeffaf gösterilir.
 function statusColor(statuses, i) {
   return statuses[i]?.color || DEFAULT_STATUS_COLORS[i % DEFAULT_STATUS_COLORS.length]
 }
@@ -121,6 +127,31 @@ function Marker({ cx, cy, active, onClick }) {
   )
 }
 
+function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneClick }) {
+  const part = findPart(zoneKeys, parts)
+  if (!part) return null
+  const defaultVal = statuses[0]?.value
+  const current = value[part.key] || defaultVal
+  const idx = Math.max(0, statuses.findIndex(s => s.value === current))
+  const isActive = activeKey === part.key
+  return (
+    <>
+      <path
+        d={d}
+        fillRule="evenodd"
+        onClick={() => onZoneClick(part.key)}
+        style={{ fill: idx === 0 ? "transparent" : statusColor(statuses, idx), fillOpacity: idx === 0 ? 1 : 0.7 }}
+        className={`cursor-pointer transition-colors ${
+          isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
+        }`}
+      >
+        <title>{part.label}</title>
+      </path>
+      <Marker cx={marker[0]} cy={marker[1]} active={isActive} onClick={() => onZoneClick(part.key)} />
+    </>
+  )
+}
+
 export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet }) {
   const [activeKey, setActiveKey] = useState(null)
   const defaultVal = statuses[0]?.value
@@ -133,32 +164,44 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
         <svg viewBox={ROTATED_VIEWBOX} className="w-full h-auto block">
           <g transform={`translate(${ORIGINAL_HEIGHT},0) rotate(90)`}>
             <image href={vehicleMoldImg} x="0" y="0" width={ORIGINAL_WIDTH} height={ORIGINAL_HEIGHT} preserveAspectRatio="none" />
-            {MAPPED_ZONES.map((z, i) => {
-              const part = findPart(z.keys, parts)
-              if (!part) return null
-              const current = value[part.key] || defaultVal
-              const idx = Math.max(0, statuses.findIndex(s => s.value === current))
-              const isActive = activeKey === part.key
-              return (
-                <path
-                  key={i}
+
+            {SHARED_ZONES.map((z, i) => (
+              <Zone key={`shared-${i}`} zoneKeys={z.keys} d={z.d} marker={z.marker} parts={parts} statuses={statuses} value={value} activeKey={activeKey} onZoneClick={setActiveKey} />
+            ))}
+
+            {/* Sol taraf — olduğu gibi (aynalanmadan). */}
+            {SIDE_SHAPES.map((z, i) => (
+              <Zone
+                key={`sol-${i}`}
+                zoneKeys={[`sol_${z.role}`]}
+                d={z.d}
+                marker={z.marker}
+                parts={parts}
+                statuses={statuses}
+                value={value}
+                activeKey={activeKey}
+                onZoneClick={setActiveKey}
+              />
+            ))}
+
+            {/* Sağ taraf — AYNI gerçek şekiller, orijinal SVG uzayında dikey
+                aynalanıp (scale(1,-1)) dışarıdaki 90° döndürmeyle birleşince
+                nihai görünümde yatay ayna oluşuyor (bkz. dosya başı notu). */}
+            <g transform={`translate(0,${ORIGINAL_HEIGHT}) scale(1,-1)`}>
+              {SIDE_SHAPES.map((z, i) => (
+                <Zone
+                  key={`sag-${i}`}
+                  zoneKeys={[`sag_${z.role}`]}
                   d={z.d}
-                  fillRule="evenodd"
-                  onClick={() => setActiveKey(part.key)}
-                  style={{ fill: idx === 0 ? "transparent" : statusColor(statuses, idx), fillOpacity: idx === 0 ? 1 : 0.7 }}
-                  className={`cursor-pointer transition-colors ${
-                    isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
-                  }`}
-                >
-                  <title>{part.label}</title>
-                </path>
-              )
-            })}
-            {MAPPED_ZONES.map((z, i) => {
-              const part = findPart(z.keys, parts)
-              if (!part) return null
-              return <Marker key={i} cx={z.marker[0]} cy={z.marker[1]} active={activeKey === part.key} onClick={() => setActiveKey(part.key)} />
-            })}
+                  marker={z.marker}
+                  parts={parts}
+                  statuses={statuses}
+                  value={value}
+                  activeKey={activeKey}
+                  onZoneClick={setActiveKey}
+                />
+              ))}
+            </g>
           </g>
         </svg>
       </div>
