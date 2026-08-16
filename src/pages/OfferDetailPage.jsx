@@ -20,6 +20,7 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
 import api from "@/lib/axios"
 import OfferModal from "@/components/market/OfferModal"
+import VehicleDamageMap from "@/components/category/VehicleDamageMap"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 import { startConversation } from "@/hooks/useMessages.js"
 
@@ -409,6 +410,32 @@ export default function OfferDetailPage() {
                                         )}
                                     </div>
                                     <div className="p-4">
+                                        {/* Görsel hasar haritası — SADECE bu kategorinin agent_
+                                            fields'ında display_mode="visual_car" işaretli bir
+                                            component_status alanı varsa (bkz. offer.component_
+                                            schema, backend DynamicForm::publicAgentFields(),
+                                            OfferController::show()). readOnly — talep sahibi
+                                            burada "+" işaretçilerini görmez, sadece dolu/
+                                            renklenmiş parçaları ve tabloyu görür, hiçbir şeye
+                                            tıklayamaz. Aşağıdaki eski rozet listesi (aynı
+                                            pf.parca_durumlari verisinden) BİLEREK kaldırılmadı —
+                                            şema henüz tanımlanmamış eski/başka kategorilerde
+                                            geriye dönük çalışmaya devam etsin diye (2026-08-16,
+                                            Gökay'ın "teklif detayında da göster" isteği). */}
+                                        {(offer.component_schema || [])
+                                            .filter(f => f.display_mode === "visual_car" && f.key)
+                                            .map(f => (
+                                                <div key={f.key} className="mb-4">
+                                                    <VehicleDamageMap
+                                                        parts={f.parts || []}
+                                                        statuses={f.statuses || []}
+                                                        value={pf[f.key] || {}}
+                                                        onSet={() => {}}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            ))}
+
                                         {hasarVar ? (
                                             <div className="space-y-4">
                                                 {boyalilar.length > 0 && (

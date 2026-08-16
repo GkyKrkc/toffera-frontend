@@ -16,6 +16,7 @@ import Footer from "@/components/layout/Footer"
 import PageGrid from "@/components/layout/PageGrid"
 import FormWidgets from "@/components/category/FormWidgets"
 import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
+import VehicleDamageMap from "@/components/category/VehicleDamageMap"
 import { findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 import {
@@ -438,7 +439,7 @@ export default function VitrinPage() {
 
                             {/* Sağ: İlan Detayları */}
                             <div className="w-full md:w-[45%] flex flex-col bg-white md:h-[520px] overflow-hidden">
-                                <div className="p-4 flex-1 flex flex-col min-h-0">
+                                <div className="p-4 flex-1 flex flex-col min-h-0 overflow-y-auto">
                                     <div className="flex justify-between items-start mb-1.5">
                                         <span className="bg-purple-100 text-purple-700 text-[10px] px-2 py-1 rounded-full font-bold uppercase tracking-wider">{category}</span>
                                     </div>
@@ -461,6 +462,30 @@ export default function VitrinPage() {
                                         <div className="flex justify-between border-b border-gray-50 pb-1"><span className="text-gray-400">Kimden</span><span className="font-semibold text-gray-800">Mülk Sahibi</span></div>
                                         <div className="flex justify-between border-b border-gray-50 pb-1"><span className="text-gray-400">İlan Tarihi</span><span className="font-semibold text-gray-800">Bugün</span></div>
                                     </div>
+
+                                    {/* Hasar/Durum Beyanı — sadece kategorinin agent_fields'ında
+                                        display_mode="visual_car" işaretli bir component_status
+                                        alanı varsa gösterilir (bkz. component_schema, backend
+                                        DynamicForm::publicAgentFields(), PortfolioController::
+                                        showPublic/featured). readOnly — müşteri burada "+"
+                                        işaretçilerini görmez, sadece dolu/boyalı/değişen
+                                        renklerini ve tabloyu görür, hiçbir şeye tıklayamaz
+                                        (2026-08-16, Gökay'ın "artı işaretleri müşteride
+                                        gözükmesin" isteği). */}
+                                    {(selectedItem.component_schema || [])
+                                        .filter(f => f.display_mode === "visual_car" && f.key)
+                                        .map(f => (
+                                            <div key={f.key} className="mb-3 pb-3 border-b border-gray-100">
+                                                <h4 className="text-[10px] font-bold text-gray-500 uppercase mb-1.5">{f.label || "Hasar Durumu"}</h4>
+                                                <VehicleDamageMap
+                                                    parts={f.parts || []}
+                                                    statuses={f.statuses || []}
+                                                    value={(selectedItem.features || {})[f.key] || {}}
+                                                    onSet={() => {}}
+                                                    readOnly
+                                                />
+                                            </div>
+                                        ))}
 
                                     {/* Teklif / İndirim Talebi */}
                                     <div className="mb-2">
