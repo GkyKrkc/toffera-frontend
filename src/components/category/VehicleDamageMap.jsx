@@ -1,63 +1,116 @@
 import { useState } from "react"
+import vehicleSideImg from "./assets/vehicle-side.png"
 
 // Görsel Araç Hasar Haritası — "Parça/Bileşen Durumu" (component_status) alan
 // tipi için İKİNCİ bir görünüm modu (field.display_mode === "visual_car").
 // Admin repodaki VehicleDamageMap.jsx (components/categories/) İLE BİREBİR
 // AYNI görsel/mantık — bu repoların manuel ikili bakım geleneğine uyar (bkz.
-// CascadePreview.jsx/CascadeField AYNI desen notu). VERİ FORMATI DEĞİŞMEDİ —
-// hâlâ field.key altında TEK bir obje: { [parçaKey]: durumValue }, "set"
-// fonksiyonu ComponentStatusField'daki (aşağıda) İLE AYNI (ilk durum =
-// varsayılan, seçilirse objeden silinir).
+// CascadePreview.jsx/CascadeField AYNI desen notu). Gökay'ın kendi yüklediği
+// car.svg (bir araç kaplama/wrap şablonu) incelenip alttaki TEMİZ yandan-
+// görünüm silueti kırpıldı (bkz. assets/vehicle-side.png — SADECE kırpma,
+// çizim YENİDEN ÇİZİLMEDİ, dosyanın kendisi). VERİ FORMATI DEĞİŞMEDİ — hâlâ
+// field.key altında TEK bir obje: { [parçaKey]: durumValue }.
 //
-// Diyagram SADECE önceden tanımlı 13 araç gövde parçasını (ön/arka tampon,
-// kaput, tavan, bagaj, 4 çamurluk, 4 kapı — bkz. ZONE_ALIASES) görsel bölge
-// olarak gösterir. Admin'in tanımladığı BAŞKA/özel parçalar (ör.
-// "Direkler") diyagramda yer almaz — altta küçük bir liste halinde
-// ("Diyagramda Yok") gösterilir, hiçbir veri kaybolmaz, sadece görselleşmez.
-const ZONE_ALIASES = {
+// Yandan görünüm TEK bir tarafı (kapı/çamurluk sol/sağ ayrımını) aynı anda
+// GÖSTEREMEDİĞİ için aynı görsel İKİ KEZ —biri olduğu gibi "Sağ", biri CSS
+// ile yatayda aynalanmış "Sol" olarak— gösteriliyor; sadece kapı/çamurluk
+// bölgeleri tarafa göre farklı parça anahtarına bağlanıyor (bkz.
+// SIDE_ALIASES). Tampon/kaput/tavan/bagaj HER İKİ tarafta da AYNI
+// (paylaşılan) alana yazıyor — kopya değil, aynı state. "Tavan" görselde
+// ayrı bir düz bölge olarak ayırt edilemediği için küçük bir İĞNE (pin)
+// işaretçisi olarak çatı tepesine yerleştirildi. Diyagramda karşılığı
+// olmayan parçalar (ör. "Direkler") altta ayrı bir liste olarak gösterilir.
+const SHARED_ALIASES = {
   front_bumper: ["on_tampon"],
   hood: ["kaput", "on_kaput"],
-  fender_fl: ["sol_on_camurluk"],
-  fender_fr: ["sag_on_camurluk"],
-  door_fl: ["sol_on_kapi"],
-  door_fr: ["sag_on_kapi"],
-  roof: ["tavan"],
-  door_rl: ["sol_arka_kapi"],
-  door_rr: ["sag_arka_kapi"],
   trunk: ["bagaj"],
-  fender_rl: ["sol_arka_camurluk"],
-  fender_rr: ["sag_arka_camurluk"],
   rear_bumper: ["arka_tampon"],
 }
+const ROOF_ALIASES = ["tavan"]
+const SIDE_ALIASES = {
+  sag: { door_f: ["sag_on_kapi"], door_r: ["sag_arka_kapi"], fender_f: ["sag_on_camurluk"], fender_r: ["sag_arka_camurluk"] },
+  sol: { door_f: ["sol_on_kapi"], door_r: ["sol_arka_kapi"], fender_f: ["sol_on_camurluk"], fender_r: ["sol_arka_camurluk"] },
+}
 
-// Üstten görünüm, ön TEPEDE — 200x424 viewBox'ta 13 bölge boşluksuz
-// döşenir (ör. "roof" hem sol hem sağ kapı satırlarının ortasını kaplar).
+// Yüzde tabanlı (görsele göreceli) dikdörtgen bölgeler — assets/vehicle-side.png
+// üzerinde elle kalibre edildi (ön tampon ucu / kaput-çamurluk sınırı / ön
+// kapı / arka kapı / bagaj-çamurluk sınırı / arka tampon ucu).
 const ZONE_LAYOUT = [
-  { zone: "front_bumper", x: 48, y: 8, w: 104, h: 28 },
-  { zone: "hood", x: 48, y: 36, w: 104, h: 88 },
-  { zone: "fender_fl", x: 8, y: 36, w: 40, h: 88 },
-  { zone: "fender_fr", x: 152, y: 36, w: 40, h: 88 },
-  { zone: "door_fl", x: 8, y: 124, w: 40, h: 88 },
-  { zone: "door_fr", x: 152, y: 124, w: 40, h: 88 },
-  { zone: "roof", x: 48, y: 124, w: 104, h: 176 },
-  { zone: "door_rl", x: 8, y: 212, w: 40, h: 88 },
-  { zone: "door_rr", x: 152, y: 212, w: 40, h: 88 },
-  { zone: "trunk", x: 48, y: 300, w: 104, h: 88 },
-  { zone: "fender_rl", x: 8, y: 300, w: 40, h: 88 },
-  { zone: "fender_rr", x: 152, y: 300, w: 40, h: 88 },
-  { zone: "rear_bumper", x: 48, y: 388, w: 104, h: 28 },
+  { zone: "front_bumper", x: 0, y: 42, w: 6, h: 58 },
+  { zone: "hood", x: 6, y: 0, w: 24, h: 56 },
+  { zone: "fender_f", x: 6, y: 56, w: 24, h: 44 },
+  { zone: "door_f", x: 30, y: 0, w: 22, h: 100 },
+  { zone: "door_r", x: 52, y: 0, w: 21, h: 100 },
+  { zone: "trunk", x: 73, y: 0, w: 21, h: 56 },
+  { zone: "fender_r", x: 73, y: 56, w: 21, h: 44 },
+  { zone: "rear_bumper", x: 94, y: 42, w: 6, h: 58 },
 ]
 
 // Tailwind JIT tarayıcısı çalışma anında türetilen class string'lerini
-// TESPİT EDEMEDİĞİ için (bkz. bu dosyadaki COMPONENT_STATUS_PALETTE AYNI
-// not) fill/bg çiftleri BURADA iki ayrı, TAM sabit class listesi — birbirinden
-// türetilmiyor.
-const ZONE_FILL_CLASSES = ["fill-gray-200", "fill-amber-300", "fill-purple-400", "fill-red-400", "fill-blue-400", "fill-emerald-400"]
+// TESPİT EDEMEDİĞİ için opsiyonel opaklık varyantlı ("/50") sınıflar da
+// TAM, sabit string olarak yazılı — index 0 (varsayılan/sorunsuz durum)
+// boş bırakılır (dinlenme halinde renk yok, sadece hover/aktif çerçevesi
+// görünür).
+const ZONE_TINT_CLASSES = ["", "bg-amber-300/50", "bg-purple-400/50", "bg-red-400/50", "bg-blue-400/50", "bg-emerald-400/50"]
 const ZONE_BG_CLASSES = ["bg-gray-200", "bg-amber-300", "bg-purple-400", "bg-red-400", "bg-blue-400", "bg-emerald-400"]
 
-function findPartForZone(zone, parts) {
-  const aliases = ZONE_ALIASES[zone] || []
-  return parts.find(p => aliases.includes(p.key)) || null
+function findPart(keys, parts) {
+  return parts.find(p => keys.includes(p.key)) || null
+}
+
+function SideView({ side, sideLabel, parts, statuses, value, activeKey, onZoneClick, showRoofPin }) {
+  const mirrored = side === "sol"
+  const defaultVal = statuses[0]?.value
+  const statusIdx = v => Math.max(0, statuses.findIndex(s => s.value === v))
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 px-0.5">{sideLabel}</span>
+      <div className="relative w-full" style={mirrored ? { transform: "scaleX(-1)" } : undefined}>
+        <img src={vehicleSideImg} alt="" className="w-full h-auto block select-none pointer-events-none" draggable={false} />
+        {ZONE_LAYOUT.map(z => {
+          const keys = SHARED_ALIASES[z.zone] || SIDE_ALIASES[side][z.zone]
+          const part = findPart(keys, parts)
+          if (!part) return null
+          const current = value[part.key] || defaultVal
+          const idx = statusIdx(current)
+          const isActive = activeKey === part.key
+          return (
+            <button
+              key={z.zone}
+              type="button"
+              onClick={() => onZoneClick(part.key)}
+              title={part.label}
+              className={`absolute rounded-sm cursor-pointer transition-colors ${ZONE_TINT_CLASSES[idx % ZONE_TINT_CLASSES.length]} ${
+                isActive ? "ring-2 ring-inset ring-[#5a189a]" : "hover:ring-2 hover:ring-inset hover:ring-slate-400"
+              }`}
+              style={{ left: `${z.x}%`, top: `${z.y}%`, width: `${z.w}%`, height: `${z.h}%` }}
+            />
+          )
+        })}
+      </div>
+      {showRoofPin &&
+        (() => {
+          const roofPart = findPart(ROOF_ALIASES, parts)
+          if (!roofPart) return null
+          const current = value[roofPart.key] || defaultVal
+          const idx = statusIdx(current)
+          const isActive = activeKey === roofPart.key
+          return (
+            <button
+              type="button"
+              onClick={() => onZoneClick(roofPart.key)}
+              className={`self-center -mt-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold border transition-colors ${
+                isActive ? "border-[#5a189a] bg-purple-50 text-[#5a189a]" : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${ZONE_BG_CLASSES[idx % ZONE_BG_CLASSES.length]}`} />
+              {roofPart.label}
+            </button>
+          )
+        })()}
+    </div>
+  )
 }
 
 export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet }) {
@@ -66,41 +119,23 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
 
   if (!parts.length || !statuses.length) return null
 
-  const zones = ZONE_LAYOUT.map(z => ({ ...z, part: findPartForZone(z.zone, parts) }))
-  const matchedKeys = new Set(zones.filter(z => z.part).map(z => z.part.key))
-  const leftoverParts = parts.filter(p => !matchedKeys.has(p.key))
+  // Diyagramda temsil edilen TÜM key'ler (paylaşılan + iki taraf) — geri
+  // kalanı ("Direkler" gibi) leftoverParts'a düşer.
+  const mappedKeys = new Set()
+  Object.values(SHARED_ALIASES).forEach(keys => keys.forEach(k => mappedKeys.add(k)))
+  ROOF_ALIASES.forEach(k => mappedKeys.add(k))
+  Object.values(SIDE_ALIASES).forEach(sideMap => Object.values(sideMap).forEach(keys => keys.forEach(k => mappedKeys.add(k))))
+  const leftoverParts = parts.filter(p => !mappedKeys.has(p.key))
   const activePart = parts.find(p => p.key === activeKey) || null
-  const statusIdx = statusValue => Math.max(0, statuses.findIndex(s => s.value === statusValue))
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4">
-      <svg viewBox="0 0 200 424" className="w-full max-w-[200px] mx-auto sm:mx-0 flex-shrink-0">
-        <rect x="4" y="4" width="192" height="416" rx="28" className="fill-slate-50 stroke-slate-200" strokeWidth="1.5" />
-        {zones.map(z => {
-          const current = z.part ? value[z.part.key] || defaultVal : null
-          const fillClass = z.part ? ZONE_FILL_CLASSES[statusIdx(current) % ZONE_FILL_CLASSES.length] : "fill-transparent"
-          return (
-            <rect
-              key={z.zone}
-              x={z.x}
-              y={z.y}
-              width={z.w}
-              height={z.h}
-              rx="5"
-              className={`${fillClass} stroke-white transition-colors ${z.part ? "cursor-pointer hover:opacity-80" : "pointer-events-none"}`}
-              strokeWidth="3"
-              onClick={() => z.part && setActiveKey(z.part.key)}
-            />
-          )
-        })}
-        {zones
-          .filter(z => z.part && z.part.key === activeKey)
-          .map(z => (
-            <rect key={`${z.zone}-active`} x={z.x} y={z.y} width={z.w} height={z.h} rx="5" fill="none" stroke="#5a189a" strokeWidth="3.5" pointerEvents="none" />
-          ))}
-      </svg>
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <SideView side="sag" sideLabel="Sağ Yan" parts={parts} statuses={statuses} value={value} activeKey={activeKey} onZoneClick={setActiveKey} showRoofPin />
+        <SideView side="sol" sideLabel="Sol Yan" parts={parts} statuses={statuses} value={value} activeKey={activeKey} onZoneClick={setActiveKey} />
+      </div>
 
-      <div className="flex-1 min-w-0 flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {activePart ? (
           <div className="flex flex-col gap-1.5 p-3 rounded-lg bg-purple-50/60 border border-purple-100">
             <div className="flex items-center justify-between gap-2">
