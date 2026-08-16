@@ -229,20 +229,25 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
         </div>
 
         <div className="overflow-x-auto -mx-1">
-          <table className="w-full text-[10px] border-collapse min-w-[380px]">
+          <table className={`w-full text-[10px] border-collapse ${readOnly ? "" : "min-w-[380px]"}`}>
             <thead>
               <tr>
                 <th className="text-left font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100">Parça</th>
-                {statuses.map(s => (
-                  <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
-                    {s.label}
-                  </th>
-                ))}
+                {readOnly ? (
+                  <th className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
+                ) : (
+                  statuses.map(s => (
+                    <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
+                      {s.label}
+                    </th>
+                  ))
+                )}
               </tr>
             </thead>
             <tbody>
               {parts.map(p => {
                 const current = value[p.key] || defaultVal
+                const currentIdx = Math.max(0, statuses.findIndex(s => s.value === current))
                 return (
                   <tr
                     key={p.key}
@@ -250,25 +255,35 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                     className={`transition-colors ${readOnly ? "" : "cursor-pointer"} ${activeKey === p.key && !readOnly ? "bg-purple-50" : !readOnly ? "hover:bg-slate-50" : ""}`}
                   >
                     <td className="px-1.5 py-1 border-b border-slate-100 font-bold text-slate-700 whitespace-nowrap">{p.label}</td>
-                    {statuses.map((s, i) => {
-                      const selected = current === s.value
-                      return (
-                        <td key={s.value} className="px-1.5 py-1 border-b border-slate-100 text-center">
-                          <button
-                            type="button"
-                            title={s.label}
-                            disabled={readOnly}
-                            onClick={e => {
-                              e.stopPropagation()
-                              onSet(p.key, s.value)
-                              setActiveKey(p.key)
-                            }}
-                            className={`w-3.5 h-3.5 rounded-full border-2 transition-colors ${readOnly ? "cursor-default" : ""}`}
-                            style={selected ? { backgroundColor: statusColor(statuses, i), borderColor: "transparent" } : { backgroundColor: "#ffffff", borderColor: "#cbd5e1" }}
-                          />
-                        </td>
-                      )
-                    })}
+                    {readOnly ? (
+                      <td className="px-1.5 py-1 border-b border-slate-100">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: statusColor(statuses, currentIdx) }} />
+                          <span className="font-bold whitespace-nowrap" style={{ color: statusColor(statuses, currentIdx) }}>
+                            {statuses[currentIdx]?.label}
+                          </span>
+                        </span>
+                      </td>
+                    ) : (
+                      statuses.map((s, i) => {
+                        const selected = current === s.value
+                        return (
+                          <td key={s.value} className="px-1.5 py-1 border-b border-slate-100 text-center">
+                            <button
+                              type="button"
+                              title={s.label}
+                              onClick={e => {
+                                e.stopPropagation()
+                                onSet(p.key, s.value)
+                                setActiveKey(p.key)
+                              }}
+                              className="w-3.5 h-3.5 rounded-full border-2 transition-colors"
+                              style={selected ? { backgroundColor: statusColor(statuses, i), borderColor: "transparent" } : { backgroundColor: "#ffffff", borderColor: "#cbd5e1" }}
+                            />
+                          </td>
+                        )
+                      })
+                    )}
                   </tr>
                 )
               })}
@@ -276,16 +291,17 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
           </table>
         </div>
 
-        <label className={`flex items-center gap-2 pt-2 mt-2 border-t border-slate-100 ${readOnly ? "" : "cursor-pointer select-none"}`}>
-          <input
-            type="checkbox"
-            checked={allOriginal}
-            disabled={readOnly}
-            onChange={markAllOriginal}
-            className="w-3.5 h-3.5 rounded border-slate-300 text-[#5a189a] focus:ring-[#5a189a] focus:ring-offset-0"
-          />
-          <span className="text-[10px] font-bold text-slate-600">Aracın tüm parçaları orijinaldir</span>
-        </label>
+        {!readOnly && (
+          <label className="flex items-center gap-2 pt-2 mt-2 border-t border-slate-100 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={allOriginal}
+              onChange={markAllOriginal}
+              className="w-3.5 h-3.5 rounded border-slate-300 text-[#5a189a] focus:ring-[#5a189a] focus:ring-offset-0"
+            />
+            <span className="text-[10px] font-bold text-slate-600">Aracın tüm parçaları orijinaldir</span>
+          </label>
+        )}
       </div>
     </div>
   )

@@ -436,7 +436,47 @@ export default function OfferDetailPage() {
                                                 </div>
                                             ))}
 
-                                        {hasarVar ? (
+                                        {/* Kaporta durumu ribbon'u — 3 kademeli renklendirme
+                                            (2026-08-16, Gökay isteği): değişen parça varsa ağır
+                                            hasarlı (kırmızı), sadece boyalı/lokal boyalı parça
+                                            varsa orta hasarlı (sarı), hiçbiri yoksa hasarsız
+                                            (yeşil). Aşağıdaki detay rozet listeleri (boyalılar/
+                                            değişenler) hasarVar durumunda AYRICA gösterilmeye
+                                            devam ediyor. */}
+                                        {(() => {
+                                            const severity = degisenler.length > 0 ? "agir" : boyalilar.length > 0 ? "orta" : "yok"
+                                            const meta = {
+                                                yok: {
+                                                    bg: "bg-green-50/40", border: "border-green-100", icon: "text-green-600",
+                                                    title: "text-green-800", desc: "text-green-600",
+                                                    label: "Kusursuz / Hatasız Kaporta",
+                                                    text: "Araç kaportasında boyanan ya da değişen herhangi bir parça bulunmamaktadır.",
+                                                },
+                                                orta: {
+                                                    bg: "bg-amber-50/40", border: "border-amber-100", icon: "text-amber-600",
+                                                    title: "text-amber-800", desc: "text-amber-600",
+                                                    label: "Orta Hasarlı Kaporta",
+                                                    text: "Araç kaportasında boyalı ve/veya lokal boyalı parça bulunmaktadır.",
+                                                },
+                                                agir: {
+                                                    bg: "bg-red-50/40", border: "border-red-100", icon: "text-red-600",
+                                                    title: "text-red-800", desc: "text-red-600",
+                                                    label: "Ağır Hasarlı Kaporta",
+                                                    text: "Araç kaportasında değişen parça bulunmaktadır.",
+                                                },
+                                            }[severity]
+                                            return (
+                                                <div className={`flex items-center gap-3 p-4 ${meta.bg} border ${meta.border} rounded-sm ${hasarVar ? "mb-4" : ""}`}>
+                                                    <Award className={`${meta.icon} flex-shrink-0`} size={22} />
+                                                    <div>
+                                                        <p className={`text-xs font-bold ${meta.title}`}>{meta.label}</p>
+                                                        <p className={`text-[10px] ${meta.desc} font-medium mt-0.5`}>{meta.text}</p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })()}
+
+                                        {hasarVar && (
                                             <div className="space-y-4">
                                                 {boyalilar.length > 0 && (
                                                     <div>
@@ -468,14 +508,6 @@ export default function OfferDetailPage() {
                                                         </div>
                                                     </div>
                                                 )}
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-3 p-4 bg-green-50/40 border border-green-100 rounded-sm">
-                                                <Award className="text-green-600 flex-shrink-0" size={22} />
-                                                <div>
-                                                    <p className="text-xs font-bold text-green-800">Kusursuz / Hatasız Kaporta</p>
-                                                    <p className="text-[10px] text-green-600 font-medium mt-0.5">Araç kaportasında boyanan ya da değişen herhangi bir parça bulunmamaktadır.</p>
-                                                </div>
                                             </div>
                                         )}
 
