@@ -13,7 +13,7 @@ import {
     ArrowLeft, CheckCircle, XCircle, ShieldCheck,
     FileText, ChevronRight, Clock, Award, Eye,
     X, Star, MapPin, Activity, Video, Heart, History, MessageSquare,
-    AlertTriangle,
+    AlertTriangle, Package,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
@@ -345,11 +345,23 @@ export default function OfferDetailPage() {
                     {/* ── ORTA (8) ── */}
                             <div className="xl:col-span-8 space-y-4">
 
-                                <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm p-5 sm:p-6">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight leading-snug">
-                                            {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
-                                        </h1>
+                                <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                                    {/* Sayfa title bölümü — portfolio/:categorySlug/add sayfasındaki
+                                        panel başlığıyla (bkz. PortfolioCategoryFormPage.jsx "form"
+                                        slotu: bg-gray-50 border-b + ikon + uppercase kalın başlık +
+                                        mor nokta/alt yazı) AYNI görsel desen (2026-08-16, Gökay'ın
+                                        "sayfa title kısımlarını resimdeki gibi yap" isteği). */}
+                                    <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-start justify-between gap-3">
+                                        <div>
+                                            <h1 className="text-xs sm:text-sm font-bold text-gray-800 uppercase tracking-wide flex items-center gap-1.5">
+                                                <Package className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
+                                                {offer.portfolio_item?.title || [pf.marka, pf.model, pf.versiyon, pf.yil].filter(Boolean).join(" ") || demand?.title}
+                                            </h1>
+                                            <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block flex-shrink-0" />
+                                                {offer.portfolio_item?.category?.name || "Uzman Teklifi"}
+                                            </p>
+                                        </div>
                                         {(isOwner && demand?.status === "active") && (
                                             <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
                                                     className="flex-shrink-0 w-8 h-8 rounded flex items-center justify-center border border-gray-200 hover:border-red-300 hover:bg-red-50 transition-all disabled:opacity-50"
@@ -358,7 +370,8 @@ export default function OfferDetailPage() {
                                             </button>
                                         )}
                                     </div>
-                                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mt-1 mb-4">
+                                    <div className="p-5 sm:p-6">
+                                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mb-4">
                                         <MapPin size={11} className="text-purple-400 flex-shrink-0" />
                                         {[pf.ilce, pf.il].filter(Boolean).join(", ") || offer.portfolio_item?.district || "Türkiye"}
                                     </p>
@@ -393,6 +406,7 @@ export default function OfferDetailPage() {
                                                 <DottedRow label="Takas" value={pf.takas === "evet" ? "Var" : "Hayır"} />
                                             </div>
                                         </div>
+                                    </div>
                                     </div>
                                 </div>
 
