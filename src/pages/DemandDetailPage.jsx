@@ -16,7 +16,6 @@ import {
     ShieldCheck, Activity, HelpCircle, Timer,
     AlertTriangle, ChevronRight, X, MessageSquare, Star,
     Calendar, Plus, Pencil, Eye,
-    ListChecks, BadgeCheck, Wrench, FileText, ShieldAlert, Banknote,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
@@ -67,39 +66,6 @@ function CountdownBadge({ expiresAt }) {
     if (r.h > 0 || r.d > 0) parts.push(`${r.h}s`)
     parts.push(`${String(r.m).padStart(2, "0")}dk`)
     return <span className={`text-[10px] font-bold px-2.5 py-1.5 rounded border flex items-center gap-1.5 ${cls}`}><Timer size={10} />{parts.join(" ")}</span>
-}
-
-// ── Çoklu değer yardımcıları — "yil"/"versiyon" (donanım) gibi bazı
-// cascade alanları artık dizi olarak geliyor (bkz. flattenCascadeFeatures,
-// çoklu seçim destekleyen kademeler) — DottedRow/SpecCell'e ham dizi
-// vermek React'te ayraçsız yapışık render'a yol açar (2026-08-16 tespiti).
-const toArray = v => Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : [])
-const joinMulti = (v, sep = ", ") => toArray(v).join(sep)
-
-// ── Kart-grid özellik hücresi — "İstenen Araç Özellikleri" tarzı düzenli
-// grid görünümü için (2026-08-16, Gökay'ın "market/23 burayı biraz daha
-// düzenli hale getirelim" isteği, referans mockup). DottedRow'un yerini
-// ARANAN ARAÇ bölümünde alıyor; DottedRow emlak tarafında hâlâ kullanımda.
-function SpecCell({ label, value }) {
-    if (value === null || value === undefined || value === "") return null
-    return (
-        <div className="min-w-0">
-            <p className="text-[8px] font-bold text-gray-400 uppercase tracking-wider mb-1">{label}</p>
-            <div className="text-xs font-bold text-gray-800 leading-snug">{value}</div>
-        </div>
-    )
-}
-
-// ── "Ek Şartlar ve Belgeler" ikon kartı ─────────────────────────
-function ExtraCondCard({ icon, label, value, positive }) {
-    return (
-        <div className={`p-2.5 rounded border ${positive ? "bg-green-50/40 border-green-100" : "bg-gray-50 border-gray-100"}`}>
-            <p className={`flex items-center gap-1.5 text-[8px] font-bold uppercase tracking-wider mb-1 ${positive ? "text-green-700" : "text-gray-400"}`}>
-                {icon} {label}
-            </p>
-            <p className={`text-[10px] font-bold ${positive ? "text-green-800" : "text-gray-600"}`}>{value}</p>
-        </div>
-    )
 }
 
 // ── Noktalı çizgili satır ─────────────────────────────────────
@@ -388,16 +354,22 @@ export default function DemandDetailPage() {
                                     </p>
                                 )}
 
-                                {/* "Kabul Edilmez Hasar/Kaporta Durumları" bloğu buradan
-                                    kaldırıldı — yanlış alan anahtarı (features.kabul_edilemez)
-                                    kullanıyordu, gerçek anahtar features.mevcut_agir_sorunlar
-                                    (bkz. OfferDetailPage.jsx/VehicleFormPage.jsx'te aynı
-                                    anahtarın DOĞRU kullanımı) olduğu için hiçbir zaman
-                                    render olmuyordu. Doğru anahtarla, sağ paneldeki YENİ
-                                    "Ekspertiz ve Durum Kriterleri" kartının "Kabul
-                                    Edilmeyecek Durumlar" kutusunda yeniden hayata geçirildi
-                                    (2026-08-16, Gökay'ın "market/23 burayı biraz daha
-                                    düzenli hale getirelim" isteği). */}
+                                {features.kabul_edilemez?.length > 0 && (
+                                    <div>
+                                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                                            Kabul Edilmez Hasar / Kaporta Durumları
+                                        </p>
+                                        <div className="p-3 bg-red-50/40 border border-red-100 rounded flex items-start gap-2.5">
+                                            <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={15} />
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {features.kabul_edilemez.map(p => (
+                                                    <span key={p} className="text-[10px] font-bold px-2 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
@@ -651,169 +623,62 @@ export default function DemandDetailPage() {
                             </div>
                         )}
 
-                        {/* Aranan Araç Teknik Özellikleri — VASITA (2026-08-16 yeniden
-                            tasarlandı, Gökay'ın "market/23 burayı biraz daha düzenli
-                            hale getirelim" isteği + referans mockup). Eski DottedRow
-                            listesi hem vasıta hem emlak alanlarını TEK bir yığında
-                            karıştırıyordu VE bazı alan adları (kabul_edilemez,
-                            eksper_raporu_istiyorum, katilim_finansi, tramer_limit,
-                            tramer_bilgisi_istiyorum) şemadaki GERÇEK anahtarlarla
-                            (mevcut_agir_sorunlar, eksper_raporu_mevcut,
-                            katilim_finansi_uyumlu, tramer_bilgisi_paylasiyorum)
-                            eşleşmiyordu — bu yüzden o bloklar sessizce hiç render
-                            olmuyordu (canlı /api/demands/23 çıktısıyla doğrulandı).
-                            Aşağıda doğru anahtarlarla, 3 ayrı karta bölünmüş düzenli
-                            bir grid görünümü kuruldu. */}
-                        {isVasita && Object.keys(features).some(k => features[k]) && (
+                        {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
+                        {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
                             <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
                                 <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-                                    <Car size={13} className="text-purple-600" />
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">ARANAN ARAÇ TEKNİK ÖZELLİKLERİ</p>
-                                </div>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3">
-                                    {(features.marka || features.model) && (
-                                        <SpecCell label="Marka / Model" value={[features.marka, features.model].filter(Boolean).join(" / ")} />
-                                    )}
-                                    {joinMulti(features.yil).length > 0 && (
-                                        <SpecCell label="Model Yılı" value={joinMulti(features.yil, " veya ")} />
-                                    )}
-                                    {toArray(features.versiyon).length > 0 && (
-                                        <SpecCell label="Donanım Paketleri" value={
-                                            <span className="flex flex-col gap-0.5">
-                                                {toArray(features.versiyon).map((v, i) => (
-                                                    <span key={v}>{i > 0 && <span className="text-gray-400 font-semibold">veya </span>}{v}</span>
-                                                ))}
-                                            </span>
-                                        } />
-                                    )}
-                                    {features.km && (
-                                        <SpecCell label="Maksimum Kilometre" value={
-                                            <span className="inline-block text-[10px] font-bold text-red-600 bg-red-50 border border-red-100 px-2 py-1 rounded">{features.km}</span>
-                                        } />
-                                    )}
-                                    {features.renk && (
-                                        <SpecCell label="Renk Tercihi" value={
-                                            <span className="flex items-center gap-1.5">
-                                                <span className="w-2.5 h-2.5 rounded-full border border-gray-300 bg-white inline-block flex-shrink-0" />
-                                                {features.renk}
-                                            </span>
-                                        } />
-                                    )}
-                                    {features.vites && <SpecCell label="Vites Tipi" value={features.vites} />}
-                                    {features.yakit && (
-                                        <SpecCell label="Yakıt Tipi" value={
-                                            <span className="inline-block text-[10px] font-bold text-gray-600 bg-gray-100 border border-gray-200 px-2 py-1 rounded">{features.yakit}</span>
-                                        } />
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Ekspertiz ve Durum Kriterleri — VASITA */}
-                        {isVasita && (features.boya_durumu || features.degisen_parca || toArray(features.mevcut_agir_sorunlar).length > 0) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
-                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-                                    <ListChecks size={13} className="text-purple-600" />
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">EKSPERTİZ VE DURUM KRİTERLERİ</p>
-                                </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {(features.boya_durumu || features.degisen_parca) && (
-                                        <div className="p-3 bg-blue-50/50 border border-blue-100 rounded">
-                                            <p className="text-[9px] font-bold text-blue-700 uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                                                <BadgeCheck size={12} /> Kabul Edilebilir Toleranslar
-                                            </p>
-                                            <div className="space-y-1.5">
-                                                {features.boya_durumu && (
-                                                    <div className="flex items-center justify-between gap-2 text-[10px]">
-                                                        <span className="text-gray-500 font-semibold flex-shrink-0">Boya Durumu</span>
-                                                        <span className="font-bold text-gray-800 text-right">
-                                                            {features.boya_degisen_tipi?.includes("Boyalı") ? "Boyalı Olabilir" : "Boyasız Olmalı"}
-                                                            <span className="text-blue-600"> ({features.boya_durumu})</span>
-                                                        </span>
-                                                    </div>
-                                                )}
-                                                {features.degisen_parca && (
-                                                    <div className="flex items-center justify-between gap-2 text-[10px]">
-                                                        <span className="text-gray-500 font-semibold flex-shrink-0">Değişen Durumu</span>
-                                                        <span className="font-bold text-gray-800 text-right">
-                                                            {features.boya_degisen_tipi?.includes("Değişen") ? "Değişen Olabilir" : "Değişen Olmamalı"}
-                                                            <span className="text-blue-600"> ({features.degisen_parca})</span>
-                                                        </span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-                                    {toArray(features.mevcut_agir_sorunlar).length > 0 && (
-                                        <div className="p-3 bg-red-50/40 border border-red-100 rounded">
-                                            <p className="text-[9px] font-bold text-red-700 uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                                                <AlertTriangle size={12} /> Kabul Edilmeyecek Durumlar
-                                            </p>
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {toArray(features.mevcut_agir_sorunlar).map(p => (
-                                                    <span key={p} className="text-[9px] font-bold px-2 py-1 bg-white border border-red-200 text-red-700 rounded">{p}</span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Ek Şartlar ve Belgeler — VASITA */}
-                        {isVasita && (features.agir_bakim_yapildi != null || features.eksper_raporu_mevcut != null || features.tramer_bilgisi_paylasiyorum != null || features.katilim_finansi_uyumlu != null) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2.5">Ek Şartlar ve Belgeler</p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {features.agir_bakim_yapildi != null && (
-                                        <ExtraCondCard icon={<Wrench size={13} />} label="Ağır Bakım" value={features.agir_bakim_yapildi ? "Yapılmış Olmalı" : "Farketmez"} positive={!!features.agir_bakim_yapildi} />
-                                    )}
-                                    {features.eksper_raporu_mevcut != null && (
-                                        <ExtraCondCard icon={<FileText size={13} />} label="Ekspertiz Raporu" value={features.eksper_raporu_mevcut ? "İstenmeli" : "Farketmez"} positive={!!features.eksper_raporu_mevcut} />
-                                    )}
-                                    {features.tramer_bilgisi_paylasiyorum != null && (
-                                        <ExtraCondCard icon={<ShieldAlert size={13} />} label="Tramer Bilgisi" value={features.tramer_bilgisi_paylasiyorum ? "Paylaşılmalı" : "Farketmez"} positive={!!features.tramer_bilgisi_paylasiyorum} />
-                                    )}
-                                    {features.katilim_finansi_uyumlu != null && (
-                                        <ExtraCondCard icon={<Banknote size={13} />} label="Finansman" value={features.katilim_finansi_uyumlu ? "Katılım Finansına Uygun" : "Farketmez"} positive={!!features.katilim_finansi_uyumlu} />
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Aranan Gayrimenkul Kriterleri — EMLAK (görsel olarak aynı kart
-                            stiline getirildi, ama alan anahtarları vasıta tarafındaki gibi
-                            canlı veriyle doğrulanmadığı için DOKUNULMADI — mevcut DottedRow
-                            listesi olduğu gibi korundu). */}
-                        {isEmlak && Object.keys(features).some(k => features[k]) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
-                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-                                    <Building2 size={13} className="text-amber-600" />
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">ARANAN GAYRIMENKUL KRİTERLERİ</p>
+                                    {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                        {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
+                                    </p>
                                 </div>
                                 <div>
                                     <div>
-                                        <DottedRow label="Emlak Tipi" value={features.emlak_tipi} isPurple />
+                                        <DottedRow label="Aranan Marka" value={features.marka} isPurple />
+                                        <DottedRow label="Model / Seri" value={features.model} />
+                                        <DottedRow label="Model Yılı" value={features.yil} />
+                                        <DottedRow label="Şanzıman" value={features.vites} />
+                                        <DottedRow label="Yakıt Tipi" value={features.yakit} />
+                                        <DottedRow label="Kilometre" value={features.km} isRed />
+                                        <DottedRow label="Renk Tercihi" value={features.renk} />
+                                        <DottedRow label="Emlak Tipi" value={features.emlak_tipi} />
                                         <DottedRow label="Oda Sayısı" value={features.oda_sayisi} />
                                         <DottedRow label="Metrekare" value={features.metrekare && `${features.metrekare} m²`} />
                                         <DottedRow label="Katılım Finansı" value={features.katilim_finansi ? "Uygundur" : null} isGreen />
                                         <DottedRow label="Takas Durumu" value={features.takas === "evet" ? "Takas Düşünülebilir" : features.takas === "hayir" ? "Takas Yok" : null} />
+                                        <DottedRow label="Boya Toleransı" value={features.boya_durumu} />
+                                        <DottedRow label="Değişen Toleransı" value={features.degisen_parca} />
+                                        <DottedRow label="Tramer Durumu" value={features.tramer_bilgisi_istiyorum ? "Tramer Kaydı Görmek İstiyorum" : null} />
+                                        <DottedRow label="Max Tramer" value={features.tramer_limit && `${Number(features.tramer_limit).toLocaleString("tr-TR")} TL`} isRed />
                                         <DottedRow label="Kat" value={features.kat} />
                                         <DottedRow label="Isıtma" value={features.isitma} />
                                         <DottedRow label="Yapı Yaşı" value={features.yapi_yasi} />
                                     </div>
 
-                                    {features.katilim_finansi && (
+                                    {(features.eksper_raporu_istiyorum || features.katilim_finansi) && (
                                         <div className="mt-3 space-y-2">
-                                            <div className="flex items-start gap-2 p-2.5 border border-green-100 bg-green-50/30 rounded">
-                                                <Star className="text-green-600 mt-0.5 flex-shrink-0" size={13} />
-                                                <div>
-                                                    <p className="text-[10px] font-bold text-green-950">Katılım Finansı Uyumlu</p>
-                                                    <p className="text-[9px] text-green-700 font-medium mt-0.5 leading-relaxed">
-                                                        Faizsiz finansman kuruluşlarıyla çalışmaya uygunluk aranıyor.
-                                                    </p>
+                                            {features.eksper_raporu_istiyorum && (
+                                                <div className="flex items-start gap-2 p-2.5 border border-purple-100 bg-purple-50/30 rounded">
+                                                    <ShieldCheck className="text-purple-600 mt-0.5 flex-shrink-0" size={13} />
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-purple-950">TSE Onaylı Ekspertiz Zorunlu</p>
+                                                        <p className="text-[9px] text-purple-700 font-medium mt-0.5 leading-relaxed">
+                                                            Alıcı, satım öncesinde güncel ekspertiz raporu talep etmektedir.
+                                                        </p>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            )}
+                                            {features.katilim_finansi && (
+                                                <div className="flex items-start gap-2 p-2.5 border border-green-100 bg-green-50/30 rounded">
+                                                    <Star className="text-green-600 mt-0.5 flex-shrink-0" size={13} />
+                                                    <div>
+                                                        <p className="text-[10px] font-bold text-green-950">Katılım Finansı Uyumlu</p>
+                                                        <p className="text-[9px] text-green-700 font-medium mt-0.5 leading-relaxed">
+                                                            Faizsiz finansman kuruluşlarıyla çalışmaya uygunluk aranıyor.
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
