@@ -27,15 +27,17 @@ import vehicleMoldImg from "./assets/vehicle-mold.png"
 //    gerçek görsel hem de referanstaki tıklanabilirlik ipucu bir arada.
 //
 // Kalıptaki 13 gerçek parçadan sadece 9'u veri modelimizdeki alanlarla
-// eşleşiyor (bkz. önceki sürümdeki AYNI not): orta sütun (5 parça, taraf
-// ayrımı yok) → Ön Tampon / Kaput / Tavan / Bagaj / Arka Tampon; sol sütun
-// (4 parça, TEK bir yandan-görünüm olduğu için sadece BİR tarafı temsil
-// edebiliyor) → Sağ Ön Çamurluk / Sağ Ön Kapı / Sağ Arka Kapı / Sağ Arka
-// Çamurluk. Sağdaki tablo İSE TÜM parçaları (eşlenmemiş Sol taraf ve
-// "Direkler" gibi parçalar dahil) satır satır listeler — diyagramda şekli
-// olmayan parçalar için de durum seçimi tablodan yapılabilir, veri kaybı
-// yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ field.key altında TEK bir obje:
-// { [parçaKey]: durumValue }.
+// eşleşiyor: orta sütun (5 parça, taraf ayrımı yok) → Ön Tampon / Kaput /
+// Tavan / Bagaj / Arka Tampon; sol sütun (4 parça, TEK bir yandan-görünüm
+// olduğu için sadece BİR tarafı temsil edebiliyor) → Sol Ön Çamurluk / Sol
+// Ön Kapı / Sol Arka Kapı / Sol Arka Çamurluk (Gökay'ın "sağ tıklanınca sol
+// işaretleniyor, sağda plus işareti yok" düzeltmesine göre — kalıptaki bu
+// tek yandan-görünüm gerçekte aracın SOL tarafı, önceki sürümde yanlışlıkla
+// "sag_*" anahtarlarına bağlıydı). Sağdaki tablo İSE TÜM parçaları
+// (eşlenmemiş Sağ taraf ve "Direkler" gibi parçalar dahil) satır satır
+// listeler — diyagramda şekli olmayan parçalar için de durum seçimi
+// tablodan yapılabilir, veri kaybı yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ
+// field.key altında TEK bir obje: { [parçaKey]: durumValue }.
 const ORIGINAL_WIDTH = 367.35999
 const ORIGINAL_HEIGHT = 272.64001
 const ROTATED_VIEWBOX = `0 0 ${ORIGINAL_HEIGHT} ${ORIGINAL_WIDTH}`
@@ -67,33 +69,43 @@ const MAPPED_ZONES = [
     d: "M 319.28516 89.496094 L 317.17578 91.607422 L 317.31641 178.42773 L 319.84961 180.67969 L 335.46875 180.53906 L 337.4375 178.28711 L 337.4375 92.029297 L 335.04688 89.636719 L 319.28516 89.496094 z M 326.84961 93.277344 C 330.73104 93.283207 331.10547 97.023438 331.10547 97.023438 L 331.14062 107.29688 C 331.14062 107.29687 330.49654 110.9903 326.79688 110.9375 C 323.09721 110.88473 322.45117 107.40234 322.45117 107.40234 L 322.38086 96.777344 C 322.38086 96.777344 322.96817 93.271444 326.84961 93.277344 z M 326.81445 159.25586 C 330.29719 159.31449 331.17578 162.98438 331.17578 162.98438 L 331.10547 173.39844 C 331.10547 173.39844 330.10961 176.71671 326.74414 176.75781 C 323.37867 176.79885 322.52148 173.43359 322.52148 173.43359 L 322.31055 162.84375 C 322.31055 162.84375 323.33172 159.19726 326.81445 159.25586 z ",
   },
   {
-    keys: ["sag_on_camurluk"],
+    keys: ["sol_on_camurluk"],
     marker: [68.95, 241.8],
     d: "m 56.715924,229.64974 c 0,0 -1.562522,3.38 -2.001987,5.0964 -0.439466,1.7164 -0.634806,5.20202 -0.634806,5.20202 l -3.582058,1.39302 v 10.14917 l 2.537291,5e-5 0.02488,2.46267 17.393943,0.0746 c 0,0 -0.06663,-7.92463 4.907906,-14.15442 6.178222,-7.73723 12.051085,-9.07921 12.051085,-9.07921 v -1.14427 z",
   },
   {
-    keys: ["sag_on_kapi"],
+    keys: ["sol_on_kapi"],
     marker: [146.7, 219.45],
     d: "M 192.13672 184.77539 C 192.13672 184.77539 171.05745 185.38659 142.26172 198.65039 C 118.0444 209.8053 101.29297 229.94922 101.29297 229.94922 C 101.29297 229.94922 110.38806 232.23282 115.23047 238.91602 C 120.07287 245.5992 120.79492 253.92773 120.79492 253.92773 L 178.60547 254.12695 C 178.60547 254.12695 182.03294 231.26402 184.24414 219.93164 C 186.54368 208.1465 192.13672 184.77539 192.13672 184.77539 z M 187.95898 188.25781 L 181.58984 217.41016 L 120.35938 217 C 120.35938 217 136.92234 204.37693 153.97852 197.89258 C 174.31971 190.15934 187.95898 188.25781 187.95898 188.25781 z ",
   },
   {
-    keys: ["sag_arka_kapi"],
+    keys: ["sol_arka_kapi"],
     marker: [217.25, 219.25],
     d: "M 194.52539 184.57617 C 194.52539 184.57617 189.15748 207.17706 186.87109 218.52734 C 184.51408 230.22824 180.5957 253.72852 180.5957 253.72852 L 230.54492 253.92773 C 230.54492 253.92773 230.62943 244.00261 237.41211 237.40234 C 244.1948 230.80208 253.92773 229.25195 253.92773 229.25195 L 253.92773 226.66406 L 236.2168 184.57617 L 194.52539 184.57617 z M 197.41211 187.85938 L 233.23242 187.95898 L 245.27148 217.3125 L 190.84375 217.01367 L 197.41211 187.85938 z ",
   },
   {
-    keys: ["sag_arka_camurluk"],
+    keys: ["sol_arka_camurluk"],
     marker: [284.65, 241.8],
     d: "m 264.96038,229.59999 -0.0124,1.29352 c 0,0 7.3661,2.58006 12.27131,9.03071 4.90521,6.45066 4.9176,14.05367 4.9176,14.05367 l 15.89538,0.0497 c 0,0 -0.0236,-2.34918 2.10745,-3.88316 2.13099,-1.53399 4.23578,-1.76356 4.23578,-1.76356 l -0.0995,-7.38799 -5.07458,-4.87558 v -6.46761 z",
   },
 ]
 
-// Tailwind JIT tarayıcısı çalışma anında türetilen class string'lerini
-// TESPİT EDEMEDİĞİ için (bkz. bu dosyanın önceki sürümlerindeki AYNI not)
-// tüm fill/bg sınıfları TAM, sabit string olarak yazılı — index 0
-// (varsayılan/"Orijinal" durum) SEFFAF: kalıp fotoğrafı olduğu gibi görünür.
-const ZONE_FILL_CLASSES = ["fill-transparent", "fill-amber-400/70", "fill-purple-400/70", "fill-red-400/70", "fill-blue-400/70", "fill-emerald-400/70"]
-const ZONE_BG_CLASSES = ["bg-gray-200", "bg-amber-400", "bg-purple-400", "bg-red-400", "bg-blue-400", "bg-emerald-400"]
+// Renkler artık admin'in ComponentStatusEditor'daki renk kutusundan
+// BAĞIMSIZ olarak belirlediği status.color'dan (hex) geliyor — atanmamış
+// durumlar için DEFAULT_STATUS_COLORS'tan pozisyona göre düşer (2026-08-16,
+// Gökay'ın "değişen ve lokal boya renklerini bağımsız belirleyebilelim"
+// isteği; DEFAULT_STATUS_COLORS admin/ComponentStatusEditor.jsx'teki AYNI
+// sabitle birebir aynı — bu repoların manuel ikili bakım geleneğine uyar).
+// Tailwind'in sabit paletine sığmayan keyfi hex değerler olabileceği için
+// TÜM renkli render inline style ile yapılıyor — Tailwind class'ları burada
+// kullanılmıyor (JIT purge riski de bu şekilde ortadan kalkıyor, bkz. bu
+// dosyanın önceki sürümlerindeki AYNI notun konusu). İLK durum (index 0,
+// "varsayılan/sorunsuz") diyagramda HER ZAMAN şeffaf gösterilir — kendi
+// rengi ne olursa olsun, kalıp fotoğrafı olduğu gibi görünsün diye.
+const DEFAULT_STATUS_COLORS = ["#d1d5db", "#fbbf24", "#c084fc", "#f87171", "#60a5fa", "#34d399"]
+function statusColor(statuses, i) {
+  return statuses[i]?.color || DEFAULT_STATUS_COLORS[i % DEFAULT_STATUS_COLORS.length]
+}
 
 function findPart(keys, parts) {
   return parts.find(p => keys.includes(p.key)) || null
@@ -133,7 +145,8 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                   d={z.d}
                   fillRule="evenodd"
                   onClick={() => setActiveKey(part.key)}
-                  className={`cursor-pointer transition-colors ${ZONE_FILL_CLASSES[idx % ZONE_FILL_CLASSES.length]} ${
+                  style={{ fill: idx === 0 ? "transparent" : statusColor(statuses, idx), fillOpacity: idx === 0 ? 1 : 0.7 }}
+                  className={`cursor-pointer transition-colors ${
                     isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
                   }`}
                 >
@@ -154,7 +167,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
         <div className="flex flex-wrap gap-x-3 gap-y-1 mb-3">
           {statuses.map((s, i) => (
             <div key={s.value} className="flex items-center gap-1.5">
-              <div className={`w-2.5 h-2.5 rounded-full ${ZONE_BG_CLASSES[i % ZONE_BG_CLASSES.length]}`} />
+              <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: statusColor(statuses, i) }} />
               <span className="text-[9px] font-bold text-slate-500">{s.label}</span>
             </div>
           ))}
@@ -194,9 +207,8 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                               onSet(p.key, s.value)
                               setActiveKey(p.key)
                             }}
-                            className={`w-4 h-4 rounded-full border-2 transition-colors ${
-                              selected ? `${ZONE_BG_CLASSES[i % ZONE_BG_CLASSES.length]} border-transparent` : "bg-white border-slate-300 hover:border-slate-400"
-                            }`}
+                            className="w-4 h-4 rounded-full border-2 transition-colors"
+                            style={selected ? { backgroundColor: statusColor(statuses, i), borderColor: "transparent" } : { backgroundColor: "#ffffff", borderColor: "#cbd5e1" }}
                           />
                         </td>
                       )
