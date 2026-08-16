@@ -7,70 +7,83 @@ import vehicleMoldImg from "./assets/vehicle-mold.png"
 // AYNI görsel/mantık — bu repoların manuel ikili bakım geleneğine uyar (bkz.
 // CascadePreview.jsx/CascadeField AYNI desen notu).
 //
-// DÖRDÜNCÜ ve GÜNCEL tasarım (2026-08-16): Gökay'ın gönderdiği referans
-// görsel — car.svg'nin İÇİNE GÖMÜLÜ tam kalıp fotoğrafı (13 parçanın
-// hepsinin gerçek konumunda, tek bir görselde) — TEK GERÇEK KAYNAK olarak
-// kullanılıyor ("parçaları arabanın tam kalıbı üzerinde göster"). Önceki
-// sürümler (kırpılmış tek-bant görseller, ayrı diyagram grupları, elle
-// çizilmiş şematik üstten görünüm) hep bu tam görselin PARÇALARINI ya da
-// YERİNE GEÇEN bir çizim kullanıyordu — artık car.svg'nin <image> içindeki
-// orijinal, tam çözünürlüklü PNG'si (assets/vehicle-mold.png, car.svg'den
-// AYNEN çıkarıldı, yeniden çizilmedi) doğrudan arka plan olarak render
-// ediliyor ve 13 gerçek <path> şekli AYNI koordinat sisteminde (viewBox
-// "0 0 367.35999 272.64001", car.svg'nin kendi viewBox'ı) üzerine
-// bindiriliyor — hiçbir kırpma/ayrı diyagram/ayna YOK, hepsi TEK SVG.
-//
-// "İlk başta hepsi orijinal rengi olan gri olsun" isteğine göre dinlenme
-// halinde (durum = "Orijinal"/ilk durum) parçalar SEFFAF bırakılıyor —
-// alttaki kalıp fotoğrafı olduğu gibi görünüyor; sadece başka bir durum
-// seçildiğinde yarı saydam renkli dolgu beliriyor.
+// BEŞİNCİ ve GÜNCEL tasarım (2026-08-16): Gökay'ın "resim çok güzel olmuş,
+// şablonumuz kesinlikle bu" onayıyla bir önceki sürümdeki gerçek kalıp
+// fotoğrafı (assets/vehicle-mold.png, car.svg'nin İÇİNE GÖMÜLÜ orijinal PNG
+// — aynen çıkarıldı, yeniden çizilmedi) TEK GERÇEK KAYNAK olarak kalıyor.
+// Bu sürümde İKİ ekleme yapıldı:
+// 1) "Bu resmi sağ tarafa doğru, ön tampon yukarı bakacak şekilde 90 derece
+//    döndür" isteğine göre TÜM diyagram (fotoğraf + path'ler) tek bir SVG
+//    <g transform="translate(H,0) rotate(90)"> sarmalıyla saat yönünde 90°
+//    döndürülüyor — path'lerin "d" verisi DEĞİŞMEDİ (car.svg'den aynen),
+//    sadece render sırasında döndürülüyor. viewBox buna göre yer değiştirdi
+//    (genişlik/yükseklik yer değiştirdi: "0 0 272.64001 367.35999").
+// 2) Gökay'ın ilk gönderdiği referans görseldeki modül yapısı (diyagram
+//    üzerinde "+" işaretçiler + sağda parça×durum radyo tablosu) eklendi —
+//    daha önce bu yapı elle çizilmiş şematik bir araçla denenmiş ve "svg
+//    resmi hiç olmamış" denilmişti; bu kez İŞARETÇİLER gerçek kalıp
+//    fotoğrafının ÜZERİNE, her eşlenmiş parçanın gerçek path'inin ağırlık
+//    merkezine yerleştiriliyor (bkz. MAPPED_ZONES[].marker), böylece hem
+//    gerçek görsel hem de referanstaki tıklanabilirlik ipucu bir arada.
 //
 // Kalıptaki 13 gerçek parçadan sadece 9'u veri modelimizdeki alanlarla
-// eşleşiyor: orta bant (5 parça, taraf ayrımı yok) → Ön Tampon / Kaput /
-// Tavan / Bagaj / Arka Tampon; alt bant (4 parça, TEK bir yandan-görünüm
-// olduğu için sadece BİR tarafı temsil edebiliyor) → Sağ Ön Çamurluk / Sağ
-// Ön Kapı / Sağ Arka Kapı / Sağ Arka Çamurluk. Sol taraf karşılıkları ve
-// diyagramda hiç şekli olmayan parçalar (ör. "Direkler") altta "Diyagramda
-// Yok" listesinde gösterilir — hiçbir veri kaybolmaz, sadece görselleşmez
-// ("hızlıca uyarla" isteğine uygun, pragmatik kapsam). VERİ FORMATI
-// DEĞİŞMEDİ — hâlâ field.key altında TEK bir obje: { [parçaKey]: durumValue }.
-const CAR_VIEWBOX = "0 0 367.35999 272.64001"
+// eşleşiyor (bkz. önceki sürümdeki AYNI not): orta sütun (5 parça, taraf
+// ayrımı yok) → Ön Tampon / Kaput / Tavan / Bagaj / Arka Tampon; sol sütun
+// (4 parça, TEK bir yandan-görünüm olduğu için sadece BİR tarafı temsil
+// edebiliyor) → Sağ Ön Çamurluk / Sağ Ön Kapı / Sağ Arka Kapı / Sağ Arka
+// Çamurluk. Sağdaki tablo İSE TÜM parçaları (eşlenmemiş Sol taraf ve
+// "Direkler" gibi parçalar dahil) satır satır listeler — diyagramda şekli
+// olmayan parçalar için de durum seçimi tablodan yapılabilir, veri kaybı
+// yok. VERİ FORMATI DEĞİŞMEDİ — hâlâ field.key altında TEK bir obje:
+// { [parçaKey]: durumValue }.
+const ORIGINAL_WIDTH = 367.35999
+const ORIGINAL_HEIGHT = 272.64001
+const ROTATED_VIEWBOX = `0 0 ${ORIGINAL_HEIGHT} ${ORIGINAL_WIDTH}`
 
 const MAPPED_ZONES = [
   {
     keys: ["on_tampon"],
+    marker: [29.0, 134.1],
     d: "M 22.716797 87.515625 C 22.296634 87.522598 21.333968 87.660863 20.349609 88.650391 C 18.91418 90.093358 19.253906 91.267578 19.253906 91.267578 L 19.335938 177.63477 C 19.335938 177.63477 19.448577 178.70584 20.216797 179.66211 C 21.039875 180.68636 21.951172 180.67969 21.951172 180.67969 L 36.386719 180.67969 C 36.386719 180.67969 37.523747 180.34715 38.123047 179.48242 C 38.624777 178.75847 38.697266 177.44336 38.697266 177.44336 L 38.837891 90.621094 C 38.837891 90.621094 38.755873 89.872097 37.779297 88.794922 C 36.706881 87.612035 36.023438 87.666016 36.023438 87.666016 L 22.9375 87.525391 C 22.9375 87.525391 22.856851 87.513301 22.716797 87.515625 z M 25.505859 94.095703 C 25.598184 94.09356 25.694486 94.098364 25.792969 94.109375 C 27.085788 94.253927 29.44209 94.004073 31.59375 96.056641 C 33.238942 97.626066 33.419922 99.626953 33.419922 99.626953 L 33.630859 113.98047 C 33.630859 113.98047 33.622256 114.9193 33.265625 114.93945 C 32.179552 115.00075 31.873047 114.75391 31.873047 114.75391 C 31.873047 114.75391 27.182479 112.31792 25.787109 111.06445 C 24.415057 109.83192 23.570312 107.29688 23.570312 107.29688 L 23.429688 95.546875 C 23.429688 95.546875 24.120994 94.127857 25.505859 94.095703 z M 32.515625 155.22266 C 33.299725 155.25354 33.490234 156.05469 33.490234 156.05469 L 33.560547 170.54883 C 33.560547 170.54883 33.140974 173.10912 31.376953 174.57031 C 29.875493 175.81401 27.270581 176.18103 26.34375 176.27734 C 23.558501 176.56678 23.535156 174.98047 23.535156 174.98047 L 23.675781 163.01953 C 23.675781 163.01953 23.895145 160.70174 25.552734 159.52539 C 26.51302 158.8439 29.310117 157.02741 31.041016 155.80469 C 31.680208 155.35316 32.159216 155.20862 32.515625 155.22266 z ",
   },
   {
     keys: ["kaput", "on_kaput"],
+    marker: [83.15, 135.0],
     d: "m 117.92046,86.540673 c 0,0 -27.053425,1.880421 -36.892985,2.644471 -13.060508,1.01416 -22.067244,2.843475 -22.067244,2.843475 0,0 -10.741363,7.973941 -10.764815,42.637111 -0.02345,34.66318 10.483382,43.05927 10.483382,43.05927 0,0 7.22345,2.25146 18.785659,3.16612 9.89172,0.7825 40.596723,2.60325 40.596723,2.60325 0,0 -8.1719,-17.84824 -7.63248,-48.07884 0.53941,-30.23061 7.49176,-48.874857 7.49176,-48.874857 z",
   },
   {
     keys: ["tavan"],
+    marker: [213.0, 134.95],
     d: "m 189.9486,103.18318 0.0995,63.38253 c 0,0 15.19058,-0.96185 22.83562,-0.94527 7.64504,0.0166 23.03462,1.04477 23.03462,1.04477 l 0.19901,-63.28304 c 0,0 -15.38958,1.02819 -23.08438,0.99502 -7.69479,-0.0332 -23.08437,-1.19401 -23.08437,-1.19401 z",
   },
   {
     keys: ["bagaj"],
+    marker: [292.8, 135.0],
     d: "m 280.30735,91.887902 c 0,0 5.17133,-1.254722 7.91531,-1.653419 2.74397,-0.398697 8.54853,-0.738762 8.54853,-0.738762 0,0 8.76334,18.904069 8.51335,45.873599 -0.26826,28.94071 -8.37264,45.02929 -8.37264,45.02929 0,0 -4.78044,0.25228 -8.05779,-0.2551 -3.86275,-0.598 -8.40604,-1.99637 -8.40604,-1.99637 0,0 6.79778,-20.31105 6.96547,-42.84819 0.16456,-22.11684 -7.10619,-43.411048 -7.10619,-43.411048 z",
   },
   {
     keys: ["arka_tampon"],
+    marker: [327.3, 135.1],
     d: "M 319.28516 89.496094 L 317.17578 91.607422 L 317.31641 178.42773 L 319.84961 180.67969 L 335.46875 180.53906 L 337.4375 178.28711 L 337.4375 92.029297 L 335.04688 89.636719 L 319.28516 89.496094 z M 326.84961 93.277344 C 330.73104 93.283207 331.10547 97.023438 331.10547 97.023438 L 331.14062 107.29688 C 331.14062 107.29687 330.49654 110.9903 326.79688 110.9375 C 323.09721 110.88473 322.45117 107.40234 322.45117 107.40234 L 322.38086 96.777344 C 322.38086 96.777344 322.96817 93.271444 326.84961 93.277344 z M 326.81445 159.25586 C 330.29719 159.31449 331.17578 162.98438 331.17578 162.98438 L 331.10547 173.39844 C 331.10547 173.39844 330.10961 176.71671 326.74414 176.75781 C 323.37867 176.79885 322.52148 173.43359 322.52148 173.43359 L 322.31055 162.84375 C 322.31055 162.84375 323.33172 159.19726 326.81445 159.25586 z ",
   },
   {
     keys: ["sag_on_camurluk"],
+    marker: [68.95, 241.8],
     d: "m 56.715924,229.64974 c 0,0 -1.562522,3.38 -2.001987,5.0964 -0.439466,1.7164 -0.634806,5.20202 -0.634806,5.20202 l -3.582058,1.39302 v 10.14917 l 2.537291,5e-5 0.02488,2.46267 17.393943,0.0746 c 0,0 -0.06663,-7.92463 4.907906,-14.15442 6.178222,-7.73723 12.051085,-9.07921 12.051085,-9.07921 v -1.14427 z",
   },
   {
     keys: ["sag_on_kapi"],
+    marker: [146.7, 219.45],
     d: "M 192.13672 184.77539 C 192.13672 184.77539 171.05745 185.38659 142.26172 198.65039 C 118.0444 209.8053 101.29297 229.94922 101.29297 229.94922 C 101.29297 229.94922 110.38806 232.23282 115.23047 238.91602 C 120.07287 245.5992 120.79492 253.92773 120.79492 253.92773 L 178.60547 254.12695 C 178.60547 254.12695 182.03294 231.26402 184.24414 219.93164 C 186.54368 208.1465 192.13672 184.77539 192.13672 184.77539 z M 187.95898 188.25781 L 181.58984 217.41016 L 120.35938 217 C 120.35938 217 136.92234 204.37693 153.97852 197.89258 C 174.31971 190.15934 187.95898 188.25781 187.95898 188.25781 z ",
   },
   {
     keys: ["sag_arka_kapi"],
+    marker: [217.25, 219.25],
     d: "M 194.52539 184.57617 C 194.52539 184.57617 189.15748 207.17706 186.87109 218.52734 C 184.51408 230.22824 180.5957 253.72852 180.5957 253.72852 L 230.54492 253.92773 C 230.54492 253.92773 230.62943 244.00261 237.41211 237.40234 C 244.1948 230.80208 253.92773 229.25195 253.92773 229.25195 L 253.92773 226.66406 L 236.2168 184.57617 L 194.52539 184.57617 z M 197.41211 187.85938 L 233.23242 187.95898 L 245.27148 217.3125 L 190.84375 217.01367 L 197.41211 187.85938 z ",
   },
   {
     keys: ["sag_arka_camurluk"],
+    marker: [284.65, 241.8],
     d: "m 264.96038,229.59999 -0.0124,1.29352 c 0,0 7.3661,2.58006 12.27131,9.03071 4.90521,6.45066 4.9176,14.05367 4.9176,14.05367 l 15.89538,0.0497 c 0,0 -0.0236,-2.34918 2.10745,-3.88316 2.13099,-1.53399 4.23578,-1.76356 4.23578,-1.76356 l -0.0995,-7.38799 -5.07458,-4.87558 v -6.46761 z",
   },
 ]
@@ -86,77 +99,59 @@ function findPart(keys, parts) {
   return parts.find(p => keys.includes(p.key)) || null
 }
 
+function Marker({ cx, cy, active, onClick }) {
+  return (
+    <g onClick={onClick} className="cursor-pointer">
+      <circle cx={cx} cy={cy} r="6.5" className={`transition-colors ${active ? "fill-white stroke-[#5a189a]" : "fill-white stroke-blue-400 hover:stroke-[#5a189a]"}`} strokeWidth="1.5" />
+      <line x1={cx - 3} y1={cy} x2={cx + 3} y2={cy} className={active ? "stroke-[#5a189a]" : "stroke-blue-400"} strokeWidth="1.5" />
+      <line x1={cx} y1={cy - 3} x2={cx} y2={cy + 3} className={active ? "stroke-[#5a189a]" : "stroke-blue-400"} strokeWidth="1.5" />
+    </g>
+  )
+}
+
 export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet }) {
   const [activeKey, setActiveKey] = useState(null)
   const defaultVal = statuses[0]?.value
 
   if (!parts.length || !statuses.length) return null
 
-  const mappedKeys = new Set()
-  MAPPED_ZONES.forEach(z => z.keys.forEach(k => mappedKeys.add(k)))
-  const leftoverParts = parts.filter(p => !mappedKeys.has(p.key))
-  const activePart = parts.find(p => p.key === activeKey) || null
-
   return (
-    <div className="flex flex-col gap-4">
-      <div className="relative w-full max-w-md mx-auto">
-        <svg viewBox={CAR_VIEWBOX} className="w-full h-auto block">
-          <image href={vehicleMoldImg} x="0" y="0" width="367.35999" height="272.64001" preserveAspectRatio="none" />
-          {MAPPED_ZONES.map((z, i) => {
-            const part = findPart(z.keys, parts)
-            if (!part) return null
-            const current = value[part.key] || defaultVal
-            const idx = Math.max(0, statuses.findIndex(s => s.value === current))
-            const isActive = activeKey === part.key
-            return (
-              <path
-                key={i}
-                d={z.d}
-                fillRule="evenodd"
-                onClick={() => setActiveKey(part.key)}
-                className={`cursor-pointer transition-colors ${ZONE_FILL_CLASSES[idx % ZONE_FILL_CLASSES.length]} ${
-                  isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
-                }`}
-              >
-                <title>{part.label}</title>
-              </path>
-            )
-          })}
+    <div className="flex flex-col md:flex-row gap-5">
+      <div className="relative w-full md:w-[190px] shrink-0 mx-auto md:mx-0">
+        <svg viewBox={ROTATED_VIEWBOX} className="w-full h-auto block">
+          <g transform={`translate(${ORIGINAL_HEIGHT},0) rotate(90)`}>
+            <image href={vehicleMoldImg} x="0" y="0" width={ORIGINAL_WIDTH} height={ORIGINAL_HEIGHT} preserveAspectRatio="none" />
+            {MAPPED_ZONES.map((z, i) => {
+              const part = findPart(z.keys, parts)
+              if (!part) return null
+              const current = value[part.key] || defaultVal
+              const idx = Math.max(0, statuses.findIndex(s => s.value === current))
+              const isActive = activeKey === part.key
+              return (
+                <path
+                  key={i}
+                  d={z.d}
+                  fillRule="evenodd"
+                  onClick={() => setActiveKey(part.key)}
+                  className={`cursor-pointer transition-colors ${ZONE_FILL_CLASSES[idx % ZONE_FILL_CLASSES.length]} ${
+                    isActive ? "stroke-[#5a189a] stroke-[2]" : "stroke-transparent hover:stroke-slate-500 hover:stroke-[1.5]"
+                  }`}
+                >
+                  <title>{part.label}</title>
+                </path>
+              )
+            })}
+            {MAPPED_ZONES.map((z, i) => {
+              const part = findPart(z.keys, parts)
+              if (!part) return null
+              return <Marker key={i} cx={z.marker[0]} cy={z.marker[1]} active={activeKey === part.key} onClick={() => setActiveKey(part.key)} />
+            })}
+          </g>
         </svg>
       </div>
 
-      <div className="flex flex-col gap-3">
-        {activePart ? (
-          <div className="flex flex-col gap-1.5 p-3 rounded-lg bg-purple-50/60 border border-purple-100">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#5a189a]">{activePart.label}</span>
-              <button type="button" onClick={() => setActiveKey(null)} className="text-[10px] font-bold text-slate-400 hover:text-slate-600">
-                Kapat
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {statuses.map((s, i) => {
-                const sel = (value[activePart.key] || defaultVal) === s.value
-                return (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => onSet(activePart.key, s.value)}
-                    className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold border transition-colors ${
-                      sel ? `${ZONE_BG_CLASSES[i % ZONE_BG_CLASSES.length]} border-transparent text-slate-800` : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ) : (
-          <p className="text-[11px] font-medium text-slate-400 italic">Durumunu değiştirmek için diyagramdan bir parçaya dokun.</p>
-        )}
-
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
+      <div className="flex-1 min-w-0">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 mb-3">
           {statuses.map((s, i) => (
             <div key={s.value} className="flex items-center gap-1.5">
               <div className={`w-2.5 h-2.5 rounded-full ${ZONE_BG_CLASSES[i % ZONE_BG_CLASSES.length]}`} />
@@ -165,27 +160,53 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
           ))}
         </div>
 
-        {leftoverParts.length > 0 && (
-          <div className="flex flex-col gap-1 pt-2 border-t border-slate-100">
-            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Diyagramda Yok</span>
-            {leftoverParts.map(p => {
-              const current = value[p.key] || defaultVal
-              return (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => setActiveKey(p.key)}
-                  className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[11px] font-bold text-left transition-colors ${
-                    activeKey === p.key ? "bg-purple-50 text-[#5a189a]" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  }`}
-                >
-                  {p.label}
-                  <span className="text-[10px] font-normal text-slate-400">{statuses.find(s => s.value === current)?.label}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+        <div className="overflow-x-auto -mx-1">
+          <table className="w-full text-[11px] border-collapse min-w-[420px]">
+            <thead>
+              <tr>
+                <th className="text-left font-bold text-slate-400 uppercase tracking-wider text-[9px] px-2 py-1.5 border-b border-slate-100">Parça</th>
+                {statuses.map(s => (
+                  <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[9px] px-2 py-1.5 border-b border-slate-100 text-center whitespace-nowrap">
+                    {s.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {parts.map(p => {
+                const current = value[p.key] || defaultVal
+                return (
+                  <tr
+                    key={p.key}
+                    onClick={() => setActiveKey(p.key)}
+                    className={`cursor-pointer transition-colors ${activeKey === p.key ? "bg-purple-50" : "hover:bg-slate-50"}`}
+                  >
+                    <td className="px-2 py-1.5 border-b border-slate-100 font-bold text-slate-700 whitespace-nowrap">{p.label}</td>
+                    {statuses.map((s, i) => {
+                      const selected = current === s.value
+                      return (
+                        <td key={s.value} className="px-2 py-1.5 border-b border-slate-100 text-center">
+                          <button
+                            type="button"
+                            title={s.label}
+                            onClick={e => {
+                              e.stopPropagation()
+                              onSet(p.key, s.value)
+                              setActiveKey(p.key)
+                            }}
+                            className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                              selected ? `${ZONE_BG_CLASSES[i % ZONE_BG_CLASSES.length]} border-transparent` : "bg-white border-slate-300 hover:border-slate-400"
+                            }`}
+                          />
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )
