@@ -253,6 +253,11 @@ export default function PortfolioCategoryFormPage() {
         itemId: id, itemTitle: form.title, isEdit,
         images, documents, onImagesChange: setImages, onDocumentsChange: setDocuments,
         moderationStatus, moderationNote, ownershipVerifiedAt,
+        // Bu jenerik form /my-portfolio kayıtları üzerinde çalışıyor (bkz.
+        // PortfolioCategoryPage.jsx'teki aynı basePath="/my-portfolio"
+        // deseni) — agent.approved korumalı /agent/portfolio varsayılanı
+        // buradaki onaysız/bireysel kullanıcılar için 403'e yol açardı.
+        basePath: "/my-portfolio",
     }
 
     const validateAndSubmit = async () => {

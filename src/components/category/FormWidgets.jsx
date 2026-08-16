@@ -395,6 +395,7 @@ function PortfolioMediaUploadWidgetCard({ widget, contextValues }) {
             documentsLabel={widget.config?.documents_label || undefined}
             ownershipDocLabel={widget.config?.ownership_doc_label || ""}
             accent={widget.config?.accent || "purple"}
+            basePath={m.basePath || "/agent/portfolio"}
         />
     )
 }

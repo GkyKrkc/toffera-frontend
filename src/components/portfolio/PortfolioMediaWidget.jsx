@@ -47,6 +47,13 @@ export default function PortfolioMediaWidget({
     // belgesi adı — boşsa genel "Sahiplik belgesi" metni kullanılır.
     ownershipDocLabel = "",
     accent = "purple",
+    // Fotoğraf/belge yükleme uçlarının hangi prefix üzerinden çağrılacağı
+    // ("/agent/portfolio" -> agent.approved middleware'i ile korunur,
+    // "/my-portfolio" -> bireysel + uzman ortak, korumasız). Bespoke
+    // VehicleFormPage/RealEstateFormPage (hep onaylı uzman) eski varsayılanı
+    // kullanmaya devam eder; PortfolioCategoryFormPage.jsx (jenerik, herkese
+    // açık kategoriler) kendi basePath'ini (bkz. "/my-portfolio") açıkça verir.
+    basePath = "/agent/portfolio",
 }) {
     const [showGallery, setShowGallery] = useState(false)
     const [showDocs, setShowDocs] = useState(false)
@@ -147,6 +154,7 @@ export default function PortfolioMediaWidget({
                     item={{ id: itemId, title: itemTitle, images }}
                     onClose={() => setShowGallery(false)}
                     onUpdate={onImagesChange}
+                    basePath={basePath}
                 />
             )}
             {showDocs && (
@@ -155,6 +163,7 @@ export default function PortfolioMediaWidget({
                     initialDocuments={documents}
                     onClose={() => setShowDocs(false)}
                     onUpdate={onDocumentsChange}
+                    basePath={basePath}
                 />
             )}
         </div>
