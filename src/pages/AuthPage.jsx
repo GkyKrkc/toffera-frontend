@@ -26,9 +26,9 @@ const REG_STEPS   = ["Bilgiler", "Doğrulama", "Hesap Türü", "Belgeler", "Tama
 // giriş token'ı zaten AuthContext/localStorage'a geçiyor, bu anahtar temizlenir.
 const REG_FLOW_STORAGE_KEY = "toffera_reg_flow"
 
-function saveRegFlow(token, step, phone) {
+function saveRegFlow(token, step, phone, google = false) {
     try {
-        sessionStorage.setItem(REG_FLOW_STORAGE_KEY, JSON.stringify({ token, step, phone }))
+        sessionStorage.setItem(REG_FLOW_STORAGE_KEY, JSON.stringify({ token, step, phone, google }))
     } catch {
         // sessionStorage kullanılamıyorsa (gizli sekme vb.) sessizce yok say —
         // resume özelliği çalışmaz ama kayıt akışının kendisi engellenmez.
@@ -130,6 +130,72 @@ function StepBar({ current, steps }) {
                     )}
                 </div>
             ))}
+        </div>
+    )
+}
+
+// ── Yasal onaylar (Kullanıcı Sözleşmesi/KVKK zorunlu, ikisi opsiyonel) ──
+// Hem normal kayıt formunda (ADIM 1) hem Google akışının telefon adımında
+// birebir aynı üç onay kutusu gerekiyor — tek yerde tutuluyor.
+function LegalConsentCheckboxes({
+    kvkkOnay, setKvkkOnay, acikRizaOnay, setAcikRizaOnay,
+    ticariIletiOnay, setTicariIletiOnay, kvkkError, onOpenModal,
+}) {
+    return (
+        <div className="flex flex-col gap-2 pt-1">
+            <label className="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={kvkkOnay}
+                       onChange={e => setKvkkOnay(e.target.checked)}
+                       className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                    <button type="button" onClick={() => onOpenModal("user_agreement")}
+                            className="text-purple-700 font-bold hover:underline">Kullanıcı Sözleşmesi</button>
+                    {" "}ve{" "}
+                    <button type="button" onClick={() => onOpenModal("kvkk_disclosure")}
+                            className="text-purple-700 font-bold hover:underline">KVKK Aydınlatma Metni</button>
+                    'ni okudum, kabul ediyorum. <span className="text-red-500">*</span>
+                </span>
+            </label>
+            {kvkkError && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 pl-5"><AlertCircle size={11}/>{kvkkError}</p>}
+
+            <label className="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={acikRizaOnay}
+                       onChange={e => setAcikRizaOnay(e.target.checked)}
+                       className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                    <button type="button" onClick={() => onOpenModal("explicit_consent")}
+                            className="text-purple-700 font-bold hover:underline">Açık Rıza Metni</button>
+                    'ni okudum, kabul ediyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                </span>
+            </label>
+
+            <label className="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" checked={ticariIletiOnay}
+                       onChange={e => setTicariIletiOnay(e.target.checked)}
+                       className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
+                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                    Kampanya, indirim ve duyurulardan{" "}
+                    <button type="button" onClick={() => onOpenModal("commercial_electronic_message")}
+                            className="text-purple-700 font-bold hover:underline">ticari elektronik ileti</button>
+                    {" "}yoluyla haberdar olmak istiyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                </span>
+            </label>
+        </div>
+    )
+}
+
+// ── "veya" ayracı + Google butonunun render edileceği boş konteyner ────
+// Gerçek buton, GSI script'i yüklendikten sonra bir useEffect ile bu id'li
+// div'in içine render ediliyor (bkz. AuthPage içindeki GSI init effect'i).
+function GoogleDivider({ containerId }) {
+    return (
+        <div className="mb-5">
+            <div id={containerId} className="w-full flex justify-center [&>div]:w-full" />
+            <div className="flex items-center gap-3 mt-4">
+                <div className="flex-1 h-px bg-gray-200" />
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">veya</span>
+                <div className="flex-1 h-px bg-gray-200" />
+            </div>
         </div>
     )
 }
@@ -275,14 +341,21 @@ export default function AuthPage() {
     // bellekte/sessionStorage'da tutulur, gerçek giriş token'ı ile karışmaz.
     const regFlowTokenRef = useRef(null)
 
+    // "Google ile devam et" ile başlayan bir kayıt/giriş denemesindeyiz —
+    // true iken ADIM 1 sadece telefon ister (ad+email zaten Google'dan
+    // geldi) ve OTP sonrası hesap türü seçimi ATLANIR (kapsam: sadece
+    // bireysel, bkz. GoogleAuthController).
+    const [regGoogleFlow, setRegGoogleFlow] = useState(false)
+
     // Sayfa yeniden yüklendiğinde (kaza/yenileme) yarım kalmış bir kayıt
     // akışı varsa kaldığı adımdan devam ettir.
     useEffect(() => {
         const saved = loadRegFlow()
-        if (saved?.token && saved.step >= 1 && saved.step <= 3) {
+        if (saved?.token && saved.step >= 0 && saved.step <= 3) {
             api.defaults.headers.common["Authorization"] = `Bearer ${saved.token}`
             regFlowTokenRef.current = saved.token
             setRegStep(saved.step)
+            setRegGoogleFlow(!!saved.google)
             if (saved.phone) setRegForm(f => ({ ...f, phone: saved.phone }))
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -318,6 +391,7 @@ export default function AuthPage() {
 
     const handleRegister = async () => {
         setRegErrors({})
+        setRegGoogleFlow(false) // manuel akış — olası eski Google denemesi bayrağını temizle
         const phoneErr = validatePhone(regForm.phone)
         if (phoneErr) { setRegErrors({ phone: [phoneErr] }); return }
         if (!regForm.name.trim()) { setRegErrors({ name: ["Ad Soyad zorunludur."] }); return }
@@ -440,13 +514,113 @@ export default function AuthPage() {
         setRegErrors({}); setRegLoading(true)
         try {
             await api.post("/register/verify-otp", { otp: regOtp.join("") })
-            saveRegFlow(regFlowTokenRef.current, 2, regForm.phone)
-            setRegStep(2) // → Hesap Türü
+            if (regGoogleFlow) {
+                // Google akışında kapsam sadece bireysel (bkz. GoogleAuthController
+                // notu) — hesap türü seçim ekranını hiç göstermeden doğrudan
+                // "Bireysel" grubuyla finalize ediyoruz.
+                await finalizeGoogleIndividual()
+            } else {
+                saveRegFlow(regFlowTokenRef.current, 2, regForm.phone)
+                setRegStep(2) // → Hesap Türü
+            }
         } catch (err) {
             toast({ message: err.response?.data?.message || "Kod hatalı.", type: "error" })
             setRegOtp(["", "", "", "", "", ""])
         } finally {
             setRegLoading(false)
+        }
+    }
+
+    // ── "Google ile devam et" akışı ─────────────────────────────────
+    // GSI (Google Identity Services) tarayıcıda ürettiği id_token'ı
+    // backend'e gönderir. Backend token'ı doğrular ve üç sonuçtan biriyle
+    // döner: 'login' (mevcut, tamamlanmış hesap — direkt giriş), 'needs_phone'
+    // (yeni/telefon eksik — reg akışına ad+email hazır şekilde gir),
+    // 'needs_otp' (telefon var ama doğrulanmamış — OTP ekranına atla).
+    const handleGoogleAuth = async (credential) => {
+        setRegErrors({}); setRegLoading(true)
+        try {
+            const res = await api.post("/auth/google", { credential })
+
+            if (res.data.status === "login") {
+                login(res.data.token, res.data.user)
+                goHomeAfterLogin()
+                return
+            }
+
+            api.defaults.headers.common["Authorization"] = `Bearer ${res.data.token}`
+            regFlowTokenRef.current = res.data.token
+            setRegGoogleFlow(true)
+            setRegForm(f => ({
+                ...f,
+                name:  res.data.name  || f.name,
+                email: res.data.email || f.email,
+                phone: res.data.phone || f.phone,
+            }))
+
+            if (res.data.status === "needs_otp") {
+                setRegDebugOtp(null)
+                saveRegFlow(res.data.token, 1, res.data.phone, true)
+                setRegStep(1) // → Doğrulama
+            } else {
+                saveRegFlow(res.data.token, 0, "", true)
+                setRegStep(0) // → Bilgiler (sadece telefon istenecek)
+            }
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Google ile devam edilemedi.", type: "error" })
+        } finally {
+            setRegLoading(false)
+        }
+    }
+
+    // Google akışında ADIM 1'in yerini alan, sadece telefon + yasal onay
+    // isteyen kısa form — ad/email zaten Google'dan geldi.
+    const handleGoogleSetPhone = async () => {
+        setRegErrors({})
+        const phoneErr = validatePhone(regForm.phone)
+        if (phoneErr) { setRegErrors({ phone: [phoneErr] }); return }
+        if (!regKvkkOnay) {
+            setRegErrors({ kvkk_onay: ["Kullanıcı Sözleşmesi ve KVKK Aydınlatma Metni'ni onaylamanız gerekiyor."] })
+            return
+        }
+
+        setRegLoading(true)
+        try {
+            const res = await api.post("/auth/google/set-phone", {
+                phone: "0" + regForm.phone,
+                kvkk_onay: regKvkkOnay,
+                acik_riza_onay: regAcikRizaOnay,
+                ticari_ileti_onay: regTicariIletiOnay,
+            })
+            setRegDebugOtp(res.data.debug_otp || null)
+            startRegCountdown()
+            saveRegFlow(regFlowTokenRef.current, 1, regForm.phone, true)
+            setRegStep(1) // → Doğrulama
+        } catch (err) {
+            if (err.response?.data?.errors) setRegErrors(err.response.data.errors)
+            else toast({ message: err.response?.data?.message || "Kayıt başarısız.", type: "error" })
+        } finally {
+            setRegLoading(false)
+        }
+    }
+
+    // Google akışı — OTP doğrulandıktan sonra hesabı "Bireysel" grubuyla
+    // finalize eder (mevcut /register/set-type endpoint'i üzerinden,
+    // aynen manuel bireysel kayıtta olduğu gibi).
+    const finalizeGoogleIndividual = async () => {
+        const individualGroup = regGroups.find(g => g.kind === "individual")
+        if (!individualGroup) {
+            toast({ message: "Bireysel hesap türü bulunamadı, lütfen destek ile iletişime geçin.", type: "error" })
+            return
+        }
+        try {
+            const res = await api.post("/register/set-type", { account_type_group_id: individualGroup.id })
+            clearRegFlow()
+            login(res.data.token, res.data.user)
+            saveDefaultAddress()
+            setRegStep(4) // → Tamamlandı
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Hesap tamamlanamadı.", type: "error" })
         }
     }
 
@@ -472,13 +646,47 @@ export default function AuthPage() {
             document.getElementById(`otp-reg-${i - 1}`)?.focus()
     }
 
+    // Google Identity Services (GSI) script'i index.html'de async/defer
+    // yükleniyor — bu yüzden hazır olana kadar kısa aralıklarla kontrol
+    // edip butonları ilgili boş konteynerlerin içine render ediyoruz.
+    // VITE_GOOGLE_CLIENT_ID tanımlı değilse (henüz yapılandırılmadıysa)
+    // hiçbir şey yapılmaz — butonlar sessizce görünmez.
+    useEffect(() => {
+        const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+        if (!clientId) return
+
+        let attempts = 0
+        let cancelled = false
+
+        const tryInit = () => {
+            if (cancelled) return
+            attempts++
+            if (window.google?.accounts?.id) {
+                window.google.accounts.id.initialize({
+                    client_id: clientId,
+                    callback: (resp) => handleGoogleAuth(resp.credential),
+                })
+                const loginEl = document.getElementById("google-btn-login")
+                const regEl   = document.getElementById("google-btn-register")
+                if (loginEl) window.google.accounts.id.renderButton(loginEl, { theme: "outline", size: "large", width: 280, text: "continue_with", locale: "tr" })
+                if (regEl)   window.google.accounts.id.renderButton(regEl,   { theme: "outline", size: "large", width: 280, text: "signup_with",   locale: "tr" })
+            } else if (attempts < 25) {
+                setTimeout(tryInit, 200)
+            }
+        }
+        tryInit()
+
+        return () => { cancelled = true }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loginStep, regStep, regGoogleFlow])
+
     const regSelectedGroup = regGroups.find(g => g.id === regSelectedGroupId)
 
     // "Belgeler" adımı (index 3) şu durumlarda hiç yaşanmıyor: bireysel grup,
     // ya da belge istemeyen ticari grup — ikisinde de handleSetType hesabı
     // doğrudan finalize edip step 4'e atlıyor. Adım çubuğu da buna göre
     // reaktif küçülüyor/büyüyor.
-    const regSkipDocsStep   = regSelectedGroup?.kind === "individual" ||
+    const regSkipDocsStep   = regGoogleFlow || regSelectedGroup?.kind === "individual" ||
         (regSelectedGroup?.kind === "commercial" && (regSelectedGroup?.required_documents?.length ?? 0) === 0)
     const regDisplaySteps   = regSkipDocsStep ? REG_STEPS.filter((_, i) => i !== 3) : REG_STEPS
     const regDisplayCurrent = regSkipDocsStep ? (regStep < 3 ? regStep : regStep - 1) : regStep
@@ -518,6 +726,8 @@ export default function AuthPage() {
                                     </button>
                                 ))}
                             </div>
+
+                            {loginStep === 0 && <GoogleDivider containerId="google-btn-login" />}
 
                             {/* ── Şifre ile giriş ────────────────────────────── */}
                             {loginTab === 1 && (
@@ -639,8 +849,10 @@ export default function AuthPage() {
                             <StepBar current={regDisplayCurrent} steps={regDisplaySteps} />
 
                             {/* ── ADIM 1: Bilgiler ─────────────────────────── */}
-                            {regStep === 0 && (
+                            {regStep === 0 && !regGoogleFlow && (
                                 <div className="flex flex-col gap-3.5">
+                                    <GoogleDivider containerId="google-btn-register" />
+
                                     <div className="flex flex-col gap-1.5">
                                         <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
                                             Ad Soyad <span className="text-red-500">*</span>
@@ -728,49 +940,51 @@ export default function AuthPage() {
                                         Kullanıcı Sözleşmesi + KVKK Aydınlatma Metni ZORUNLU, tek onay
                                         kutusunda birleşik. Açık Rıza ve Ticari Elektronik İleti KVKK
                                         gereği isteğe bağlı, varsayılan işaretsiz. */}
-                                    <div className="flex flex-col gap-2 pt-1">
-                                        <label className="flex items-start gap-2 cursor-pointer">
-                                            <input type="checkbox" checked={regKvkkOnay}
-                                                   onChange={e => setRegKvkkOnay(e.target.checked)}
-                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                                                <button type="button" onClick={() => setRegLegalModalType("user_agreement")}
-                                                        className="text-purple-700 font-bold hover:underline">Kullanıcı Sözleşmesi</button>
-                                                {" "}ve{" "}
-                                                <button type="button" onClick={() => setRegLegalModalType("kvkk_disclosure")}
-                                                        className="text-purple-700 font-bold hover:underline">KVKK Aydınlatma Metni</button>
-                                                'ni okudum, kabul ediyorum. <span className="text-red-500">*</span>
-                                            </span>
-                                        </label>
-                                        {regErrors.kvkk_onay && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 pl-5"><AlertCircle size={11}/>{regErrors.kvkk_onay[0]}</p>}
-
-                                        <label className="flex items-start gap-2 cursor-pointer">
-                                            <input type="checkbox" checked={regAcikRizaOnay}
-                                                   onChange={e => setRegAcikRizaOnay(e.target.checked)}
-                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                                                <button type="button" onClick={() => setRegLegalModalType("explicit_consent")}
-                                                        className="text-purple-700 font-bold hover:underline">Açık Rıza Metni</button>
-                                                'ni okudum, kabul ediyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
-                                            </span>
-                                        </label>
-
-                                        <label className="flex items-start gap-2 cursor-pointer">
-                                            <input type="checkbox" checked={regTicariIletiOnay}
-                                                   onChange={e => setRegTicariIletiOnay(e.target.checked)}
-                                                   className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                                            <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
-                                                Kampanya, indirim ve duyurulardan{" "}
-                                                <button type="button" onClick={() => setRegLegalModalType("commercial_electronic_message")}
-                                                        className="text-purple-700 font-bold hover:underline">ticari elektronik ileti</button>
-                                                {" "}yoluyla haberdar olmak istiyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
-                                            </span>
-                                        </label>
-                                    </div>
+                                    <LegalConsentCheckboxes
+                                        kvkkOnay={regKvkkOnay} setKvkkOnay={setRegKvkkOnay}
+                                        acikRizaOnay={regAcikRizaOnay} setAcikRizaOnay={setRegAcikRizaOnay}
+                                        ticariIletiOnay={regTicariIletiOnay} setTicariIletiOnay={setRegTicariIletiOnay}
+                                        kvkkError={regErrors.kvkk_onay?.[0]} onOpenModal={setRegLegalModalType}
+                                    />
 
                                     <button onClick={handleRegister} disabled={regLoading}
                                             className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
+                                    </button>
+
+                                    {regLegalModalType && (
+                                        <LegalDocumentModal type={regLegalModalType} onClose={() => setRegLegalModalType(null)} />
+                                    )}
+                                </div>
+                            )}
+
+                            {/* ── ADIM 1 (Google akışı): sadece telefon ────── */}
+                            {regStep === 0 && regGoogleFlow && (
+                                <div className="flex flex-col gap-3.5">
+                                    <div className="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded">
+                                        <CheckCircle size={14} className="text-emerald-500 flex-shrink-0" />
+                                        <p className="text-[11px] text-emerald-800 font-medium">
+                                            <span className="font-bold">{regForm.name}</span> ({regForm.email}) — Google ile devam ediyorsunuz. Son adım: telefon numaranız.
+                                        </p>
+                                    </div>
+
+                                    <PhoneInput value={regForm.phone} onChange={v => setRegForm(f => ({ ...f, phone: v }))} error={regErrors.phone?.[0]} id="reg-google-phone" />
+
+                                    <LegalConsentCheckboxes
+                                        kvkkOnay={regKvkkOnay} setKvkkOnay={setRegKvkkOnay}
+                                        acikRizaOnay={regAcikRizaOnay} setAcikRizaOnay={setRegAcikRizaOnay}
+                                        ticariIletiOnay={regTicariIletiOnay} setTicariIletiOnay={setRegTicariIletiOnay}
+                                        kvkkError={regErrors.kvkk_onay?.[0]} onOpenModal={setRegLegalModalType}
+                                    />
+
+                                    <button onClick={handleGoogleSetPhone} disabled={regLoading}
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
+                                    </button>
+
+                                    <button onClick={() => { setRegGoogleFlow(false); clearRegFlow() }}
+                                            className="text-[10px] font-bold text-gray-500 hover:text-gray-700 uppercase tracking-wider text-center">
+                                        Farklı bir yöntemle kaydol
                                     </button>
 
                                     {regLegalModalType && (
