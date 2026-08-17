@@ -15,15 +15,16 @@ import LocationSelect from "@/components/ui/LocationSelect"
 import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
 
 const LOGIN_TABS = ["SMS ile Giriş", "Şifre ile Giriş"]
-const REG_STEPS   = ["Bilgiler", "Doğrulama", "Hesap Türü", "Belgeler", "Tamamlandı"]
+const REG_STEPS   = ["Bilgiler", "Doğrulama", "Adres", "Hesap Türü", "Belgeler", "Tamamlandı"]
 
-// Kayıt akışı (adım 1-3 arası) tarayıcı sekmesi kapanana kadar sessionStorage'da
-// tutulur — sayfa yenilenirse/kazara kapanırsa kullanıcı en baştan başlamak
-// zorunda kalmasın diye (bkz. backend'deki registration_completed_at notu:
-// aynı telefonla register()'a dönüldüğünde sunucu zaten yarım kalan satırı
-// yeniden kullanıyor, ama bu olmadan da tarayıcı tarafında token/adım kaybolup
-// kullanıcı "Bilgiler" adımına geri düşüyordu). Adım 4/Tamamlandı'da kalıcı
-// giriş token'ı zaten AuthContext/localStorage'a geçiyor, bu anahtar temizlenir.
+// Kayıt akışı (Doğrulama/Adres/Hesap Türü/Belgeler adımları) tarayıcı sekmesi
+// kapanana kadar sessionStorage'da tutulur — sayfa yenilenirse/kazara
+// kapanırsa kullanıcı en baştan başlamak zorunda kalmasın diye (bkz.
+// backend'deki registration_completed_at notu: aynı telefonla register()'a
+// dönüldüğünde sunucu zaten yarım kalan satırı yeniden kullanıyor, ama bu
+// olmadan da tarayıcı tarafında token/adım kaybolup kullanıcı "Bilgiler"
+// adımına geri düşüyordu). Tamamlandı adımında kalıcı giriş token'ı zaten
+// AuthContext/localStorage'a geçiyor, bu anahtar temizlenir.
 const REG_FLOW_STORAGE_KEY = "toffera_reg_flow"
 
 function saveRegFlow(token, step, phone, google = false) {
@@ -342,16 +343,18 @@ export default function AuthPage() {
     const regFlowTokenRef = useRef(null)
 
     // "Google ile devam et" ile başlayan bir kayıt/giriş denemesindeyiz —
-    // true iken ADIM 1 sadece telefon ister (ad+email zaten Google'dan
-    // geldi) ve OTP sonrası hesap türü seçimi ATLANIR (kapsam: sadece
-    // bireysel, bkz. GoogleAuthController).
+    // true iken Bilgiler adımında ad/email Google'dan gelmiş halde
+    // (düzenlenebilir/salt-okunur) gösterilir, şifre alanları gizlenir,
+    // ve Adres adımından sonra Hesap Türü seçim ekranı hiç gösterilmeden
+    // doğrudan "Bireysel" ile finalize edilir (kapsam: sadece bireysel,
+    // bkz. GoogleAuthController).
     const [regGoogleFlow, setRegGoogleFlow] = useState(false)
 
     // Sayfa yeniden yüklendiğinde (kaza/yenileme) yarım kalmış bir kayıt
     // akışı varsa kaldığı adımdan devam ettir.
     useEffect(() => {
         const saved = loadRegFlow()
-        if (saved?.token && saved.step >= 0 && saved.step <= 3) {
+        if (saved?.token && saved.step >= 0 && saved.step <= 4) {
             api.defaults.headers.common["Authorization"] = `Bearer ${saved.token}`
             regFlowTokenRef.current = saved.token
             setRegStep(saved.step)
@@ -361,9 +364,9 @@ export default function AuthPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    // Adres bilgisi (il/ilçe/mahalle) — opsiyonel, seçilirse kayıt akışı
-    // sonunda kullanıcının varsayılan adresi olarak POST /user/addresses
-    // ile kaydedilir (bkz. saveDefaultAddress).
+    // Adres bilgisi (il/ilçe zorunlu, mahalle opsiyonel) — ADIM 3'te
+    // (handleSetAddress) POST /register/address ile kaydedilir, kullanıcının
+    // varsayılan adresi olur.
     const loc = useTurkiyeLocation()
 
     const [regGroups, setRegGroups] = useState([])
@@ -419,7 +422,7 @@ export default function AuthPage() {
                 // dönüldü (bkz. backend registration_completed_at notu) —
                 // OTP zaten geçerli, doğrulama adımını tekrarlatmaya gerek yok.
                 saveRegFlow(res.data.token, 2, regForm.phone)
-                setRegStep(2) // → Hesap Türü
+                setRegStep(2) // → Adres
             } else {
                 startRegCountdown()
                 saveRegFlow(res.data.token, 1, regForm.phone)
@@ -433,22 +436,38 @@ export default function AuthPage() {
         }
     }
 
-    // Kalıcı token oluştuktan (login sonrası) çağrılır — il/ilçe seçiliyse
-    // kullanıcının ilk (ve otomatik olarak varsayılan) adresi olarak kaydeder.
-    // Kayıt akışını bloklamaması için hata sessizce yutulur.
-    const saveDefaultAddress = async () => {
-        if (!loc.selectedProvince || !loc.selectedDistrict) return
+    // ADIM 3 — Adres (zorunlu, hem manuel hem Google akışında). İl/ilçe
+    // zorunlu, mahalle opsiyonel. Ticari hesap seçilecekse buraya firmanın
+    // bağlı olduğu adres girilmeli — hangi türü seçeceği henüz belirlenmediği
+    // için (Hesap Türü adımı bundan SONRA geliyor) uyarı burada genel/koşulsuz.
+    const handleSetAddress = async () => {
+        setRegErrors({})
+        if (!loc.selectedProvince || !loc.selectedDistrict) {
+            setRegErrors({ address: ["İl ve ilçe seçimi zorunludur."] })
+            return
+        }
+
+        setRegLoading(true)
         try {
-            await api.post("/user/addresses", {
-                title: "Ev",
+            await api.post("/register/address", {
                 city: loc.selectedProvince.name,
                 district: loc.selectedDistrict.name,
                 neighborhood: loc.selectedNeighborhood?.name || null,
-                is_default: true,
             })
-        } catch {
-            // Adres kaydı opsiyonel bir kolaylık — başarısız olsa da
-            // kullanıcı kaydı tamamlanmış sayılır, akış devam eder.
+
+            if (regGoogleFlow) {
+                // Google akışında kapsam sadece bireysel (bkz. GoogleAuthController
+                // notu) — hesap türü seçim ekranını hiç göstermeden doğrudan
+                // "Bireysel" grubuyla finalize ediyoruz.
+                await finalizeGoogleIndividual()
+            } else {
+                saveRegFlow(regFlowTokenRef.current, 3, regForm.phone)
+                setRegStep(3) // → Hesap Türü
+            }
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Adres kaydedilemedi.", type: "error" })
+        } finally {
+            setRegLoading(false)
         }
     }
 
@@ -463,15 +482,14 @@ export default function AuthPage() {
 
             if (res.data.requires_documents) {
                 setRegRequiredDocuments(res.data.required_documents || [])
-                saveRegFlow(regFlowTokenRef.current, 3, regForm.phone)
-                setRegStep(3) // → Belgeler
+                saveRegFlow(regFlowTokenRef.current, 4, regForm.phone)
+                setRegStep(4) // → Belgeler
             } else {
                 // Bireysel ya da belge istemeyen ticari — backend hesabı burada
                 // finalize etti (kalıcı token döndü), doğrudan giriş yapıyoruz.
                 clearRegFlow()
                 login(res.data.token, res.data.user)
-                saveDefaultAddress()
-                setRegStep(4) // → Tamamlandı
+                setRegStep(5) // → Tamamlandı
             }
         } catch (err) {
             if (err.response?.data?.errors) setRegErrors(err.response.data.errors)
@@ -500,8 +518,7 @@ export default function AuthPage() {
             // Belgeler kabul edildi, backend hesabı finalize etti.
             clearRegFlow()
             login(res.data.token, res.data.user)
-            saveDefaultAddress()
-            setRegStep(4) // → Tamamlandı
+            setRegStep(5) // → Tamamlandı
         } catch (err) {
             const first = Object.values(err.response?.data?.errors || {})[0]?.[0]
             toast({ message: first || err.response?.data?.message || "Yükleme başarısız.", type: "error" })
@@ -514,15 +531,8 @@ export default function AuthPage() {
         setRegErrors({}); setRegLoading(true)
         try {
             await api.post("/register/verify-otp", { otp: regOtp.join("") })
-            if (regGoogleFlow) {
-                // Google akışında kapsam sadece bireysel (bkz. GoogleAuthController
-                // notu) — hesap türü seçim ekranını hiç göstermeden doğrudan
-                // "Bireysel" grubuyla finalize ediyoruz.
-                await finalizeGoogleIndividual()
-            } else {
-                saveRegFlow(regFlowTokenRef.current, 2, regForm.phone)
-                setRegStep(2) // → Hesap Türü
-            }
+            saveRegFlow(regFlowTokenRef.current, 2, regForm.phone, regGoogleFlow)
+            setRegStep(2) // → Adres (hem manuel hem Google akışında zorunlu)
         } catch (err) {
             toast({ message: err.response?.data?.message || "Kod hatalı.", type: "error" })
             setRegOtp(["", "", "", "", "", ""])
@@ -573,8 +583,9 @@ export default function AuthPage() {
         }
     }
 
-    // Google akışında ADIM 1'in yerini alan, sadece telefon + yasal onay
-    // isteyen kısa form — ad/email zaten Google'dan geldi.
+    // Google akışında Bilgiler adımının gönderimi — ad/email zaten
+    // Google'dan geldi (regForm.name/email), burada sadece telefon +
+    // yasal onay backend'e gidiyor (ad da değiştirilmişse birlikte).
     const handleGoogleSetPhone = async () => {
         setRegErrors({})
         const phoneErr = validatePhone(regForm.phone)
@@ -588,6 +599,7 @@ export default function AuthPage() {
         try {
             const res = await api.post("/auth/google/set-phone", {
                 phone: "0" + regForm.phone,
+                name: regForm.name || undefined,
                 kvkk_onay: regKvkkOnay,
                 acik_riza_onay: regAcikRizaOnay,
                 ticari_ileti_onay: regTicariIletiOnay,
@@ -604,9 +616,10 @@ export default function AuthPage() {
         }
     }
 
-    // Google akışı — OTP doğrulandıktan sonra hesabı "Bireysel" grubuyla
+    // Google akışı — Adres adımından sonra hesabı "Bireysel" grubuyla
     // finalize eder (mevcut /register/set-type endpoint'i üzerinden,
-    // aynen manuel bireysel kayıtta olduğu gibi).
+    // aynen manuel bireysel kayıtta olduğu gibi — Hesap Türü ekranı hiç
+    // gösterilmeden).
     const finalizeGoogleIndividual = async () => {
         const individualGroup = regGroups.find(g => g.kind === "individual")
         if (!individualGroup) {
@@ -617,8 +630,7 @@ export default function AuthPage() {
             const res = await api.post("/register/set-type", { account_type_group_id: individualGroup.id })
             clearRegFlow()
             login(res.data.token, res.data.user)
-            saveDefaultAddress()
-            setRegStep(4) // → Tamamlandı
+            setRegStep(5) // → Tamamlandı
         } catch (err) {
             toast({ message: err.response?.data?.message || "Hesap tamamlanamadı.", type: "error" })
         }
@@ -682,14 +694,14 @@ export default function AuthPage() {
 
     const regSelectedGroup = regGroups.find(g => g.id === regSelectedGroupId)
 
-    // "Belgeler" adımı (index 3) şu durumlarda hiç yaşanmıyor: bireysel grup,
+    // "Belgeler" adımı (index 4) şu durumlarda hiç yaşanmıyor: bireysel grup,
     // ya da belge istemeyen ticari grup — ikisinde de handleSetType hesabı
-    // doğrudan finalize edip step 4'e atlıyor. Adım çubuğu da buna göre
+    // doğrudan finalize edip step 5'e atlıyor. Adım çubuğu da buna göre
     // reaktif küçülüyor/büyüyor.
     const regSkipDocsStep   = regGoogleFlow || regSelectedGroup?.kind === "individual" ||
         (regSelectedGroup?.kind === "commercial" && (regSelectedGroup?.required_documents?.length ?? 0) === 0)
-    const regDisplaySteps   = regSkipDocsStep ? REG_STEPS.filter((_, i) => i !== 3) : REG_STEPS
-    const regDisplayCurrent = regSkipDocsStep ? (regStep < 3 ? regStep : regStep - 1) : regStep
+    const regDisplaySteps   = regSkipDocsStep ? REG_STEPS.filter((_, i) => i !== 4) : REG_STEPS
+    const regDisplayCurrent = regSkipDocsStep ? (regStep < 4 ? regStep : regStep - 1) : regStep
 
     // ═══════════════════════════════════════════════════════════
     // RENDER — 12 kolonlu grid, 6/6 sol-sağ, tek gövde
@@ -848,10 +860,19 @@ export default function AuthPage() {
 
                             <StepBar current={regDisplayCurrent} steps={regDisplaySteps} />
 
-                            {/* ── ADIM 1: Bilgiler ─────────────────────────── */}
-                            {regStep === 0 && !regGoogleFlow && (
+                            {/* ── ADIM 1: Bilgiler (manuel + Google birleşik) ── */}
+                            {regStep === 0 && (
                                 <div className="flex flex-col gap-3.5">
-                                    <GoogleDivider containerId="google-btn-register" />
+                                    {!regGoogleFlow && <GoogleDivider containerId="google-btn-register" />}
+
+                                    {regGoogleFlow && (
+                                        <div className="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded">
+                                            <CheckCircle size={14} className="text-emerald-500 flex-shrink-0" />
+                                            <p className="text-[11px] text-emerald-800 font-medium">
+                                                Google ile devam ediyorsunuz — bilgileriniz dolduruldu. Devam etmek için telefon numaranızı girin.
+                                            </p>
+                                        </div>
+                                    )}
 
                                     <div className="flex flex-col gap-1.5">
                                         <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
@@ -881,60 +902,63 @@ export default function AuthPage() {
                                     <PhoneInput value={regForm.phone} onChange={v => setRegForm(f => ({ ...f, phone: v }))} error={regErrors.phone?.[0]} id="reg-phone" />
 
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">E-posta <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
+                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                            E-posta {!regGoogleFlow && <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>}
+                                        </label>
                                         <div className="relative">
                                             <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                             <input
                                                 type="email"
                                                 placeholder="ornek@mail.com"
                                                 value={regForm.email}
+                                                disabled={regGoogleFlow}
                                                 onChange={e => setRegForm(f => ({ ...f, email: e.target.value }))}
-                                                className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all disabled:opacity-70 disabled:hover:bg-gray-50"
                                             />
                                         </div>
+                                        {regGoogleFlow && <p className="text-[10px] text-gray-400 font-medium">Google hesabınızdan doğrulanmış olarak alındı.</p>}
                                         {regErrors.email && <p className="text-[10px] font-bold text-red-500">{regErrors.email[0]}</p>}
                                     </div>
 
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
-                                        <div className="relative">
-                                            <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            <input
-                                                type={regShowPass ? "text" : "password"}
-                                                placeholder="En az 6 karakter"
-                                                value={regForm.password}
-                                                onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
-                                                className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
-                                            />
-                                            <button type="button" onClick={() => setRegShowPass(v => !v)}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                                                {regShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                                            </button>
-                                        </div>
-                                        <p className="text-[10px] text-gray-400 font-medium">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
-                                        {regErrors.password && <p className="text-[10px] font-bold text-red-500">{regErrors.password[0]}</p>}
-                                    </div>
-
-                                    {regForm.password && (
-                                        <div className="flex flex-col gap-1.5">
-                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre Tekrar</label>
-                                            <div className="relative">
-                                                <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                                <input
-                                                    type="password"
-                                                    placeholder="Şifrenizi tekrarlayın"
-                                                    value={regForm.password_confirmation}
-                                                    onChange={e => setRegForm(f => ({ ...f, password_confirmation: e.target.value }))}
-                                                    className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
-                                                />
+                                    {!regGoogleFlow && (
+                                        <>
+                                            <div className="flex flex-col gap-1.5">
+                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
+                                                <div className="relative">
+                                                    <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                    <input
+                                                        type={regShowPass ? "text" : "password"}
+                                                        placeholder="En az 6 karakter"
+                                                        value={regForm.password}
+                                                        onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
+                                                        className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                    />
+                                                    <button type="button" onClick={() => setRegShowPass(v => !v)}
+                                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                                                        {regShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
+                                                    </button>
+                                                </div>
+                                                <p className="text-[10px] text-gray-400 font-medium">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
+                                                {regErrors.password && <p className="text-[10px] font-bold text-red-500">{regErrors.password[0]}</p>}
                                             </div>
-                                        </div>
-                                    )}
 
-                                    {/* Adres — opsiyonel, seçilirse hesabınızın varsayılan
-                                        adresi olarak kaydedilir (talep oluştururken otomatik
-                                        kullanılır). */}
-                                    <LocationSelect {...loc} showNeighborhood={true} />
+                                            {regForm.password && (
+                                                <div className="flex flex-col gap-1.5">
+                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre Tekrar</label>
+                                                    <div className="relative">
+                                                        <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                                                        <input
+                                                            type="password"
+                                                            placeholder="Şifrenizi tekrarlayın"
+                                                            value={regForm.password_confirmation}
+                                                            onChange={e => setRegForm(f => ({ ...f, password_confirmation: e.target.value }))}
+                                                            className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </>
+                                    )}
 
                                     {/* Yasal onaylar — bkz. backend RegisterController::register().
                                         Kullanıcı Sözleşmesi + KVKK Aydınlatma Metni ZORUNLU, tek onay
@@ -947,10 +971,17 @@ export default function AuthPage() {
                                         kvkkError={regErrors.kvkk_onay?.[0]} onOpenModal={setRegLegalModalType}
                                     />
 
-                                    <button onClick={handleRegister} disabled={regLoading}
+                                    <button onClick={regGoogleFlow ? handleGoogleSetPhone : handleRegister} disabled={regLoading}
                                             className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
+
+                                    {regGoogleFlow && (
+                                        <button onClick={() => { setRegGoogleFlow(false); clearRegFlow() }}
+                                                className="text-[10px] font-bold text-gray-500 hover:text-gray-700 uppercase tracking-wider text-center">
+                                            Farklı bir yöntemle kaydol
+                                        </button>
+                                    )}
 
                                     {regLegalModalType && (
                                         <LegalDocumentModal type={regLegalModalType} onClose={() => setRegLegalModalType(null)} />
@@ -958,43 +989,28 @@ export default function AuthPage() {
                                 </div>
                             )}
 
-                            {/* ── ADIM 1 (Google akışı): sadece telefon ────── */}
-                            {regStep === 0 && regGoogleFlow && (
-                                <div className="flex flex-col gap-3.5">
-                                    <div className="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded">
-                                        <CheckCircle size={14} className="text-emerald-500 flex-shrink-0" />
-                                        <p className="text-[11px] text-emerald-800 font-medium">
-                                            <span className="font-bold">{regForm.name}</span> ({regForm.email}) — Google ile devam ediyorsunuz. Son adım: telefon numaranız.
+                            {/* ── ADIM 3: Adres (zorunlu, il/ilçe) ─────────── */}
+                            {regStep === 2 && (
+                                <div className="flex flex-col gap-4">
+                                    <div className="flex items-start gap-2 px-3 py-2.5 bg-blue-50 border border-blue-200 rounded">
+                                        <AlertCircle size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
+                                        <p className="text-[11px] text-blue-800 font-medium leading-relaxed">
+                                            Talep oluştururken otomatik kullanılacak adresiniz. <span className="font-bold">Ticari/firma hesabı açacaksanız</span>, buraya firmanızın bağlı olduğu il, ilçe (ve varsa mahalle) bilgisini girin.
                                         </p>
                                     </div>
 
-                                    <PhoneInput value={regForm.phone} onChange={v => setRegForm(f => ({ ...f, phone: v }))} error={regErrors.phone?.[0]} id="reg-google-phone" />
+                                    <LocationSelect {...loc} showNeighborhood={true} />
+                                    {regErrors.address && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1"><AlertCircle size={11}/>{regErrors.address[0]}</p>}
 
-                                    <LegalConsentCheckboxes
-                                        kvkkOnay={regKvkkOnay} setKvkkOnay={setRegKvkkOnay}
-                                        acikRizaOnay={regAcikRizaOnay} setAcikRizaOnay={setRegAcikRizaOnay}
-                                        ticariIletiOnay={regTicariIletiOnay} setTicariIletiOnay={setRegTicariIletiOnay}
-                                        kvkkError={regErrors.kvkk_onay?.[0]} onOpenModal={setRegLegalModalType}
-                                    />
-
-                                    <button onClick={handleGoogleSetPhone} disabled={regLoading}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                    <button onClick={handleSetAddress} disabled={regLoading || !loc.selectedProvince || !loc.selectedDistrict}
+                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
-
-                                    <button onClick={() => { setRegGoogleFlow(false); clearRegFlow() }}
-                                            className="text-[10px] font-bold text-gray-500 hover:text-gray-700 uppercase tracking-wider text-center">
-                                        Farklı bir yöntemle kaydol
-                                    </button>
-
-                                    {regLegalModalType && (
-                                        <LegalDocumentModal type={regLegalModalType} onClose={() => setRegLegalModalType(null)} />
-                                    )}
                                 </div>
                             )}
 
-                            {/* ── ADIM 3: Hesap türü ───────────────────────── */}
-                            {regStep === 2 && (
+                            {/* ── ADIM 4: Hesap türü ───────────────────────── */}
+                            {regStep === 3 && (
                                 <div className="flex flex-col gap-4">
                                     {regGroupsLoading ? (
                                         <div className="flex items-center justify-center py-10">
@@ -1055,8 +1071,8 @@ export default function AuthPage() {
                                 </div>
                             )}
 
-                            {/* ── ADIM 4: Belgeler (sadece belge isteyen ticari gruplar) ── */}
-                            {regStep === 3 && (
+                            {/* ── ADIM 5: Belgeler (sadece belge isteyen ticari gruplar) ── */}
+                            {regStep === 4 && (
                                 <div className="flex flex-col gap-3">
                                     <p className="text-[10px] text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
                                     {regRequiredDocuments.map(doc => {
@@ -1094,7 +1110,7 @@ export default function AuthPage() {
                                     })}
                                     <p className="text-[10px] text-gray-400 font-medium">* işaretli belgeler zorunludur.</p>
                                     <div className="flex gap-3 mt-1">
-                                        <button onClick={() => setRegStep(2)} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                        <button onClick={() => setRegStep(3)} className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                             Geri
                                         </button>
                                         <button onClick={uploadRegDocuments} disabled={regLoading}
@@ -1149,8 +1165,8 @@ export default function AuthPage() {
                                 </div>
                             )}
 
-                            {/* ── ADIM 5: Tamamlandı ───────────────────────── */}
-                            {regStep === 4 && (
+                            {/* ── ADIM 6: Tamamlandı ───────────────────────── */}
+                            {regStep === 5 && (
                                 <div className="text-center py-4 flex flex-col items-center gap-4">
                                     <div className={`w-14 h-14 rounded-full flex items-center justify-center ${regIsAgent ? "bg-amber-100" : "bg-emerald-100"}`}>
                                         {regIsAgent ? <Clock size={28} className="text-amber-500" /> : <CheckCircle size={28} className="text-emerald-500" />}
