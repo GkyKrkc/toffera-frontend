@@ -17,6 +17,41 @@ import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
 const LOGIN_TABS = ["SMS ile Giriş", "Şifre ile Giriş"]
 const REG_STEPS   = ["Bilgiler", "Doğrulama", "Hesap Türü", "Belgeler", "Tamamlandı"]
 
+// Kayıt akışı (adım 1-3 arası) tarayıcı sekmesi kapanana kadar sessionStorage'da
+// tutulur — sayfa yenilenirse/kazara kapanırsa kullanıcı en baştan başlamak
+// zorunda kalmasın diye (bkz. backend'deki registration_completed_at notu:
+// aynı telefonla register()'a dönüldüğünde sunucu zaten yarım kalan satırı
+// yeniden kullanıyor, ama bu olmadan da tarayıcı tarafında token/adım kaybolup
+// kullanıcı "Bilgiler" adımına geri düşüyordu). Adım 4/Tamamlandı'da kalıcı
+// giriş token'ı zaten AuthContext/localStorage'a geçiyor, bu anahtar temizlenir.
+const REG_FLOW_STORAGE_KEY = "toffera_reg_flow"
+
+function saveRegFlow(token, step, phone) {
+    try {
+        sessionStorage.setItem(REG_FLOW_STORAGE_KEY, JSON.stringify({ token, step, phone }))
+    } catch {
+        // sessionStorage kullanılamıyorsa (gizli sekme vb.) sessizce yok say —
+        // resume özelliği çalışmaz ama kayıt akışının kendisi engellenmez.
+    }
+}
+
+function loadRegFlow() {
+    try {
+        const raw = sessionStorage.getItem(REG_FLOW_STORAGE_KEY)
+        return raw ? JSON.parse(raw) : null
+    } catch {
+        return null
+    }
+}
+
+function clearRegFlow() {
+    try {
+        sessionStorage.removeItem(REG_FLOW_STORAGE_KEY)
+    } catch {
+        // yok say
+    }
+}
+
 // Backend'deki AccountTypeGroup admin panelinden dinamik tanımlanıyor
 // (bkz. AccountTypeGroupResource) — burada sabit bir liste tutmuyoruz.
 const GROUP_ICON = { individual: User, commercial: Briefcase }
@@ -236,6 +271,23 @@ export default function AuthPage() {
         if (regDebugOtp) setRegOtp(String(regDebugOtp).padStart(6, "0").slice(-6).split(""))
     }, [regDebugOtp])
 
+    // Kayıt akışı boyunca kullanılan geçici (register-flow) token — sadece
+    // bellekte/sessionStorage'da tutulur, gerçek giriş token'ı ile karışmaz.
+    const regFlowTokenRef = useRef(null)
+
+    // Sayfa yeniden yüklendiğinde (kaza/yenileme) yarım kalmış bir kayıt
+    // akışı varsa kaldığı adımdan devam ettir.
+    useEffect(() => {
+        const saved = loadRegFlow()
+        if (saved?.token && saved.step >= 1 && saved.step <= 3) {
+            api.defaults.headers.common["Authorization"] = `Bearer ${saved.token}`
+            regFlowTokenRef.current = saved.token
+            setRegStep(saved.step)
+            if (saved.phone) setRegForm(f => ({ ...f, phone: saved.phone }))
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
     // Adres bilgisi (il/ilçe/mahalle) — opsiyonel, seçilirse kayıt akışı
     // sonunda kullanıcının varsayılan adresi olarak POST /user/addresses
     // ile kaydedilir (bkz. saveDefaultAddress).
@@ -285,9 +337,20 @@ export default function AuthPage() {
             }
             const res = await api.post("/register", payload)
             api.defaults.headers.common["Authorization"] = `Bearer ${res.data.token}`
+            regFlowTokenRef.current = res.data.token
             setRegDebugOtp(res.data.debug_otp || null)
-            startRegCountdown()
-            setRegStep(1) // → Doğrulama
+
+            if (res.data.phone_verified) {
+                // Yarım kalmış, telefonu daha önce doğrulanmış bir kayda
+                // dönüldü (bkz. backend registration_completed_at notu) —
+                // OTP zaten geçerli, doğrulama adımını tekrarlatmaya gerek yok.
+                saveRegFlow(res.data.token, 2, regForm.phone)
+                setRegStep(2) // → Hesap Türü
+            } else {
+                startRegCountdown()
+                saveRegFlow(res.data.token, 1, regForm.phone)
+                setRegStep(1) // → Doğrulama
+            }
         } catch (err) {
             if (err.response?.data?.errors) setRegErrors(err.response.data.errors)
             else toast({ message: err.response?.data?.message || "Kayıt başarısız.", type: "error" })
@@ -326,10 +389,12 @@ export default function AuthPage() {
 
             if (res.data.requires_documents) {
                 setRegRequiredDocuments(res.data.required_documents || [])
+                saveRegFlow(regFlowTokenRef.current, 3, regForm.phone)
                 setRegStep(3) // → Belgeler
             } else {
                 // Bireysel ya da belge istemeyen ticari — backend hesabı burada
                 // finalize etti (kalıcı token döndü), doğrudan giriş yapıyoruz.
+                clearRegFlow()
                 login(res.data.token, res.data.user)
                 saveDefaultAddress()
                 setRegStep(4) // → Tamamlandı
@@ -359,6 +424,7 @@ export default function AuthPage() {
                 headers: { "Content-Type": "multipart/form-data" },
             })
             // Belgeler kabul edildi, backend hesabı finalize etti.
+            clearRegFlow()
             login(res.data.token, res.data.user)
             saveDefaultAddress()
             setRegStep(4) // → Tamamlandı
@@ -374,6 +440,7 @@ export default function AuthPage() {
         setRegErrors({}); setRegLoading(true)
         try {
             await api.post("/register/verify-otp", { otp: regOtp.join("") })
+            saveRegFlow(regFlowTokenRef.current, 2, regForm.phone)
             setRegStep(2) // → Hesap Türü
         } catch (err) {
             toast({ message: err.response?.data?.message || "Kod hatalı.", type: "error" })
