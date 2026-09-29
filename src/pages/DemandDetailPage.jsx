@@ -283,10 +283,12 @@ export default function DemandDetailPage() {
     const handleCancelOffer = async (offerId) => {
         if (!window.confirm("Teklifinizi geri çekmek istediğinize emin misiniz?")) return
         try {
-            await api.post(`/agent/offers/${offerId}/cancel`)
-            toast({ message: "Teklifiniz iptal edildi." })
+            // 2026-09-29: sunucu mesajı iade bilgisini de içeriyor
+            // ("... 1 kontör hesabınıza iade edildi.").
+            const res = await api.post(`/agent/offers/${offerId}/cancel`)
+            toast({ message: res.data?.message || "Teklifiniz iptal edildi." })
             setMyOffer(null)
-        } catch { toast({ message: "İptal başarısız.", type: "error" }) }
+        } catch (err) { toast({ message: err.response?.data?.message || "İptal başarısız.", type: "error" }) }
     }
 
     if (loading) return (

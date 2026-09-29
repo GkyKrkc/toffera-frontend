@@ -171,8 +171,10 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
         const payload = { ...form, portfolio_item_id: selectedIds[0] || null }
         try {
             if (isEdit) {
-                await api.put(`/agent/offers/${offer.id}`, payload)
-                toast({ message: "Teklifiniz güncellendi!" })
+                // 2026-09-29: onaylı teklif düzenlenince yeniden onaya düşer —
+                // sunucu mesajı bunu söylüyor, olduğu gibi gösteriliyor.
+                const res = await api.put(`/agent/offers/${offer.id}`, payload)
+                toast({ message: res.data?.message || "Teklifiniz güncellendi!" })
             } else {
                 await api.post(`/agent/demands/${resolvedDemand.id}/offers`, payload)
                 toast({ message: "Teklifiniz başarıyla gönderildi!" })

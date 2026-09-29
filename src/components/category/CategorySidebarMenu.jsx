@@ -1,4 +1,5 @@
-import { Car } from "lucide-react"
+import { Car, ChevronDown } from "lucide-react"
+import CarIcon from "@/components/ui/CarIcon.jsx"
 
 // ─────────────────────────────────────────────────────────────
 // CategorySidebarMenu.jsx
@@ -44,6 +45,15 @@ import { Car } from "lucide-react"
 //   `Car` referansı) artık lucide yerine `fa-solid fa-car` glyph'i
 //   kullanıyor — CategoryAccordionSidebar.jsx/QuickCreateButtons.jsx'teki
 //   AYNI konvansiyon.
+//
+// Revizyon (2026-09-29, Gökay: "anasayfadaki kategori menüsünün style
+//   yapısını /talepler/il/... sayfasına aynen uyarla") — kalan farklar
+//   giderildi: 1. seviye satır `pt-0 pb-2.5` → Anasayfa'daki gibi `py-2.5`;
+//   liste sarmalayıcısı `py-1` → `py-0`; 3. seviyeye açılan 2. seviye
+//   satırlara Anasayfa'daki ChevronDown oku eklendi; kart çerçevesi
+//   (burada ve CityDemandsPage.jsx'teki ortak kartta) `border` kaldırılıp
+//   `rounded-md` → `rounded-lg` yapıldı. Filtreleme davranışı (active
+//   durumu, leafItems'ın subItem seçilince açılması) DEĞİŞMEDİ.
 function CategoryMenuItem({ item, onToggle, active, onSelect }) {
     const Icon = item.icon
     return (
@@ -54,11 +64,11 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                 rengin kendi hover tonu KALICI kalıyor. */}
             <button
                 onClick={() => { onSelect(); onToggle(item.id) }}
-                className={`w-full flex items-center justify-between pt-0 pb-2.5 px-4 hover:bg-slate-50 transition-colors cursor-pointer ${active ? item.hoverBg?.replace("hover:", "") : "bg-white"}`}
+                className={`w-full flex items-center justify-between py-2.5 px-4 hover:bg-slate-50 transition-colors cursor-pointer ${active ? item.hoverBg?.replace("hover:", "") : "bg-white"}`}
             >
                 <div className="flex items-center gap-3.5">
                     {item.isCar ? (
-                        <i className={`fa-solid fa-car ${item.color} text-[18px]`} aria-hidden="true" />
+                        <CarIcon className={`${item.color} text-[18px]`} />
                     ) : (
                         Icon && <Icon className={`${item.color} w-[18px] h-[18px]`} strokeWidth={2.5} />
                     )}
@@ -91,7 +101,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                 >
                                     <div className="flex items-center gap-3">
                                         {subIsCar ? (
-                                            <i className={`fa-solid fa-car ${item.color} text-[14px]`} aria-hidden="true" />
+                                            <CarIcon className={`${item.color} text-[14px]`} />
                                         ) : (
                                             SubIcon && <SubIcon className={`${item.color} w-[14px] h-[14px]`} strokeWidth={2.5} />
                                         )}
@@ -99,7 +109,14 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                             {subItem.title}
                                         </span>
                                     </div>
-                                    <span className="text-[11.5px] font-medium text-gray-400">({subItem.count})</span>
+                                    <div className="flex items-center gap-1.5 text-gray-400">
+                                        <span className="text-[11.5px] font-medium">({subItem.count})</span>
+                                        {hasLeaves && (
+                                            <ChevronDown
+                                                className={`w-3 h-3 transition-transform duration-300 ${subItem.active ? "rotate-180" : ""}`}
+                                            />
+                                        )}
+                                    </div>
                                 </button>
 
                                 {/* 3. Seviye Kategori — CategoryAccordionSidebar.jsx'teki AYNI
@@ -143,7 +160,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
 // sağladığı ORTAK çerçevenin içine "çıplak" içerik olarak render olur.
 export default function CategorySidebarMenu({ menuData, onToggle, bordered = true }) {
     const content = (
-        <div className="py-1">
+        <div className="py-0">
             {menuData.map(item => (
                 <CategoryMenuItem
                     key={item.id}
@@ -159,7 +176,7 @@ export default function CategorySidebarMenu({ menuData, onToggle, bordered = tru
     if (!bordered) return content
 
     return (
-        <aside className="bg-white border border-gray-200 rounded-md shadow-sm self-start overflow-hidden">
+        <aside className="w-full bg-white rounded-lg shadow-sm self-start overflow-hidden">
             {content}
         </aside>
     )

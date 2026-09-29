@@ -53,7 +53,9 @@ export default function PageGrid({
             <div className={left ? `${LG_COL[rightOuterSpan] || LG_COL[9]} order-1 lg:order-2` : LG_COL[12]}>
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
                     {wrapCenter ? (
-                        <main className={`${XL_COL[centerSpan] || XL_COL[8]} bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm`}>
+                        // 2026-09-29: Anasayfa kartlarıyla (kategori menüsü vb.) aynı —
+                        // border yok, rounded-sm → rounded-lg.
+                        <main className={`${XL_COL[centerSpan] || XL_COL[8]} bg-white rounded-lg overflow-hidden shadow-sm`}>
                             {center}
                         </main>
                     ) : (

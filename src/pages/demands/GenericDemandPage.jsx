@@ -23,23 +23,85 @@
 // dokümanı).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import {
-    Tag, CheckCircle, Loader2, AlertCircle, Zap, ShieldCheck, Sparkles,
+    Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles,
 } from "lucide-react"
 import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
+import BuyIntentMenu from "@/components/home/BuyIntentMenu"
 
+// 2026-09-29, Gökay: "talep sayfasının tasarımı ana sayfadaki style yapısı
+// ile uyumlu olsun — sol taraftaki butonlar, orta sayfadaki formlar, fontlar
+// vs hepsi anasayfa ile bütünlük içinde olsun". Bu sayfada yapılanlar:
+//   - Sol sütun: Anasayfa'nın sol üstündeki AYNI BuyIntentMenu (Talep
+//     Oluştur + Vasıta/Gayrimenkul Arıyorum) + altında sadeleşmiş kategori
+//     bilgi kartı (bg-white rounded-lg shadow-sm — Anasayfa kategori menüsü
+//     kartıyla aynı; gri başlık şeridi + BÜYÜK HARF kaldırıldı).
+//   - Form başlığı: 12px BÜYÜK HARF gri şerit kaldırıldı; aynı gün ikinci
+//     turda görünür başlık tamamen kalktı, kart adım çubuğuyla başlıyor
+//     (bkz. JSX'teki sr-only h1 notu).
+//   - Gönder butonu: yeşil + BÜYÜK HARF → Anasayfa'daki "Talep Oluştur"
+//     ile aynı purple-700 birincil buton; alttaki mor bilgi kutusu nötr gri.
+//   - Özet (sağ panel) içeriği mor tonlardan nötr griye; form alanlarının
+//     kendi stili DynamicCategoryFields.jsx'te (aynı gün) güncellendi.
 function SectionHeader({ children }) {
-    return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
+    return <p className="text-[13px] font-semibold text-gray-900 mb-3 pb-2 border-b border-gray-100">{children}</p>
 }
 
+// Kategori ağacında slug'a giden YOLU döner (kök → ... → hedef) ya da null.
+function findCategoryPath(nodes, slug, trail = []) {
+    for (const node of nodes || []) {
+        const path = [...trail, node]
+        if (node.slug === slug) return path
+        const inChild = findCategoryPath(node.children, slug, path)
+        if (inChild) return inChild
+    }
+    return null
+}
+
+// 2026-09-29: Anasayfa "Gayrimenkul Arıyorum" menüsünden gelinen "Satılık"/
+// "Kiralık" gibi ara kategorilerin KENDİ formu yok (form_id null, form_schema
+// boş) — eskiden sayfa boş bir formla açılıyordu. Artık formu olmayan
+// kategoride form (şema/adımlar/başlık şablonu) ve boş kalan widget
+// bölgeleri EN YAKIN formu olan üst kategoriden alınıyor. Talep yine SEÇİLEN
+// kategoriye (ör. "Satılık") kaydedilir — backend her kategori slug'ını kabul
+// ediyor (DemandController::store).
+function withInheritedForm(path) {
+    const found = path[path.length - 1]
+    if ((found.form_schema || []).length > 0) return found
+    const donor = [...path].reverse().find(n => (n.form_schema || []).length > 0)
+    if (!donor) return found
+    const zone = key => ((found[key] || []).length > 0 ? found[key] : donor[key])
+    return {
+        ...found,
+        form_id: donor.form_id,
+        form_schema: donor.form_schema,
+        form_uses_steps: donor.form_uses_steps,
+        title_template: found.title_template || donor.title_template,
+        icon: found.icon || donor.icon,
+        left_widgets: zone("left_widgets"),
+        middle_widgets: zone("middle_widgets"),
+        right_widgets: zone("right_widgets"),
+    }
+}
+
+// Sol sütundaki BuyIntentMenu ile bu sayfadayken başka bir kategoriye
+// geçilebiliyor (/demands/create/vasita → /emlak). React Router aynı route
+// elemanını yeniden kullandığı için useDemandForm'un state'i (features,
+// başlık, bütçe...) önceki kategoriden TAŞINIYORDU — slug'ı key yaparak her
+// kategori için sayfa sıfırdan kuruluyor.
 export default function GenericDemandPage() {
+    const { categorySlug } = useParams()
+    return <GenericDemandPageInner key={categorySlug} />
+}
+
+function GenericDemandPageInner() {
     const { categorySlug } = useParams()
     const navigate = useNavigate()
 
@@ -52,12 +114,17 @@ export default function GenericDemandPage() {
         setNotFound(false)
         getCategories()
             .then(data => {
-                const found = findCategoryBySlug(data || [], categorySlug)
-                if (!found) { setNotFound(true); return }
-                // Zengin formu olan kategoriler kendi özel sayfalarına aittir —
-                // biri doğrudan bu URL'e gelirse doğru sayfaya yönlendir.
-                if (found.form_component === "vehicle") { navigate("/demands/create/vehicle", { replace: true }); return }
-                if (found.form_component === "real_estate") { navigate("/demands/create/realestate", { replace: true }); return }
+                // Emlak kökünün slug'ı "emlak" ya da "gayrimenkul" olabilir (bkz.
+                // backend Category::BUCKET_ALIASES) — adres hangisiyle gelirse
+                // gelsin diğeri de denenir.
+                const aliases = { emlak: "gayrimenkul", gayrimenkul: "emlak" }
+                const path = findCategoryPath(data || [], categorySlug)
+                    || (aliases[categorySlug] && findCategoryPath(data || [], aliases[categorySlug]))
+                if (!path) { setNotFound(true); return }
+                const found = withInheritedForm(path)
+                // 2026-09-29: eskiden form_component "vehicle"/"real_estate" olan
+                // kategoriler özel sayfalara yönlendiriliyordu; o sayfalar
+                // kaldırıldı (bkz. App.jsx), her kategori bu genel formu kullanır.
                 setCategory(found)
             })
             .catch(() => setNotFound(true))
@@ -104,7 +171,9 @@ export default function GenericDemandPage() {
     const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
 
     const f = useDemandForm({
-        categorySlug,
+        // Adresteki slug takma ad olabilir (emlak/gayrimenkul) — gönderimde
+        // ağaçta GERÇEKTEN bulunan kategorinin slug'ı kullanılır.
+        categorySlug: category?.slug || categorySlug,
         initialDurationHours: 24,
         schema,
     })
@@ -115,6 +184,29 @@ export default function GenericDemandPage() {
         errors, setErrors, submitting, submitted, result,
         submit, toast, generatingAi, generateAiText,
     } = f
+
+    // URL ön-doldurma (2026-09-29): Anasayfa "Vasıta Arıyorum" menüsü
+    // /demands/create/vasita?durum=sifir_arac gibi gelir — sorgu
+    // parametresinin adı bir form alanının key'iyle eşleşirse o alan ön-seçili
+    // açılır. Sadece şemada GERÇEKTEN olan, sistem dışı alanlar; seçenekli
+    // alanlarda (select/radio) değer seçenekler arasında değilse yok sayılır.
+    // Aynı sayfadayken menüden başka bir seçenek seçilirse (slug aynı, sorgu
+    // farklı — sayfa yeniden kurulmaz) alan yeni değere güncellenir.
+    const [searchParams] = useSearchParams()
+    useEffect(() => {
+        if (!category) return
+        ;(category.form_schema || []).forEach(field => {
+            if (!field.key || String(field.type || "").startsWith("system_")) return
+            if (!searchParams.has(field.key)) return
+            const raw = searchParams.get(field.key)
+            if (field.type === "select" || field.type === "radio") {
+                const allowed = (field.options || []).map(o => String(o && typeof o === "object" ? (o.value ?? o.label) : o))
+                if (!allowed.includes(raw)) return
+            }
+            setFeature(field.key, raw)
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [category, searchParams.toString()])
 
     // DynamicCategoryFields generic "values[key] / onChange(key, val)"
     // sözleşmesiyle konuşur — Bütçe/Süre/Başlık/Açıklama modül alanları
@@ -230,7 +322,7 @@ export default function GenericDemandPage() {
             <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
-                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-2 border-purple-700 border-t-transparent rounded-full animate-spin" role="status" aria-label="Yükleniyor" />
                 </div>
             </div>
         )
@@ -241,12 +333,12 @@ export default function GenericDemandPage() {
             <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex-1 flex items-center justify-center px-4">
-                    <div className="max-w-sm w-full bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
-                        <AlertCircle size={22} className="text-amber-500 mx-auto mb-2" />
-                        <p className="text-sm font-bold text-gray-700">Kategori bulunamadı</p>
-                        <p className="text-xs text-gray-400 mt-1">Bu kategori kaldırılmış ya da geçersiz olabilir.</p>
+                    <div className="max-w-sm w-full bg-white rounded-lg shadow-sm p-6 text-center">
+                        <AlertCircle size={22} className="text-gray-400 mx-auto mb-2" />
+                        <p className="text-[15px] font-semibold text-gray-900">Kategori bulunamadı</p>
+                        <p className="text-[13px] text-gray-500 mt-1">Bu kategori kaldırılmış ya da geçersiz olabilir.</p>
                         <button onClick={() => navigate("/")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2.5 rounded-lg text-[13px] font-semibold shadow-sm transition-colors">
                             Anasayfaya Dön
                         </button>
                     </div>
@@ -277,25 +369,46 @@ export default function GenericDemandPage() {
 
     const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
 
+    // Form tamamlanma kontrolleri (sağ paneldeki dairesel grafik). BUG
+    // (2026-09-29, ekran görüntüsünde "Başlık girildi" + "Başlık dolduruldu"
+    // iki kez görünüyordu): başlık/bütçe/süre yukarıdaki SABİT kontrollerle
+    // zaten sayılıyor — admin bu modülleri (system_title/system_budget/
+    // system_duration/system_description) zorunlu işaretlediğinde AYNI şey
+    // bir daha sayılıp yüzdeyi şişiriyordu. system_* alanları artık dinamik
+    // listeye girmiyor. Uyarı metni de "... dolduruldu" yerine "... bekleniyor".
+    const checks = [
+        { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
+        { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
+        { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
+        ...visibleStatSchema.filter(sf => sf.required && !String(sf.type || "").startsWith("system_")).map(sf => ({
+            ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
+            label: `${sf.label} dolduruldu`,
+            warn: `${sf.label} bekleniyor`,
+        })),
+    ]
+
     return (
         <DemandLayout
             breadcrumb={`${category.name} Talebi`}
+            // 2026-09-29, Gökay: "en üstteki breadcrumb linklerini de kaldır" —
+            // sol sütun ve form kartı böylece aynı hizadan başlıyor (Talep
+            // Oluştur butonu ile adım çubuğu yan yana, ikisi de 60px).
+            showBreadcrumb={false}
             centerSpan={category.right_widgets?.length > 0 ? 8 : 12}
             left={
                 <>
-                    <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                        <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">{category.name}</h2>
-                            <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                                Talep oluşturuyorsunuz
-                            </p>
-                        </div>
-                        <div className="p-4 flex items-start gap-2.5">
-                            <ShieldCheck size={16} className="text-purple-500 flex-shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-gray-500 leading-relaxed">
-                                Talebiniz bu kategoride yetkili onaylı satıcılara iletilir; size uygun teklifleri buradan takip edebilirsiniz.
-                            </p>
+                    <BuyIntentMenu />
+                    <div className="bg-white rounded-lg shadow-sm p-4">
+                        <div className="flex items-start gap-3">
+                            <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
+                                <ShieldCheck size={16} aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-[13px] font-semibold text-gray-900">Onaylı satıcılara iletilir</p>
+                                <p className="text-[12px] text-gray-500 leading-relaxed mt-0.5">
+                                    Talebiniz {category.name} kategorisindeki onaylı satıcılara gönderilir, gelen teklifleri panelinizden takip edersiniz.
+                                </p>
+                            </div>
                         </div>
                     </div>
                     <FormWidgets widgets={category.left_widgets} />
@@ -303,17 +416,15 @@ export default function GenericDemandPage() {
             }
             form={
                 <>
-                    <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                        <h1 className="text-xs font-bold text-gray-800 uppercase tracking-wide flex items-center gap-1.5">
-                            <Tag className="w-3.5 h-3.5 text-purple-600" /> {category.name} Talebi
-                        </h1>
-                        <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                            Aradığınız {category.name.toLowerCase()} için detayları girin
-                        </p>
-                    </div>
+                    {/* 2026-09-29, Gökay: "orta bölümdeki title alanını kaldıralım,
+                        en üstte step bar olsun" — görünür başlık kaldırıldı; sayfa
+                        başlığı ekran okuyucular/SEO için sr-only h1 olarak duruyor.
+                        Adım çubuğu artık kartın en üstünde (bkz. DynamicCategoryFields
+                        StepBar); form tamamlanma yüzdesi sağ paneldeki dairesel
+                        grafikte (RightPanel.jsx). */}
+                    <h1 className="sr-only">{category.name} Talebi</h1>
 
-                    <div className={wizardActive ? "px-6 pb-6 space-y-5" : "p-6 space-y-5"}>
+                    <div className={wizardActive ? "px-6 pb-6 space-y-6" : "p-6 space-y-6"}>
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
@@ -340,36 +451,38 @@ export default function GenericDemandPage() {
                         {!hasSystemTitle && (
                             <div>
                                 <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">TALEP BAŞLIĞI & AÇIKLAMA</p>
+                                    <p className="text-[13px] font-semibold text-gray-900">Talep Başlığı ve Açıklama</p>
                                     <button type="button" onClick={handleAiGenerate} disabled={generatingAi}
-                                            className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-purple-600 hover:text-purple-800 disabled:opacity-50 transition-colors">
+                                            className="flex items-center gap-1 text-[11.5px] font-semibold text-purple-700 hover:text-purple-800 disabled:opacity-50 transition-colors">
                                         {generatingAi ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                                         AI ile Oluştur
                                     </button>
                                 </div>
                                 <input type="text" value={title} onChange={e => handleTitleChange(e.target.value)}
                                        placeholder={`${category.name} arıyorum`}
-                                       className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                       aria-label="Talep başlığı"
+                                       className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-[12px] text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"}`} />
+                                {errors.title && <p className="text-[10.5px] text-red-600 font-medium mb-2">{errors.title}</p>}
                                 <textarea value={desc} onChange={e => handleDescChange(e.target.value)} rows={4}
                                           placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
-                                          className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
+                                          aria-label="Talep açıklaması"
+                                          className="w-full px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none resize-none transition-colors placeholder:text-gray-400 leading-relaxed" />
                             </div>
                         )}
 
                         <FormWidgets widgets={category.middle_widgets} />
 
                         {isLastWizardStep && (
-                            <div className="pt-4 border-t border-gray-100">
+                            <div className="pt-5 border-t border-gray-100">
                                 <button type="button" onClick={validateAndSubmit} disabled={submitting}
-                                        className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                        className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-lg text-[13px] font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
                                     {submitting
-                                        ? <><Loader2 size={15} className="animate-spin" /> Talep Gönderiliyor...</>
-                                        : <><CheckCircle size={15} /> Talebi Onaylı Satıcılara Gönder</>}
+                                        ? <><Loader2 size={15} className="animate-spin" /> Talep gönderiliyor...</>
+                                        : <><Send size={15} /> Talebi Onaylı Satıcılara Gönder</>}
                                 </button>
-                                <div className="flex items-start gap-2.5 mt-3.5 bg-purple-50/50 border border-purple-100 rounded p-3">
-                                    <AlertCircle size={14} className="text-purple-600 mt-0.5 flex-shrink-0" />
-                                    <p className="text-[10px] text-purple-800 font-semibold leading-relaxed">
+                                <div className="flex items-start gap-2.5 mt-3 bg-gray-50 border border-gray-200 rounded-md p-3">
+                                    <Info size={14} className="text-gray-500 mt-0.5 flex-shrink-0" />
+                                    <p className="text-[11.5px] text-gray-600 leading-relaxed">
                                         Talep yayınlandığında, kriterlerinize uyan onaylı satıcılara anlık bildirim gönderilerek teklif sunmaları sağlanır.
                                     </p>
                                 </div>
@@ -393,27 +506,18 @@ export default function GenericDemandPage() {
                         // widget'ı kategoriden kaldırırsa panel görünmez.
                         summary: (
                             <>
-                                <p className="text-xs font-bold text-purple-950 truncate">{title || `${category.name} Talebi`}</p>
-                                <p className="text-[10px] text-purple-700 font-medium">
+                                <p className="text-[13px] font-semibold text-gray-900 truncate">{title || `${category.name} Talebi`}</p>
+                                <p className="text-[12px] text-gray-600">
                                     {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
                                 </p>
                                 {visibleStatSchema.length > 0 && (
-                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
+                                    <p className="text-[12px] text-gray-600">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
                                 )}
                             </>
                         ),
-                        checks: [
-                            { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-                            { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
-                            { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
-                            ...visibleStatSchema.filter(sf => sf.required).map(sf => ({
-                                ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
-                                label: `${sf.label} dolduruldu`,
-                                warn: `${sf.label} dolduruldu`,
-                            })),
-                        ],
+                        checks,
                         tips: [
-                            { icon: <Zap size={13} />, color: "text-amber-400", bg: "border-gray-800", text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
+                            { icon: <Sparkles size={14} />, text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
                         ],
                     }}
                 />

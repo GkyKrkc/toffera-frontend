@@ -35,8 +35,7 @@ const CategoryItem = ({ cat, level = 0 }) => {
     // düşer — bkz. App.jsx.
     const handleClick = () => {
         if (hasChildren) { setIsOpen(!isOpen); return; }
-        if (cat.form_component === "vehicle") { navigate("/demands/create/vehicle"); return; }
-        if (cat.form_component === "real_estate") { navigate("/demands/create/realestate"); return; }
+        // 2026-09-29: özel Vasıta/Emlak talep sayfaları kaldırıldı — tüm kategoriler genel forma.
         navigate(`/demands/create/${cat.slug}`);
     };
 

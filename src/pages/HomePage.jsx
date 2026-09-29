@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, Suspense } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
@@ -15,14 +15,13 @@ import CityDemandMap from "@/components/home/CityDemandMap"
 import CategoryAccordionSidebar from "@/components/home/CategoryAccordionSidebar"
 import BuyIntentMenu from "@/components/home/BuyIntentMenu"
 import HomepageTour from "@/components/home/HomepageTour"
-import { fieldIconComponent } from "@/components/category/fieldIcons.js"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import DemandRow from "@/components/demand/DemandRow.jsx"
-import { useReveal } from "@/hooks/useReveal"
 import {
     Car, Wrench,
     Building2, Laptop,
     Filter, ShieldCheck,
-    Tag, ChevronDown, Lock, LayoutGrid, ChevronRight,
+    Tag, ChevronDown, Lock, ArrowRight,
 } from 'lucide-react';
 
 // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan yatay kategori şeridi.
@@ -181,15 +180,49 @@ export default function HomePage() {
     // DemandController::index(). Üstteki Kategori/İl/İlçe/Mahalle filtresi
     // buraya bağlı; ilk açılışta filtre boş → tüm Türkiye geneli listelenir.
     const [demands, setDemands] = useState([]);
+    // demandsLoading: SADECE ilk açılışta (henüz hiç liste yokken) iskelet
+    // göstermek için. demandsRefreshing: sekme/filtre değişince eski liste
+    // yerinde kalıp soluklaşırken true.
     const [demandsLoading, setDemandsLoading] = useState(true);
+    const [demandsRefreshing, setDemandsRefreshing] = useState(false);
     const [selectedCategory, setSelectedCategory] = useState("");
 
+    // 2026-09-29, Gökay: "kategori sekmelerine tıkladığımda sayfa gereksiz
+    // olarak yenilenip duruyor, çirkin bir görüntü oluşturuyor" — kök sebep:
+    // her tıklamada demandsLoading=true yapılıyordu, 20 satırlık liste
+    // SİLİNİP 6 satırlık iskelete dönüyor, sayfa bir anda kısalıp (kaydırma
+    // konumu zıplıyor) veri gelince tekrar uzuyordu. Artık:
+    //   1) Eski liste ekranda KALIYOR, yenisi gelene kadar sadece soluklaşıyor
+    //      (demandsRefreshing) — iskelet SADECE ilk açılışta.
+    //   2) Parametre bazlı önbellek (demandsCacheRef): daha önce açılmış bir
+    //      sekmeye dönülünce liste ANINDA gösteriliyor, arka planda sessizce
+    //      tazeleniyor.
+    //   3) İstek sırası (demandsReqRef): hızlı art arda tıklamada GEÇ dönen
+    //      eski bir cevap yeni sekmenin listesinin üzerine yazmıyor.
+    const demandsCacheRef = useRef(new Map());
+    const demandsReqRef = useRef(0);
+
     const fetchDemands = (params = {}) => {
-        setDemandsLoading(true);
+        const key = JSON.stringify(params);
+        const reqId = ++demandsReqRef.current;
+        const cached = demandsCacheRef.current.get(key);
+        if (cached) setDemands(cached);
+        else setDemandsRefreshing(true);
+
         api.get("/demands", { params: { per_page: 20, ...params } })
-            .then(r => setDemands(r.data.data || r.data || []))
-            .catch(() => setDemands([]))
-            .finally(() => setDemandsLoading(false));
+            .then(r => {
+                const list = r.data.data || r.data || [];
+                demandsCacheRef.current.set(key, list);
+                if (reqId === demandsReqRef.current) setDemands(list);
+            })
+            .catch(() => {
+                if (reqId === demandsReqRef.current && !cached) setDemands([]);
+            })
+            .finally(() => {
+                if (reqId !== demandsReqRef.current) return;
+                setDemandsLoading(false);
+                setDemandsRefreshing(false);
+            });
     };
 
     // İlk açılış: hiçbir filtre yok → tüm Türkiye geneli.
@@ -224,6 +257,8 @@ export default function HomePage() {
     }, []);
 
     const handleCategoryTabClick = (slug) => {
+        // Zaten açık olan sekmeye tekrar tıklamak listeyi yeniden çekmesin.
+        if (slug === selectedCategory) return;
         setSelectedCategory(slug);
         const params = {};
         if (slug) params.category = slug;
@@ -389,14 +424,6 @@ export default function HomePage() {
     // Animasyon State'i
     const [progressState, setProgressState] = useState(false);
 
-    // 2026-08-25, Gökay: "kurumsal yapıya uygun animasyonlu efektler" —
-    // kayıt CTA'sı kaydırılıp ekrana girdiğinde yumuşakça beliriyor (bkz.
-    // hooks/useReveal.js). "Nasıl Çalışır?" bölümü kendi reveal çiftini
-    // (revealBuyerRef/revealSellerRef) kullanıyordu — 2026-09-26, Gökay:
-    // "Nasıl Çalışır? anasayfadaki burayı iptal et" ile bölüm TAMAMEN
-    // kaldırılınca bu ikisi de gereksiz kaldığı için silindi.
-    const [revealCtaRef, revealCtaVisible] = useReveal()
-
     // --- Filtre State'leri (İl/İlçe artık useTurkiyeLocation'dan geliyor; Mahalle çoklu seçim panel state'i) ---
     const [isMahalleOpen, setIsMahalleOpen] = useState(false);
     const mahalleRef = useRef(null);
@@ -523,8 +550,10 @@ export default function HomePage() {
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+        /* 2026-09-29: canlı giriş/teklif vurguları indigo yerine nötr —
+           talepler bölümü "çok renkli olmasın" isteğiyle sadeleştirildi. */
         @keyframes demandSlideIn {
-          0%   { opacity: 0; transform: translateY(-10px); background-color: rgba(79,70,229,0.08); }
+          0%   { opacity: 0; transform: translateY(-10px); background-color: rgba(17,24,39,0.04); }
           60%  { opacity: 1; transform: translateY(0); }
           100% { opacity: 1; transform: translateY(0); background-color: transparent; }
         }
@@ -532,7 +561,7 @@ export default function HomePage() {
 
         @keyframes demandBump {
           0%   { transform: scale(1); }
-          35%  { transform: scale(1.3); color: #4f46e5; }
+          35%  { transform: scale(1.3); color: #111827; }
           100% { transform: scale(1); }
         }
         .animate-demand-bump { animation: demandBump 0.6s ease-out; }
@@ -556,14 +585,8 @@ export default function HomePage() {
         }
         .dot-grid { animation: gridBreathe 7s ease-in-out infinite; }
 
-        @keyframes revealUp {
-          from { opacity: 0; transform: translateY(16px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        .reveal-in { animation: revealUp 0.6s ease-out both; }
-
         @media (prefers-reduced-motion: reduce) {
-          .aurora-blob, .dot-grid, .reveal-in { animation: none; }
+          .aurora-blob, .dot-grid { animation: none; }
         }
       `}</style>
 
@@ -744,54 +767,63 @@ export default function HomePage() {
                             "anasayfadaki ilanlar bölümünü böyle yap" denedi, sonra
                             "sevmedim geri al" dedi) — beyaz kart çerçeveli liste, başlık
                             şeridi ve "Sırala / Filtrele" butonu TAMAMEN GERİ ALINDI,
-                            sekmeler + liste ESKİ (Revizyon 2) haline döndürüldü. */}
-                        <div data-tour="category-tabs" className="mb-4 flex items-center gap-6 overflow-x-auto border-b border-gray-200">
-                            <button
-                                onClick={() => handleCategoryTabClick("")}
-                                className={`flex-shrink-0 flex items-center gap-1.5 pb-3 text-base whitespace-nowrap border-b-[3px] transition-colors ${
-                                    selectedCategory === ""
-                                        ? "border-purple-600 font-bold text-gray-900"
-                                        : "border-transparent font-medium text-gray-400 hover:text-gray-600"
-                                }`}
-                            >
-                                Tümü
-                            </button>
-                            {categoryTabs.map(cat => {
-                                const TabIcon = cat.icon ? fieldIconComponent(cat.icon) : null
-                                const active = selectedCategory === cat.slug
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        onClick={() => handleCategoryTabClick(cat.slug)}
-                                        className={`flex-shrink-0 flex items-center gap-1.5 pb-3 text-base whitespace-nowrap border-b-[3px] transition-colors ${
-                                            active
-                                                ? "border-purple-600 font-bold text-gray-900"
-                                                : "border-transparent font-medium text-gray-400 hover:text-gray-600"
-                                        }`}
-                                    >
-                                        {TabIcon && (
-                                            <Suspense fallback={null}>
-                                                <TabIcon size={18} className={active ? "text-purple-600" : "text-gray-400"} />
-                                            </Suspense>
-                                        )}
-                                        {cat.name}
-                                    </button>
-                                )
-                            })}
+                            sekmeler + liste ESKİ (Revizyon 2) haline döndürüldü.
+                            Revizyon 4 (2026-09-29, Gökay: "tüm ilanlar yazısını tüm talepler
+                            diye değiştir, kategori menüsündeki ikon paketini kullan, çok
+                            renkli olmasın, kurumsal profesyonellikte bir görünüm") —
+                            ikonlar artık CategoryIcon.jsx'ten (sol menüyle aynı: Emlak ev,
+                            Vasıta FA araba) ve renksiz (aktifte gray-900, pasifte gray-400);
+                            sitenin mor vurgusu SADECE aktif sekmenin 2px alt çizgisinde
+                            kaldı. Yazılar text-base'ten 14px'e indi, pasif sekmeler de
+                            okunur (gray-500). Sağdaki link "Tüm Talepler" oldu, mor yerine
+                            nötr gri + ok. Ekran okuyucular için tablist/tab/aria-selected,
+                            klavye için focus-visible halkası eklendi; mobilde yatay kayan
+                            şeridin kaydırma çubuğu gizlendi (hide-scrollbar). */}
+                        <div data-tour="category-tabs" className="mb-3 flex items-end gap-6 border-b border-gray-200">
+                            <div role="tablist" aria-label="Talep kategorileri" className="flex items-end gap-6 overflow-x-auto hide-scrollbar min-w-0">
+                                {[{ id: "all", slug: "", name: "Tümü" }, ...categoryTabs].map(cat => {
+                                    const active = selectedCategory === cat.slug
+                                    return (
+                                        <button
+                                            key={cat.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={active}
+                                            onClick={() => handleCategoryTabClick(cat.slug)}
+                                            className={`-mb-px flex-shrink-0 flex items-center gap-2 pb-3 pt-1 text-[14px] whitespace-nowrap border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-t-sm ${
+                                                active
+                                                    ? "border-purple-700 font-semibold text-gray-900"
+                                                    : "border-transparent font-medium text-gray-500 hover:text-gray-900 hover:border-gray-300"
+                                            }`}
+                                        >
+                                            {cat.slug && (
+                                                <CategoryIcon
+                                                    slug={cat.slug}
+                                                    icon={cat.icon}
+                                                    size={15}
+                                                    className={active ? "text-gray-900" : "text-gray-400"}
+                                                />
+                                            )}
+                                            {cat.name}
+                                        </button>
+                                    )
+                                })}
+                            </div>
 
-                            {/* TÜM İLANLAR — 2026-08-20, Gökay isteği: sekme menüsünün en
+                            {/* TÜM TALEPLER — 2026-08-20, Gökay isteği: sekme menüsünün en
                                 sağına, tıklanınca il/ilçe/mahalle + kategoriye özel
                                 (Vasıta: marka/model/km/yıl, Emlak: ayrı alanlar) detaylı
                                 filtreleme sunan "Talep Pazaryeri" sayfasına (bkz.
                                 MarketPage.jsx, zaten mevcuttu) götüren bir link. ml-auto
-                                ile sekme sayısından bağımsız her zaman en sağda kalır. */}
+                                ile sekme sayısından bağımsız her zaman en sağda kalır;
+                                sekme şeridinin DIŞINDA olduğu için mobilde kaydırınca
+                                kaybolmuyor. */}
                             <Link
                                 to="/market"
-                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 text-sm font-bold text-purple-600 hover:text-purple-800 whitespace-nowrap transition-colors"
+                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 pt-1 text-[13px] font-semibold text-gray-600 hover:text-gray-900 whitespace-nowrap transition-colors group/all outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-sm"
                             >
-                                <LayoutGrid size={15} />
-                                Tüm İlanlar
-                                <ChevronRight size={14} />
+                                Tüm Talepler
+                                <ArrowRight size={14} className="transition-transform group-hover/all:translate-x-0.5" />
                             </Link>
                         </div>
 
@@ -803,18 +835,38 @@ export default function HomePage() {
                             köşeler hafif radius olsun") — satırların (bkz. DemandRow.jsx)
                             arka planı tekrar beyaza döndü, köşelere hafif `rounded-md`
                             eklendi; buradaki skeleton da AYNI şekilde güncellendi. */}
-                        <ul ref={listRef} data-tour="demand-list" className="flex flex-col relative">
+                        <ul
+                            ref={listRef}
+                            data-tour="demand-list"
+                            aria-busy={demandsLoading || demandsRefreshing}
+                            className={`flex flex-col relative transition-opacity duration-200 ${demandsRefreshing ? "opacity-50 pointer-events-none" : "opacity-100"}`}
+                        >
                             {demandsLoading ? (
+                                // 2026-09-29: iskelet artık gerçek satırın (DemandRow.jsx) şeklini
+                                // taklit ediyor — ikon kutusu + iki metin çizgisi + buton —
+                                // veri gelince içerik "zıplamasın".
                                 [...Array(6)].map((_, i) => (
-                                    <li key={i} className="bg-white border border-gray-200 rounded-md shadow-sm mb-2 h-16 animate-pulse" />
+                                    <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 animate-pulse" aria-hidden="true">
+                                        <div className="w-9 h-9 rounded-md bg-gray-100 flex-shrink-0" />
+                                        <div className="flex-1 space-y-2">
+                                            <div className="h-3 w-1/2 bg-gray-100 rounded" />
+                                            <div className="h-2.5 w-1/4 bg-gray-100 rounded" />
+                                        </div>
+                                        <div className="w-16 h-7 rounded-md bg-gray-100 flex-shrink-0" />
+                                    </li>
                                 ))
                             ) : demands.length === 0 ? (
                                 // 2026-09-26 (5. geri bildirim, Gökay: "talep bulunamadığı zaman
                                 // arka alanı kaldır") — boş-durum kartı arka plansız kalıyor
                                 // (kenarlıksız çerçeve dışında şeffaf), diğer satırlardan farklı.
+                                // 2026-09-29: yazılar okunur kontrasta çekildi (gray-300 zeminde
+                                // neredeyse görünmüyordu) + pazaryerine yönlendiren bir çıkış eklendi.
                                 <li className="border border-gray-200 rounded-md p-10 text-center">
-                                    <p className="text-sm font-bold text-gray-400">Bu filtrelere uyan talep bulunamadı</p>
-                                    <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
+                                    <p className="text-sm font-semibold text-gray-600">Bu filtrelere uyan talep bulunamadı</p>
+                                    <p className="text-xs text-gray-500 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
+                                    <Link to="/market" className="inline-flex items-center gap-1 mt-4 text-[13px] font-semibold text-gray-700 hover:text-gray-900">
+                                        Tüm Talepler <ArrowRight size={14} />
+                                    </Link>
                                 </li>
                             ) : demands.map((d) => (
                                 // 2026-08-21, Gökay: UX incelemesi — bu satır markup'ı
@@ -847,31 +899,10 @@ export default function HomePage() {
                 İstiyorum" akışlarını 3'er adımlık basit bir anlatımla
                 açıklamaktı — Gökay artık bu açıklamayı anasayfada istemiyor. */}
 
-            {/* KAYDOL ÇAĞRISI (CTA) — 2026-08-20, Gökay isteği: "geç kalmayın,
-                ciddi alıcıların ciddi talepler beklediği bir platformda siz de
-                yerinizi alın gibisinden bir yazı, sonunda kaydol butonu". Zaten
-                giriş yapmış kullanıcıya "kaydol" göstermenin anlamı yok, bu
-                yüzden SADECE misafir kullanıcıda görünüyor. Tam genişlikte
-                (main'in dışında), site renkleriyle (mor→indigo gradient)
-                Footer'ın hemen üstünde. */}
-            {!isAuthenticated && (
-                <section ref={revealCtaRef} className={`bg-gradient-to-r from-purple-700 to-indigo-600 py-10 px-4 ${revealCtaVisible ? "reveal-in" : "opacity-0"}`}>
-                    <div className="max-w-[800px] mx-auto text-center">
-                        <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
-                            Geç Kalmayın
-                        </h2>
-                        <p className="text-purple-100 text-sm sm:text-base mt-2">
-                            Ciddi alıcıların ciddi talepler beklediği bir platformda siz de yerinizi alın.
-                        </p>
-                        <button
-                            onClick={() => navigate("/register")}
-                            className="mt-6 bg-white text-purple-700 font-bold text-sm px-6 py-3 rounded-lg shadow-lg hover:bg-purple-50 transition-all transform hover:-translate-y-0.5"
-                        >
-                            Ücretsiz Kaydol
-                        </button>
-                    </div>
-                </section>
-            )}
+            {/* KAYDOL ÇAĞRISI (CTA) — 2026-09-29, Gökay: "Geç Kalmayın ...
+                bölümünü kaldıralım" — bölüm TAMAMEN kaldırıldı. Önceki amacı
+                (2026-08-20): misafir kullanıcıya Footer'ın hemen üstünde
+                "Geç Kalmayın" başlığı + "Ücretsiz Kaydol" butonu göstermekti. */}
 
             {/* FOOTER */}
             <Footer />

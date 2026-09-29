@@ -186,7 +186,10 @@ export default function VehicleListPage() {
             setItems(prev => prev.filter(i => i.id !== id))
             setCounts(c => ({ ...c, total: c.total - 1, [removedStatus]: Math.max(0, (c[removedStatus] || 0) - 1) }))
             toast({ message: "Araç silindi." })
-        } catch { toast({ message: "Silme başarısız.", type: "error" }) }
+        } catch (err) {
+            // 2026-09-29: sunucunun gerekçesini göster (ör. "devam eden teklifte kullanılıyor").
+            toast({ message: err.response?.data?.message || "Silme başarısız.", type: "error" })
+        }
     }
 
     const handleStatusChange = async (id, status) => {

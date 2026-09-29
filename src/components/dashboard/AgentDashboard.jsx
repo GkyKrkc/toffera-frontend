@@ -1,67 +1,77 @@
+// ─────────────────────────────────────────────────────────────
+// AgentDashboard.jsx — Panelim > Genel Bakış (uzman)
+//
+// Revizyon (2026-09-29, Gökay: "/dashboard'u /demands/create/vasita'dan
+//   esinlenerek yap, sitede genel bir tasarım bütünlüğü olsun") —
+//   BuyerDashboard.jsx ile AYNI dil (SegmentedTabs/EmptyState/primaryBtn
+//   oradan): gri şeritli BÜYÜK HARF başlık → 14px semibold; satırlar 13px
+//   başlık + 11px kategori, nötr ikon kutusu; durum rozetleri rounded-md
+//   11px çerçevesiz (anlamı olduğu için hafif renkli). Onay bekleyen hesap
+//   kartı amber çerçeveli kutudan nötr karta.
+// ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-    Send, Eye, Clock, ChevronRight, ShieldCheck
-} from "lucide-react"
+import { Send, Eye, Clock, ChevronRight, ShieldCheck, Tag } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
+import { SegmentedTabs, EmptyState, primaryBtn } from "@/components/dashboard/BuyerDashboard"
 
 const OFFER_STATUS = {
-    pending:   { label: "Beklemede",         cls: "bg-amber-50 text-amber-700 border-amber-100" },
-    reviewing: { label: "Değerlendiriliyor", cls: "bg-blue-50 text-blue-700 border-blue-100"    },
-    accepted:  { label: "Kabul Edildi",      cls: "bg-green-50 text-green-700 border-green-100" },
-    rejected:  { label: "Elendi",            cls: "bg-red-50 text-red-600 border-red-100"       },
-    cancelled: { label: "İptal",             cls: "bg-gray-50 text-gray-500 border-gray-200"    },
-    withdrawn: { label: "Geri Çekildi",      cls: "bg-orange-50 text-orange-600 border-orange-200" },
+    pending:   { label: "Beklemede",         cls: "bg-amber-50 text-amber-700"   },
+    reviewing: { label: "Değerlendiriliyor", cls: "bg-blue-50 text-blue-700"     },
+    accepted:  { label: "Kabul Edildi",      cls: "bg-green-50 text-green-700"   },
+    rejected:  { label: "Elendi",            cls: "bg-red-50 text-red-600"       },
+    cancelled: { label: "İptal",             cls: "bg-gray-100 text-gray-500"    },
+    withdrawn: { label: "Geri Çekildi",      cls: "bg-gray-100 text-gray-600"    },
 }
 
 function OfferRow({ offer, onClick }) {
     const status = offer.status === "accepted" && offer.sale_confirmed_at
-        ? { label: "Satış Tamamlandı", cls: "bg-green-100 text-green-800 border-green-300" }
-        : (OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-50 text-gray-500 border-gray-200" })
+        ? { label: "Satış Tamamlandı", cls: "bg-green-100 text-green-800" }
+        : (OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-100 text-gray-500" })
     const isWon  = offer.accepted_offer?.is_mine
     const isDone = offer.demand?.status === "completed"
 
     // Admin onayı bitmeden normal durum rozeti anlamsız — müşteri bu teklifi
     // henüz hiç görmüyor. Onun yerine moderasyon durumunu göster.
     const moderationBadge = offer.moderation_status === "pending"
-        ? { label: "İncelemede", cls: "bg-gray-50 text-gray-500 border-gray-200" }
+        ? { label: "İncelemede", cls: "bg-gray-100 text-gray-600" }
         : offer.moderation_status === "rejected"
-            ? { label: "Onaylanmadı", cls: "bg-red-50 text-red-600 border-red-100" }
+            ? { label: "Onaylanmadı", cls: "bg-red-50 text-red-600" }
             : null
+    const badge = moderationBadge || status
 
     return (
         <div onClick={onClick}
-             className={`flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-purple-50 cursor-pointer group transition-colors ${isWon ? "bg-green-50/40" : ""}`}>
-            <div className="w-8 h-8 rounded bg-gray-100 border border-gray-200 flex items-center justify-center text-gray-700 font-bold text-xs flex-shrink-0">
-                {offer.demand?.title?.charAt(0) || "T"}
+             className={`flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer group transition-colors ${isWon ? "bg-green-50/40" : ""}`}>
+            <div className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
+                <CategoryIcon slug={offer.demand?.category?.slug} icon={offer.demand?.category?.icon} size={15} fallback={Tag} />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-gray-800 truncate group-hover:text-purple-700 transition-colors leading-none">
-                    {offer.demand?.title || "Talep"}
-                </p>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">{offer.demand?.category?.name}</p>
+                <p className="text-[13px] font-semibold text-gray-900 truncate">{offer.demand?.title || "Talep"}</p>
+                <p className="text-[11px] text-gray-500 mt-0.5">{offer.demand?.category?.name}</p>
             </div>
-            <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
-          <span className={`text-sm font-bold block leading-none ${isWon ? "text-green-700" : "text-gray-800"}`}>
-            {Number(offer.price).toLocaleString("tr-TR")} ₺
-          </span>
-                    <span className="text-[8px] text-gray-400 font-bold uppercase tracking-wider">Teklifiniz</span>
+                    <span className={`text-[14px] font-semibold block leading-none tabular-nums ${isWon ? "text-green-700" : "text-gray-900"}`}>
+                        {Number(offer.price).toLocaleString("tr-TR")} ₺
+                    </span>
+                    <span className="text-[10px] text-gray-500">Teklifiniz</span>
                 </div>
                 {isDone && offer.accepted_offer && !isWon && (
-                    <div className="text-right border-l border-gray-200 pl-2.5">
-            <span className="text-sm font-bold block leading-none text-green-700">
-              {Number(offer.accepted_offer.price).toLocaleString("tr-TR")} ₺
-            </span>
-                        <span className="text-[8px] text-green-600 font-bold uppercase tracking-wider">Kabul Edilen</span>
+                    <div className="text-right border-l border-gray-200 pl-3">
+                        <span className="text-[14px] font-semibold block leading-none text-gray-900 tabular-nums">
+                            {Number(offer.accepted_offer.price).toLocaleString("tr-TR")} ₺
+                        </span>
+                        <span className="text-[10px] text-gray-500">Kabul edilen</span>
                     </div>
                 )}
-                <span className={`text-[8px] font-bold px-2 py-0.5 rounded border ${moderationBadge ? moderationBadge.cls : status.cls}`}
+                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${badge.cls}`}
                       title={offer.moderation_status === "rejected" ? offer.moderation_note : undefined}>
-          {moderationBadge ? moderationBadge.label : status.label}
-        </span>
-                <ChevronRight size={13} className="text-gray-300 group-hover:text-purple-500 transition-colors" />
+                    {badge.label}
+                </span>
+                <ChevronRight size={15} className="text-gray-300 group-hover:text-gray-600 transition-colors" />
             </div>
         </div>
     )
@@ -71,6 +81,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
     const { user }  = useAuth()
     const navigate  = useNavigate()
     const [offers, setOffers]       = useState([])
+    const [summary, setSummary]     = useState(null)
     const [loading, setLoading]     = useState(true)
     const [activeTab, setActiveTab] = useState("pending")
 
@@ -78,15 +89,23 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
 
     const fetchOffers = async () => {
         try {
-            const res = await api.get("/agent/offers")
+            // 2026-09-29: liste en fazla 100 kayıt; sekme sayıları TÜM teklifleri
+            // sayan backend `summary`'sinden (eskiden ilk 20 kayıttan sayılıyordu).
+            const res = await api.get("/agent/offers", { params: { per_page: 100 } })
             setOffers(res.data.data || res.data)
+            setSummary(res.data.summary || null)
         } catch { setOffers([]) }
         finally { setLoading(false) }
     }
 
     const filtered = offers.filter(o => activeTab === "all" ? true : o.status === activeTab)
 
-    const stats = {
+    const stats = summary ? {
+        total:    summary.total,
+        pending:  summary.by_status?.pending || 0,
+        accepted: summary.by_status?.accepted || 0,
+        rejected: summary.by_status?.rejected || 0,
+    } : {
         total:    offers.length,
         pending:  offers.filter(o => o.status === "pending").length,
         accepted: offers.filter(o => o.status === "accepted").length,
@@ -113,18 +132,18 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
     // Onay bekliyor
     if (user?.status === "pending") {
         return (
-            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-10 text-center max-w-md mx-auto">
-                <div className="w-12 h-12 bg-amber-50 border border-amber-100 rounded flex items-center justify-center mx-auto mb-4 text-amber-500">
+            <div className="py-6 text-center max-w-md mx-auto">
+                <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4 text-gray-500">
                     <Clock size={22} />
                 </div>
-                <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700 mb-2">Başvuru Durumu</p>
-                <h2 className="text-base font-bold text-gray-800 mb-2">Başvurunuz İnceleniyor</h2>
-                <p className="text-gray-500 text-xs leading-relaxed mb-4 font-medium">
+                <p className="text-[12px] font-medium text-gray-500 mb-1">Başvuru durumu</p>
+                <h2 className="text-[16px] font-semibold text-gray-900 mb-2">Başvurunuz inceleniyor</h2>
+                <p className="text-gray-600 text-[13px] leading-relaxed mb-4">
                     Belgeleriniz admin tarafından inceleniyor. Onay süreci genellikle 1–2 iş günü sürer. Sonuç bildirilecektir.
                 </p>
-                <div className="bg-amber-50 border border-amber-100 rounded-sm p-3 flex items-center gap-2.5">
-                    <ShieldCheck size={13} className="text-amber-500 flex-shrink-0" />
-                    <p className="text-[10px] text-amber-700 font-bold text-left leading-relaxed">
+                <div className="bg-gray-100 rounded-lg p-3 flex items-center gap-2.5 text-left">
+                    <ShieldCheck size={15} className="text-gray-500 flex-shrink-0" />
+                    <p className="text-[12px] text-gray-700 leading-relaxed">
                         Onay sonrası pazaryerindeki taleplere teklif verebileceksiniz.
                     </p>
                 </div>
@@ -135,40 +154,29 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
     return (
         <div className="space-y-6">
             {/* Tekliflerim */}
-            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                    <div className="flex items-center gap-2">
-                        <Send size={13} className="text-gray-500" />
-                        <h3 className="text-[10px] font-bold text-gray-800 uppercase tracking-wider">Tekliflerim</h3>
-                    </div>
-                    <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded border border-gray-200 flex-wrap">
-                        {offerTabs.map(tab => (
-                            <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                                    className={`px-3 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all whitespace-nowrap ${
-                                        activeTab === tab.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
-                                    }`}>{tab.label}</button>
-                        ))}
-                    </div>
+            <section className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
+                    <h3 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                        <Send size={15} className="text-gray-400" /> Tekliflerim
+                    </h3>
+                    <SegmentedTabs tabs={offerTabs} value={activeTab} onChange={setActiveTab} />
                 </div>
 
                 {loading ? (
                     <div className="p-4 space-y-2">
-                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded animate-pulse" />)}
+                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-md animate-pulse" />)}
                     </div>
                 ) : filtered.length === 0 ? (
-                    <div className="text-center py-12 px-4">
-                        <div className="w-11 h-11 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300">
-                            <Send size={18} />
-                        </div>
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Teklif Bulunamadı</p>
-                        <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
-                            {activeTab === "pending" ? "Bekleyen teklifiniz yok." : "Bu filtreye ait teklif bulunmuyor."}
-                        </p>
-                        <button onClick={onGoToMarket}
-                                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
-                            <Eye size={12} /> Pazaryerini Gör
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={Send}
+                        title="Teklif bulunamadı"
+                        text={activeTab === "pending" ? "Bekleyen teklifiniz yok." : "Bu filtreye ait teklif bulunmuyor."}
+                        action={
+                            <button onClick={onGoToMarket} className={primaryBtn}>
+                                <Eye size={14} /> Pazaryerini Gör
+                            </button>
+                        }
+                    />
                 ) : (
                     <div>
                         {filtered.map(offer => (
@@ -177,7 +185,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
                         ))}
                     </div>
                 )}
-            </div>
+            </section>
 
             {/* TODO: OfferModal (teklif düzenleme) eski projeden portlanınca buraya
           "Düzenle" butonu + modal entegrasyonu geri eklenecek. */}

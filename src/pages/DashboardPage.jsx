@@ -16,12 +16,34 @@ import {
 } from "@/hooks/useNotifications"
 import { subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
+import { CreateDemandButton } from "@/components/home/BuyIntentMenu"
+import { SegmentedTabs, EmptyState } from "@/components/dashboard/BuyerDashboard"
 import {
     CheckCircle, ShieldAlert, ShieldCheck,
     Bell, ChevronRight, TrendingUp,
-    ArrowUpRight, ArrowDownRight, HelpCircle, Info, LayoutDashboard,
+    ArrowUpRight, ArrowDownRight, HelpCircle, Lightbulb, LayoutDashboard,
     Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck, MessageSquare,
+    Store, BadgeCheck, Lock, Percent,
 } from "lucide-react"
+
+// ─────────────────────────────────────────────────────────────
+// Revizyon (2026-09-29, Gökay: "/dashboard bu sayfanın style benzerliğini
+//   /demands/create/vasita'dan esinlenerek yap, sitede genel bir tasarım
+//   bütünlüğü olsun") — talep sayfasının iskeleti ve dili buraya taşındı:
+//   - Sol sütun: en üstte talep sayfasındaki AYNI 60px birincil buton
+//     (müşteride "Ücretsiz Talep Oluştur" — CreateDemandButton; uzmanda aynı
+//     görünümde "Talep Pazaryeri"), altında sekme menüsü Anasayfa'daki
+//     "Vasıta/Gayrimenkul Arıyorum" kartıyla AYNI (bg-gray-200, beyaz ikon
+//     kutuları, aktif sekmede ikon kutusu mor). Siyah bilgi kartı → gri
+//     ipucu kartı (RightPanel.jsx "Eşleşme İpuçları" ile aynı).
+//   - Orta kart: border'sız bg-white rounded-lg shadow-sm; EN ÜSTTE talep
+//     sayfasındaki adım çubuğu gibi 60px'lik bg-gray-200 şerit (seçili
+//     sekmenin ikonu + adı) → soldaki birincil butonla aynı hizada/yükseklikte.
+//   - İçerik: 8-10px BÜYÜK HARF etiketler → 11-13px normal yazı; alt
+//     sekmeler SegmentedTabs; bildirim ikonları nötr gri (anlam, başlıkta
+//     ve okunmamış noktasında); sayfalama/butonlar rounded-md/lg, tek vurgu
+//     rengi purple-700.
+// ─────────────────────────────────────────────────────────────
 
 const TABS = [
     { key: "overview",      label: "Genel Bakış",             icon: LayoutDashboard },
@@ -62,32 +84,30 @@ function LiveMarketIndexWidget() {
     ]
 
     return (
-        <div className="border border-gray-200 rounded-sm overflow-hidden">
-            <div className="border-b border-gray-200 bg-gray-50 px-4 py-2.5 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <TrendingUp size={14} className="text-purple-600" />
-                    <h2 className="text-xs font-bold text-gray-800">Bölgesel Fiyat Endeksi</h2>
-                </div>
-                <span className="flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-[9px] font-bold uppercase text-green-700">Canlı</span>
-        </span>
+        <section className="border border-gray-200 rounded-lg overflow-hidden">
+            <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+                <h2 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                    <TrendingUp size={15} className="text-gray-400" /> Bölgesel Fiyat Endeksi
+                </h2>
+                <span className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" aria-hidden="true" /> Canlı
+                </span>
             </div>
             <div className="p-4 space-y-3">
                 {rows.map((r, i) => (
                     <div key={i} className={`flex items-center justify-between ${i < rows.length - 1 ? "border-b border-gray-100 pb-3" : ""}`}>
                         <div>
-                            <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">{r.label}</p>
-                            <p className="text-xs font-bold text-gray-800 mt-0.5">{r.val}</p>
+                            <p className="text-[11px] font-medium text-gray-500">{r.label}</p>
+                            <p className="text-[13px] font-semibold text-gray-900 mt-0.5 tabular-nums">{r.val}</p>
                         </div>
-                        <div className={`flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded ${r.d.dir === "up" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
+                        <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md tabular-nums ${r.d.dir === "up" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
                             {r.d.dir === "up" ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
                             %{Math.abs(r.d.diff).toFixed(2)}
                         </div>
                     </div>
                 ))}
             </div>
-        </div>
+        </section>
     )
 }
 
@@ -95,19 +115,13 @@ function LiveMarketIndexWidget() {
 function OverviewTab({ isBuyer, isAgent, isAdmin, navigate, onStatsChange }) {
     return (
         <div className="space-y-6">
-            {isBuyer && <BuyerDashboard onCreateDemand={() => navigate("/demands/create")} />}
+            {isBuyer && <BuyerDashboard />}
             {isAgent && <AgentDashboard onGoToMarket={() => navigate("/market")} onStatsChange={onStatsChange} />}
             {isAdmin && (
-                <div className="text-center py-10">
-                    <ShieldAlert className="w-9 h-9 text-red-600 mx-auto mb-3" />
-                    <p className="text-xs font-bold text-gray-700 uppercase tracking-wider">Yönetim Modu Aktif</p>
-                    <p className="text-[11px] text-gray-400 font-medium mt-1">İşlemleri admin paneli üzerinden yürütebilirsiniz.</p>
-                </div>
+                <EmptyState icon={ShieldAlert} title="Yönetim modu aktif" text="İşlemleri admin paneli üzerinden yürütebilirsiniz." />
             )}
             {!isBuyer && !isAgent && !isAdmin && (
-                <div className="text-center py-16">
-                    <p className="text-sm font-bold text-gray-600">Gösterilecek içerik bulunamadı.</p>
-                </div>
+                <EmptyState icon={LayoutDashboard} title="Gösterilecek içerik bulunamadı" text="Hesap türünüz belirlendiğinde paneliniz burada görünecek." />
             )}
 
             <LiveMarketIndexWidget />
@@ -117,13 +131,16 @@ function OverviewTab({ isBuyer, isAgent, isAdmin, navigate, onStatsChange }) {
 
 // Backend'in NotificationType::icon() değerleriyle birebir eşleşmeli
 // (bkz. AppNotification::toDatabase()).
+// 2026-09-29: ikon kutuları tek tip nötr gri (bg-gray-100) — tür farkı
+// ikonun kendisinden anlaşılıyor, kutu renkleri sayfayı gökkuşağına
+// çeviriyordu (Anasayfa "çok renkli olmasın" kararıyla aynı çizgi).
 const NOTIF_ICONS = {
-    "inbox":        { Icon: Inbox,       cls: "bg-purple-50 text-purple-600 border-purple-100" },
-    "check-circle": { Icon: CheckCircle, cls: "bg-green-50 text-green-600 border-green-100"   },
-    "x-circle":     { Icon: XCircle,     cls: "bg-red-50 text-red-600 border-red-100"         },
-    "shield-check": { Icon: ShieldCheck, cls: "bg-blue-50 text-blue-600 border-blue-100"       },
-    "target":       { Icon: Target,      cls: "bg-amber-50 text-amber-600 border-amber-100"   },
-    "bell":         { Icon: Bell,        cls: "bg-gray-50 text-gray-500 border-gray-200"       },
+    "inbox":        { Icon: Inbox       },
+    "check-circle": { Icon: CheckCircle },
+    "x-circle":     { Icon: XCircle     },
+    "shield-check": { Icon: ShieldCheck },
+    "target":       { Icon: Target      },
+    "bell":         { Icon: Bell        },
 }
 
 function timeAgo(dateStr) {
@@ -146,20 +163,20 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
              className={`flex items-start gap-3 px-5 py-4 border-b border-gray-100 last:border-0 cursor-pointer group transition-colors ${
                  unread ? "bg-purple-50/40 hover:bg-purple-50/70" : "hover:bg-gray-50"
              }`}>
-            <div className={`w-9 h-9 rounded border flex items-center justify-center flex-shrink-0 ${conf.cls}`}>
+            <div className={`w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 ${unread ? "bg-white text-gray-700 shadow-sm" : "bg-gray-100 text-gray-500"}`}>
                 <Icon size={16} />
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                    <p className={`text-xs font-bold truncate ${unread ? "text-gray-800" : "text-gray-600"}`}>
+                    <p className={`text-[13px] truncate ${unread ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>
                         {n.data?.title || "Bildirim"}
                     </p>
-                    {unread && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 flex-shrink-0" />}
+                    {unread && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 flex-shrink-0" aria-label="Okunmamış" />}
                 </div>
-                <p className="text-[11px] text-gray-500 font-medium leading-relaxed mt-0.5 line-clamp-2">
+                <p className="text-[12px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
                     {n.data?.message}
                 </p>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mt-1.5">
+                <p className="text-[11px] text-gray-400 mt-1">
                     {timeAgo(n.created_at)}
                 </p>
             </div>
@@ -167,17 +184,19 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
                 {unread && (
                     <button onClick={e => { e.stopPropagation(); onRead(n.id) }}
                             title="Okundu işaretle"
-                            className="w-7 h-7 rounded bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-green-600 hover:border-green-200 transition-colors">
+                            aria-label="Okundu işaretle"
+                            className="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-purple-700 hover:border-purple-200 transition-colors">
                         <Check size={13} />
                     </button>
                 )}
                 <button onClick={e => { e.stopPropagation(); onDelete(n.id) }}
                         title="Sil"
-                        className="w-7 h-7 rounded bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-600 hover:border-red-200 transition-colors">
+                        aria-label="Sil"
+                        className="w-7 h-7 rounded-md bg-white border border-gray-200 flex items-center justify-center text-gray-400 hover:text-red-600 hover:border-red-200 transition-colors">
                     <Trash2 size={13} />
                 </button>
             </div>
-            <ChevronRight size={14} className="text-gray-300 group-hover:text-purple-500 transition-colors mt-1 flex-shrink-0" />
+            <ChevronRight size={15} className="text-gray-300 group-hover:text-gray-600 transition-colors mt-1 flex-shrink-0" />
         </div>
     )
 }
@@ -189,24 +208,24 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
 function ConversationRow({ conv, onOpen }) {
     return (
         <div onClick={() => onOpen(conv)}
-             className="flex gap-3 p-4 border-b border-gray-100 last:border-0 hover:bg-purple-50 transition-colors cursor-pointer">
-            <div className="w-10 h-10 rounded-full bg-indigo-100 flex-shrink-0 flex items-center justify-center text-indigo-700 font-bold uppercase">
+             className="flex gap-3 px-5 py-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors cursor-pointer">
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-[14px] font-semibold uppercase">
                 {(conv.other_party?.name || "?").charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start mb-0.5">
-                    <h4 className="font-bold text-gray-800 text-sm truncate pr-2">{conv.other_party?.name}</h4>
+                    <h4 className="font-semibold text-gray-900 text-[13px] truncate pr-2">{conv.other_party?.name}</h4>
                     {conv.last_message_at && (
-                        <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                        <span className="text-[11px] text-gray-400 whitespace-nowrap">
                             {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
                         </span>
                     )}
                 </div>
-                <p className="text-xs text-indigo-600 font-medium truncate">{conv.demand_title}</p>
-                <p className="text-xs text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
+                <p className="text-[12px] text-gray-700 font-medium truncate">{conv.demand_title}</p>
+                <p className="text-[12px] text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
             </div>
             {conv.unread_count > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0 mt-1">
+                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-[10px] font-semibold rounded-full flex-shrink-0 mt-1">
                     {conv.unread_count > 9 ? "9+" : conv.unread_count}
                 </span>
             )}
@@ -235,37 +254,26 @@ function MessagesTab({ onOpenConversation }) {
     return (
         <div className="-m-5">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
-                <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded border border-gray-200">
-                    {[
+                <SegmentedTabs
+                    value={subTab}
+                    onChange={setSubTab}
+                    tabs={[
                         { key: "active", label: `Aktif Mesajlar${activeConvos.length ? ` (${activeConvos.length})` : ""}` },
                         { key: "closed", label: `Önceki Mesajlar${closedConvos.length ? ` (${closedConvos.length})` : ""}` },
-                    ].map(t => (
-                        <button key={t.key} onClick={() => setSubTab(t.key)}
-                                className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${
-                                    subTab === t.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
-                                }`}>
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+                    ]}
+                />
             </div>
 
             {loading ? (
                 <div className="p-5 space-y-2">
-                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md animate-pulse" />)}
                 </div>
             ) : list.length === 0 ? (
-                <div className="text-center py-14 px-4">
-                    <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300">
-                        <MessageSquare size={20} />
-                    </div>
-                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                        {subTab === "active" ? "Aktif Mesaj Yok" : "Önceki Mesaj Yok"}
-                    </p>
-                    <p className="text-[10px] text-gray-400 font-medium mt-1">
-                        Teklif detayından "Görüşme Başlat" ile yeni bir konuşma başlatabilirsiniz.
-                    </p>
-                </div>
+                <EmptyState
+                    icon={MessageSquare}
+                    title={subTab === "active" ? "Aktif mesaj yok" : "Önceki mesaj yok"}
+                    text={'Teklif detayından "Görüşme Başlat" ile yeni bir konuşma başlatabilirsiniz.'}
+                />
             ) : (
                 <div>
                     {list.map(conv => (
@@ -341,44 +349,33 @@ function NotificationsTab({ navigate, onUnreadChange }) {
     return (
         <div className="-m-5">
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-100">
-                <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded border border-gray-200">
-                    {[
+                <SegmentedTabs
+                    value={subTab}
+                    onChange={key => { setPage(1); setSubTab(key) }}
+                    tabs={[
                         { key: "all", label: "Tümü" },
                         { key: "unread", label: "Okunmamış" + (meta.unread_count ? ` (${meta.unread_count})` : "") },
-                    ].map(t => (
-                        <button key={t.key} onClick={() => { setPage(1); setSubTab(t.key) }}
-                                className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${
-                                    subTab === t.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
-                                }`}>
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+                    ]}
+                />
                 {meta.unread_count > 0 && (
                     <button onClick={markAllRead} disabled={busy}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 text-gray-600 rounded text-[9px] font-bold uppercase tracking-wider transition-all disabled:opacity-50">
-                        {busy ? <Loader2 size={11} className="animate-spin" /> : <CheckCheck size={12} />}
-                        Tümünü Okundu İşaretle
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 hover:border-gray-400 hover:text-gray-900 text-gray-700 rounded-md text-[12px] font-semibold transition-colors disabled:opacity-50">
+                        {busy ? <Loader2 size={13} className="animate-spin" /> : <CheckCheck size={14} />}
+                        Tümünü okundu işaretle
                     </button>
                 )}
             </div>
 
             {loading ? (
                 <div className="p-5 space-y-2">
-                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md animate-pulse" />)}
                 </div>
             ) : items.length === 0 ? (
-                <div className="text-center py-14 px-4">
-                    <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300">
-                        <Bell size={20} />
-                    </div>
-                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
-                        {subTab === "unread" ? "Okunmamış Bildirim Yok" : "Bildirim Yok"}
-                    </p>
-                    <p className="text-[10px] text-gray-400 font-medium mt-1">
-                        Yeni teklif, eşleşme ve durum güncellemeleri burada görünecek.
-                    </p>
-                </div>
+                <EmptyState
+                    icon={Bell}
+                    title={subTab === "unread" ? "Okunmamış bildirim yok" : "Bildirim yok"}
+                    text="Yeni teklif, eşleşme ve durum güncellemeleri burada görünecek."
+                />
             ) : (
                 <div>
                     {items.map(n => (
@@ -398,27 +395,28 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                 const pageNumbers = Array.from({ length: end - start + 1 }, (_, i) => start + i)
 
                 return (
-                    <div className="p-4 bg-gray-50 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-xs text-gray-500">
-                        <span className="text-[10px] font-bold text-gray-400">Toplam {meta.total} bildirim gösteriliyor.</span>
+                    <div className="px-5 py-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-gray-500">
+                        <span className="text-[12px] text-gray-500">Toplam {meta.total} bildirim</span>
                         <div className="flex gap-1">
                             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={meta.current_page <= 1}
-                                    className="px-2 py-1 bg-white border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[11px] font-bold">
+                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[12px] font-medium text-gray-700">
                                 Önceki
                             </button>
-                            {start > 1 && <span className="px-1.5 py-1 text-gray-400 text-[11px]">…</span>}
+                            {start > 1 && <span className="px-1.5 py-1 text-gray-400 text-[12px]">…</span>}
                             {pageNumbers.map(p => (
                                 <button key={p} onClick={() => setPage(p)}
-                                        className={`px-2.5 py-1 rounded text-[11px] font-bold transition-colors ${
+                                        aria-current={p === meta.current_page ? "page" : undefined}
+                                        className={`min-w-[30px] px-2 py-1 rounded-md text-[12px] font-semibold tabular-nums transition-colors ${
                                             p === meta.current_page
-                                                ? "bg-purple-600 text-white"
-                                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
+                                                ? "bg-purple-700 text-white"
+                                                : "bg-white border border-gray-300 text-gray-700 hover:border-gray-400"
                                         }`}>
                                     {p}
                                 </button>
                             ))}
-                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-400 text-[11px]">…</span>}
+                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-400 text-[12px]">…</span>}
                             <button onClick={() => setPage(p => Math.min(meta.last_page, p + 1))} disabled={meta.current_page >= meta.last_page}
-                                    className="px-2 py-1 bg-white border border-gray-200 rounded hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[11px] font-bold">
+                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[12px] font-medium text-gray-700">
                                 Sonraki
                             </button>
                         </div>
@@ -430,26 +428,27 @@ function NotificationsTab({ navigate, onUnreadChange }) {
 }
 
 // ── Güvenli İşlem Rehberi Sekmesi ────────────────────────────
+const GUIDE_ITEMS = [
+    { icon: BadgeCheck, title: "Ruhsatlı Uzman Garantisi", text: "Tüm gayrimenkul ve vasıta uzmanlarımız mesleki liyakat ve ruhsat kontrolünden geçirilir." },
+    { icon: Lock,       title: "KVKK Gizlilik Kalkanı",   text: "İletişim bilgileriniz asla satıcılarla paylaşılmaz; sadece kabul ettiğiniz teklif sahibiyle görüşürsünüz." },
+    { icon: Percent,    title: "Sıfır Ek Komisyon",        text: "Taraflar arasında gerçekleşen satışlardan ek platform hizmet bedeli alınmaz." },
+]
+
 function GuideTab() {
     return (
-        <div className="space-y-4 text-[11px] text-gray-600 text-left">
-            <div className="flex items-center gap-2 mb-1">
-                <HelpCircle size={14} className="text-purple-600" />
-                <h3 className="text-xs font-bold text-gray-800">Güvenli İşlem Rehberi</h3>
-            </div>
-            <div className="space-y-1">
-                <p className="font-bold text-gray-800">Ruhsatlı Uzman Garantisi</p>
-                <p className="leading-relaxed">Tüm gayrimenkul ve vasıta uzmanlarımız mesleki liyakat ve ruhsat kontrolünden geçirilir.</p>
-            </div>
-            <div className="space-y-1">
-                <p className="font-bold text-gray-800">KVKK Gizlilik Kalkanı</p>
-                <p className="leading-relaxed">İletişim bilgileriniz asla satıcılarla paylaşılmaz; sadece kabul ettiğiniz teklif sahibiyle görüşürsünüz.</p>
-            </div>
-            <div className="space-y-1">
-                <p className="font-bold text-gray-800">Sıfır Ek Komisyon</p>
-                <p className="leading-relaxed">Taraflar arasında gerçekleşen satışlardan ek platform hizmet bedeli alınmaz.</p>
-            </div>
-        </div>
+        <ul className="space-y-3">
+            {GUIDE_ITEMS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex items-start gap-3 border border-gray-200 rounded-lg p-4">
+                    <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
+                        <Icon size={16} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-[13px] font-semibold text-gray-900">{title}</p>
+                        <p className="text-[12px] text-gray-600 leading-relaxed mt-0.5">{text}</p>
+                    </div>
+                </li>
+            ))}
+        </ul>
     )
 }
 
@@ -488,7 +487,7 @@ export default function DashboardPage() {
             <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
-                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-2 border-purple-700 border-t-transparent rounded-full animate-spin" role="status" aria-label="Yükleniyor" />
                 </div>
             </div>
         )
@@ -504,60 +503,94 @@ export default function DashboardPage() {
 
                 <PanelHeader />
 
-                {/* Sol Sidebar + Sağ İçerik */}
+                {/* Sol sütun + orta kart — talep sayfasıyla (GenericDemandPage) aynı
+                    iskelet: solda 60px birincil buton + gri sekme kartı, ortada en
+                    üstü 60px gri şeritli beyaz kart (bkz. dosya başı revizyon notu). */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
 
-                    {/* Sol sidebar — tab menü */}
-                    <div className="md:col-span-1">
-                        <div className="bg-white rounded-sm border border-gray-200 shadow-sm overflow-hidden">
+                    {/* Sol sütun */}
+                    <div className="md:col-span-1 space-y-2">
+                        {isAgent ? (
+                            <button type="button" onClick={() => navigate("/market")}
+                                    className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
+                                <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+                                    <Store size={17} aria-hidden="true" />
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-[14px] font-semibold leading-tight truncate">Talep Pazaryeri</span>
+                                    <span className="block text-[11px] text-white/75 leading-snug mt-0.5 truncate">Açık taleplere teklif verin</span>
+                                </span>
+                                <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
+                            </button>
+                        ) : !isAdmin && (
+                            <CreateDemandButton />
+                        )}
+
+                        <nav aria-label="Panel sekmeleri" className="bg-gray-200 rounded-lg overflow-hidden">
                             {TABS.map(tab => {
                                 const Icon = tab.icon
+                                const active = activeTab === tab.key
+                                const badge = tab.key === "notifications" ? unreadCount : tab.key === "messages" ? messagesUnread : 0
                                 return (
                                     <button key={tab.key}
+                                            type="button"
                                             onClick={() => setActiveTab(tab.key)}
-                                            className={`w-full flex items-center justify-between gap-2.5 px-4 py-3 text-left border-b border-gray-100 last:border-0 transition-all ${
-                                                activeTab === tab.key ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
-                                            }`}>
-                                        <span className="flex items-center gap-2.5">
-                                            <Icon size={14} className={activeTab === tab.key ? "text-purple-600" : "text-gray-400"} />
-                                            <span className="text-xs font-bold">{tab.label}</span>
+                                            aria-current={active ? "page" : undefined}
+                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-gray-300/70 first:border-t-0 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40 ${active ? "bg-gray-300/40" : ""}`}>
+                                        <span className={`w-8 h-8 rounded-md shadow-sm flex items-center justify-center shrink-0 transition-colors ${
+                                            active ? "bg-purple-700 text-white" : "bg-white text-gray-700 group-hover:bg-purple-700 group-hover:text-white"
+                                        }`}>
+                                            <Icon size={15} aria-hidden="true" />
                                         </span>
-                                        {tab.key === "notifications" && unreadCount > 0 && (
-                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
-                                                {unreadCount > 99 ? "99+" : unreadCount}
-                                            </span>
-                                        )}
-                                        {tab.key === "messages" && messagesUnread > 0 && (
-                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
-                                                {messagesUnread > 99 ? "99+" : messagesUnread}
+                                        <span className={`flex-1 min-w-0 truncate text-[13px] ${active ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>{tab.label}</span>
+                                        {badge > 0 && (
+                                            <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-purple-700 text-white text-[11px] font-semibold rounded-full flex-shrink-0 tabular-nums">
+                                                {badge > 99 ? "99+" : badge}
                                             </span>
                                         )}
                                     </button>
                                 )
                             })}
-                        </div>
+                        </nav>
 
-                        {/* Mobilde gizli, masaüstünde özet kart */}
-                        <div className="mt-4 bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 hidden md:block">
-                            <div className="flex items-center gap-2 mb-2">
-                                <Info size={12} className="text-amber-400" />
-                                <span className="text-[9px] font-bold uppercase tracking-wide text-white">Bilgi</span>
-                            </div>
-                            <p className="text-[10px] text-gray-300 leading-relaxed">
+                        {/* Mobilde gizli ipucu kartı — talep sayfasındaki "Eşleşme İpuçları" ile aynı */}
+                        <div className="bg-gray-200 rounded-lg p-4 hidden md:block">
+                            <p className="text-[13px] font-semibold text-gray-900 flex items-center gap-2 mb-1.5">
+                                <Lightbulb size={15} className="text-gray-600" aria-hidden="true" /> Bilgi
+                            </p>
+                            <p className="text-[12px] text-gray-700 leading-relaxed">
                                 Panel sekmelerinden hesap durumunuzu, bildirim akışını ve güvenli işlem rehberini takip edebilirsiniz.
                             </p>
                         </div>
                     </div>
 
-                    {/* Sağ içerik */}
+                    {/* Orta kart — overflow-hidden YOK: boş durumdaki "Ücretsiz Talep
+                        Oluştur" açılır menüsü kartın dışına taşabilsin; şerit kendi
+                        üst köşelerini yuvarlıyor. */}
                     <div className="md:col-span-3">
-                        <div className="bg-white rounded-sm border border-gray-200 shadow-sm p-5">
-                            {activeTab === "overview" && (
-                                <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} navigate={navigate} />
-                            )}
-                            {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
-                            {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
-                            {activeTab === "guide" && <GuideTab />}
+                        <div className="bg-white rounded-lg shadow-sm">
+                            <div className="h-[60px] flex items-center gap-3 px-5 bg-gray-200 rounded-t-lg">
+                                {(() => {
+                                    const tab = TABS.find(t => t.key === activeTab) || TABS[0]
+                                    const Icon = tab.icon
+                                    return (
+                                        <>
+                                            <span className="w-8 h-8 rounded-md bg-purple-700 text-white flex items-center justify-center shrink-0">
+                                                <Icon size={15} aria-hidden="true" />
+                                            </span>
+                                            <h2 className="text-[14px] font-semibold text-gray-900">{tab.label}</h2>
+                                        </>
+                                    )
+                                })()}
+                            </div>
+                            <div className="p-5">
+                                {activeTab === "overview" && (
+                                    <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} navigate={navigate} />
+                                )}
+                                {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
+                                {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
+                                {activeTab === "guide" && <GuideTab />}
+                            </div>
                         </div>
                     </div>
                 </div>

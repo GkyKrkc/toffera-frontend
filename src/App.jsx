@@ -28,8 +28,6 @@ const VehicleListPage = lazy(() => import("./pages/portfolio/vehicle/VehicleList
 const VehicleFormPage = lazy(() => import("./pages/portfolio/vehicle/VehicleFormPage.jsx"))
 const RealEstateListPage = lazy(() => import("./pages/portfolio/realestate/RealEstateListPage.jsx"))
 const RealEstateFormPage = lazy(() => import("./pages/portfolio/realestate/RealEstateFormPage.jsx"))
-const VehicleDemandPage = lazy(() => import("./pages/demands/vehicle/index.jsx"))
-const RealEstateDemandPage = lazy(() => import("./pages/demands/realestate/index.jsx"))
 const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.jsx"))
 const MarketPage = lazy(() => import("./pages/MarketPage.jsx"))
 const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
@@ -113,12 +111,19 @@ export default function App() {
                         giriş şartı sadece "Gönder" anında isteniyor (bkz.
                         _shared/useDemandForm.js submit() içindeki savePendingDemand
                         + AuthPage.jsx'in mevcut location.state.from mekanizması). */}
-                    <Route path="/demands/create/vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/new-vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/used-vehicle" element={<VehicleDemandPage />} />
-                    <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
-                    <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
-                    <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
+                    {/* 2026-09-29, Gökay: eski özel (sabit kodlu) Vasıta/Emlak talep
+                        sayfaları KALDIRILDI — alanları admin form şemasından farklı
+                        anahtarlarla gönderdikleri için sunucu tarafı zorunlu alan
+                        kontrolüyle (DynamicFieldValidator) uyumsuzdular; ayrıca
+                        Emlak'ı "gayrimenkul" slug'ıyla arıyorlardı. Eski adresler
+                        (paylaşılmış linkler) admin şemasıyla çalışan genel forma
+                        yönlendiriliyor. */}
+                    <Route path="/demands/create/vehicle" element={<Navigate to="/demands/create/vasita" replace />} />
+                    <Route path="/demands/create/new-vehicle" element={<Navigate to="/demands/create/vasita" replace />} />
+                    <Route path="/demands/create/used-vehicle" element={<Navigate to="/demands/create/vasita" replace />} />
+                    <Route path="/demands/create/realestate" element={<Navigate to="/demands/create/gayrimenkul" replace />} />
+                    <Route path="/demands/create/new-property" element={<Navigate to="/demands/create/gayrimenkul" replace />} />
+                    <Route path="/demands/create/used-property" element={<Navigate to="/demands/create/gayrimenkul" replace />} />
                     {/* Genel, kategori parametreli talep sayfası — vehicle/realestate gibi
                         özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
                         korusun; form_component'i boş (jenerik) olan tüm yaprak kategoriler

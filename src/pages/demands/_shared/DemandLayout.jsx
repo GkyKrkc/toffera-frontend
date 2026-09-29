@@ -40,7 +40,9 @@ import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PageGrid from "@/components/layout/PageGrid.jsx"
 import Breadcrumb from "@/components/ui/Breadcrumb.jsx"
 
-export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8 }) {
+// showBreadcrumb (2026-09-29, varsayılan true): GenericDemandPage false geçiyor
+// ("en üstteki breadcrumb linklerini kaldır"); diğer kullanımlar değişmedi.
+export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8, showBreadcrumb = true }) {
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
@@ -49,11 +51,13 @@ export default function DemandLayout({ breadcrumb, left, form, right, panelLabel
 
                 {/* Breadcrumb — bkz. components/ui/Breadcrumb.jsx (proje genelindeki
                     TEK sabit stil, 2026-08-21 Gökay isteği). */}
-                <Breadcrumb items={[
-                    { label: "Anasayfa", to: "/" },
-                    { label: panelLabel, to: panelHref },
-                    { label: breadcrumb || "Talep Oluştur" },
-                ]} />
+                {showBreadcrumb && (
+                    <Breadcrumb items={[
+                        { label: "Anasayfa", to: "/" },
+                        { label: panelLabel, to: panelHref },
+                        { label: breadcrumb || "Talep Oluştur" },
+                    ]} />
+                )}
 
                 <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={centerSpan} rightSpan={4} />
             </main>

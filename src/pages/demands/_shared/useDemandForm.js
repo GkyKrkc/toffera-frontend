@@ -208,6 +208,16 @@ export function useDemandForm({
             setSubmitted(true)               // başarı ekranını göster
             if (onSubmitted) onSubmitted(data)
         } catch (err) {
+            // 2026-09-29: sunucu zorunlu dinamik alanları da doğruluyor
+            // (DynamicFieldValidator) — alan bazlı hatalar ilgili alanın
+            // altında görünsün diye form hatalarına da işleniyor.
+            const fieldErrors = err?.response?.data?.errors
+            if (fieldErrors && typeof fieldErrors === "object") {
+                setErrors(prev => ({
+                    ...prev,
+                    ...Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])),
+                }))
+            }
             toast({ message: err?.response?.data?.message || "Gönderim başarısız.", type: "error" })
         } finally {
             setSubmitting(false)

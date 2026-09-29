@@ -1,73 +1,117 @@
+// ─────────────────────────────────────────────────────────────
+// BuyerDashboard.jsx — Panelim > Genel Bakış (müşteri)
+//
+// Revizyon (2026-09-29, Gökay: "/dashboard'u /demands/create/vasita'dan
+//   esinlenerek yap, sitede genel bir tasarım bütünlüğü olsun"):
+//   - İstatistikler: 9px BÜYÜK HARF etiket + renkli rakamlar (mor/amber/
+//     yeşil) → Anasayfa'daki gri (bg-gray-100) kutular, 11px etiket + 22px
+//     semibold gri-900 rakam (tek renk).
+//   - Liste başlığı: gri şerit + BÜYÜK HARF → 14px semibold başlık + sağda
+//     segmentli seçici (12px normal yazı, aktif beyaz).
+//   - Satırlar: Anasayfa DemandRow.jsx diliyle — nötr gri ikon kutusu
+//     (CategoryIcon: Emlak ev, Vasıta FA araba; eskiden slug "gayrimenkul"
+//     arandığı için canlıdaki "emlak" talepleri araba ikonuyla görünüyordu),
+//     13px başlık, 11px meta; durum rozeti rounded-md 11px (anlamı olduğu
+//     için hafif renkli kaldı, çerçevesi kaldırıldı); "Teklifi Gör" nötr
+//     çerçeveli buton, iptal nötr ikon butonu (hover'da kırmızı).
+//   - Boş durum / birincil buton: gradyan + BÜYÜK HARF → purple-700 düz buton.
+// ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import {
-    Plus, FileText, XCircle,
-    Building2, Car, ChevronRight, MapPin, Tag, Eye
-} from "lucide-react"
+import { FileText, XCircle, ChevronRight, MapPin, Wallet, Eye, Tag } from "lucide-react"
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
+import { CreateDemandButton } from "@/components/home/BuyIntentMenu"
 
 const STATUS_MAP = {
-    active:    { label: "Aktif",         cls: "bg-green-50 text-green-700 border-green-100"   },
-    matched:   { label: "Ön Anlaşma",    cls: "bg-amber-50 text-amber-700 border-amber-100"   },
-    completed: { label: "Tamamlandı",    cls: "bg-purple-50 text-purple-700 border-purple-100" },
-    cancelled: { label: "İptal",         cls: "bg-red-50 text-red-600 border-red-100"          },
+    active:    { label: "Aktif",      cls: "bg-green-50 text-green-700"   },
+    matched:   { label: "Ön Anlaşma", cls: "bg-amber-50 text-amber-700"   },
+    completed: { label: "Tamamlandı", cls: "bg-purple-50 text-purple-700" },
+    cancelled: { label: "İptal",      cls: "bg-gray-100 text-gray-500"    },
 }
 
+// Panel içindeki küçük segmentli seçici (Aktif / Tamamlanan / Tümü) —
+// DashboardPage.jsx'teki bildirim/mesaj alt sekmeleriyle AYNI görünüm.
+export function SegmentedTabs({ tabs, value, onChange }) {
+    return (
+        <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded-lg flex-wrap" role="tablist">
+            {tabs.map(tab => (
+                <button key={tab.key} type="button" role="tab" aria-selected={value === tab.key}
+                        onClick={() => onChange(tab.key)}
+                        className={`px-3 py-1.5 text-[12px] rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
+                            value === tab.key ? "bg-white text-gray-900 font-semibold shadow-sm" : "text-gray-500 font-medium hover:text-gray-800"
+                        }`}>{tab.label}</button>
+            ))}
+        </div>
+    )
+}
+
+export function EmptyState({ icon: Icon, title, text, action }) {
+    return (
+        <div className="text-center py-12 px-4">
+            <div className="w-11 h-11 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-3 text-gray-400">
+                <Icon size={18} />
+            </div>
+            <p className="text-[13px] font-semibold text-gray-800">{title}</p>
+            <p className="text-[12px] text-gray-500 mt-1">{text}</p>
+            {action && <div className="mt-4">{action}</div>}
+        </div>
+    )
+}
+
+export const primaryBtn = "inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-[12px] font-semibold shadow-sm transition-colors"
+
 function DemandRow({ demand, onCancel, onView }) {
-    const status = STATUS_MAP[demand.status] || { label: demand.status, cls: "bg-gray-50 text-gray-500 border-gray-200" }
-    const isGayr = demand.category?.slug === "gayrimenkul"
-    const Icon   = isGayr ? Building2 : Car
+    const status = STATUS_MAP[demand.status] || { label: demand.status, cls: "bg-gray-100 text-gray-500" }
     return (
         <div onClick={() => onView(demand)}
-             className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-purple-50 cursor-pointer group transition-colors">
-            <div className={`w-8 h-8 rounded flex items-center justify-center flex-shrink-0 ${isGayr ? "bg-orange-50 text-orange-600" : "bg-purple-50 text-purple-600"}`}>
-                <Icon size={14} />
+             className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer group transition-colors">
+            <div className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
+                <CategoryIcon slug={demand.category?.slug} icon={demand.category?.icon} size={15} fallback={Tag} />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-gray-800 truncate group-hover:text-purple-700 transition-colors">{demand.title}</p>
-                <div className="flex items-center gap-3 mt-0.5">
+                <p className="text-[13px] font-semibold text-gray-900 truncate">{demand.title}</p>
+                <div className="flex items-center gap-3 mt-0.5 text-[11px] text-gray-500">
+                    {demand.category?.name && <span className="font-medium text-gray-600">{demand.category.name}</span>}
                     {demand.district && (
-                        <span className="text-[10px] text-gray-400 font-medium flex items-center gap-0.5">
-              <MapPin size={9} />{demand.district}
-            </span>
+                        <span className="flex items-center gap-1 min-w-0"><MapPin size={11} className="text-gray-400 flex-shrink-0" /><span className="truncate">{demand.district}</span></span>
                     )}
                     {demand.max_budget && (
-                        <span className="text-[10px] text-green-700 font-bold flex items-center gap-0.5">
-              <Tag size={9} />{Number(demand.max_budget).toLocaleString("tr-TR")} ₺
-            </span>
+                        <span className="flex items-center gap-1 tabular-nums"><Wallet size={11} className="text-gray-400" />{Number(demand.max_budget).toLocaleString("tr-TR")} ₺</span>
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-2.5 flex-shrink-0">
+            <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
-                    <span className="text-sm font-bold text-purple-700 block leading-none">{demand.offers_count || 0}</span>
-                    <span className="text-[8px] text-gray-400 font-bold uppercase tracking-wider">teklif</span>
+                    <span className="text-[14px] font-semibold text-gray-900 block leading-none tabular-nums">{demand.offers_count || 0}</span>
+                    <span className="text-[10px] text-gray-500">teklif</span>
                 </div>
-                <span className={`text-[8px] font-bold px-2 py-0.5 rounded border ${status.cls}`}>{status.label}</span>
+                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${status.cls}`}>{status.label}</span>
                 {demand.offers_count > 0 && (
                     <button onClick={e => { e.stopPropagation(); onView(demand) }}
-                            className="flex items-center gap-1 text-[8px] font-bold uppercase tracking-wider px-2 py-1 rounded border border-purple-100 text-purple-600 bg-purple-50 hover:bg-purple-100 transition-colors">
-                        <Eye size={10} /> Teklifi Gör
+                            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-gray-300 text-gray-700 bg-white hover:border-gray-400 hover:text-gray-900 transition-colors">
+                        <Eye size={12} /> Teklifi Gör
                     </button>
                 )}
                 {demand.status === "active" && (
                     <button onClick={e => { e.stopPropagation(); onCancel(demand.id) }}
-                            className="w-6 h-6 rounded bg-red-50 border border-red-100 flex items-center justify-center text-red-500 hover:bg-red-100 transition-colors"
-                            title="İptal et">
-                        <XCircle size={12} />
+                            className="w-7 h-7 rounded-md border border-gray-200 bg-white flex items-center justify-center text-gray-400 hover:text-red-600 hover:border-red-200 transition-colors"
+                            title="Talebi iptal et" aria-label="Talebi iptal et">
+                        <XCircle size={14} />
                     </button>
                 )}
-                <ChevronRight size={13} className="text-gray-300 group-hover:text-purple-500 transition-colors" />
+                <ChevronRight size={15} className="text-gray-300 group-hover:text-gray-600 transition-colors" />
             </div>
         </div>
     )
 }
 
-export default function BuyerDashboard({ onCreateDemand }) {
+export default function BuyerDashboard() {
     const navigate  = useNavigate()
     const toast     = useToast()
     const [demands, setDemands]     = useState([])
+    const [summary, setSummary]     = useState(null)
     const [loading, setLoading]     = useState(true)
     const [activeTab, setActiveTab] = useState("active")
 
@@ -75,8 +119,11 @@ export default function BuyerDashboard({ onCreateDemand }) {
 
     const fetchDemands = async () => {
         try {
-            const res = await api.get("/buyer/demands")
+            // 2026-09-29: liste en fazla 100 kayıt; istatistikler TÜM talepleri
+            // sayan backend `summary`'sinden (eskiden ilk 20 kayıttan sayılıyordu).
+            const res = await api.get("/buyer/demands", { params: { per_page: 100 } })
             setDemands(res.data.data || res.data)
+            setSummary(res.data.summary || null)
         } catch { setDemands([]) }
         finally { setLoading(false) }
     }
@@ -86,13 +133,19 @@ export default function BuyerDashboard({ onCreateDemand }) {
         try {
             await api.post(`/buyer/demands/${id}/cancel`)
             setDemands(prev => prev.map(d => d.id === id ? { ...d, status: "cancelled" } : d))
+            setSummary(s => s && ({ ...s, by_status: { ...s.by_status, active: Math.max(0, (s.by_status?.active || 0) - 1), cancelled: (s.by_status?.cancelled || 0) + 1 } }))
             toast({ message: "Talep iptal edildi." })
         } catch { toast({ message: "İptal başarısız.", type: "error" }) }
     }
 
     const filtered = demands.filter(d => activeTab === "all" ? true : d.status === activeTab)
 
-    const stats = {
+    const stats = summary ? {
+        total:     summary.total,
+        active:    summary.by_status?.active || 0,
+        completed: summary.by_status?.completed || 0,
+        offers:    summary.offers || 0,
+    } : {
         total:     demands.length,
         active:    demands.filter(d => d.status === "active").length,
         completed: demands.filter(d => d.status === "completed").length,
@@ -104,56 +157,54 @@ export default function BuyerDashboard({ onCreateDemand }) {
             {/* İstatistikler */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
-                    { label: "Toplam Talep", value: stats.total,     color: "text-purple-700" },
-                    { label: "Aktif Talep",  value: stats.active,    color: "text-amber-700"  },
-                    { label: "Tamamlanan",   value: stats.completed, color: "text-green-700"  },
-                    { label: "Gelen Teklif", value: stats.offers,    color: "text-gray-800"   },
+                    { label: "Toplam Talep", value: stats.total },
+                    { label: "Aktif Talep",  value: stats.active },
+                    { label: "Tamamlanan",   value: stats.completed },
+                    { label: "Gelen Teklif", value: stats.offers },
                 ].map((s, i) => (
-                    <div key={i} className="bg-white border border-gray-200 rounded-sm shadow-sm p-3">
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400 mb-1">{s.label}</p>
-                        <p className={`text-xl font-bold leading-none ${s.color}`}>{s.value}</p>
+                    <div key={i} className="bg-gray-100 rounded-lg p-4">
+                        <p className="text-[11px] font-medium text-gray-500 mb-1.5">{s.label}</p>
+                        <p className="text-[22px] font-semibold leading-none text-gray-900 tabular-nums">{loading ? "—" : s.value}</p>
                     </div>
                 ))}
             </div>
 
             {/* Talep Listesi */}
-            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                    <div className="flex items-center gap-2">
-                        <FileText size={13} className="text-gray-500" />
-                        <h3 className="text-[10px] font-bold text-gray-800 uppercase tracking-wider">Taleplerim</h3>
-                    </div>
-                    <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded border border-gray-200">
-                        {[
-                            { key: "active",    label: "Aktif"      },
+            {/* overflow-hidden YOK — boş durumdaki CreateDemandButton'ın açılır
+                menüsü kartın dışına taşabilsin. */}
+            <section className="border border-gray-200 rounded-lg">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
+                    <h3 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                        <FileText size={15} className="text-gray-400" /> Taleplerim
+                    </h3>
+                    <SegmentedTabs
+                        value={activeTab}
+                        onChange={setActiveTab}
+                        tabs={[
+                            { key: "active",    label: "Aktif" },
                             { key: "completed", label: "Tamamlanan" },
-                            { key: "all",       label: "Tümü"       },
-                        ].map(tab => (
-                            <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                                    className={`px-3 py-1 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${
-                                        activeTab === tab.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
-                                    }`}>{tab.label}</button>
-                        ))}
-                    </div>
+                            { key: "all",       label: "Tümü" },
+                        ]}
+                    />
                 </div>
                 {loading ? (
                     <div className="p-4 space-y-2">
-                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded animate-pulse" />)}
+                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-md animate-pulse" />)}
                     </div>
                 ) : filtered.length === 0 ? (
-                    <div className="text-center py-12 px-4">
-                        <div className="w-11 h-11 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300">
-                            <FileText size={18} />
-                        </div>
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Talep Bulunamadı</p>
-                        <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
-                            {activeTab === "active" ? "Henüz aktif talebiniz yok." : "Bu filtreye ait talep bulunmuyor."}
-                        </p>
-                        <button onClick={onCreateDemand}
-                                className="inline-flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
-                            <Plus size={12} /> İlk Talebi Oluştur
-                        </button>
-                    </div>
+                    <EmptyState
+                        icon={FileText}
+                        title="Talep bulunamadı"
+                        text={activeTab === "active" ? "Henüz aktif talebiniz yok." : "Bu filtreye ait talep bulunmuyor."}
+                        // BUG (2026-09-29): eskiden onCreateDemand → "/demands/create"
+                        // idi, böyle bir route YOK (NotFoundPage). Artık Anasayfa'daki
+                        // kategori seçtiren "Ücretsiz Talep Oluştur" butonu.
+                        action={
+                            <div className="max-w-[300px] mx-auto text-left">
+                                <CreateDemandButton />
+                            </div>
+                        }
+                    />
                 ) : (
                     <div>
                         {filtered.map(demand => (
@@ -163,7 +214,7 @@ export default function BuyerDashboard({ onCreateDemand }) {
                         ))}
                     </div>
                 )}
-            </div>
+            </section>
         </div>
     )
 }

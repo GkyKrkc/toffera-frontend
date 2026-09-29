@@ -14,7 +14,11 @@ import "./index.css"
 // edilip Vite tarafından projenin KENDİ build çıktısına gömülüyor (aynı
 // origin'den servis ediliyor, harici bir istek YOK). index.html'deki eski
 // CDN <link>'i bu yüzden kaldırıldı.
-import "@fortawesome/fontawesome-free/css/all.min.css"
+// 2026-09-29, performans denetimi: Font Awesome'dan sitede SADECE araba
+// ikonu kullanılıyordu, paketin tamamı (≈90 KB CSS + ≈120 KB yazı tipi) her
+// sayfada yükleniyordu — ikon artık satır içi SVG (components/ui/CarIcon.jsx),
+// bu import KALDIRILDI. npm bağımlılığı package.json'da duruyor ama hiçbir
+// yerden import edilmediği için build'e girmiyor.
 import App from "./App.jsx"
 import { ErrorBoundary } from "./components/ErrorBoundary.jsx"
 

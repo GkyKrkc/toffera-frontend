@@ -136,6 +136,7 @@ import {
   Home, Building2, Trees, Building, Key, Palmtree,
   Car, Tractor, FileText, Truck, Zap, ChevronDown
 } from 'lucide-react';
+import CarIcon from "@/components/ui/CarIcon.jsx"
 
 // Her ana kategorinin (menuData'daki üst seviye `id`) kendi rengi — bkz.
 // dosya başı Revizyon 3 notu. Tailwind JIT dinamik class string'lerini
@@ -209,7 +210,7 @@ const MenuItem = ({ item, expandedItems, onToggle, onSelect }) => {
       >
         <div className="flex items-center gap-3.5">
           {Icon === Car ? (
-            <i className={`fa-solid fa-car ${colors.icon} text-[18px]`} aria-hidden="true" />
+            <CarIcon className={`${colors.icon} text-[18px]`} />
           ) : (
             <Icon className={`${colors.icon} w-[18px] h-[18px]`} strokeWidth={2.5} />
           )}
@@ -245,7 +246,7 @@ const MenuItem = ({ item, expandedItems, onToggle, onSelect }) => {
                 >
                   <div className="flex items-center gap-3">
                     {SubIcon === Car ? (
-                      <i className={`fa-solid fa-car ${colors.icon} text-[14px]`} aria-hidden="true" />
+                      <CarIcon className={`${colors.icon} text-[14px]`} />
                     ) : (
                       <SubIcon className={`${colors.icon} w-[14px] h-[14px]`} strokeWidth={2.5} />
                     )}

@@ -44,8 +44,9 @@
 //   çevrildi, daha "güçlü"/bitmiş bir görünüm için.
 // ─────────────────────────────────────────────────────────────
 import { useNavigate } from "react-router-dom"
-import { Building2, Car, MapPin, MessageSquare } from "lucide-react"
+import { MapPin, MessageSquare, Tag } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
+import CategoryIcon, { isRealEstateSlug } from "@/components/category/CategoryIcon.jsx"
 import { CountdownInline } from "@/components/ui/Countdown.jsx"
 
 // CategoryAccordionSidebar.jsx'teki CATEGORY_COLORS İLE BİREBİR AYNI renk
@@ -67,10 +68,25 @@ import { CountdownInline } from "@/components/ui/Countdown.jsx"
 // "köşe ovalliklerini kaldır" notu, bu artık kısmen geri alınıyor, TAM
 // rounded-2xl değil, sadece hafif rounded-md). İkon kutusuna da AYNI hafif
 // radius eklendi, ikisi tutarlı kalsın diye.
-const ROW_COLORS = {
-    gayrimenkul: { iconBg: "bg-[#facc15]", hoverBorder: "hover:border-[#facc15]/60", hoverBg: "hover:bg-[#facc15]/5", arrowHoverBg: "group-hover:bg-[#facc15]" },
-    vasita:      { iconBg: "bg-indigo-500", hoverBorder: "hover:border-indigo-400", hoverBg: "hover:bg-indigo-50/40", arrowHoverBg: "group-hover:bg-indigo-500" },
-}
+//
+// Revizyon (2026-09-29, Gökay: "bu bölüm çok renkli olmasın, kurumsal
+//   profesyonellikte bir görünüme çevir, kategori menüsündeki ikon paketini
+//   kullan") — kategoriye özel sarı/indigo renkler (ROW_COLORS) KALDIRILDI:
+//   - İkon kutusu: dolgu renkli + beyaz ikon yerine nötr `bg-gray-100` +
+//     `text-gray-600` ikon; ikon CategoryIcon.jsx'ten (sol menüyle aynı:
+//     Emlak ev, Vasıta FA araba). hover'da büyüme (scale-110) kaldırıldı.
+//   - Satır hover'ı: renkli kenarlık/dolgu yerine `border-gray-300` + hafif
+//     gölge.
+//   - Başlık 12px→13px semibold; konum satırı 9px→11px (okunmuyordu) ve
+//     başına kategori adı eklendi ("Emlak · Kadıköy, İstanbul") — renk
+//     kodu kalkınca kategori bilgisi metinle veriliyor.
+//   - Teklif sayısı 9px→11px, anlamı için title/aria-label.
+//   - CTA: uzman/galeri hesabı için birincil eylem ("Teklif Ver") sitenin
+//     mor tonunda dolu buton; normal kullanıcı için ("İncele") nötr,
+//     çerçeveli ikincil buton.
+//   - BUG: canlıda Emlak'ın slug'ı "emlak" (seed'deki "gayrimenkul" değil)
+//     olduğu için Emlak talepleri Vasıta ikonu/rengiyle görünüyordu —
+//     isRealEstateSlug ikisini de tanıyor.
 
 // 2026-08-25, Gökay: "portföyümle eşleştir" — CityDemandsPage.jsx'teki
 // eşleştirme modu açıkken her satıra backend'in (PortfolioMatcher, GET
@@ -88,7 +104,7 @@ function matchBadgeColor(pct) {
 // Portföyden farklı olarak demand'ların fotoğrafı ve sabit fiyatı yok —
 // buyer'ın belirttiği maksimum bütçe ve konum gösterilir.
 export function deriveDemandDisplay(d) {
-    const isGayr = d.category?.slug === "gayrimenkul"
+    const isGayr = isRealEstateSlug(d.category?.slug)
     const f = d.features || {}
     const title = d.title || "Talep"
     const location = [f.ilce, f.il].filter(Boolean).join(", ") || d.district || "Tüm Türkiye"
@@ -99,9 +115,13 @@ export function deriveDemandDisplay(d) {
 export default function DemandRow({ demand: d, rowRef, matchPercent }) {
     const navigate = useNavigate()
     const { isAgent } = useAuth()
-    const { title, location, isGayr } = deriveDemandDisplay(d)
-    const c = isGayr ? ROW_COLORS.gayrimenkul : ROW_COLORS.vasita
-    const Icon = isGayr ? Building2 : Car
+    const { title, location, category, isGayr } = deriveDemandDisplay(d)
+    // GET /demands talebin KENDİ kategorisini döner (çoğu zaman alt kategori,
+    // ör. "Satılık Daire" — kök slug'ı değil). Kök eşleşmezse admin'in o
+    // kategoriye verdiği ikon, o da yoksa nötr Tag ikonu gösterilir; eskisi
+    // gibi "Emlak değilse araba" varsayımı YAPILMIYOR.
+    const iconSlug = d.category?.slug || (isGayr ? "emlak" : null)
+    const offers = d.offers_count ?? 0
     // 2026-09-26 (7. geri bildirim, Gökay: "sağ taraftaki butonu teklif ver
     // ya da incele diye değiştirelim") — DemandDetailPage.jsx'teki AYNI
     // rol ayrımı: uzman/galeri (isAgent) hesaplar buradan doğrudan teklif
@@ -113,7 +133,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
         <li
             ref={rowRef}
             onClick={() => navigate(`/market/${d.id}`)}
-            className={`bg-white border border-gray-200 ${c.hoverBorder} ${c.hoverBg} rounded-md shadow-sm mb-2 flex items-center p-2 group cursor-pointer gap-3 transition-all duration-200 ${
+            className={`bg-white border border-gray-200 hover:border-gray-300 hover:shadow-md rounded-md shadow-sm mb-2 flex items-center p-2.5 group cursor-pointer gap-3 transition-all duration-200 ${
                 // Geçiş (transition) SADECE kaldırılırken (_removing) ekleniyor —
                 // giriş/mount anında transition class'ı hiç YOK, bu yüzden hiçbir
                 // açılma animasyonu olamaz; sadece kaldırma anında (zaten ekranda
@@ -127,16 +147,20 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                 d._removing ? "overflow-hidden !transition-all !duration-500 ease-in-out opacity-0 max-h-0 !mb-0 !p-0 !border-0" : "max-h-[64px]"
             }`}
         >
-            {/* Kategori ikonu — GlassLinkButton'daki (Uzman Bul vb.) AYNI
-                renkli kare ikon kutusu, talebin fotoğrafı olmadığı için
-                kategoriyi rengiyle anında tanımlıyor. */}
-            <div className={`w-10 h-10 rounded-md ${c.iconBg} text-white flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform flex-shrink-0`}>
-                <Icon size={17} />
+            {/* Kategori ikonu — nötr kutu, ikon sol menüyle aynı paket
+                (bkz. dosya başı 2026-09-29 revizyonu). */}
+            <div className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 group-hover:bg-gray-200/70 flex items-center justify-center transition-colors flex-shrink-0">
+                <CategoryIcon slug={iconSlug} icon={d.category?.icon} size={15} fallback={Tag} />
             </div>
-            {/* Başlık, hemen altında lokasyon */}
+            {/* Başlık, hemen altında kategori · lokasyon */}
             <div className="flex-1 min-w-0">
-                <h3 className="text-[12px] font-bold text-gray-900 group-hover:text-purple-700 truncate transition-colors">{title}</h3>
-                <span className="text-gray-400 text-[9px] flex items-center mt-0.5"><MapPin size={9} className="mr-0.5 flex-shrink-0" /><span className="truncate">{location}</span></span>
+                <h3 className="text-[13px] font-semibold text-gray-900 truncate">{title}</h3>
+                <p className="text-gray-500 text-[11px] flex items-center gap-1 mt-0.5 min-w-0">
+                    <span className="flex-shrink-0 font-medium text-gray-600">{category}</span>
+                    <span className="text-gray-300" aria-hidden="true">·</span>
+                    <MapPin size={11} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
+                    <span className="truncate">{location}</span>
+                </p>
             </div>
             {/* Portföy eşleşme yüzdesi — sadece CityDemandsPage'teki
                 "Portföyümle Eşleştir" modu açıkken (matchPercent prop'u
@@ -150,8 +174,12 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                 adeti gösteren ikon çok küçük biraz daha büyüt") — ikon 10px'ten
                 14px'e büyütüldü, rengi de (gray-300 çok soluk kalıyordu) gray-400'e
                 koyulaştırıldı. */}
-            <div className={`flex-shrink-0 flex items-center gap-1 text-[9px] text-gray-400 font-medium ${d._bump ? "animate-demand-bump" : ""}`}>
-                <MessageSquare size={14} className="text-gray-400" /> {d.offers_count ?? 0}
+            <div
+                className={`flex-shrink-0 flex items-center gap-1 text-[11px] text-gray-500 font-medium tabular-nums ${d._bump ? "animate-demand-bump" : ""}`}
+                title={`${offers} teklif`}
+                aria-label={`${offers} teklif`}
+            >
+                <MessageSquare size={14} className="text-gray-400" aria-hidden="true" /> {offers}
             </div>
             {/* CTA butonu (Teklif Ver / İncele) — eskiden buradaki dairesel ok
                 göstergesi kaldırıldı, yerine gerçek bir etiketli buton geldi.
@@ -165,7 +193,11 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                 <button
                     type="button"
                     onClick={e => { e.stopPropagation(); navigate(`/market/${d.id}`) }}
-                    className={`text-[10px] font-bold text-white px-3 py-1.5 rounded-md ${c.iconBg} opacity-90 group-hover:opacity-100 transition-opacity whitespace-nowrap`}
+                    className={`text-[11px] font-semibold px-3 py-1.5 rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
+                        isAgent
+                            ? "bg-purple-700 text-white hover:bg-purple-800"
+                            : "bg-white text-gray-700 border border-gray-300 hover:border-gray-400 hover:text-gray-900"
+                    }`}
                 >
                     {ctaLabel}
                 </button>

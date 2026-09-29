@@ -244,9 +244,24 @@ export default function Header({
                     {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                   </button>
               )}
-              <Link to="/" onClick={handleLogoClick} className="flex flex-col items-start leading-none cursor-pointer">
-                <span className="text-2xl font-extrabold tracking-tight text-yellow-400 logo-anim">Teklif Meydanı</span>
-                <span className="text-[10px] font-medium text-purple-200 tracking-widest uppercase">Güvenli Alışveriş</span>
+              {/* 2026-09-29, Gökay: "logonun önüne beyaz zarf gibi güzel bir svg
+                  ikon bırak, projeye uygun olsun" — beyaz zarf (teklif mektubu)
+                  + sağ alt köşede sitenin sarısıyla (#facc15, harita hover rengi)
+                  onay mührü ("Güvenli Alışveriş"). Kapak çizgisi header'ın mor
+                  tonunda (purple-700). Dekoratif — erişilebilir ad Link'teki
+                  metinden geliyor, SVG aria-hidden. */}
+              <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2.5 leading-none cursor-pointer">
+                <svg width="36" height="36" viewBox="0 0 36 36" className="flex-shrink-0 drop-shadow-sm" aria-hidden="true" focusable="false">
+                  <rect x="2.5" y="7" width="27" height="20" rx="4" fill="#ffffff" />
+                  <path d="M4.5 9.5 L16 18.5 L27.5 9.5" fill="none" stroke="#6d28d9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M4.8 24.6 L12.6 17.4 M27.2 24.6 L19.4 17.4" fill="none" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" />
+                  <circle cx="27" cy="26" r="6.5" fill="#facc15" stroke="#ffffff" strokeWidth="1.8" />
+                  <path d="M24.2 26.1 L26.2 28 L29.9 24.2" fill="none" stroke="#4c1d95" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="flex flex-col items-start">
+                  <span className="text-2xl font-extrabold tracking-tight text-white logo-anim">Teklif Meydanı</span>
+                  <span className="text-[10px] font-medium text-purple-200 tracking-widest uppercase">Güvenli Alışveriş</span>
+                </span>
               </Link>
             </div>
 

@@ -161,7 +161,10 @@ export default function RealEstateListPage() {
             await api.delete(`/agent/portfolio/${id}`)
             setItems(prev => prev.filter(i => i.id !== id))
             toast({ message: "Gayrimenkul silindi." })
-        } catch { toast({ message: "Silme başarısız.", type: "error" }) }
+        } catch (err) {
+            // 2026-09-29: sunucunun gerekçesini göster (ör. "devam eden teklifte kullanılıyor").
+            toast({ message: err.response?.data?.message || "Silme başarısız.", type: "error" })
+        }
     }
 
     const handleStatusChange = async (id, status) => {

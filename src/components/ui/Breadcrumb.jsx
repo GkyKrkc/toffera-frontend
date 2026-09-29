@@ -20,12 +20,13 @@
 import { ChevronRight } from "lucide-react"
 import { Link } from "react-router-dom"
 
+// 2026-09-29: Anasayfa diliyle uyum — 10px kalın gri → 12px medium; son halka koyu.
 export default function Breadcrumb({ items = [], className = "" }) {
     if (items.length === 0) return null
 
     return (
         <nav
-            className={`flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6 flex-wrap ${className}`}
+            className={`flex items-center gap-2 text-[12px] font-medium text-gray-500 mb-6 flex-wrap ${className}`}
             aria-label="Breadcrumb"
         >
             {items.map((item, i) => {
@@ -34,7 +35,7 @@ export default function Breadcrumb({ items = [], className = "" }) {
                     <span key={i} className="flex items-center gap-2 min-w-0">
                         {i > 0 && <ChevronRight size={12} className="text-gray-300 flex-shrink-0" />}
                         {isLast ? (
-                            <span className="text-gray-600 truncate max-w-[240px]">{item.label}</span>
+                            <span className="text-gray-800 truncate max-w-[240px]" aria-current="page">{item.label}</span>
                         ) : item.to ? (
                             <Link to={item.to} className="hover:text-purple-700 transition-colors whitespace-nowrap">{item.label}</Link>
                         ) : item.onClick ? (

@@ -38,7 +38,7 @@ import { useState, useEffect, useRef, useMemo } from "react"
 import { useParams, useSearchParams } from "react-router-dom"
 import {
     ChevronDown, ChevronLeft, ChevronRight, WifiOff, Filter, X,
-    Home, Car, Building2, Key, CarFront, Tag, Sparkles, Search, Loader2,
+    Home, Car, Key, CarFront, Tag, Sparkles, Search, Loader2,
     Sparkle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
@@ -97,7 +97,8 @@ const norm = (s) => (s || "").trim().toLocaleLowerCase("tr")
 // birkaç kez "direkt kopyala"/"geri al" arasında gidip geldi (bkz. dosya
 // başı Revizyon notları) — sonuçta bu sayfa TEKRAR kendi paylaşılan
 // bileşenini (CategorySidebarMenu.jsx) kullanıyor.
-const ROOT_ICON_MAP = { [norm("Gayrimenkul")]: Building2, [norm("Vasıta")]: CarFront }
+// 2026-09-29: Gayrimenkul ikonu Anasayfa menüsündeki (CategoryAccordionSidebar.jsx) gibi Home.
+const ROOT_ICON_MAP = { [norm("Gayrimenkul")]: Home, [norm("Vasıta")]: CarFront }
 
 // 2026-09-03, Gökay: "Ana sayfadaki kategori menüsünü bırak" (sonra "sadece
 // görünüşü kopyala" seçildi) — CategorySidebarMenu.jsx'in beklediği
@@ -596,7 +597,8 @@ export default function CityDemandsPage() {
                                     category/CategorySidebarMenu.jsx, Anasayfa'ya GÖRSEL olarak
                                     benzetilmiş, gerçek filtrelemeyi kendi callback'leriyle
                                     yürüten sürüm). */}
-                                <div className="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden">
+                                {/* 2026-09-29, Gökay: Anasayfa menü kartıyla aynı — border yok, rounded-lg. */}
+                                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                                     <CategorySidebarMenu
                                         menuData={menuData}
                                         onToggle={toggleRoot}
