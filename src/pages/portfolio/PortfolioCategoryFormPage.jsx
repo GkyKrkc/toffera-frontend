@@ -50,11 +50,21 @@ import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck, ChevronDown, ArrowLeft } from "lucide-react"
 import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
 import { useToast } from "@/components/ui/Toast"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import FormWidgets from "@/components/category/FormWidgets"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug, flattenCascadeFeatures } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
+
+// EİDS (Elektronik İlan Doğrulama Sistemi) — 2026-08-19, Gökay: "hazır
+// modüller içine bunu eklememişsin". VehicleFormPage.jsx/RealEstateFormPage.jsx
+// İLE AYNI karar: kod/doğrulama durumu form.features İÇİNDE DEĞİL, ayrı
+// local state'te tutulur (yeni bir kayıt her açılışta sıfırdan doğrulanmalı,
+// features gibi taslak olarak tutulmamalı). Sadece admin bu kategoriye
+// "EİDS Yetki Doğrulama" (system_eids) modülünü eklemişse mergedValues/
+// mergedOnChange köprüsü üzerinden DynamicCategoryFields'a bağlanır — bkz.
+// aşağıdaki hasEidsField/mergedValues.
 
 function SectionHeader({ children }) {
     return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
@@ -94,6 +104,12 @@ export default function PortfolioCategoryFormPage() {
     const [moderationNote, setModerationNote] = useState(null)
     const [ownershipVerifiedAt, setOwnershipVerifiedAt] = useState(null)
 
+    // EİDS — bkz. dosya başı notu. Edit modunda kaydın MEVCUT değerleriyle
+    // (varsa) önceden dolu gelir (bkz. aşağıdaki isEdit useEffect) — yeni
+    // kayıtta boş başlar.
+    const [eidsCode, setEidsCode] = useState("")
+    const [eidsVerified, setEidsVerified] = useState(false)
+
     // Kategori bilgisi (schema/form_id/limit) — liste sayfasıyla AYNI
     // endpoint, tek doğru kaynak. Faz 2: ayrıca kategori AĞACINA bakılıyor —
     // :categorySlug bir kök/grup kategoriyse (children'ı varsa) yaprak
@@ -107,16 +123,16 @@ export default function PortfolioCategoryFormPage() {
         setGroupNode(null)
         setSubcategories([])
         Promise.all([
-            api.get("/categories"),
+            getCategories(),
             // page_context=form — bkz. PortfolioCategoryPage.jsx'teki AYNI
             // 2026-08-12 notu (list vs form widget ayrımı). Bu sayfa hem
             // "Yeni Ekle" hem "Düzenle" için kullanıldığından ikisinde de
             // "form" — liste sayfasından ayrı, tek kayıt bağlamlı widget'lar
             // (ör. Fotoğraf & Belge Galerisi) SADECE burada görünür.
             api.get("/my-portfolio/available-categories", { params: { page_context: "form" } }),
-        ]).then(([treeRes, availRes]) => {
+        ]).then(([tree, availRes]) => {
             const avail = availRes.data.data || []
-            const node = findCategoryBySlug(treeRes.data || [], categorySlug)
+            const node = findCategoryBySlug(tree || [], categorySlug)
             if (node?.children?.length) {
                 // Kök/grup kategori — alt kategoriyi SAYFA İÇİNDE seçtir.
                 const childIds = new Set(node.children.map(c => c.id))
@@ -164,6 +180,8 @@ export default function PortfolioCategoryFormPage() {
                 setModerationStatus(item.moderation_status || null)
                 setModerationNote(item.moderation_note || null)
                 setOwnershipVerifiedAt(item.ownership_verified_at || null)
+                setEidsCode(item.eids_code || "")
+                setEidsVerified(!!item.eids_verified)
             })
             .catch(() => setNotFound(true))
             .finally(() => setItemLoading(false))
@@ -199,13 +217,28 @@ export default function PortfolioCategoryFormPage() {
     // gösterilmiyordu (bkz. dosya başı "Fiyat (TL) / İlçe alanları" notu,
     // 2026-08-14'te sabit girdi kaldırılmıştı) — bu köprü o boşluğu kapatan
     // TEK giriş yolu.
-    const mergedValues = { ...form.features, title: form.title, description: form.description, price: form.price }
+    // eids_code/eids_verified — EİDS köprüsü (2026-08-19) — price İLE AYNI
+    // desen, tek fark iki reserved key birden kullanması (kod + doğrulama
+    // durumu, bkz. DynamicCategoryFields.jsx system_eids render'ı). eids_type
+    // ise değiştirilmeyen, SADECE OKUNAN üçüncü bir reserved key — bu
+    // kategorinin kök tipini (vasita/gayrimenkul) EidsVerificationField'a
+    // taşır (bkz. backend PortfolioController::availableCategories()
+    // root_slug alanı).
+    const mergedValues = { ...form.features, title: form.title, description: form.description, price: form.price, eids_code: eidsCode, eids_verified: eidsVerified, eids_type: category?.root_slug }
     const mergedOnChange = (key, value) => {
         if (key === "title") { setForm(f => ({ ...f, title: value })); return }
         if (key === "description") { setForm(f => ({ ...f, description: value })); return }
         if (key === "price") { setForm(f => ({ ...f, price: value })); return }
+        if (key === "eids_code") { setEidsCode(value); return }
+        if (key === "eids_verified") { setEidsVerified(value); return }
         setFeature(key, value)
     }
+
+    // Admin bu kategoriye "EİDS Yetki Doğrulama" modülünü eklediyse (bkz.
+    // admin fieldModules.js "eids_verification") — sadece YENİ kayıtta
+    // zorunlu (VehicleFormPage.jsx/RealEstateFormPage.jsx İLE AYNI karar,
+    // bkz. handleSubmit/validateAndSubmit gate aşağıda).
+    const hasEidsField = schema.some(sf => sf.type === "system_eids")
 
     // Varsayılan Değer tohumlama (2026-08-16, "Portföy Fiyatı & Hazır
     // Mesaj" modülü isteği: "içinde sonradan düzenlenebilir default olarak
@@ -274,6 +307,15 @@ export default function PortfolioCategoryFormPage() {
             return
         }
 
+        // EİDS — kod girilmiş olması yetmez, "Doğrula"ya basılıp sunucudan
+        // verified: true dönmüş olması gerekir (bkz. yukarıdaki required
+        // kontrolü sadece BOŞ olup olmadığına bakar). VehicleFormPage.jsx/
+        // RealEstateFormPage.jsx İLE AYNI karar: sadece YENİ kayıtta zorunlu.
+        if (hasEidsField && !isEdit && !eidsVerified) {
+            toast({ message: "İlanı yayınlamadan önce EİDS yetki kodunu doğrulamanız gerekiyor.", type: "error" })
+            return
+        }
+
         setSaving(true)
         try {
             // bkz. _shared/useDemandForm.js submit() — talep (müşteri) tarafı
@@ -287,7 +329,14 @@ export default function PortfolioCategoryFormPage() {
             // bu okumalar sessizce boş dönüyordu — eşleştirme/benchmark hiç
             // çalışmıyordu. Gökay'ın "Yıl"ı cascade'e taşıma isteği üzerine
             // (2026-08-12) fark edildi, burada düzeltildi.
-            const payload = { ...form, features: { ...form.features, ...flattenCascadeFeatures(schema, form.features) } }
+            const payload = {
+                ...form,
+                features: { ...form.features, ...flattenCascadeFeatures(schema, form.features) },
+                // EİDS — backend PortfolioController::store() bu kodu SUNUCU
+                // TARAFINDA yeniden doğruluyor (client'taki "doğrulandı"
+                // bilgisine güvenilmez), update() bu alanı hiç kullanmıyor.
+                ...(hasEidsField && !isEdit ? { eids_code: eidsCode } : {}),
+            }
             if (isEdit) {
                 await api.put(`/my-portfolio/${id}`, payload)
                 toast({ message: "Güncellendi." })
@@ -314,7 +363,7 @@ export default function PortfolioCategoryFormPage() {
 
     if (categoryLoading || itemLoading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -325,7 +374,7 @@ export default function PortfolioCategoryFormPage() {
 
     if (notFound || !category) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex-1 flex items-center justify-center px-4">
                     <div className="max-w-sm w-full bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
@@ -485,7 +534,7 @@ export default function PortfolioCategoryFormPage() {
                                             className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 px-5 py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
                                         <ArrowLeft size={15} /> Geri
                                     </button>
-                                    <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached}
+                                    <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached || (hasEidsField && !isEdit && !eidsVerified)}
                                             className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
                                         {saving
                                             ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>

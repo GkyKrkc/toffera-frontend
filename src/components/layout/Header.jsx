@@ -4,7 +4,7 @@ import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
-  Package, Lock, CreditCard, Landmark,
+  Package, Lock, CreditCard, Landmark, ShieldAlert, ChevronRight,
 } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import {
@@ -34,7 +34,7 @@ export default function Header({
                                  onLogoClick,
                                }) {
   const navigate = useNavigate()
-  const { user, isAuthenticated, isAgent, isAdmin, logout } = useAuth()
+  const { user, isAuthenticated, isAgent, isAdmin, logout, needsAgentApproval } = useAuth()
 
   // Echo/Reverb dinleyicilerini başlatır — uygulama genelinde tek yer burası
   // olmalı, çünkü Header her sayfada render oluyor (bkz. useNotifications.js).
@@ -43,6 +43,20 @@ export default function Header({
   // useNotifications()'ın yakaladığı ".new.message" olayını dinler (bkz.
   // useMessages.js).
   useMessages()
+
+  // 2026-08-24, Gökay: "kullanılabilirlik analizi" — bu arama kutusu
+  // (masaüstü + mobil) ÖNCEDEN tamamen dekoratifti, value/onChange/submit
+  // hiçbiri yoktu, Enter'a basınca da ikona tıklayınca da hiçbir şey
+  // olmuyordu. Artık ikisi de AYNI state'i paylaşıyor ve girilen metinle
+  // /market (Pazaryeri) sayfasına ?ara= parametresiyle yönlendiriyor —
+  // MarketPage.jsx bu parametreyi açılışta okuyup filters.search'e aktarıp
+  // gerçek bir arama çalıştırıyor (bkz. o dosyadaki değişiklik).
+  const [headerSearch, setHeaderSearch] = useState("")
+  const submitHeaderSearch = () => {
+    const q = headerSearch.trim()
+    if (!q) return
+    navigate(`/market?ara=${encodeURIComponent(q)}`)
+  }
 
   const [isMessagesOpen, setIsMessagesOpen] = useState(false)
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false)
@@ -102,6 +116,21 @@ export default function Header({
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
+  // 2026-08-24, Gökay: "kullanılabilirlik analizi" — bu 3 dropdown (mesaj/
+  // bildirim/hesap) SADECE dışarı tıklayınca kapanıyordu, klavye kullanan
+  // biri ESC ile kapatamıyordu (Modal.jsx'teki ESC deseninin AYNISI burada
+  // yoktu).
+  useEffect(() => {
+    function handleEscape(event) {
+      if (event.key !== "Escape") return
+      setIsMessagesOpen(false)
+      setIsNotificationsOpen(false)
+      setIsAccountOpen(false)
+    }
+    document.addEventListener("keydown", handleEscape)
+    return () => document.removeEventListener("keydown", handleEscape)
+  }, [])
+
   const avatarInitials = user?.name
       ?.split(" ")
       .map(n => n[0])
@@ -158,7 +187,33 @@ export default function Header({
     onLogoClick?.()
   }
 
+  // 2026-08-24, Gökay: "kullanılabilirlik analizi" — skip-to-content linki
+  // yoktu, klavye kullanan biri her sayfada header'daki onlarca linki
+  // (logo, arama, bildirim/mesaj/hesap menüleri...) Tab'layarak geçmek
+  // zorundaydı. Header SİTE GENELİNDE her sayfada render olduğu için bu
+  // linki buraya (ilk element olarak) koymak, tek bir yerden TÜM siteyi
+  // kapsıyor. Sayfaya özel bir `id="main-content"` eklemek yerine (27
+  // sayfanın her birine dokunmak gerekirdi) `<main>` etiketini DOM'da arar
+  // — proje genelinde her sayfa zaten `<main>` kullanıyor (bkz. HomePage,
+  // CityDemandsPage vb.), bu yüzden ek bir değişiklik gerekmiyor.
+  const skipToContent = (e) => {
+    e.preventDefault()
+    const main = document.querySelector("main")
+    if (!main) return
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1")
+    main.focus()
+    main.scrollIntoView()
+  }
+
   return (
+      <>
+      <a
+          href="#"
+          onClick={skipToContent}
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-purple-700 focus:font-bold focus:text-sm focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg"
+      >
+        İçeriğe geç
+      </a>
       <header className="bg-gradient-to-r from-indigo-800 via-purple-700 to-fuchsia-600 border-b border-purple-900 sticky top-0 z-50 shadow-md">
         {/* Logo titreme animasyonu — sadece burada kullanılıyor */}
         <style>{`
@@ -190,7 +245,7 @@ export default function Header({
                   </button>
               )}
               <Link to="/" onClick={handleLogoClick} className="flex flex-col items-start leading-none cursor-pointer">
-                <span className="text-2xl font-extrabold tracking-tight text-white logo-anim">Teklif Meydanı</span>
+                <span className="text-2xl font-extrabold tracking-tight text-yellow-400 logo-anim">Teklif Meydanı</span>
                 <span className="text-[10px] font-medium text-purple-200 tracking-widest uppercase">Güvenli Alışveriş</span>
               </Link>
             </div>
@@ -198,16 +253,28 @@ export default function Header({
             {/* Arama Çubuğu (Masaüstü) — logo kutusu (md:w-64) sidebar genişliğiyle,
                 ml-6 de sidebar ile içerik arasındaki gap-6 ile aynı — arama böylece
                 HomePage'deki "Anasayfa Vitrini" başlığıyla dikey hizada başlıyor. */}
-            <div className="hidden md:flex flex-1 ml-6 mr-6 relative group">
+            <form
+                role="search"
+                onSubmit={e => { e.preventDefault(); submitHeaderSearch() }}
+                className="hidden md:flex flex-1 ml-6 mr-6 relative group"
+            >
+              <label htmlFor="header-search" className="sr-only">Kelime, ilan no veya mağaza adı ile ara</label>
               <input
-                  type="text"
+                  id="header-search"
+                  type="search"
+                  value={headerSearch}
+                  onChange={e => setHeaderSearch(e.target.value)}
                   placeholder="Kelime, ilan no veya mağaza adı ile ara"
                   className="w-full pl-4 pr-12 py-2.5 rounded shadow-inner outline-none text-sm border border-transparent focus:border-purple-400 focus:ring-2 focus:ring-purple-400 transition-all bg-white"
               />
-              <button className="absolute right-0 top-0 h-full px-3 text-gray-500 hover:text-purple-600 bg-gray-100 border-l rounded-r flex items-center justify-center transition-colors">
+              <button
+                  type="submit"
+                  aria-label="Ara"
+                  className="absolute right-0 top-0 h-full px-3 text-gray-500 hover:text-purple-600 bg-gray-100 border-l rounded-r flex items-center justify-center transition-colors"
+              >
                 <Search size={18} />
               </button>
-            </div>
+            </form>
 
             {/* Kullanıcı Menüsü ve Butonlar */}
             <div className="flex items-center gap-4 ml-auto">
@@ -223,11 +290,30 @@ export default function Header({
               </button>
 
               {!isAuthenticated && (
-                  <div className="hidden lg:flex items-center gap-4 text-sm font-medium text-white">
-                    <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
-                    <span className="text-purple-400">|</span>
-                    <Link to="/register" className="hover:text-purple-200 transition-colors">Üye Ol</Link>
-                  </div>
+                  <>
+                    {/* 2026-08-21, Gökay: UX incelemesi — bu blok ÖNCEDEN
+                        "hidden lg:flex" idi, yani 1024px altındaki HİÇBİR
+                        ekranda (telefonların tamamı dahil) "Giriş Yap"
+                        görünmüyordu; hamburger menüsü de bunu içermiyordu
+                        (sadece kategori panelini açıyor, bkz. HomePage.jsx).
+                        Eşik artık "sm" (640px) — telefonlarda metin yerine
+                        aşağıdaki tek ikon her zaman görünür kalıyor. */}
+                    <div data-tour="header-account" className="hidden sm:flex items-center gap-4 text-sm font-medium text-white">
+                      <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
+                      <span className="text-purple-400">|</span>
+                      <Link to="/register" className="hover:text-purple-200 transition-colors">Üye Ol</Link>
+                    </div>
+                    {/* <640px (telefonlar): metin linkler sığmadığı için
+                        tek bir "Giriş Yap" ikonu — header'da HER ZAMAN
+                        görünen tek giriş noktası. */}
+                    <Link
+                        to="/login"
+                        title="Giriş Yap"
+                        className="sm:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors"
+                    >
+                      <User size={20} />
+                    </Link>
+                  </>
               )}
 
               {isAuthenticated && (
@@ -237,6 +323,9 @@ export default function Header({
                     <div className="relative">
                       <button
                           onClick={handleOpenMessages}
+                          aria-haspopup="true"
+                          aria-expanded={isMessagesOpen}
+                          aria-label={unreadMessages > 0 ? `Mesajlar (${unreadMessages} okunmamış)` : "Mesajlar"}
                           className={`p-1.5 rounded-full transition-colors relative ${isMessagesOpen ? "bg-white/20" : "hover:bg-white/20"}`}
                       >
                         <MessageSquare size={20} />
@@ -264,10 +353,11 @@ export default function Header({
                                     <p className="text-[10px] text-gray-300 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
                                   </div>
                               ) : conversations.map(conv => (
-                                  <div
+                                  <button
                                       key={conv.id}
+                                      type="button"
                                       onClick={() => { setActiveConversation(conv); setIsMessagesOpen(false) }}
-                                      className="p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer flex gap-3"
+                                      className="w-full text-left p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer flex gap-3"
                                   >
                                     <div className="w-10 h-10 rounded-full bg-indigo-100 flex-shrink-0 flex items-center justify-center text-indigo-700 font-bold uppercase">
                                       {(conv.other_party?.name || "?").charAt(0)}
@@ -285,14 +375,14 @@ export default function Header({
                                       <p className="text-xs text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
                                     </div>
                                     {conv.unread_count > 0 && <Circle size={8} className="fill-purple-600 text-purple-600 mt-2" />}
-                                  </div>
+                                  </button>
                               ))}
                             </div>
                             {conversations.length > 0 && (
-                                <div className="p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
+                                <button type="button" className="w-full p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
                                      onClick={() => { navigate("/dashboard?tab=messages"); setIsMessagesOpen(false) }}>
                                   <span className="text-sm font-semibold text-purple-700">Tüm Mesajları Gör</span>
-                                </div>
+                                </button>
                             )}
                           </div>
                       )}
@@ -302,6 +392,9 @@ export default function Header({
                     <div className="relative">
                       <button
                           onClick={handleOpenNotifications}
+                          aria-haspopup="true"
+                          aria-expanded={isNotificationsOpen}
+                          aria-label={unread > 0 ? `Bildirimler (${unread} okunmamış)` : "Bildirimler"}
                           className={`p-1.5 rounded-full transition-colors relative ${isNotificationsOpen ? "bg-white/20" : "hover:bg-white/20"}`}
                       >
                         {unread > 0 && <span className="absolute inset-1.5 rounded-full bg-purple-300 opacity-75 animate-ping z-0"></span>}
@@ -350,9 +443,10 @@ export default function Header({
                                 const isUnread = !notif.read_at
                                 const title = notif.data?.title || "Bildirim"
                                 return (
-                                    <div key={notif.id}
+                                    <button key={notif.id}
+                                         type="button"
                                          onClick={() => { if (isUnread) markRead(notif.id); if (notif.data?.url) navigate(notif.data.url); setIsNotificationsOpen(false) }}
-                                         className={`flex items-center gap-3 p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer ${isUnread ? "bg-purple-50/40" : ""}`}>
+                                         className={`w-full text-left flex items-center gap-3 p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer ${isUnread ? "bg-purple-50/40" : ""}`}>
                                       <div className="flex-1 min-w-0">
                                         <p className="text-sm font-bold text-gray-800 leading-snug truncate">{title}</p>
                                         {notif.data?.message && (
@@ -364,13 +458,13 @@ export default function Header({
                                         </span>
                                       </div>
                                       {isUnread && <Circle size={8} className="fill-purple-600 text-purple-600 mt-1 flex-shrink-0" />}
-                                    </div>
+                                    </button>
                                 )
                               })}
                             </div>
-                            <div className="p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer" onClick={() => { navigate("/dashboard?tab=notifications"); setIsNotificationsOpen(false) }}>
+                            <button type="button" className="w-full p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer" onClick={() => { navigate("/dashboard?tab=notifications"); setIsNotificationsOpen(false) }}>
                               <span className="text-sm font-semibold text-purple-700">Tüm Bildirimleri Gör</span>
-                            </div>
+                            </button>
                           </div>
                       )}
                     </div>
@@ -378,7 +472,11 @@ export default function Header({
                     {/* Hesap Avatarı & Dropdown */}
                     <div className="relative ml-1" ref={accountRef}>
                       <button
+                          data-tour="header-account"
                           onClick={() => setIsAccountOpen(!isAccountOpen)}
+                          aria-haspopup="true"
+                          aria-expanded={isAccountOpen}
+                          aria-label={`Hesap menüsü — ${roleInfo.label}`}
                           className={`flex items-center gap-2 border border-white/20 py-1.5 px-3 rounded-full transition-all ${isAccountOpen ? "bg-white/20" : "bg-white/10 hover:bg-white/20"}`}
                       >
                         <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-[11px] uppercase shadow-sm">
@@ -466,26 +564,70 @@ export default function Header({
               )}
 
               {!isAuthenticated && (
-                  <button onClick={() => navigate("/register")} className="hidden sm:flex items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-sm transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
-                    <PlusCircle size={18} />
-                    <span>Ücretsiz İlan Ver</span>
-                  </button>
+                  <>
+                    <button onClick={() => navigate("/register")} className="hidden sm:flex items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-sm transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                      <PlusCircle size={18} />
+                      <span>Ücretsiz İlan Ver</span>
+                    </button>
+                    {/* <640px: metin sığmıyor, aynı hedefe giden tek ikon —
+                        anasayfa dışındaki sayfalarda (ör. Pazaryeri) bu
+                        CTA'nın telefonda tamamen kaybolmaması için. */}
+                    <button
+                        onClick={() => navigate("/register")}
+                        title="Ücretsiz İlan Ver"
+                        className="sm:hidden p-1.5 rounded-full bg-white text-purple-700 shadow-md"
+                    >
+                      <PlusCircle size={20} />
+                    </button>
+                  </>
               )}
             </div>
           </div>
 
           {/* Mobil Arama */}
-          <div className="md:hidden pb-3">
+          <form
+              role="search"
+              onSubmit={e => { e.preventDefault(); submitHeaderSearch() }}
+              className="md:hidden pb-3"
+          >
             <div className="relative">
+              <label htmlFor="header-search-mobile" className="sr-only">Arama yapın</label>
               <input
-                  type="text"
+                  id="header-search-mobile"
+                  type="search"
+                  value={headerSearch}
+                  onChange={e => setHeaderSearch(e.target.value)}
                   placeholder="Arama yapın..."
                   className="w-full pl-3 pr-10 py-2 rounded-lg outline-none text-sm focus:ring-2 focus:ring-purple-400"
               />
-              <Search className="absolute right-3 top-2 text-gray-400" size={18} />
+              <button type="submit" aria-label="Ara" className="absolute right-0 top-0 h-full px-3 text-gray-400 hover:text-purple-600">
+                <Search size={18} />
+              </button>
             </div>
-          </div>
+          </form>
         </div>
+
+        {/* Ticari başvuru onay uyarısı — needsAgentApproval true olduğu sürece
+            (agent rolü var, status !== 'active') TÜM sayfalarda header'ın
+            altında görünür, tıklanınca belge yükleme/durum sayfasına gider.
+            Bkz. AuthContext.needsAgentApproval, RequireAuth.jsx GATED_PREFIXES,
+            AccountStatusPage.jsx — 2026-08-19 Gökay'ın kararı. */}
+        {isAuthenticated && needsAgentApproval && (
+            <button
+                onClick={() => navigate("/hesap-onay-bekliyor")}
+                className="w-full flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-950 px-4 py-2 text-xs font-bold transition-colors"
+            >
+              <ShieldAlert size={14} className="flex-shrink-0" />
+              <span className="truncate">
+                {user?.status === "rejected"
+                    ? "Ticari hesap başvurunuz reddedildi — detay için tıklayın"
+                    : user?.status === "incomplete"
+                        ? "Hesabınızı kullanmaya başlamak için gerekli belgeleri yükleyin"
+                        : "Hesabınız onay bekliyor — hesap alanları onaylanana kadar kapalı"}
+              </span>
+              <ChevronRight size={13} className="flex-shrink-0" />
+            </button>
+        )}
 
         {activeConversation && (
             <ConversationPanel
@@ -495,5 +637,6 @@ export default function Header({
             />
         )}
       </header>
+      </>
   )
 }

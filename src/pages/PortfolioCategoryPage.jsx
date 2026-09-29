@@ -5,6 +5,7 @@ import {
     Package, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import PortfolioSidebar from "@/components/portfolio/PortfolioSidebar"
 import ImageUploadModal from "@/components/portfolio/ImageUploadModal"
@@ -14,6 +15,7 @@ import FormWidgets from "@/components/category/FormWidgets"
 import { findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
 
 const STATUS_LABEL = {
     available: { label: "Satışta", cls: "bg-green-100 text-green-700" },
@@ -54,16 +56,16 @@ export default function PortfolioCategoryPage() {
         setCategory(null)
         setGroupNode(null)
         Promise.all([
-            api.get("/categories"),
+            getCategories(),
             // page_context=list — bkz. backend Category::widgetsFor() notu
             // (2026-08-12): bu SAYFANIN (liste) widget setini, ekle/düzenle
             // formunun setinden AYIRIR. Aksi halde sadece tek-kayıt bağlamında
             // anlamlı widget'lar (ör. Fotoğraf & Belge Galerisi) burada da
             // boş/bozuk görünürdü.
             api.get("/my-portfolio/available-categories", { params: { page_context: "list" } }),
-        ]).then(([treeRes, availRes]) => {
+        ]).then(([tree, availRes]) => {
             const avail = availRes.data.data || []
-            const node = findCategoryBySlug(treeRes.data || [], categorySlug)
+            const node = findCategoryBySlug(tree || [], categorySlug)
             if (node?.children?.length) {
                 setGroupNode(node)
             } else {
@@ -148,10 +150,10 @@ export default function PortfolioCategoryPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 <PanelHeader />
 

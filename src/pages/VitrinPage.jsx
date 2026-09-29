@@ -11,11 +11,14 @@ import { useState, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import Footer from "@/components/layout/Footer"
 import PageGrid from "@/components/layout/PageGrid"
 import FormWidgets from "@/components/category/FormWidgets"
-import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
+import DynamicFilterPanel, { CollapsibleSection } from "@/components/category/DynamicFilterPanel"
 import VehicleDamageMap from "@/components/category/VehicleDamageMap"
 import { findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
@@ -54,6 +57,7 @@ function derivePortfolioDisplay(item, categoryTree = []) {
 }
 
 export default function VitrinPage() {
+    usePageTitle("Vitrin")
     const navigate = useNavigate();
     const loc = useTurkiyeLocation();
     const [viewMode, setViewMode] = useState('grid');
@@ -77,7 +81,7 @@ export default function VitrinPage() {
     const [filterValues, setFilterValues] = useState({});
 
     useEffect(() => {
-        api.get("/categories").then(r => setCategoryTree(r.data || [])).catch(() => {});
+        getCategories().then(data => setCategoryTree(data || [])).catch(() => {});
     }, []);
 
     // selectedType'ın (vasita/gayrimenkul) altındaki TÜM yaprak kategoriler
@@ -163,7 +167,7 @@ export default function VitrinPage() {
     // ile AYNI, yerleşik yükleniyor deseni).
     if (!pageWidgetsLoaded) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -173,7 +177,7 @@ export default function VitrinPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <style>{`
         .hide-scrollbar::-webkit-scrollbar { display: none; }
         .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -182,7 +186,7 @@ export default function VitrinPage() {
             <Header onLogoClick={() => setSelectedItem(null)} />
 
             <div className="flex flex-col flex-1 w-full">
-                <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+                <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                     <button
                         onClick={() => navigate("/")}
@@ -202,51 +206,51 @@ export default function VitrinPage() {
                         centerSpan={pageWidgets.right_widgets.length ? 8 : 12}
                         wrapCenter={false}
                         center={
-                            <>
-                                {/* FİLTRE & ARAMA */}
-                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-6">
-                                    <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
-                                        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-4 gap-2">
-                                            <div className="flex flex-col">
-                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Kategori</label>
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                                {/* SOL: FİLTRE SIDEBAR — 2026-08-23, Gökay: referans (sahibinden
+                                    tarzı) sol filtre paneli — "araç için filtre alanına sol
+                                    tarafa bunlardan bırakabiliriz". Eskiden Kategori/Alt Kategori/
+                                    İl/İlçe tek yatay bar'daydı; artık CityDemandsPage/MarketPage
+                                    İLE AYNI desende, sol sabit kartta, katlanabilir bölümler
+                                    (CollapsibleSection) halinde. */}
+                                <div className="lg:col-span-3">
+                                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
+                                        <CollapsibleSection title="Kategori">
+                                            <div className="flex flex-col gap-2">
                                                 <select
                                                     value={selectedType}
                                                     onChange={e => setSelectedType(e.target.value)}
-                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
+                                                    className="w-full p-2 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700">
                                                     <option value="">Tüm Kategoriler</option>
                                                     {categoryTree.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                                                 </select>
-                                            </div>
-                                            {/* Faz 4 — bkz. dosya başı state notu: seçilen kök
-                                                kategorinin altındaki yaprak kategoriler; biri
-                                                seçilince aşağıda o kategoriye özel detaylı
-                                                filtreler (DynamicFilterPanel) görünür. */}
-                                            <div className="flex flex-col">
-                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">Alt Kategori</label>
+                                                {/* Faz 4 — bkz. dosya başı state notu: seçilen kök
+                                                    kategorinin altındaki yaprak kategoriler; biri
+                                                    seçilince aşağıda o kategoriye özel detaylı
+                                                    filtreler (DynamicFilterPanel) görünür. */}
                                                 <select
                                                     value={selectedLeafSlug}
                                                     disabled={!selectedType || subcategories.length === 0}
                                                     onChange={e => setSelectedLeafSlug(e.target.value)}
-                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
-                                                    <option value="">Tümü</option>
+                                                    className="w-full p-2 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700">
+                                                    <option value="">Tüm Alt Kategoriler</option>
                                                     {subcategories.map(c => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                                                 </select>
                                             </div>
-                                            <div className="flex flex-col">
-                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İl</label>
+                                        </CollapsibleSection>
+
+                                        <CollapsibleSection title="Konum">
+                                            <div className="flex flex-col gap-2">
                                                 <select
                                                     value={loc.selectedProvince?.id || ""}
                                                     onChange={e => {
                                                         const p = loc.provinces.find(p => p.id === Number(e.target.value));
                                                         loc.setSelectedProvince(p || null);
                                                     }}
-                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
+                                                    className="w-full p-2 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700">
                                                     <option value="">{loc.loadingProv ? "Yükleniyor..." : "Tüm İller"}</option>
                                                     {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                                                 </select>
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <label className="text-[9px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">İlçe</label>
                                                 <select
                                                     value={loc.selectedDistrict?.id || ""}
                                                     disabled={!loc.selectedProvince}
@@ -254,21 +258,48 @@ export default function VitrinPage() {
                                                         const d = loc.districts.find(d => d.id === Number(e.target.value));
                                                         loc.setSelectedDistrict(d || null);
                                                     }}
-                                                    className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
+                                                    className="w-full p-2 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700">
                                                     <option value="">{loc.loadingDist ? "Yükleniyor..." : "Tüm İlçeler"}</option>
                                                     {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                                                 </select>
                                             </div>
+                                        </CollapsibleSection>
+
+                                        {/* Faz 4 — sadece bir Alt Kategori seçilip o kategoride
+                                            filterable=true alan varsa görünür (bkz. state notu).
+                                            Kendi bölüm başlıklarını (field.section) gösteriyor,
+                                            bordered={false} ile aynı kartın içinde gömülü. */}
+                                        {filterSchema.length > 0 && (
+                                            <DynamicFilterPanel schema={filterSchema} values={filterValues} onChange={setFilterValues} bordered={false} className="p-0" />
+                                        )}
+                                    </div>
+
+                                    <button
+                                        onClick={handleFilterClick}
+                                        className="w-full mt-3 flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-2.5 rounded text-[11px] font-bold uppercase tracking-wider transition-all shadow-sm"
+                                    >
+                                        <Filter size={14} /> Filtrele
+                                    </button>
+                                </div>
+
+                                {/* SAĞ: VİTRİN */}
+                                <div className="lg:col-span-9 min-w-0">
+                                    {pageWidgets.middle_widgets.length > 0 && (
+                                        <div className="flex flex-col gap-4 mb-6">
+                                            <FormWidgets widgets={pageWidgets.middle_widgets} />
                                         </div>
+                                    )}
 
-                                        <div className="flex w-full lg:w-auto items-center justify-between lg:justify-end gap-2 mt-2 lg:mt-0">
-                                            <button
-                                                onClick={handleFilterClick}
-                                                className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-1.5 rounded text-[11px] font-bold transition-all shadow-sm"
-                                            >
-                                                <Filter size={14} /> Filtrele
-                                            </button>
-
+                                    <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
+                                        <h1 className="text-base font-bold text-gray-800 flex items-center gap-2">
+                                            Vitrin
+                                            <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Öne Çıkanlar</span>
+                                        </h1>
+                                        <div className="flex items-center gap-3">
+                                            <span className="text-[11px] text-gray-400 flex items-center gap-1">
+                                                <MapPin size={11} className="text-purple-400" />
+                                                {loc.selectedProvince ? `${loc.selectedDistrict?.name ? loc.selectedDistrict.name + ", " : ""}${loc.selectedProvince.name}` : "Tüm Türkiye"}
+                                            </span>
                                             <div className="flex items-center border border-gray-200 rounded bg-gray-50 overflow-hidden h-[28px] flex-shrink-0 shadow-sm">
                                                 <button
                                                     onClick={() => setViewMode('grid')}
@@ -286,33 +317,8 @@ export default function VitrinPage() {
                                             </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Faz 4 — sadece bir Alt Kategori seçilip o kategoride
-                                    filterable=true alan varsa görünür (bkz. state notu). */}
-                                {filterSchema.length > 0 && (
-                                    <DynamicFilterPanel schema={filterSchema} values={filterValues} onChange={setFilterValues} className="mb-6" />
-                                )}
-
-                                {pageWidgets.middle_widgets.length > 0 && (
-                                    <div className="flex flex-col gap-4 mb-6">
-                                        <FormWidgets widgets={pageWidgets.middle_widgets} />
-                                    </div>
-                                )}
-
-                                {/* VİTRİN */}
-                                <div className="flex items-center justify-between mb-4 pb-2 border-b-2 border-gray-200">
-                                    <h1 className="text-base font-bold text-gray-800 flex items-center gap-2">
-                                        Vitrin
-                                        <span className="bg-purple-100 text-purple-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">Öne Çıkanlar</span>
-                                    </h1>
-                                    <span className="text-[11px] text-gray-400 flex items-center gap-1">
-                                        <MapPin size={11} className="text-purple-400" />
-                                        {loc.selectedProvince ? `${loc.selectedDistrict?.name ? loc.selectedDistrict.name + ", " : ""}${loc.selectedProvince.name}` : "Tüm Türkiye"}
-                                    </span>
-                                </div>
-
-                                <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3" : "flex flex-col gap-3"}>
+                                <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3" : "flex flex-col gap-3"}>
                                     {portfolioLoading ? (
                                         [...Array(12)].map((_, i) => (
                                             <div key={i} className={`bg-white border border-gray-200 rounded-sm overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-40' : 'h-24'}`} />
@@ -376,7 +382,8 @@ export default function VitrinPage() {
                                         )
                                     })}
                                 </div>
-                            </>
+                                </div>
+                            </div>
                         }
                     />
                 </main>

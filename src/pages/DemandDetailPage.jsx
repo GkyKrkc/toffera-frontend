@@ -13,11 +13,15 @@ import { useParams, useNavigate } from "react-router-dom"
 import {
     ArrowLeft, MapPin, Clock, CheckCircle,
     Building2, Car, Send, AlertCircle, XCircle,
-    ShieldCheck, Activity, HelpCircle, Timer,
-    AlertTriangle, ChevronRight, X, MessageSquare, Star,
-    Calendar, Plus, Pencil, Eye,
+    ShieldCheck, Activity, HelpCircle, Inbox,
+    AlertTriangle, X, MessageSquare, Star,
+    Calendar, Plus, Pencil, Eye, Sparkles,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
+import Breadcrumb from "@/components/ui/Breadcrumb"
+import { CountdownBadge } from "@/components/ui/Countdown.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
 import OfferModal from "@/components/market/OfferModal"
@@ -39,47 +43,22 @@ function formatDateTime(dateStr) {
     return new Date(dateStr).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
 }
 
-// ── Geri Sayım ────────────────────────────────────────────────
-function useCountdown(expiresAt) {
-    const calc = () => {
-        if (!expiresAt) return null
-        const diff = new Date(expiresAt).getTime() - Date.now()
-        if (diff <= 0) return { expired: true }
-        return {
-            expired: false, total: diff,
-            d: Math.floor(diff / 86400000), h: Math.floor((diff % 86400000) / 3600000),
-            m: Math.floor((diff % 3600000) / 60000), s: Math.floor((diff % 60000) / 1000),
-        }
-    }
-    const [r, setR] = useState(calc)
-    useEffect(() => { if (!expiresAt) return; const t = setInterval(() => setR(calc()), 1000); return () => clearInterval(t) }, [expiresAt])
-    return r
-}
-function CountdownBadge({ expiresAt }) {
-    const r = useCountdown(expiresAt)
-    if (!r) return <span className="text-[10px] font-bold text-gray-400 bg-white border border-gray-200 px-2.5 py-1.5 rounded flex items-center gap-1.5"><Clock size={10} /> Süresiz</span>
-    if (r.expired) return <span className="text-[10px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded flex items-center gap-1.5"><AlertTriangle size={10} /> Süresi Doldu</span>
-    const isUrgent = r.total < 3 * 3600000
-    const cls = isUrgent ? "text-red-700 bg-red-50 border-red-200" : r.total < 12 * 3600000 ? "text-amber-700 bg-amber-50 border-amber-200" : "text-gray-600 bg-white border-gray-200"
-    const parts = []
-    if (r.d > 0) parts.push(`${r.d}g`)
-    if (r.h > 0 || r.d > 0) parts.push(`${r.h}s`)
-    parts.push(`${String(r.m).padStart(2, "0")}dk`)
-    return <span className={`text-[10px] font-bold px-2.5 py-1.5 rounded border flex items-center gap-1.5 ${cls}`}><Timer size={10} />{parts.join(" ")}</span>
-}
+// Geri sayım artık proje genelinde TEK paylaşılan bileşen (bkz.
+// components/ui/Countdown.jsx, 2026-08-21 UX incelemesi notu — bu
+// sayfadaki rozet ÖNCEDEN "1g 9s 11dk" formatındaydı, Anasayfa/İl
+// sayfasındaki "1g 09:12:27" formatından farklıydı).
 
-// ── Noktalı çizgili satır ─────────────────────────────────────
-function DottedRow({ label, value, isRed, isPurple, isGreen }) {
-    if (!value) return null
-    return (
-        <div className="flex items-end justify-between py-2 text-xs border-b border-gray-50 last:border-0">
-            <span className="text-gray-500 font-semibold pr-2 bg-white z-10 whitespace-nowrap">{label}</span>
-            <div className="flex-1 border-b border-dotted border-gray-200 mb-1 mx-1" />
-            <span className={`pl-2 bg-white z-10 font-bold text-right ${isRed ? "text-red-600" : isPurple ? "text-purple-700" : isGreen ? "text-green-600" : "text-gray-900"}`}>
-                {value}
-            </span>
-        </div>
-    )
+// ── Portföy eşleşme yüzdesi rengi — OfferModal.jsx'teki similarityColor
+// ile AYNI eşikler (85/65/40 → yeşil/mor/amber/gri), bu sayfada ayrıca
+// kullanılıyor çünkü "Portföyümdeki İlanlar ile Eşleştir" akışı artık
+// OfferModal'ı açmadan, DOĞRUDAN bu sayfada (bkz. dosya sonu, 2026-08-26
+// Gökay: "sağ taraftaki aracın teknik özellikleri bölümüne gerek yok,
+// pörtföyümdeki ilanlar ile eşleştir butonu koyalım") çalışıyor.
+function matchColor(pct) {
+    if (pct >= 85) return { text: "text-green-700", bg: "bg-green-50 border-green-200", bar: "bg-green-500" }
+    if (pct >= 65) return { text: "text-purple-700", bg: "bg-purple-50 border-purple-200", bar: "bg-purple-500" }
+    if (pct >= 40) return { text: "text-amber-700", bg: "bg-amber-50 border-amber-200", bar: "bg-amber-400" }
+    return { text: "text-gray-500", bg: "bg-gray-50 border-gray-200", bar: "bg-gray-300" }
 }
 
 // ── Teklif Satır Kartı (talep sahibine görünür) ────────────────
@@ -144,15 +123,28 @@ export default function DemandDetailPage() {
     const toast = useToast()
 
     const [demand, setDemand] = useState(null)
+    usePageTitle(demand?.title || "Talep Detayı")
     const [offers, setOffers] = useState([])
     const [myOffer, setMyOffer] = useState(null)
     const [loading, setLoading] = useState(true)
-    const [showOfferModal, setShowOfferModal] = useState(false)
     const [editingMyOffer, setEditingMyOffer] = useState(false)
-    const [portfolioMatch, setPortfolioMatch] = useState(null)
-    const [portfolioChecking, setPortfolioChecking] = useState(false)
     const [offerSort, setOfferSort] = useState("price_asc")
     const [offerFilter, setOfferFilter] = useState("all")
+
+    // "Portföyümdeki İlanlar ile Eşleştir" — 2026-08-26, Gökay: sağdaki
+    // statik "Aranan Araç/Gayrimenkul Teknik Özellikleri" kartı kaldırıldı,
+    // yerine agent'ın kendi portföyünden bu talebe uygun ilanları (gerçek
+    // benzerlik yüzdesiyle, bkz. PortfolioMatcher/matchingPortfolio uç
+    // noktası) doğrudan sayfada listeleyip, satır üzerinden akordiyon
+    // şeklinde açılan küçük bir fiyat+mesaj formuyla teklif göndermesini
+    // sağlayan akış.
+    const [matchOpen, setMatchOpen] = useState(false)
+    const [matching, setMatching] = useState(false)
+    const [matchFetched, setMatchFetched] = useState(false)
+    const [matchItems, setMatchItems] = useState([])
+    const [offeringItemId, setOfferingItemId] = useState(null)
+    const [offerDraft, setOfferDraft] = useState({ price: "", message: "" })
+    const [submittingOffer, setSubmittingOffer] = useState(false)
 
     // bkz. portfolioMatch useEffect'indeki aynı not — demand.category ARTIK
     // genelde bir YAPRAK kategori, kök karşılaştırması için
@@ -161,6 +153,27 @@ export default function DemandDetailPage() {
     const isVasita = (demand?.category_root_slug || demand?.category?.slug) === "vasita"
     const isOwner = user?.id === demand?.user_id
     const features = demand?.features || {}
+
+    // Üst kart "Aranan Detayları" ızgarası — 2026-08-26, Gökay'ın gönderdiği
+    // ekran görüntüsündeki gibi (kategoriye göre en önemli birkaç kriter,
+    // sağdaki portföy eşleştirme akışındaki tam listeden BAĞIMSIZ, sadece
+    // bir özet görünümü).
+    const headlineSpecs = isVasita ? [
+        { label: "Araç Kategorisi", value: features.arac_tipi || demand?.category?.name },
+        { label: "Yakıt Tipi", value: features.yakit },
+        { label: "Vites", value: features.vites },
+        { label: "Renk", value: features.renk },
+        { label: "Maksimum KM", value: features.km ? `${Number(features.km).toLocaleString("tr-TR")} km'ye kadar` : null, isRed: true },
+        { label: "Boya & Değişen", value: (features.boya_durumu || features.degisen_parca) ? "Kabul Edilebilir" : null },
+    ] : isEmlak ? [
+        { label: "Emlak Tipi", value: features.emlak_tipi },
+        { label: "Oda Sayısı", value: features.oda_sayisi },
+        { label: "Metrekare", value: features.metrekare && `${features.metrekare} m²` },
+        { label: "Isıtma", value: features.isitma },
+        { label: "Kat", value: features.kat },
+        { label: "Yapı Yaşı", value: features.yapi_yasi },
+    ] : []
+    const visibleHeadlineSpecs = headlineSpecs.filter(s => s.value)
 
     const visibleOffers = useMemo(() => {
         let list = [...offers]
@@ -215,29 +228,57 @@ export default function DemandDetailPage() {
             .catch(() => setMyOffer(null))
     }, [demand, isAgent, isOwner, id])
 
-    useEffect(() => {
-        if (!demand || !isAgent || isOwner || !canOffer) return
-        setPortfolioChecking(true)
-        // DİKKAT: demand.category ARTIK genelde bir YAPRAK kategori (ör.
-        // "vasita-2el-arac-binek"), PortfolioItem.type kolonu ise HER ZAMAN
-        // KÖK bucket'ı ("vasita") tutuyor — demand.category.slug'ı burada
-        // kullanmak bu ikisini hiç eşleştirmiyordu, "Portföyünüzde ... ürün
-        // bulunmuyor" uyarısı gerçekte ürün olsa bile hep tetikleniyordu
-        // (2026-08-16). category_root_slug backend'de DemandController::
-        // show() içinde $category->root()->slug olarak hesaplanıp ekleniyor.
-        const slug = demand.category_root_slug || demand.category?.slug
-        const marka = demand.features?.marka || null
-        api.get("/agent/portfolio", { params: { type: slug, status: "available" } })
-            .then(res => {
-                const items = res.data.data || res.data || []
-                if (!items.length) { setPortfolioMatch(false); return }
-                if (slug === "vasita" && marka) {
-                    setPortfolioMatch(items.some(item => (item.features?.marka || "").toLowerCase().trim() === marka.toLowerCase().trim()))
-                } else { setPortfolioMatch(true) }
+    const loadMatchingPortfolio = () => {
+        if (matchFetched) { setMatchOpen(o => !o); return }
+        setMatching(true)
+        setMatchOpen(true)
+        api.get(`/agent/demands/${id}/matching-portfolio`)
+            .then(res => setMatchItems(res.data.data || res.data || []))
+            .catch(() => setMatchItems([]))
+            .finally(() => { setMatching(false); setMatchFetched(true) })
+    }
+
+    const toggleOfferForm = (item) => {
+        if (offeringItemId === item.id) { setOfferingItemId(null); return }
+        // OfferModal.jsx'teki toggleItem ile AYNI ön-doldurma mantığı —
+        // "Portföy Fiyatı & Hazır Mesaj" modülü varsa önce o kullanılır.
+        const hazirBaslik = item.features?.hazir_mesaj_baslik || ""
+        const hazirMetin = item.features?.hazir_mesaj_metin || ""
+        let desc
+        if (hazirBaslik || hazirMetin) {
+            desc = [hazirBaslik, hazirMetin].filter(Boolean).join("\n\n")
+        } else {
+            const garanti = item.features?.garanti_cumlesi || ""
+            desc = [item.description, garanti].filter(Boolean).join("\n\n")
+        }
+        setOfferDraft({ price: String(item.price || ""), message: desc })
+        setOfferingItemId(item.id)
+    }
+
+    const submitInlineOffer = async (item) => {
+        setSubmittingOffer(true)
+        try {
+            const res = await api.post(`/agent/demands/${id}/offers`, {
+                price: offerDraft.price,
+                message: offerDraft.message,
+                portfolio_item_id: item.id,
             })
-            .catch(() => setPortfolioMatch(null))
-            .finally(() => setPortfolioChecking(false))
-    }, [demand, isAgent, isOwner, canOffer, id])
+            toast({ message: res.data?.message || "Teklifiniz gönderildi." })
+            setMyOffer(res.data?.offer || null)
+            setDemand(d => ({ ...d, offers_count: (d.offers_count || 0) + 1 }))
+            setOfferingItemId(null)
+            setMatchOpen(false)
+        } catch (err) {
+            const code = err.response?.data?.code
+            if (code === "OFFER_NOT_ALLOWED" || code === "CATEGORY_OFFER_NOT_ALLOWED") {
+                toast({ message: err.response.data.message || "Bu kategoride teklif verme hakkınız yok. Abonelik satın alın veya kontör yükleyin.", type: "error" })
+            } else {
+                toast({ message: err.response?.data?.message || "Teklif gönderilemedi.", type: "error" })
+            }
+        } finally {
+            setSubmittingOffer(false)
+        }
+    }
 
     const handleCancelOffer = async (offerId) => {
         if (!window.confirm("Teklifinizi geri çekmek istediğinize emin misiniz?")) return
@@ -249,7 +290,7 @@ export default function DemandDetailPage() {
     }
 
     if (loading) return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -260,58 +301,25 @@ export default function DemandDetailPage() {
     if (!demand) return null
 
     return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
-            <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb */}
-                <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6" aria-label="Breadcrumb">
-                    <button onClick={() => navigate("/")} className="hover:text-purple-700 transition-colors">Ana Sayfa</button>
-                    <ChevronRight size={12} className="text-gray-300" />
-                    <button onClick={() => navigate("/market")} className="hover:text-purple-700 transition-colors">Pazaryeri</button>
-                    <ChevronRight size={12} className="text-gray-300" />
-                    <span className="text-gray-600 truncate max-w-[200px]">{demand.title}</span>
-                </nav>
+                <Breadcrumb items={[
+                    { label: "Ana Sayfa", onClick: () => navigate("/") },
+                    { label: "Pazaryeri", onClick: () => navigate("/market") },
+                    { label: demand.title },
+                ]} />
 
-                {/* Üst bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                    <button onClick={() => navigate(-1)}
-                            className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 hover:text-purple-700 transition-colors">
-                        <ArrowLeft size={14} /> Talep Pazaryerine Dön
-                    </button>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-100 px-2.5 py-1.5 rounded flex items-center gap-1">
-                            {demand.category?.name} Alım Talebi
-                        </span>
-                        {demand.district && (
-                            <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1">
-                                <MapPin size={10} className="text-purple-400" /> {demand.district}
-                            </span>
-                        )}
-                        <CountdownBadge expiresAt={demand.expires_at} />
-                        <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
-                            <Send size={11} /> {demand.offers_count ?? offers.length ?? 0} Teklif
-                        </span>
-                        <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
-                            <Clock size={11} className="text-purple-600" /> Talep No: #{demand.id}
-                        </span>
-                        <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 px-3 py-1.5 rounded shadow-sm flex items-center gap-1.5">
-                            <Calendar size={11} className="text-amber-500" /> {timeAgo(demand.created_at)}
-                        </span>
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border shadow-sm flex items-center gap-1.5 ${
-                            demand.status === "completed" ? "bg-purple-50 text-purple-700 border-purple-200"
-                                : demand.status === "matched" ? "bg-amber-50 text-amber-700 border-amber-200"
-                                    : "bg-green-50 text-green-700 border-green-200"
-                        }`}>
-                            <span className={`w-1.5 h-1.5 rounded-full ${
-                                demand.status === "active" ? "bg-green-500 animate-pulse"
-                                    : demand.status === "matched" ? "bg-amber-500"
-                                        : "bg-purple-500"
-                            }`} />
-                            {demand.status === "completed" ? "Tamamlandı" : demand.status === "matched" ? "Ön Anlaşma" : "Aktif Talep"}
-                        </span>
-                    </div>
-                </div>
+                {/* 2026-08-24, Gökay: "bu paneli kaldırıyoruz, arka alanı anasayfa
+                    arka alanı yapıyoruz" — üst bilgi çubuğu (kategori/konum/geri
+                    sayım/teklif sayısı/talep no/tarih/durum rozetleri) kaldırıldı,
+                    sayfa arka planı anasayfayla AYNI (bg-white) yapıldı (önceden
+                    bg-gray-200'dü). "Talep Pazaryerine Dön" linki tek başına kaldı. */}
+                <button onClick={() => navigate(-1)}
+                        className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 hover:text-purple-700 transition-colors">
+                    <ArrowLeft size={14} /> Talep Pazaryerine Dön
+                </button>
 
                 {/* ── 8 + 4 ANA GRID ── */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -319,7 +327,7 @@ export default function DemandDetailPage() {
                     {/* ── SOL 8 ── */}
                     <div className="lg:col-span-8 space-y-4">
 
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                        <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
                             {/* Sayfa title bölümü — portfolio/:categorySlug/add sayfasındaki
                                 panel başlığıyla (bkz. PortfolioCategoryFormPage.jsx "form"
                                 slotu: bg-gray-50 border-b + ikon + uppercase kalın başlık +
@@ -354,78 +362,106 @@ export default function DemandDetailPage() {
                                     </p>
                                 )}
 
-                                {features.kabul_edilemez?.length > 0 && (
-                                    <div>
-                                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-2 flex items-center gap-1.5">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
-                                            Kabul Edilmez Hasar / Kaporta Durumları
+                                {visibleHeadlineSpecs.length > 0 && (
+                                    <div className="mb-4">
+                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-2">
+                                            Aranan {isVasita ? "Araç" : "Gayrimenkul"} Detayları
+                                        </h3>
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            {visibleHeadlineSpecs.map(s => (
+                                                <div key={s.label} className="bg-gray-50 rounded p-2.5">
+                                                    <p className="text-[9px] font-semibold text-gray-500 mb-0.5">{s.label}</p>
+                                                    <p className={`text-xs font-bold ${s.isRed ? "text-red-600" : "text-gray-900"}`}>{s.value}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {(features.boya_durumu || features.degisen_parca) && (
+                                    <div className="bg-orange-50 border border-orange-100 rounded p-2.5 mb-2.5">
+                                        <p className="text-[10px] text-orange-900 leading-relaxed">
+                                            <span className="font-bold">Kabul Edilebilir Durumlar:</span>{" "}
+                                            {[
+                                                features.boya_durumu && `Boya Durumu (${features.boya_durumu})`,
+                                                features.degisen_parca && `Değişen Parça (${features.degisen_parca})`,
+                                            ].filter(Boolean).join(", ")}
                                         </p>
-                                        <div className="p-3 bg-red-50/40 border border-red-100 rounded flex items-start gap-2.5">
-                                            <AlertTriangle className="text-red-600 mt-0.5 flex-shrink-0" size={15} />
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {features.kabul_edilemez.map(p => (
-                                                    <span key={p} className="text-[10px] font-bold px-2 py-0.5 bg-white border border-red-200 text-red-700 rounded">{p}</span>
+                                    </div>
+                                )}
+
+                                {features.kabul_edilemez?.length > 0 && (
+                                    <div className="bg-red-50 border border-red-100 rounded p-2.5 mb-4">
+                                        <p className="text-[10px] text-red-900 leading-relaxed">
+                                            <span className="font-bold">Kabul Edilmez Hasar / Kaporta Durumları:</span>{" "}
+                                            {features.kabul_edilemez.join(", ")}
+                                        </p>
+                                    </div>
+                                )}
+
+                                {/* Gelen Teklifler — 2026-08-26, Gökay: "Aranan Araç Detayları
+                                    kısmının altına al" — ayrı bir kart olmaktan çıkıp AYNI panelin
+                                    içine, aynı bölüm dilinde (border-t ayraç + [9-11px] punto
+                                    skalası) taşındı. Kabul Edilebilir/Edilemez kutularının ALTINA
+                                    (eski sırasına) alındı. */}
+                                {isOwner && (
+                                    <div className="border-t border-gray-100 pt-4">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-700 flex items-center gap-1.5 mb-2.5">
+                                            <Send size={12} className="text-purple-600" /> Gelen Teklifler
+                                            <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
+                                        </p>
+                                        <div className="flex items-center justify-between gap-2 flex-wrap border-b border-gray-100 mb-3">
+                                            <div className="flex items-center gap-4 flex-wrap">
+                                                {[
+                                                    { key: "all", label: "Tümü" },
+                                                    { key: "pending", label: "Değerlendirmede" },
+                                                    { key: "accepted", label: "Kabul Edilen" },
+                                                    { key: "rejected", label: "Elenen" },
+                                                    { key: "withdrawn", label: "Geri Çekilen" },
+                                                ].map(f => (
+                                                    <button key={f.key} onClick={() => setOfferFilter(f.key)}
+                                                            className={`text-[10px] font-bold uppercase tracking-wide pb-2 border-b-2 transition-all ${
+                                                                offerFilter === f.key ? "text-purple-700 border-purple-700" : "text-gray-500 border-transparent hover:text-gray-700"
+                                                            }`}>
+                                                        {f.label}
+                                                    </button>
                                                 ))}
                                             </div>
+                                            <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
+                                                    className="text-[10px] font-bold text-gray-600 bg-white border border-gray-200 rounded px-2 py-1 outline-none cursor-pointer mb-2">
+                                                <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
+                                                <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
+                                                <option value="trust_desc">Firma Güvenilirliği</option>
+                                                <option value="date_new">Tarih: En Yeni</option>
+                                                <option value="date_old">Tarih: En Eski</option>
+                                            </select>
                                         </div>
+                                        {offers.length === 0 ? (
+                                            <div className="text-center py-6">
+                                                <div className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2">
+                                                    <Inbox className="text-gray-400" size={18} />
+                                                </div>
+                                                <p className="text-xs font-bold text-gray-700">Henüz teklif iletilmemiş</p>
+                                                <p className="text-[10px] text-gray-400 font-medium mt-1">
+                                                    Bu talep için şu an herhangi bir teklif bulunmuyor.<br />Yeni teklifler geldiğinde burada listeleyeceğiz.
+                                                </p>
+                                            </div>
+                                        ) : visibleOffers.length === 0 ? (
+                                            <div className="text-center py-6">
+                                                <div className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2">
+                                                    <Inbox className="text-gray-400" size={18} />
+                                                </div>
+                                                <p className="text-xs font-bold text-gray-700">Bu filtreye uyan teklif yok</p>
+                                            </div>
+                                        ) : (
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[600px] overflow-y-auto">
+                                                {visibleOffers.map(offer => <OfferRow key={offer.id} offer={offer} demand={demand} />)}
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
                         </div>
-
-                        {/* Gelen Teklifler — talep sahibine, MÜŞTERİ TALEBİ kartının altında,
-                            küçük puntolu ve üzerinde filtre/sıralama bölümü var. */}
-                        {isOwner && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
-                                <div className="px-5 pt-4 pb-3 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-2">
-                                        <Send size={12} className="text-purple-600" /> GELEN TEKLİFLER
-                                        <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
-                                    </p>
-                                    <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
-                                            className="text-[9px] font-bold text-gray-600 bg-white border border-gray-200 rounded px-2.5 py-1.5 outline-none cursor-pointer">
-                                        <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
-                                        <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
-                                        <option value="trust_desc">Firma Güvenilirliği</option>
-                                        <option value="date_new">Tarih: En Yeni</option>
-                                        <option value="date_old">Tarih: En Eski</option>
-                                    </select>
-                                </div>
-                                <div className="px-5 py-3 flex items-center gap-1.5 flex-wrap border-b border-gray-50">
-                                    {[
-                                        { key: "all", label: "Tümü" },
-                                        { key: "pending", label: "Değerlendirmede" },
-                                        { key: "accepted", label: "Kabul Edilen" },
-                                        { key: "rejected", label: "Elenen" },
-                                        { key: "withdrawn", label: "Geri Çekilen" },
-                                    ].map(f => (
-                                        <button key={f.key} onClick={() => setOfferFilter(f.key)}
-                                                className={`text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded border transition-all ${
-                                                    offerFilter === f.key ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-500 border-gray-200 hover:border-gray-300 hover:text-gray-700"
-                                                }`}>
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
-                                <div className="p-5">
-                                    {offers.length === 0 ? (
-                                        <div className="text-center py-6">
-                                            <Activity className="text-gray-300 mx-auto mb-2" size={20} />
-                                            <p className="text-[11px] font-bold text-gray-400">Henüz teklif iletilmemiş.</p>
-                                        </div>
-                                    ) : visibleOffers.length === 0 ? (
-                                        <div className="text-center py-6">
-                                            <Activity className="text-gray-300 mx-auto mb-2" size={20} />
-                                            <p className="text-[11px] font-bold text-gray-400">Bu filtreye uyan teklif yok.</p>
-                                        </div>
-                                    ) : (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[600px] overflow-y-auto">
-                                            {visibleOffers.map(offer => <OfferRow key={offer.id} offer={offer} demand={demand} />)}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
 
                         {/* Verdiğiniz Teklif */}
                         {isAgent && !isOwner && myOffer && (
@@ -584,7 +620,7 @@ export default function DemandDetailPage() {
                             </div>
                         </div>
 
-                        {/* Teklif Ver */}
+                        {/* Teklif Ver — Portföyümle Eşleştir */}
                         {isAgent && !isOwner && !myOffer && demand.status === "active" && (
                             <div className="space-y-2">
                                 {!canOffer && (
@@ -595,106 +631,90 @@ export default function DemandDetailPage() {
                                         </p>
                                     </div>
                                 )}
-                                {canOffer && portfolioChecking && (
-                                    <div className="flex items-center justify-center gap-2 py-3 rounded bg-gray-50 border border-gray-200">
-                                        <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                                        <span className="text-[10px] font-bold text-gray-400">Portföy kontrol ediliyor...</span>
-                                    </div>
-                                )}
-                                {canOffer && !portfolioChecking && portfolioMatch === false && (
-                                    <div className="space-y-2">
-                                        <div className="w-full py-3 text-xs font-bold flex items-center justify-center gap-2 rounded bg-red-50 border border-red-200 text-red-400 cursor-not-allowed">
-                                            <AlertTriangle size={13} /> Teklif Veremezsiniz
-                                        </div>
-                                        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-100 rounded">
-                                            <AlertTriangle size={11} className="text-red-500 mt-0.5 flex-shrink-0" />
-                                            <p className="text-[10px] text-red-700 font-bold leading-tight">
-                                                Portföyünüzde {demand.features?.marka ? `${demand.features.marka} markasına ait ` : "bu kategoride "}satışta ürün bulunmuyor.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-                                {canOffer && !portfolioChecking && portfolioMatch !== false && (
-                                    <button onClick={() => setShowOfferModal(true)}
-                                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 rounded-sm shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2">
-                                        <Plus size={14} /> Bu Talebe Teklif Ver
-                                    </button>
-                                )}
-                            </div>
-                        )}
 
-                        {/* Aranan Araç/Gayrimenkul Teknik Özellikleri */}
-                        {(isVasita || isEmlak) && Object.keys(features).some(k => features[k]) && (
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-4">
-                                <div className="flex items-center gap-2 mb-3 pb-2 border-b border-gray-100">
-                                    {isVasita ? <Car size={13} className="text-purple-600" /> : <Building2 size={13} className="text-amber-600" />}
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                        {isVasita ? "ARANAN ARAÇ TEKNİK ÖZELLİKLERİ" : "ARANAN GAYRIMENKUL KRİTERLERİ"}
-                                    </p>
-                                </div>
-                                <div>
-                                    <div>
-                                        <DottedRow label="Aranan Marka" value={features.marka} isPurple />
-                                        <DottedRow label="Model / Seri" value={features.model} />
-                                        <DottedRow label="Model Yılı" value={features.yil} />
-                                        <DottedRow label="Şanzıman" value={features.vites} />
-                                        <DottedRow label="Yakıt Tipi" value={features.yakit} />
-                                        <DottedRow label="Kilometre" value={features.km} isRed />
-                                        <DottedRow label="Renk Tercihi" value={features.renk} />
-                                        <DottedRow label="Emlak Tipi" value={features.emlak_tipi} />
-                                        <DottedRow label="Oda Sayısı" value={features.oda_sayisi} />
-                                        <DottedRow label="Metrekare" value={features.metrekare && `${features.metrekare} m²`} />
-                                        <DottedRow label="Katılım Finansı" value={features.katilim_finansi ? "Uygundur" : null} isGreen />
-                                        <DottedRow label="Takas Durumu" value={features.takas === "evet" ? "Takas Düşünülebilir" : features.takas === "hayir" ? "Takas Yok" : null} />
-                                        <DottedRow label="Boya Toleransı" value={features.boya_durumu} />
-                                        <DottedRow label="Değişen Toleransı" value={features.degisen_parca} />
-                                        <DottedRow label="Tramer Durumu" value={features.tramer_bilgisi_istiyorum ? "Tramer Kaydı Görmek İstiyorum" : null} />
-                                        <DottedRow label="Max Tramer" value={features.tramer_limit && `${Number(features.tramer_limit).toLocaleString("tr-TR")} TL`} isRed />
-                                        <DottedRow label="Kat" value={features.kat} />
-                                        <DottedRow label="Isıtma" value={features.isitma} />
-                                        <DottedRow label="Yapı Yaşı" value={features.yapi_yasi} />
-                                    </div>
+                                {canOffer && (
+                                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                        <button onClick={loadMatchingPortfolio}
+                                                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 shadow-md transition-all active:scale-[0.98]">
+                                            <Sparkles size={14} /> Portföyümdeki İlanlar ile Eşleştir
+                                        </button>
 
-                                    {(features.eksper_raporu_istiyorum || features.katilim_finansi) && (
-                                        <div className="mt-3 space-y-2">
-                                            {features.eksper_raporu_istiyorum && (
-                                                <div className="flex items-start gap-2 p-2.5 border border-purple-100 bg-purple-50/30 rounded">
-                                                    <ShieldCheck className="text-purple-600 mt-0.5 flex-shrink-0" size={13} />
-                                                    <div>
-                                                        <p className="text-[10px] font-bold text-purple-950">TSE Onaylı Ekspertiz Zorunlu</p>
-                                                        <p className="text-[9px] text-purple-700 font-medium mt-0.5 leading-relaxed">
-                                                            Alıcı, satım öncesinde güncel ekspertiz raporu talep etmektedir.
+                                        {matchOpen && (
+                                            <div className="border-t border-gray-100">
+                                                {matching ? (
+                                                    <div className="flex items-center justify-center gap-2 py-5">
+                                                        <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
+                                                        <span className="text-[10px] font-bold text-gray-400">Portföyünüz taranıyor...</span>
+                                                    </div>
+                                                ) : matchItems.length === 0 ? (
+                                                    <div className="text-center py-5 px-3">
+                                                        <p className="text-[11px] font-bold text-gray-400">
+                                                            Bu talebe uygun, satışta olan portföy kaydınız bulunmuyor.
                                                         </p>
                                                     </div>
-                                                </div>
-                                            )}
-                                            {features.katilim_finansi && (
-                                                <div className="flex items-start gap-2 p-2.5 border border-green-100 bg-green-50/30 rounded">
-                                                    <Star className="text-green-600 mt-0.5 flex-shrink-0" size={13} />
-                                                    <div>
-                                                        <p className="text-[10px] font-bold text-green-950">Katılım Finansı Uyumlu</p>
-                                                        <p className="text-[9px] text-green-700 font-medium mt-0.5 leading-relaxed">
-                                                            Faizsiz finansman kuruluşlarıyla çalışmaya uygunluk aranıyor.
-                                                        </p>
+                                                ) : (
+                                                    <div className="divide-y divide-gray-100 max-h-[420px] overflow-y-auto">
+                                                        {matchItems.map(item => {
+                                                            const col = matchColor(item.match_percent ?? 0)
+                                                            const ItemIcon = item.type === "vasita" ? Car : Building2
+                                                            const isFormOpen = offeringItemId === item.id
+                                                            return (
+                                                                <div key={item.id}>
+                                                                    <div className="flex items-center gap-2.5 p-3">
+                                                                        {item.cover ? (
+                                                                            <img src={item.cover} alt={item.title} loading="lazy" className="w-10 h-10 rounded object-cover flex-shrink-0 border border-gray-100" />
+                                                                        ) : (
+                                                                            <div className="w-10 h-10 rounded bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-300 flex-shrink-0">
+                                                                                <ItemIcon size={16} />
+                                                                            </div>
+                                                                        )}
+                                                                        <div className="flex-1 min-w-0">
+                                                                            <p className="text-[11px] font-bold text-gray-900 truncate">{item.title}</p>
+                                                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                                                <p className="text-[10px] text-gray-400">{item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}</p>
+                                                                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${col.bg} ${col.text}`}>%{item.match_percent ?? 0} eşleşme</span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <button onClick={() => toggleOfferForm(item)}
+                                                                                className={`flex-shrink-0 text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded border transition-all ${
+                                                                                    isFormOpen ? "bg-gray-100 text-gray-500 border-gray-200" : "bg-purple-600 text-white border-purple-600 hover:bg-purple-700"
+                                                                                }`}>
+                                                                            {isFormOpen ? "Vazgeç" : "Teklif Ver"}
+                                                                        </button>
+                                                                    </div>
+
+                                                                    {isFormOpen && (
+                                                                        <div className="px-3 pb-3 space-y-2 bg-gray-50/60">
+                                                                            <input type="number" min="0" placeholder="Teklif fiyatı (₺)"
+                                                                                   value={offerDraft.price}
+                                                                                   onChange={e => setOfferDraft(d => ({ ...d, price: e.target.value }))}
+                                                                                   className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400" />
+                                                                            <textarea rows={2} placeholder="Mesajınız (opsiyonel)"
+                                                                                      value={offerDraft.message}
+                                                                                      onChange={e => setOfferDraft(d => ({ ...d, message: e.target.value }))}
+                                                                                      className="w-full px-3 py-2 border border-gray-300 rounded text-xs resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400" />
+                                                                            <button onClick={() => submitInlineOffer(item)} disabled={submittingOffer}
+                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold text-[10px] uppercase tracking-wider py-2 rounded transition-all">
+                                                                                {submittingOffer ? <div className="w-3 h-3 border-2 border-white/60 border-t-transparent rounded-full animate-spin" /> : <Send size={11} />}
+                                                                                Teklifimi Gönder
+                                                                            </button>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            )
+                                                        })}
                                                     </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         )}
 
                     </div>
                 </div>
             </div>
-
-            <OfferModal open={showOfferModal}
-                        onClose={() => setShowOfferModal(false)} demand={demand}
-                        onSuccess={offer => {
-                            setShowOfferModal(false); setMyOffer(offer)
-                            setDemand(d => ({ ...d, offers_count: (d.offers_count || 0) + 1 }))
-                        }} />
 
             <OfferModal open={editingMyOffer}
                         offer={editingMyOffer ? myOffer : null}

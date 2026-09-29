@@ -35,26 +35,25 @@
 // gibi diğer sayfalardaki AYNI "widgets.length ? <FormWidgets/> : null"
 // deseni — buradaki hataya YOL AÇAN, bu deseni UYGULAMAMAK'tı).
 // ─────────────────────────────────────────────────────────────
-import { ChevronRight } from "lucide-react"
-import { Link } from "react-router-dom"
 import Header from "@/components/layout/Header.jsx"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PageGrid from "@/components/layout/PageGrid.jsx"
+import Breadcrumb from "@/components/ui/Breadcrumb.jsx"
 
 export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8 }) {
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb */}
-                <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6" aria-label="Breadcrumb">
-                    <Link to="/" className="hover:text-purple-700 transition-colors">Anasayfa</Link>
-                    <ChevronRight size={12} className="text-gray-300" />
-                    <Link to={panelHref} className="hover:text-purple-700 transition-colors">{panelLabel}</Link>
-                    <ChevronRight size={12} className="text-gray-300" />
-                    <span className="text-gray-600">{breadcrumb || "Talep Oluştur"}</span>
-                </nav>
+                {/* Breadcrumb — bkz. components/ui/Breadcrumb.jsx (proje genelindeki
+                    TEK sabit stil, 2026-08-21 Gökay isteği). */}
+                <Breadcrumb items={[
+                    { label: "Anasayfa", to: "/" },
+                    { label: panelLabel, to: panelHref },
+                    { label: breadcrumb || "Talep Oluştur" },
+                ]} />
 
                 <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={centerSpan} rightSpan={4} />
             </main>

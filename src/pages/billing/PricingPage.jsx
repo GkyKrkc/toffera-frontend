@@ -5,6 +5,7 @@ import {
     Layers, Package, Zap,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -98,10 +99,10 @@ export default function PricingPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 {/* Breadcrumb + başlık — tam genişlik */}
                 <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-2">

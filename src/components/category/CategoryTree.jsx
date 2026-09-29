@@ -9,7 +9,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { useNavigate } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
-import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
 // Katlanabilir (Accordion) Kategori Menüsü — bkz. eski HomePage.jsx doküman
@@ -17,7 +17,12 @@ import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 // categories()) — alt kategoriler `children` alanında, ikon ise admin
 // panelinde IconPicker ile seçilen kebab-case bir lucide-react ikon adı.
 const CategoryItem = ({ cat, level = 0 }) => {
-    const [isOpen, setIsOpen] = useState(false);
+    // 2026-08-19, Gökay isteği ("ikinci resimdeki gibi") — kök seviye
+    // (level 0) artık VARSAYILAN AÇIK geliyor, referans görüntüdeki gibi
+    // alt kategoriler tıklamaya gerek kalmadan doğrudan görünüyor. Alt
+    // seviyeler (level 1+) yine kapalı başlıyor — aksi halde 3-4 kademeli
+    // dallar açılışta tüm listeyi kaplardı.
+    const [isOpen, setIsOpen] = useState(level === 0);
     const navigate = useNavigate();
     const children = cat.children || [];
     const hasChildren = children.length > 0;
@@ -50,6 +55,9 @@ const CategoryItem = ({ cat, level = 0 }) => {
                             </Suspense>
                         )}
                         <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[12px]'}`}>{cat.name}</span>
+                        {/* Aktif talep sayısı — bkz. backend DemandController::categories()
+                            demand_count (kök: kendi + tüm alt ağacın toplamı). */}
+                        <span className="text-[11px] font-medium text-gray-400">({cat.demand_count ?? 0})</span>
                     </div>
                     {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
                 </div>
@@ -71,8 +79,8 @@ export default function CategoryTree({ title = "Almak İstiyorum" }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        api.get("/categories")
-            .then(r => setCategories(r.data || []))
+        getCategories()
+            .then(data => setCategories(data || []))
             .catch(() => setCategories([]))
             .finally(() => setLoading(false));
     }, []);

@@ -2,14 +2,55 @@
 <html lang="tr">
   <head>
     <meta charset="UTF-8" />
-    <!-- Favicon: eski projeden /public/logoo.png'yi buraya kopyalayınca aşağıdaki satırı aç -->
-    <!-- <link rel="icon" type="image/png" href="/logoo.png" /> -->
+    <!-- 2026-08-24, Gökay: "Türkiye geneline aç" öncesi denetim — favicon.svg
+         public/ klasöründe FİİLEN VARDI ama hiçbir yerden referans
+         edilmiyordu (eski, yanlış bir dosya adına — logoo.png — işaret eden
+         yorum satırı unutulmuştu, o dosya hiç var olmadı). Doğru dosyaya
+         bağlandı. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 2026-08-24, Gökay: "kullanılabilirlik analizi" — meta description
+         hiç yoktu, Google arama sonuçlarında sayfa için rastgele bir metin
+         parçası gösteriyordu. Sayfa BAŞLIKLARI artık React tarafında
+         route'a göre değişiyor (bkz. src/hooks/usePageTitle.js), ama
+         description SPA'da route bazlı kolayca değiştirilemediği için
+         (bunun için react-helmet gibi bir kütüphane gerekirdi, şimdilik
+         eklenmedi) burada TEK, site geneli bir açıklama bırakıldı. -->
+    <meta name="description" content="Teklif Meydanı — gayrimenkul ve vasıta için güvenli talep/teklif platformu. Talebinizi verin, doğrulanmış uzman ve galerilerden teklif alın." />
+
+    <!-- 2026-08-24, Gökay: "Türkiye geneline aç" öncesi denetim — WhatsApp/
+         Facebook/Twitter'da bir sayfa linki paylaşıldığında gösterilecek
+         önizleme (başlık/açıklama/görsel) hiç tanımlı değildi, paylaşılan
+         linkler çıplak/güvenilmez görünüyordu. og:image BİLEREK eklenmedi —
+         sitede paylaşım için hazırlanmış 1200x630 boyutunda bir görsel
+         (logo + marka rengi zemin gibi) henüz yok; o görsel hazırlanınca
+         `<meta property="og:image" content="https://teklifmeydani.com/og-image.png" />`
+         eklenmesi yeterli. Görselsiz OG etiketleri bile hiç olmamasından
+         iyidir (en azından başlık/açıklama düzgün görünür). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Teklif Meydanı" />
+    <meta property="og:title" content="Teklif Meydanı — Güvenli Alışveriş" />
+    <meta property="og:description" content="Gayrimenkul ve vasıta için güvenli talep/teklif platformu. Talebinizi verin, doğrulanmış uzman ve galerilerden teklif alın." />
+    <meta property="og:url" content="https://teklifmeydani.com" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Teklif Meydanı — Güvenli Alışveriş" />
+    <meta name="twitter:description" content="Gayrimenkul ve vasıta için güvenli talep/teklif platformu. Talebinizi verin, doğrulanmış uzman ve galerilerden teklif alın." />
+
     <title>TeklifMeydanı — Güvenli Alışveriş</title>
     <!-- Google Identity Services — "Google ile devam et" butonu için
          (bkz. AuthPage.jsx GSI init effect'i). async/defer, sayfa yüklenmesini
          bloklamaz; script hazır olmadan önce AuthPage kısa aralıklarla kontrol eder. -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- 2026-09-02, Gökay: "kategorilerde <i class="fa-solid fa-car"></i>
+         fa icon kullanalım araç için" — Font Awesome önce burada, CDN
+         üzerinden (cdnjs.cloudflare.com) bir <link> ile yüklenmişti.
+         2026-09-03, Gökay: "bu ikon paketi neden gözükmüyor bağımlılık
+         yüklemek gerekiyor sanırım" — CDN <link>'i KALDIRILDI, yerine
+         GERÇEK bir npm bağımlılığı (`@fortawesome/fontawesome-free`)
+         eklendi; CSS artık src/main.jsx'te import edilip Vite'ın kendi
+         build çıktısına gömülüyor (bkz. o dosyanın notu) — harici bir
+         CDN isteğine ARTIK gerek yok. -->
+
   </head>
   <body>
     <div id="root"></div>

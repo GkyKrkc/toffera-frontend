@@ -1,7 +1,9 @@
 import { useEffect } from "react"
 import { useLocation, useNavigate, Link } from "react-router-dom"
-import { ChevronRight, ShieldCheck, ArrowLeft } from "lucide-react"
+import { ShieldCheck, ArrowLeft } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 
 // PayTR iFrame API — checkout başlatıldığında backend'den dönen iframe_url
 // (https://www.paytr.com/odeme/guvenli/{token}) burada bir <iframe> içinde
@@ -23,15 +25,11 @@ export default function CheckoutPage() {
     if (!iframeUrl) return null
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[900px] mx-auto w-full px-4 py-6 flex-1">
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to={returnTo || "/abonelik"} className="hover:text-purple-700 transition-colors">Abonelik & Kontör</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">Ödeme</span>
-                </div>
+            <main className={`max-w-[900px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+                <Breadcrumb items={[{ label: "Abonelik & Kontör", to: returnTo || "/abonelik" }, { label: "Ödeme" }]} />
 
                 <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
                     <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">

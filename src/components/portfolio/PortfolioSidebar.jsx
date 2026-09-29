@@ -2,6 +2,7 @@ import { useState, useEffect, Suspense } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { LayoutDashboard, Package, ChevronRight } from "lucide-react"
 import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
 // Portföy sayfalarının (Genel Bakış / kategori bazlı alt sayfalar) hepsinde
@@ -29,10 +30,10 @@ export default function PortfolioSidebar() {
 
     useEffect(() => {
         Promise.all([
-            api.get("/categories"),
+            getCategories(),
             api.get("/my-portfolio/available-categories"),
-        ]).then(([treeRes, availRes]) => {
-            const fullTree = treeRes.data || []
+        ]).then(([catTree, availRes]) => {
+            const fullTree = catTree || []
             const leaves = availRes.data.data || []
             setTree(buildPermittedTree(fullTree, leaves))
         }).catch(() => setTree([]))

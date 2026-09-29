@@ -27,7 +27,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
-import api from "@/lib/axios.js"
+import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
@@ -48,8 +48,8 @@ export default function VehicleDemandPage() {
     // DÜZEY kök kategori olduğu için düz .find() yeterli.
     const [pageCategory, setPageCategory] = useState(null)
     useEffect(() => {
-        api.get("/categories")
-            .then(r => setPageCategory((r.data || []).find(c => c.slug === "vasita") || null))
+        getCategories()
+            .then(data => setPageCategory((data || []).find(c => c.slug === "vasita") || null))
             .catch(() => {})
     }, [])
     const rightWidgets = pageCategory?.right_widgets || []
@@ -60,15 +60,48 @@ export default function VehicleDemandPage() {
     // (bkz. admin fieldModules.js "Açıklayıcı Metin", 2026-08-14).
     const statSchema = schema.filter(f => f.type !== "divider" && f.type !== "info_text")
     // Adım 1/Adım 2 ayrımı hâlâ VAR (bkz. FormShell step pill'leri, form.jsx) —
-    // ama artık section adına göre şemadan FİLTRELENİYOR, hardcoded JSX değil.
+    // section adına göre şemadan FİLTRELENİYOR, hardcoded JSX değil.
     // "durum" (Sıfır/2. El) BİLEREK render şemasından ÇIKARILDI — bu alan
     // hâlâ SOL panelden (VehicleLeft, bkz. changeCondition) seçiliyor, forma
     // İKİNCİ bir kontrol olarak tekrar basılmıyor; ama statSchema'da (aşağıda,
     // otomatik başlık/açıklama ve zorunlu alan sayacı için) KALIYOR çünkü
     // changeCondition her zaman bir değer atıyor ve "Sıfır/2. El" ibaresinin
     // otomatik başlığın en başında çıkması isteniyor (bkz. describeDynamicFieldValue).
-    const step1Schema = schema.filter(f => f.section === "Model & Donanım" && f.key !== "durum")
-    const step2Schema = schema.filter(f => f.section === "Kozmetik & Geçmiş")
+    //
+    // 2026-08-30, Gökay'ın "Tanımlı Adımlar" pillerini tıklayıp section
+    // adını DEĞİŞTİRMESİ (bu oturumda daha önce eklenen özellik) canlıda
+    // "Model & Donanım"/"Kozmetik & Geçmiş" adlarını "Araç Özellikleri"/
+    // "Hasar Durumu"ya çevirdi — eskiden BURADA bu İKİ İSİM SABİT/HARDCODED
+    // olduğu için section'lar yeniden adlandırılınca hiçbir alan eşleşmez
+    // oldu, Adım 1 ve Adım 2 TAMAMEN BOŞ göründü (bkz. Gökay'ın "sadece
+    // ortak alanlar gözüküyor" hata bildirimi). Artık İSİM'e değil,
+    // şemadaki İLK İKİ "içerik" section'ının SIRASINA bakılıyor — admin
+    // section'ı istediği gibi yeniden adlandırabilir, ilk ikisi hep
+    // Adım 1/Adım 2 olarak kalır. "Kaydet" gibi SADECE system_budget/
+    // system_duration/system_title/system_description tipli alanlardan
+    // oluşan section'lar (bkz. step3Schema) bu sayıma DAHİL EDİLMEZ —
+    // onlar zaten ayrı, tip bazlı bir filtreyle (aşağıda) Adım 3'e gidiyor.
+    const SYSTEM_ONLY_TYPES = ["system_budget", "system_duration", "system_title", "system_description", "system_price", "system_eids"]
+    const contentSectionOrder = [...new Set(schema.map(f => (f.section || "").trim()).filter(Boolean))]
+        .filter(name => !schema.filter(f => (f.section || "").trim() === name).every(f => SYSTEM_ONLY_TYPES.includes(f.type)))
+    const step1Schema = schema.filter(f => (f.section || "").trim() === contentSectionOrder[0] && f.key !== "durum")
+    const step2Schema = schema.filter(f => (f.section || "").trim() === contentSectionOrder[1])
+    // Bütçe (system_budget) / Süre (system_duration) — 2026-08-30, Gökay
+    // isteği: eskiden Adım 3'te SABİT (her zaman gösterilen) bir blok
+    // olan bütçe/süre artık SADECE admin "Bütçe / Süre (Müşteri)"
+    // modülünü Vasıta formuna (kategoriler/formlar/{form_id}/duzenle)
+    // gerçek bir alan olarak eklerse görünür (bkz. form.jsx step3Schema
+    // render'ı). Modül eklenmediyse bu adımda hiçbir bütçe/süre alanı
+    // ÇIKMAZ — budgetEnabled zaten false olan kategorilerde (ör. şu an
+    // Vasıta) bu zaten sorun değil, ama budgetEnabled true olan bir
+    // kategoride modül unutulursa aşağıdaki validateStep bunu YUMUŞAK
+    // (hasSystemBudget şartıyla) ele alır — GenericDemandPage.jsx'teki
+    // "modül eklenmezse form asla gönderilemez" sert davranışının AKSİNE,
+    // burada canlı trafiği olan bir kategoriyi habersiz kilitlememek için
+    // BİLEREK sadece modül VARSA zorunlu kılınıyor.
+    const budgetEnabled = pageCategory?.budget_enabled !== false
+    const step3Schema = schema.filter(f => f.type === "system_budget" || f.type === "system_duration")
+    const hasSystemBudget = step3Schema.some(f => f.type === "system_budget")
 
     const f = useDemandForm({
         categorySlug: "vasita",
@@ -81,12 +114,22 @@ export default function VehicleDemandPage() {
         // versiyon key'i okuyor, bu yüzden submit anında açılıp flatten
         // ediliyor. Takas için de AYNI kaskad (takas_marka_model) kullanıldı
         // — takas KAPALIYSA bu alanlar hiç gönderilmez (zaten boş kalırdı).
+        //
+        // 2026-09-06, Gökay'la birlikte bulunan hata: cascade'in "yil"
+        // kademesi (marka_model_donanim.yil) burada HİÇ flatten EDİLMİYORDU
+        // — sadece marka/model/donanim (versiyon) çıkarılıyordu. Sonuç:
+        // right.jsx'teki "Yıl belirlendi" kontrolü (features.yil'e bakıyor)
+        // kullanıcı yılı SEÇSE BİLE hep "Model yılı belirtilmedi" gösteriyordu,
+        // ve başarı ekranındaki "Model Yılı" alanı hep "—" kalıyordu (bkz. bu
+        // dosyanın submitted ekranı, "Model Yılı" satırı). `yil` de artık
+        // marka/model/versiyon ile AYNI şekilde düz bir alana çıkarılıyor.
         buildFeatures: ({ uploadUrl }) => {
             const src = featuresRef.current
             const { marka_model_donanim, takas_marka_model, ...rest } = src
             return {
                 ...rest,
                 marka: marka_model_donanim?.marka || null,
+                yil: marka_model_donanim?.yil || null,
                 model: marka_model_donanim?.model || null,
                 versiyon: marka_model_donanim?.donanim || null,
                 ...(src.takas ? {
@@ -105,6 +148,7 @@ export default function VehicleDemandPage() {
         uploadFile, setUploadFile, duration, setDurationHours,
         errors, setErrors, currentStep, submitting, submitted, result,
         resetForm, nextStep, prevStep, submit,
+        generatingAi, generateAiText,
     } = f
 
     const featuresRef = useRef(features); featuresRef.current = features
@@ -150,6 +194,15 @@ export default function VehicleDemandPage() {
     const [descTouched, setDescTouched] = useState(false)
     const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
     const handleDescChange = value => { setDescTouched(true); setDesc(value) }
+
+    // "Başlık ve Açıklamayı AI ile Oluştur" — 2026-08-26, Gökay isteği
+    // (bkz. useDemandForm.js generateAiText dosya başı notu). "Araç" ismi
+    // yukarıdaki buildAutoTitleDescription çağrısıyla AYNI sabit isim.
+    const handleAiGenerate = async () => {
+        await generateAiText("Araç", statSchema)
+        setTitleTouched(true)
+        setDescTouched(true)
+    }
     useEffect(() => {
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription("Araç", statSchema, features)
@@ -171,7 +224,7 @@ export default function VehicleDemandPage() {
             })
         }
         if (step === 3) {
-            if (!maxBudget || Number(maxBudget) <= 0) e.maxBudget = "Maksimum bütçe girilmelidir."
+            if (budgetEnabled && hasSystemBudget && (!maxBudget || Number(maxBudget) <= 0)) { e.maxBudget = "Maksimum bütçe girilmelidir."; e.max_budget = "Maksimum bütçe girilmelidir." }
             if (!duration.expires_at) e.duration = "İlan süresi seçiniz."
             if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
         }
@@ -185,7 +238,7 @@ export default function VehicleDemandPage() {
 
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -199,7 +252,7 @@ export default function VehicleDemandPage() {
         const durumLbl = condition === "sifir" ? "Sıfır" : "2. El"
         const cascadeVal = features.marka_model_donanim || {}
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <DemandSuccess
                     categoryLabel="Araç talebiniz"
@@ -233,13 +286,10 @@ export default function VehicleDemandPage() {
                     condition={condition}
                     step1Schema={step1Schema}
                     step2Schema={step2Schema}
+                    step3Schema={step3Schema}
                     formId={pageCategory?.form_id}
                     features={features} setFeature={setFeature}
                     maxBudget={maxBudget} setMaxBudget={setMaxBudget}
-                    budgetEnabled={pageCategory?.budget_enabled !== false}
-                    budgetLabel={pageCategory?.budget_label}
-                    budgetFormat={pageCategory?.budget_number_format}
-                    durationPresets={pageCategory?.duration_presets?.length ? pageCategory.duration_presets : undefined}
                     title={title} setTitle={handleTitleChange}
                     desc={desc} setDesc={handleDescChange}
                     duration={duration} setDurationHours={setDurationHours}
@@ -250,6 +300,8 @@ export default function VehicleDemandPage() {
                     onNext={() => nextStep(validateStep)}
                     submitting={submitting}
                     onSubmit={submit}
+                    generatingAi={generatingAi}
+                    onAiGenerate={handleAiGenerate}
                 />
             }
             right={

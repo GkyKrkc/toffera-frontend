@@ -14,14 +14,38 @@
 // props olarak dağıtır. Ortak bir davranışı değiştirmek gerektiğinde (ör. submit
 // endpoint'i, süre mantığı) yalnızca bu dosya düzenlenir.
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect, useCallback } from "react"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect, useCallback, useRef } from "react"
+import { useNavigate, useLocation } from "react-router-dom"
 import { useAuth } from "@/store/AuthContext.jsx"
 import { useToast } from "@/components/ui/Toast.jsx"
 import api from "@/lib/axios.js"
-import { flattenCascadeFeatures } from "@/components/category/DynamicCategoryFields"
+import { flattenCascadeFeatures, buildFeatureParts } from "@/components/category/DynamicCategoryFields"
 
 const DEFAULT_HOURS = 24
+
+// 2026-08-21, Gökay: UX incelemesi (rapor 1.3) — "misafir kullanıcı bir
+// kategori seçer seçmez, HİÇBİR formu görmeden /login'e atılıyordu". Artık
+// misafirler formu BAŞTAN SONA doldurabiliyor; giriş SADECE "Gönder"
+// butonuna basıldığında, en son adımda isteniyor. Doldurulan bilgiler
+// (dosya yüklemesi HARİÇ — File nesneleri sessionStorage'a yazılamaz)
+// sessionStorage'a kaydedilip login/kayıt sonrası aynı sayfaya (bkz.
+// AuthPage.jsx redirectAfterLogin → location.state.from) dönüldüğünde geri
+// yükleniyor. Anahtar kategoriye özel — aynı anda birden fazla kategori
+// için bekleyen taslak biriktirmeye gerek yok, sadece SON denenen saklanır.
+const PENDING_KEY = "toffera_pending_demand"
+
+function savePendingDemand(snapshot) {
+    try { sessionStorage.setItem(PENDING_KEY, JSON.stringify(snapshot)) } catch { /* sessionStorage yoksa sessizce vazgeç */ }
+}
+function readPendingDemand() {
+    try {
+        const raw = sessionStorage.getItem(PENDING_KEY)
+        return raw ? JSON.parse(raw) : null
+    } catch { return null }
+}
+function clearPendingDemand() {
+    try { sessionStorage.removeItem(PENDING_KEY) } catch { /* yoksay */ }
+}
 
 export function useDemandForm({
                                   categorySlug,          // "vasita" | "gayrimenkul" | ...
@@ -41,6 +65,7 @@ export function useDemandForm({
                               } = {}) {
     const { isAuthenticated, loading: authLoading } = useAuth()
     const navigate = useNavigate()
+    const location = useLocation()
     const toast = useToast()
 
     // ── Ortak state ──
@@ -60,6 +85,7 @@ export function useDemandForm({
     const [submitting, setSubmitting] = useState(false)
     const [submitted, setSubmitted] = useState(false)   // başarı ekranı bayrağı
     const [result, setResult] = useState(null)          // backend'den dönen talep verisi (no vb.)
+    const [generatingAi, setGeneratingAi] = useState(false)
 
     const setFeature = useCallback((k, v) => setFeatures(f => ({ ...f, [k]: v })), [])
     const setError = useCallback((k, v) => setErrors(e => ({ ...e, [k]: v })), [])
@@ -85,10 +111,31 @@ export function useDemandForm({
         setCurrentStep(1)
     }, [])
 
-    // Auth guard
+    // 2026-08-21, Gökay: UX incelemesi (rapor 1.3) — ESKİDEN burada
+    // "!isAuthenticated ise anasayfaya at" guard'ı vardı, misafirler formu
+    // hiç görmeden geri atılıyordu. Artık misafirler SERBEST — bu guard
+    // TAMAMEN KALDIRILDI. Bunun yerine: giriş yapılınca (isAuthenticated
+    // true olunca) sessionStorage'da BU kategoriye ait bekleyen bir taslak
+    // varsa (bkz. PENDING_KEY) geri yüklenir — kullanıcı /login'den
+    // döndüğünde kaldığı yerden devam edebilsin diye (bkz. submit()
+    // içindeki kaydetme noktası). Sadece BİR KERE geri yükleniyor
+    // (restoredRef) — aksi halde her render'da tekrar tekrar üzerine
+    // yazardı.
+    const restoredRef = useRef(false)
     useEffect(() => {
-        if (!authLoading && !isAuthenticated) navigate("/")
-    }, [authLoading, isAuthenticated])
+        if (authLoading || !isAuthenticated || restoredRef.current) return
+        const pending = readPendingDemand()
+        if (!pending || pending.categorySlug !== categorySlug) return
+        restoredRef.current = true
+        setCondition(pending.condition ?? initialCondition)
+        setFeatures(pending.features ?? {})
+        setMaxBudget(pending.maxBudget ?? "")
+        setTitle(pending.title ?? "")
+        setDesc(pending.desc ?? "")
+        if (pending.duration) setDuration(pending.duration)
+        clearPendingDemand()
+        toast({ message: "Doldurduğunuz bilgiler geri yüklendi — dilerseniz gözden geçirip talebinizi gönderebilirsiniz." })
+    }, [authLoading, isAuthenticated, categorySlug])
 
     // ── Adım gezinme ──
     const nextStep = useCallback((validateStep) => {
@@ -107,6 +154,21 @@ export function useDemandForm({
     // buildFeatures() index.jsx'te kategoriye özel feature payload'ını döndürür.
     const submit = useCallback(async () => {
         if (validateBeforeSubmit && !validateBeforeSubmit()) return
+
+        // 2026-08-21, Gökay: UX incelemesi (rapor 1.3) — giriş şartı artık
+        // en son ANDA, "Gönder"e basılınca soruluyor (bkz. yukarıdaki dosya
+        // başı notu). Dosya (uploadFile) HARİÇ tüm form verisi
+        // sessionStorage'a yazılıp AuthPage.jsx'in zaten var olan
+        // "location.state.from" mekanizmasıyla (bkz. RequireAuth.jsx'teki
+        // AYNI desen) aynı sayfaya dönülüyor — restore useEffect'i (yukarıda)
+        // login sonrası bu taslağı geri yükler.
+        if (!isAuthenticated) {
+            savePendingDemand({ categorySlug, condition, features, maxBudget, title, desc, duration })
+            toast({ message: uploadFile ? "Devam etmek için giriş yapın — dosya hariç bilgileriniz saklanacak." : "Talebinizi gönderebilmek için giriş yapın ya da kaydolun." })
+            navigate("/login", { state: { from: location } })
+            return
+        }
+
         setSubmitting(true)
         try {
             // Dosya (varsa) önce yüklenir
@@ -154,7 +216,40 @@ export function useDemandForm({
         categorySlug, condition, features, maxBudget, title, desc,
         duration, uploadFile, schema, buildFeatures,
         validateBeforeSubmit, onSubmitted,
+        isAuthenticated, navigate, location, toast,
     ])
+
+    // ── "Başlık ve Açıklamayı AI ile Oluştur" ──
+    // 2026-08-26, Gökay isteği: "seçilen özelliklere göre başlık ve açıklama
+    // oluşturma işlemini yapay zeka ile otomatik olarak yaptırsak" — ücretsiz
+    // Gemini API'si (bkz. backend App\Services\AiDemandTextGenerator).
+    // "parts", buildFeatureParts (DynamicCategoryFields.jsx) ile buildAutoTitleDescription
+    // (şablon-tabanlı üretim) İLE AYNI ham veriyi paylaşır — sadece backend'e
+    // gönderilip bir LLM'e yorumlatılır. Formu dolduran alanlar (features)
+    // buradan okunur; her sayfa kendi şemasını (aiSchema) geçirir çünkü
+    // özel akışlı sayfalarda (vehicle/index.jsx gibi) "schema" hook'a hiç
+    // verilmeyebilir.
+    const generateAiText = useCallback(async (categoryName, aiSchema) => {
+        if (!isAuthenticated) {
+            toast({ message: "Bu özelliği kullanmak için giriş yapmalısınız." })
+            return
+        }
+        setGeneratingAi(true)
+        try {
+            const parts = buildFeatureParts(aiSchema, features)
+            const res = await api.post("/buyer/demands/ai-generate-text", {
+                category_name: categoryName,
+                parts,
+            })
+            setTitle(res.data?.title || "")
+            setDesc(res.data?.description || "")
+            toast({ message: "Başlık ve açıklama yapay zeka ile oluşturuldu — dilerseniz düzenleyebilirsiniz." })
+        } catch (err) {
+            toast({ message: err?.response?.data?.message || "Yapay zeka ile oluşturma başarısız.", type: "error" })
+        } finally {
+            setGeneratingAi(false)
+        }
+    }, [isAuthenticated, features, toast])
 
     return {
         // durum bayrakları
@@ -172,7 +267,8 @@ export function useDemandForm({
         errors, setErrors, setError, clearError,
         currentStep, setCurrentStep,
         submitting, submitted, result,
+        generatingAi,
         // aksiyonlar
-        resetForm, nextStep, prevStep, submit,
+        resetForm, nextStep, prevStep, submit, generateAiText,
     }
 }

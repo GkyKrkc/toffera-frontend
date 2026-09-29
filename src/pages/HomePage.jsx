@@ -1,19 +1,28 @@
-import { useState, useEffect, useRef, useCallback } from "react"
-import { useNavigate } from "react-router-dom"
+import { useState, useEffect, useRef, useCallback, Suspense } from "react"
+import { useNavigate, Link } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
+import { getCategories } from "@/lib/apiCache"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import echo from "@/lib/echo"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
+import CityDemandMap from "@/components/home/CityDemandMap"
+import CategoryAccordionSidebar from "@/components/home/CategoryAccordionSidebar"
+import BuyIntentMenu from "@/components/home/BuyIntentMenu"
+import HomepageTour from "@/components/home/HomepageTour"
+import { fieldIconComponent } from "@/components/category/fieldIcons.js"
+import DemandRow from "@/components/demand/DemandRow.jsx"
+import { useReveal } from "@/hooks/useReveal"
 import {
-    Search,
     Car, Wrench,
-    MapPin, Building2, Laptop,
-    Filter, ShieldCheck, Clock, MessageSquare,
-    Tag, ChevronDown, Lock,
+    Building2, Laptop,
+    Filter, ShieldCheck,
+    Tag, ChevronDown, Lock, LayoutGrid, ChevronRight,
 } from 'lucide-react';
 
 // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan yatay kategori şeridi.
@@ -46,56 +55,26 @@ const DEMO_FAKE_DEMANDS = [
     { id: 900010, title: "Motosiklet 125cc ikinci el arıyorum", district: null, features: { il: "Eskişehir", ilce: "Tepebaşı" }, max_budget: "120000", expires_at: hoursFromNow(6), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
 ];
 
-// Talep (demand) öğesinden ekranda gösterilecek alanları türetir.
-// Portföyden farklı olarak demand'ların fotoğrafı ve sabit fiyatı yok —
-// buyer'ın belirttiği maksimum bütçe ve konum gösterilir.
-function deriveDemandDisplay(d) {
-    const isGayr = d.category?.slug === "gayrimenkul"
-    const f = d.features || {}
-    const title = d.title || "Talep"
-    const location = [f.ilce, f.il].filter(Boolean).join(", ") || d.district || "Tüm Türkiye"
-    const category = d.category?.name || (isGayr ? "Gayrimenkul" : "Vasıta")
-    return { title, location, category, isGayr }
-}
-
-// Talep süresine (expires_at) göre canlı geri sayım — gün/saat/dakika/
-// saniye olarak her saniye güncellenir. Süre yoksa/dolmuşsa uygun mesaj.
-function DemandCountdown({ expiresAt }) {
-    const [now, setNow] = useState(() => Date.now())
-
-    useEffect(() => {
-        const id = setInterval(() => setNow(Date.now()), 1000)
-        return () => clearInterval(id)
-    }, [])
-
-    if (!expiresAt) {
-        return <span className="text-[9px] text-gray-300 font-medium">Süresiz</span>
-    }
-
-    const diff = Math.max(0, new Date(expiresAt).getTime() - now)
-    if (diff <= 0) {
-        return <span className="text-[9px] text-gray-400 font-medium">Süresi doldu</span>
-    }
-
-    const totalSeconds = Math.floor(diff / 1000)
-    const days = Math.floor(totalSeconds / 86400)
-    const hours = Math.floor((totalSeconds % 86400) / 3600)
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
-    const seconds = totalSeconds % 60
-    const pad = (n) => String(n).padStart(2, "0")
-
-    return (
-        <span className="text-[10px] font-semibold text-orange-600 flex items-center gap-1 tabular-nums whitespace-nowrap">
-            <Clock size={10} className="text-orange-400 flex-shrink-0" />
-            {days > 0 && `${days}g `}{pad(hours)}:{pad(minutes)}:{pad(seconds)}
-        </span>
-    )
-}
+// Talep satırı görünümü (ikon/başlık/konum/kategori/teklif/geri sayım)
+// artık paylaşılan tek bileşende — bkz. components/demand/DemandRow.jsx
+// (deriveDemandDisplay de oradan dışa aktarılıyor).
 
 export default function HomePage() {
+    usePageTitle() // varsayılan site başlığına döner — başka bir sayfadan geri gelindiğinde başlık takılı kalmasın diye
     const navigate = useNavigate();
     const loc = useTurkiyeLocation();
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, user } = useAuth();
+
+    // Kullanıcının varsayılan adresindeki il — CityDemandMap.jsx'teki
+    // AYNI hesap (o dosyada haritanın "sizin iliniz" vurgusunu belirliyor,
+    // bkz. o dosyanın Revizyon 10 notu). 2026-08-21, Gökay: UX incelemesi —
+    // "harita vurgusu ile sol panel senkron değil" bulgusu. Kök sebep,
+    // haritanın userCity'ye göre, sol paneldeki CityStatsSidePanel'in ise
+    // TAMAMEN BAĞIMSIZ bir "en çok talep gören il" varsayılanına göre
+    // vurgu göstermesiydi — ikisi görsel olarak kopuktu. Artık ikisi de
+    // ÖNCE giriş yapmış kullanıcının kendi ilini, o yoksa (misafir/adres
+    // girmemiş) en çok talep gören ili gösteriyor.
+    const userCity = (user?.addresses?.find(a => a.is_default) || user?.addresses?.[0])?.city?.trim() || null;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     // Kategoriden BAĞIMSIZ, admin panelden Anasayfa'ya (page_key="homepage")
@@ -104,9 +83,15 @@ export default function HomePage() {
     // Portföy Listeleri) AYNI paylaşılan PageGrid iskeletini kullanıyor —
     // mobil hamburger aç/kapa davranışı `left` prop'unun İÇERİĞİNE
     // (isMobileMenuOpen ? 'block' : 'hidden' lg:block) taşındı, PageGrid'in
-    // kendisi sadece kolon genişliği/sırası ile ilgileniyor. WebSocket'e
-    // bağlı canlı talep listesi animasyonları (rowRefs/listRef) merkez
-    // kolonun İÇİNDE, değişmeden duruyor.
+    // kendisi sadece kolon genişliği/sırası ile ilgileniyor.
+    // 2026-08-30→2026-09-01: `left` sütunu kısa süreliğine kaldırılıp
+    // QuickCreateButtons `position: fixed` bir FAB'a çevrilmişti (bkz. o
+    // dosyanın Revizyon 7 notu) — Gökay butonun o TASARIMINI beğendi ama
+    // konumunu ESKİ HALİNE (sol sütun, normal akış) geri istedi (Revizyon 8),
+    // bu yüzden `left` slotu ve mobil hamburger burada GERİ GETİRİLDİ; buton
+    // artık yine bu sütunun içinde, sadece `position: fixed` DEĞİL.
+    // WebSocket'e bağlı canlı talep listesi animasyonları (rowRefs/listRef)
+    // merkez kolonun İÇİNDE, değişmeden duruyor.
     //
     // ÖNEMLİ: Sol kolondaki "Almak İstiyorum" kategori ağacı ARTIK
     // hardcoded DEĞİL — kendisi de bir "hazır widget" (bkz. FormWidgets.jsx
@@ -121,6 +106,22 @@ export default function HomePage() {
     // mi 12 mi) commit etmiyoruz, aksi halde sayfa önce tam genişlik açılıp
     // istek dönünce daralıyordu.
     const [pageWidgetsLoaded, setPageWidgetsLoaded] = useState(false);
+
+    // "Şehrine Göre Keşfet" haritası (CityDemandMap.jsx) İLE sol sütundaki
+    // yeni il-istatistik paneli (CityStatsSidePanel.jsx) AYNI hover verisini
+    // paylaşıyor — 2026-08-20, Gökay: "kategori menülerini kaldır, menülerin
+    // yerinde haritada üzerine geldiğimizde gözükecek şehire dair tooltip
+    // içinde yazan istatistikler yazsın". Bu yüzden state burada, iki
+    // bileşenin ORTAK atası HomePage'te tutuluyor (lifted state) — cityStats
+    // tek seferlik burada çekiliyor, hoveredCity haritadaki onHover'dan
+    // güncelleniyor, panel SADECE okuyor.
+    const [cityStats, setCityStats] = useState({});
+    const [hoveredCity, setHoveredCity] = useState(null);
+    useEffect(() => {
+        api.get("/demands/stats/cities")
+            .then(r => setCityStats(r.data || {}))
+            .catch(() => setCityStats({}));
+    }, []);
 
     useEffect(() => {
         api.get("/page-widgets/homepage", { params: { side: "customer" } })
@@ -203,6 +204,29 @@ export default function HomePage() {
         if (loc.selectedProvince?.name) params.il = loc.selectedProvince.name;
         if (loc.selectedDistrict?.name) params.ilce = loc.selectedDistrict.name;
         if (loc.selectedNeighborhoods?.length) params.mahalle = loc.selectedNeighborhoods.map(n => n.name);
+        fetchDemands(params);
+    };
+
+    // Kategori sekmeleri (bkz. Talepler listesinin hemen üstü) — 2026-08-20,
+    // Gökay: "aşağıdaki ilanları resimdeki tab menu şeklinde Ana kategori
+    // isimleri ile göster" (referans: bir sekmeli "İlanlarım" ekranı). Kök
+    // kategoriler burada AYRI bir GET /categories ile çekiliyor (CategoryTree.
+    // jsx/QuickCreateButtons.jsx'in AYNI uç noktası, ayrı bir çağrı — bu
+    // sayfada zaten kategori ağacı çekilmiyordu). Sekmeye tıklamak
+    // selectedCategory'yi (üstteki, ESKİ filtre bloğundan kalma ama HÂLÂ
+    // fetchDemands/Reverb canlı filtresine bağlı state) günceller ve
+    // demandsları o kategoriyle yeniden çeker.
+    const [categoryTabs, setCategoryTabs] = useState([]);
+    useEffect(() => {
+        getCategories()
+            .then(data => setCategoryTabs(data || []))
+            .catch(() => setCategoryTabs([]));
+    }, []);
+
+    const handleCategoryTabClick = (slug) => {
+        setSelectedCategory(slug);
+        const params = {};
+        if (slug) params.category = slug;
         fetchDemands(params);
     };
 
@@ -365,6 +389,14 @@ export default function HomePage() {
     // Animasyon State'i
     const [progressState, setProgressState] = useState(false);
 
+    // 2026-08-25, Gökay: "kurumsal yapıya uygun animasyonlu efektler" —
+    // kayıt CTA'sı kaydırılıp ekrana girdiğinde yumuşakça beliriyor (bkz.
+    // hooks/useReveal.js). "Nasıl Çalışır?" bölümü kendi reveal çiftini
+    // (revealBuyerRef/revealSellerRef) kullanıyordu — 2026-09-26, Gökay:
+    // "Nasıl Çalışır? anasayfadaki burayı iptal et" ile bölüm TAMAMEN
+    // kaldırılınca bu ikisi de gereksiz kaldığı için silindi.
+    const [revealCtaRef, revealCtaVisible] = useReveal()
+
     // --- Filtre State'leri (İl/İlçe artık useTurkiyeLocation'dan geliyor; Mahalle çoklu seçim panel state'i) ---
     const [isMahalleOpen, setIsMahalleOpen] = useState(false);
     const mahalleRef = useRef(null);
@@ -392,7 +424,7 @@ export default function HomePage() {
     // anasayfa içeriği hiç render edilmiyor.
     if (!siteUnlocked) {
         return (
-            <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex items-center justify-center p-4">
+            <div className="min-h-screen font-sans text-gray-800 flex items-center justify-center p-4">
                 <div className={`w-full max-w-sm bg-white border border-gray-200 rounded-2xl shadow-xl p-8 flex flex-col items-center text-center transition-transform ${gateError ? 'animate-shake' : ''}`}>
                     <style>{`
                         @keyframes gateShake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
@@ -447,9 +479,25 @@ export default function HomePage() {
     }
 
     // bkz. dosya başı pageWidgetsLoaded notu.
+    // 2026-09-01, Gökay bg-slate-50 denemesini "sevmedim geri al" dedi —
+    // bg-white'a GERİ ALINDI.
+    // 2026-09-03, Gökay: "ana sayfanın arka alanını hafif gri renk
+    // yapalım" — bkz. aşağıdaki asıl içerik sarmalayıcısındaki (yaklaşık
+    // 60 satır aşağıda) AYNI notun TAM açıklaması. Yükleniyor ekranı da
+    // (bu blok) o değişiklikle TUTARLI kalsın diye (beyazdan griye ani
+    // bir "flaş" olmasın) aynı `bg-gray-50`'ye çevrildi. ÖNEMLİ: bu
+    // `bg-slate-50` DEĞİL — o, 2026-09-01'de reddedilen, MAVİMSİ bir ton
+    // (Tailwind'in slate paleti); burada kullanılan `gray-50` NÖTR/saf
+    // gri, farklı bir palet.
+    // 2026-09-03, Gökay: "ana sayfa açılırken kare şeklinde bir tanıtım
+    // yazısı açılsın ... IntroTextAnimation içeriğini bu açılış kısmında
+    // gösterelim" denenmişti (IntroTextAnimation ortalanmış bir kart
+    // olarak gösteriliyordu), ardından "ilk başta gözüken IntroTextAnimation'u
+    // kaldır" denilerek GERİ ALINDI — yükleniyor ekranı eski haline (küçük
+    // dönen spinner) döndü.
     if (!pageWidgetsLoaded) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -459,7 +507,16 @@ export default function HomePage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
+            {/* 2026-09-03, Gökay: "ana sayfanın arka alanını hafif gri
+                renk yapalım" — kök sarmalayıcı `bg-white`'tan (bkz. aşağı,
+                Revizyon "sayfanın arka alanını tam beyaz yap" notu — o
+                istek zamanında geçerliydi, artık BU yeni istekle
+                GÜNCELLENDİ) çok açık/nötr bir griye (`bg-gray-50`)
+                çevrildi. Kartların/satırların KENDİ arka planları
+                (`bg-white` — talep listesi, CTA kutuları, harita/kategori
+                panelleri vb.) DOKUNULMADI; artık bu açık gri zemin
+                sayesinde o beyaz kartlar daha belirgin/ayrışık duruyor. */}
 
             {/* Özel Animasyonlar için Style Bloğu */}
             <style>{`
@@ -479,6 +536,35 @@ export default function HomePage() {
           100% { transform: scale(1); }
         }
         .animate-demand-bump { animation: demandBump 0.6s ease-out; }
+
+        /* 2026-08-25, Gökay: "anasayfa arka planı çok sade, kurumsal
+           yapıya uygun animasyonlu efektler" isteği — çok düşük opaklıkta,
+           yavaşça yer değiştiren iki "aurora" leke + soluk nokta ızgarası.
+           Kurumsal ciddiyeti bozmasın diye opaklık bilerek çok düşük
+           tutuldu (bkz. aşağıdaki inline stiller), sadece dikkatli
+           bakınca fark edilir. */
+        @keyframes auroraDrift {
+          0%   { transform: translate(-4%, -4%) scale(1); }
+          50%  { transform: translate(4%, 3%) scale(1.08); }
+          100% { transform: translate(-4%, -4%) scale(1); }
+        }
+        .aurora-blob { animation: auroraDrift 22s ease-in-out infinite; }
+
+        @keyframes gridBreathe {
+          0%, 100% { opacity: 0.05; }
+          50%      { opacity: 0.08; }
+        }
+        .dot-grid { animation: gridBreathe 7s ease-in-out infinite; }
+
+        @keyframes revealUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .reveal-in { animation: revealUp 0.6s ease-out both; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .aurora-blob, .dot-grid, .reveal-in { animation: none; }
+        }
       `}</style>
 
             <Header
@@ -487,24 +573,137 @@ export default function HomePage() {
                 onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             />
 
-            {/* ANA İÇERİK - HOME VİEW */}
-            <div className="flex flex-col flex-1 w-full">
+            {/* Anasayfa tanıtım/onboarding turu — 2026-08-20, Gökay: "hepsini
+                yapalım gerektiğinde bunu adminden kapatabilelim". Görünür bir
+                şey render etmiyor, sadece admin ayarını (GET /site-settings)
+                kontrol edip driver.js turunu tetikliyor — bkz.
+                components/home/HomepageTour.jsx. */}
+            <HomepageTour />
 
-                <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            {/* ANA İÇERİK - HOME VİEW */}
+            {/* 2026-08-25 DÜZELTME, Gökay: "hâlâ görünmüyor" — `relative` TEK
+                BAŞINA yeni bir "stacking context" oluşturmuyor (z-index
+                belirtilmemişse), bu yüzden aşağıdaki dekoratif katmandaki
+                -z-10 buradan kaçıp çok daha üstteki bir ata bağlamına
+                (neredeyse sayfanın en altına, body'nin arkasına) düşüyordu —
+                opaklığı ne kadar artırsam boşuna, hiçbir zaman görünmüyordu.
+                `isolate` EXPLICIT olarak yeni bir yerel stacking context açar,
+                -z-10 artık SADECE bu sarmalayıcı İÇİNDE (main'in arkasında,
+                ama kendi arka planının önünde) kalır.
+                2026-09-02, Gökay: "harita panelinde sağ üst köşedeki talep
+                butonunun dalga boyları sadece harita paneli içinde
+                gözüküyor, panel dışına doğru yayılım gösterebilir, sanırım
+                z-index'den kaynaklanıyor" — HAKLI: `overflow-hidden` KÖK
+                SEBEPTİ. Bu class SADECE yukarıdaki -z-10 aurora/nokta
+                dekoratif katmanını (mor blob'lar) taşırmasın diye
+                eklenmişti — o katman "sayfanın arka alanını tam beyaz yap"
+                isteğiyle ÇOKTAN kaldırılmıştı (bkz. az aşağıdaki not), yani
+                `overflow-hidden` artık HİÇBİR ŞEYİ taşmaktan korumuyordu,
+                sadece CityDemandMap.jsx'teki QuickCreateButtons FAB'ının
+                sinyal halkalarını (qcb-wave) bu sarmalayıcının sınırında
+                KESİYORDU. KALDIRILDI — `isolate` (stacking context, taşma/
+                clip ile ilgisi yok) KORUNDU. */}
+            <div className="relative isolate flex flex-col flex-1 w-full">
+
+                {/* 2026-09-01, Gökay: "sayfanın arka alanını tam beyaz yap" — mor
+                    aurora blob'lar + noktalı grid dekoratif katmanı (2026-08-25
+                    düzeltmesiyle görünür hale getirilmişti) TAMAMEN KALDIRILDI,
+                    başka bir dekoratif katman eklenmedi. Kök sarmalayıcının rengi
+                    (yukarıda) 2026-09-03'te `bg-white` → `bg-gray-50`'ye
+                    güncellendi (bkz. o dosyanın kendi notu) — buradaki karar
+                    (dekoratif katman eklenmemesi) hâlâ geçerli, sadece renk
+                    DEĞERİ değişti. */}
+
+                <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+                    {/* 2026-09-05, Gökay: "pankartların gözüktüğü aralığın
+                        yüksekliğini biraz artıralım, header ile ana sayfa
+                        gövdesi arasında 100px'lik yaklaşık bir boşluk olsun" —
+                        üst dolgu `py-6` (24px üst/alt) yerine PAGE_TOP_GAP
+                        (bkz. components/layout/PageMain.jsx — 2026-09-25,
+                        Gökay: "diğer tüm sayfalarda da aynı olsun, her
+                        sayfada ayrı ayrı olmasın" — artık TEK sabit, tüm
+                        sayfalar aynı yerden okuyor) — Header ile aşağıdaki gri harita paneli
+                        arasındaki boşluk artık ~100px, bu da OfferPlacards'ın
+                        (bkz. CityDemandMap.jsx) panelin üstüne doğru
+                        yükseldiği alanı da orantılı olarak büyütüyor —
+                        pankartlar artık Header'a bu kadar yakın/örtüşür
+                        durmuyor, daha ferah bir aralıkta beliriyorlar. */}
+
                     <PageGrid
                         leftSpan={3}
                         centerSpan={pageWidgets.right_widgets.length > 0 ? 8 : 12}
                         rightSpan={4}
                         wrapCenter={false}
                         left={
-                            pageWidgets.left_widgets.length > 0 ? (
-                                <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
-                                    <FormWidgets widgets={pageWidgets.left_widgets} />
-                                </div>
-                            ) : null
+                            <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
+                                {/* 2026-09-01, Gökay: "sol tarafdaki yeni talep ekle butonunu,
+                                    harita tarafında 'Şehrine Göre Keşfet...' yazısının altına
+                                    al" — QuickCreateButtons ARTIK BURADA DEĞİL, taşındı: bkz.
+                                    CityDemandMap.jsx (harita kartının sol buton sütunu,
+                                    açıklama notunun altı).
+                                    2026-09-01, Gökay kendi yazdığı React kodunu vererek:
+                                    "bu kodu ana sayfada sol taraftaki talep butonunun altına
+                                    uyarla, style yapısı aynen korunsun içerik aynen korunsun
+                                    şimdilik gerçek kategorileri bağlama" — akordeon kategori
+                                    menüsü, BİREBİR verilen kod/stil ile. Şu an sabit/kurgusal
+                                    menuData kullanıyor (bkz. o dosyanın başındaki uyarı notu)
+                                    — gerçek kategori API'sine BİLEREK bağlanmadı. */}
+                                {/* 2026-09-03, Gökay: önce "kategori menüsünün hemen üstüne
+                                    aynı şekilde Almak İstiyorum diye bir başlık ve açılan bir
+                                    menü" istendi, sonra ekran görüntüsüyle "bu menüyü sevmedim,
+                                    bunun yerine buton menülerden bırakalım" denip GERİ ALINDI —
+                                    bkz. BuyIntentMenu.jsx'in kendi Revizyon 1/2 notu (TAM
+                                    mekanizma/tıklama hedefleri orada). Artık açılıp kapanan bir
+                                    şey YOK, iki düz "Emlak/Araç Almak İstiyorum" butonu. `space-y-4`
+                                    (bu sarmalayıcı) sayesinde CategoryAccordionSidebar ile
+                                    arasında otomatik boşluk var, ayrı bir margin eklemeye
+                                    gerek kalmadı.
+                                    2026-09-03, Gökay: "Ana sayfadaki kategori menüsünü kes ve
+                                    birebir aynı şekilde talepler/il/Kahramanmaraş ... sayfasına
+                                    koy" denendi (CategoryAccordionSidebar buradan kaldırılmıştı),
+                                    hemen ardından "geri al sevmedim" dendi — <CategoryAccordionSidebar />
+                                    TEKRAR buraya kondu, CityDemandsPage.jsx de kendi eski
+                                    (CategorySidebarMenu) haline döndü. */}
+                                <BuyIntentMenu />
+                                <CategoryAccordionSidebar />
+                            </div>
                         }
                         center={
-                            <div className="overflow-hidden">
+                            // 2026-09-02, Gökay: "pankartlar gözükmüyor ... acaba
+                            // duman efektinin z index inde mi kalıyor" — DevTools'ta
+                            // kanıtlandı: SORUN Z-INDEX DEĞİLDİ. Bu sarmalayıcının
+                            // `overflow-hidden`'ı, içindeki CityDemandMap.jsx'in
+                            // panelin ÜST kenarını aşıp yükselmesi gereken
+                            // OfferPlacards.jsx pankartlarını fiziksel olarak
+                            // KESİYORDU (zorla verilen z-index:9999 + katı arka plan
+                            // bile hiçbir şeyi göstermedi — kesin kanıt). Bu class
+                            // BİREBİR AYNI türden bir soruna daha önce de (bkz.
+                            // yukarıdaki 2026-09-02 tarihli, QuickCreateButtons'ın
+                            // dalga halkaları hakkındaki not) yol açmıştı.
+                            //
+                            // İLK DÜZELTME (`overflow-x-hidden`) YANLIŞ ÇIKTI — "yine
+                            // gözükmedi" sonrası canlı sitede TEKRAR DevTools ile
+                            // kanıtlandı: CSS'in az bilinen bir kuralı gereği, bir
+                            // eksen (`overflow-x`) "visible" DIŞINDA bir değer
+                            // (`hidden`) alınca, DİĞER eksenin (`overflow-y`)
+                            // hesaplanan değeri — SİZ AÇIKÇA "visible" yazsanız BİLE —
+                            // otomatik olarak "auto"YA DÖNÜŞÜYOR (bkz. CSS Overflow
+                            // spesifikasyonu: "if one is neither visible nor clip,
+                            // the other computes to auto"). "auto" da tıpkı "hidden"
+                            // gibi bir SCROLL/CLİP KAPSAYICISI oluşturuyor — yani
+                            // `overflow-x-hidden` YAZINCA, `overflow-y` GERÇEKTE HİÇBİR
+                            // ZAMAN "visible" OLAMIYOR, dikey taşma YİNE KESİLİYORDU.
+                            // Bu kombinasyon (yatayı kes, dikeyi kesme) CSS'te SADECE
+                            // overflow: clip + overflow-clip-margin gibi daha yeni/
+                            // farklı bir mekanizma ile mümkün, basit overflow-x/y
+                            // ikilisiyle MÜMKÜN DEĞİL. Aşağıdaki "KATEGORİ SEKMELERİ"
+                            // şeridi zaten KENDİ `overflow-x-auto`'suna sahip olduğu
+                            // için bu dış sarmalayıcının yatay taşmayı ayrıca
+                            // engellemesine gerek YOKTU — bu yüzden class TAMAMEN
+                            // KALDIRILDI (aynı dosyadaki, yukarıdaki 2026-09-02
+                            // tarihli diğer overflow-hidden düzeltmesiyle AYNI
+                            // sonuca varıldı).
+                            <div>
 
                         {pageWidgets.middle_widgets.length > 0 && (
                             <div className="flex flex-col gap-4 mb-6">
@@ -512,256 +711,124 @@ export default function HomePage() {
                             </div>
                         )}
 
-                        {/* ÜST İSTATİSTİKLER VE HIZLI AKSİYONLAR */}
-                        <div ref={actionMenuRef}>
-                            <div className="mb-6 flex flex-wrap lg:flex-nowrap items-center justify-between gap-4 w-full">
 
-                                {/* Sol Taraf: Dairesel İstatistikler */}
-                                <div className="flex flex-wrap items-center justify-start gap-4 lg:gap-6">
-                                    {/* Stat 1: Aktif İlan */}
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-10 h-10">
-                                            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                                <path className="text-gray-100 stroke-current" strokeWidth="3" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                                <path className="text-indigo-500 stroke-current transition-all duration-[1500ms] ease-out" strokeWidth="3" strokeDasharray={progressState ? "85, 100" : "0, 100"} fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                            </svg>
-                                            <div className="absolute inset-0 flex items-center justify-center font-bold text-[10px] text-indigo-700">1.2M</div>
-                                        </div>
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase leading-[1.1]">Aktif<br/>İlan</div>
-                                    </div>
+                        {/* ŞEHRİNE GÖRE KEŞFET — 2026-08-19, Gökay isteği: taleplerin hemen
+                            üstüne, il bazlı harita (bkz. components/home/CityDemandMap.jsx).
+                            hoveredCity/cityStats artık BURADA (HomePage) yönetiliyor.
+                            2026-08-30: haritanın üstündeki yatay CityStatsSidePanel şeridi
+                            KALDIRILDI — Gökay: "harita üzerindeki alana gerek kalmadı" (artık
+                            aynı 3 istatistik, hover edilen ilin YANINDA açılan bir pop-up ile
+                            gösteriliyor, bkz. CityDemandMap.jsx Revizyon 17). */}
+                        <div data-tour="city-map">
+                            <CityDemandMap
+                                hoveredCity={hoveredCity}
+                                onHoverCity={setHoveredCity}
+                                cityStats={cityStats}
+                            />
+                        </div>
 
-                                    {/* Stat 2: Uzman Sayısı */}
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-10 h-10">
-                                            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                                <path className="text-gray-100 stroke-current" strokeWidth="3" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                                <path className="text-purple-500 stroke-current transition-all duration-[1500ms] ease-out" strokeWidth="3" strokeDasharray={progressState ? "65, 100" : "0, 100"} fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                            </svg>
-                                            <div className="absolute inset-0 flex items-center justify-center font-bold text-[10px] text-purple-700">4.5K</div>
-                                        </div>
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase leading-[1.1]">Kayıtlı<br/>Uzman</div>
-                                    </div>
-
-                                    {/* Stat 3: Çözüm Süresi */}
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-10 h-10">
-                                            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                                <path className="text-gray-100 stroke-current" strokeWidth="3" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                                <path className="text-green-500 stroke-current transition-all duration-[1500ms] ease-out" strokeWidth="3" strokeDasharray={progressState ? "90, 100" : "0, 100"} fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                            </svg>
-                                            <div className="absolute inset-0 flex items-center justify-center font-bold text-[10px] text-green-700">24s</div>
-                                        </div>
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase leading-[1.1]">Çözüm<br/>Süresi</div>
-                                    </div>
-
-                                    {/* Stat 4: Başarı Yüzdesi */}
-                                    <div className="flex items-center gap-2">
-                                        <div className="relative w-10 h-10">
-                                            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                                <path className="text-gray-100 stroke-current" strokeWidth="3" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                                <path className="text-orange-500 stroke-current transition-all duration-[1500ms] ease-out" strokeWidth="3" strokeDasharray={progressState ? "98, 100" : "0, 100"} fill="none" strokeLinecap="round" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                            </svg>
-                                            <div className="absolute inset-0 flex items-center justify-center font-bold text-[10px] text-orange-700">%98</div>
-                                        </div>
-                                        <div className="text-[10px] font-bold text-gray-500 uppercase leading-[1.1]">Memnuniyet<br/>Oranı</div>
-                                    </div>
-                                </div>
-
-                                {/* Sağ Taraf: Aksiyon Butonları */}
-                                <div className="flex items-center gap-2 shrink-0 ml-auto mt-2 lg:mt-0">
-                                    <button
-                                        onClick={() => setActionMenu(m => m === "buy" ? null : "buy")}
-                                        className={`bg-gradient-to-br from-indigo-500 to-indigo-700 hover:from-indigo-600 hover:to-indigo-800 text-white shadow-sm hover:shadow transition-all rounded px-4 py-2 flex items-center justify-center gap-2 transform hover:-translate-y-0.5 ${actionMenu === "buy" ? "ring-2 ring-indigo-300 ring-offset-1" : ""}`}
-                                    >
-                                        <Search size={16} className="text-indigo-100" />
-                                        <span className="text-sm font-bold">Almak İstiyorum</span>
-                                        <ChevronDown size={14} className={`text-indigo-100 transition-transform duration-200 ${actionMenu === "buy" ? "rotate-180" : ""}`} />
-                                    </button>
-
-                                    <button
-                                        onClick={() => setActionMenu(m => m === "sell" ? null : "sell")}
-                                        className={`bg-gradient-to-br from-purple-500 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-700 text-white shadow-sm hover:shadow transition-all rounded px-4 py-2 flex items-center justify-center gap-2 transform hover:-translate-y-0.5 ${actionMenu === "sell" ? "ring-2 ring-fuchsia-300 ring-offset-1" : ""}`}
-                                    >
-                                        <Tag size={16} className="text-purple-100" />
-                                        <span className="text-sm font-bold">Satmak İstiyorum</span>
-                                        <ChevronDown size={14} className={`text-purple-100 transition-transform duration-200 ${actionMenu === "sell" ? "rotate-180" : ""}`} />
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Kategori Şeridi — Almak/Satmak butonlarından açılır, yatay scroll */}
-                            <div
-                                className={`overflow-hidden transition-all duration-300 ease-out ${actionMenu ? "max-h-32 opacity-100 mb-6" : "max-h-0 opacity-0 mb-0"}`}
+                        {/* KATEGORİ SEKMELERİ — 2026-08-20, Gökay isteği (referans ekran
+                            görüntüsü): "aşağıdaki ilanları resimdeki tab menu şeklinde
+                            Ana kategori isimleri ile göster". "Tümü" + kök kategoriler,
+                            aktif sekme kalın siyah + mor alt çizgi, altında ince bir
+                            ayraç — tıklayınca demandsları o kategoriyle yeniden çeker
+                            (bkz. yukarıdaki handleCategoryTabClick).
+                            Revizyon 2 (Gökay: "tab menülere anakategorilerden gelen
+                            ikonları bırak ve puntolar daha büyük olsun, aktif menünün
+                            alt tarafındaki çizgi borderi daha kalın olsun") — kategori
+                            ikonu (admin'de seçilen, CategoryTree.jsx/QuickCreateButtons.
+                            jsx'teki AYNI fieldIconComponent çözümlemesi) eklendi, yazı
+                            text-sm'ten text-base'e büyüdü, aktif alt çizgi border-b-2'den
+                            border-b-[3px]'e kalınlaştı.
+                            Revizyon 3 (2026-09-03, Gökay hazır bir React kodu vererek:
+                            "anasayfadaki ilanlar bölümünü böyle yap" denedi, sonra
+                            "sevmedim geri al" dedi) — beyaz kart çerçeveli liste, başlık
+                            şeridi ve "Sırala / Filtrele" butonu TAMAMEN GERİ ALINDI,
+                            sekmeler + liste ESKİ (Revizyon 2) haline döndürüldü. */}
+                        <div data-tour="category-tabs" className="mb-4 flex items-center gap-6 overflow-x-auto border-b border-gray-200">
+                            <button
+                                onClick={() => handleCategoryTabClick("")}
+                                className={`flex-shrink-0 flex items-center gap-1.5 pb-3 text-base whitespace-nowrap border-b-[3px] transition-colors ${
+                                    selectedCategory === ""
+                                        ? "border-purple-600 font-bold text-gray-900"
+                                        : "border-transparent font-medium text-gray-400 hover:text-gray-600"
+                                }`}
                             >
-                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3">
-                                    <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-2 px-1">
-                                        {actionMenu === "buy" ? "Hangi kategoride talep oluşturmak istersiniz?" : "Hangi kategoride ilan / portföy eklemek istersiniz?"}
-                                    </p>
-                                    <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                                        {ACTION_CATEGORIES.map(cat => {
-                                            const Icon = cat.icon
-                                            return (
-                                                <button
-                                                    key={cat.id}
-                                                    onClick={() => handleActionCategoryClick(cat)}
-                                                    disabled={cat.comingSoon}
-                                                    className={`flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded border transition-all whitespace-nowrap ${
-                                                        cat.comingSoon
-                                                            ? "bg-gray-50 border-gray-200 text-gray-300 cursor-not-allowed"
-                                                            : actionMenu === "buy"
-                                                                ? "bg-indigo-50 border-indigo-200 text-indigo-800 hover:bg-indigo-100 hover:border-indigo-300"
-                                                                : "bg-purple-50 border-purple-200 text-purple-800 hover:bg-purple-100 hover:border-purple-300"
-                                                    }`}
-                                                >
-                                                    <Icon size={16} className={cat.comingSoon ? "text-gray-300" : actionMenu === "buy" ? "text-indigo-600" : "text-purple-600"} />
-                                                    <span className="text-xs font-bold">{cat.name}</span>
-                                                    {cat.comingSoon && (
-                                                        <span className="flex items-center gap-1 text-[9px] font-bold uppercase bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded">
-                                <Lock size={9} /> Yakında
-                              </span>
-                                                    )}
-                                                </button>
-                                            )
-                                        })}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* FİLTRE & ARAMA (Küçültülmüş Kompakt Tasarım) */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm p-3 mb-[5px]">
-                            <div className="flex flex-col lg:flex-row gap-3 items-end justify-between">
-
-                                <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                                    <div className="flex flex-col">
-                                        <select
-                                            value={selectedCategory}
-                                            onChange={e => setSelectedCategory(e.target.value)}
-                                            className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
-                                            <option value="">Tüm Kategoriler</option>
-                                            <option value="gayrimenkul">Gayrimenkul</option>
-                                            <option value="vasita">Vasıta</option>
-                                            <option value="elektronik">Elektronik</option>
-                                        </select>
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <select
-                                            value={loc.selectedProvince?.id || ""}
-                                            onChange={e => {
-                                                const p = loc.provinces.find(p => p.id === Number(e.target.value));
-                                                loc.setSelectedProvince(p || null);
-                                            }}
-                                            className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer text-gray-700 h-[28px]">
-                                            <option value="">{loc.loadingProv ? "Yükleniyor..." : "Tüm İller"}</option>
-                                            {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                        </select>
-                                    </div>
-                                    <div className="flex flex-col">
-                                        <select
-                                            value={loc.selectedDistrict?.id || ""}
-                                            disabled={!loc.selectedProvince}
-                                            onChange={e => {
-                                                const d = loc.districts.find(d => d.id === Number(e.target.value));
-                                                loc.setSelectedDistrict(d || null);
-                                            }}
-                                            className="w-full p-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed text-gray-700 h-[28px]">
-                                            <option value="">{loc.loadingDist ? "Yükleniyor..." : "Tüm İlçeler"}</option>
-                                            {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                        </select>
-                                    </div>
-
-                                    {/* MAHALLE — çoklu seçim, gerçek API verisiyle */}
-                                    <div className="flex flex-col relative" ref={mahalleRef}>
-                                        <div
-                                            onClick={() => loc.selectedDistrict && setIsMahalleOpen(!isMahalleOpen)}
-                                            className={`w-full px-2 py-1.5 border border-gray-200 rounded text-[11px] outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 bg-gray-50 hover:bg-white transition-colors text-gray-700 flex justify-between items-center h-[28px] select-none ${
-                                                loc.selectedDistrict ? "cursor-pointer" : "cursor-not-allowed opacity-40"
-                                            }`}
-                                        >
-                      <span className="truncate pr-2 font-medium">
-                        {loc.loadingNeigh ? "Yükleniyor..." :
-                            loc.selectedNeighborhoods.length === 0 ? "Tüm Mahalleler" :
-                                loc.selectedNeighborhoods.length === 1 ? loc.selectedNeighborhoods[0].name :
-                                    `${loc.selectedNeighborhoods.length} Mahalle Seçili`}
-                      </span>
-                                            <ChevronDown size={12} className={`text-gray-400 transition-transform ${isMahalleOpen ? 'rotate-180' : ''}`} />
-                                        </div>
-
-                                        {isMahalleOpen && loc.selectedDistrict && (
-                                            <div className="absolute top-[calc(100%+2px)] left-0 w-full bg-white border border-gray-200 rounded-sm shadow-xl z-[60] max-h-48 overflow-y-auto">
-                                                {loc.neighborhoods.length === 0 ? (
-                                                    <div className="px-2.5 py-3 text-[11px] text-gray-400 text-center">Mahalle bulunamadı.</div>
-                                                ) : loc.neighborhoods.map(n => (
-                                                    <label key={n.id} className="flex items-center gap-2.5 px-2.5 py-2 hover:bg-purple-50 cursor-pointer text-[11px] text-gray-700 border-b border-gray-50 last:border-0 transition-colors">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="rounded-sm border-gray-300 w-3.5 h-3.5 cursor-pointer accent-purple-600"
-                                                            checked={loc.selectedNeighborhoods.some(x => x.id === n.id)}
-                                                            onChange={() => loc.toggleNeighborhood(n)}
-                                                        />
-                                                        <span className="truncate">{n.name}</span>
-                                                    </label>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="flex w-full lg:w-auto items-center justify-between lg:justify-end gap-2 mt-2 lg:mt-0">
+                                Tümü
+                            </button>
+                            {categoryTabs.map(cat => {
+                                const TabIcon = cat.icon ? fieldIconComponent(cat.icon) : null
+                                const active = selectedCategory === cat.slug
+                                return (
                                     <button
-                                        onClick={handleFilterClick}
-                                        className="flex-1 lg:flex-none flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-4 py-1.5 rounded text-[11px] font-bold transition-all shadow-sm"
+                                        key={cat.id}
+                                        onClick={() => handleCategoryTabClick(cat.slug)}
+                                        className={`flex-shrink-0 flex items-center gap-1.5 pb-3 text-base whitespace-nowrap border-b-[3px] transition-colors ${
+                                            active
+                                                ? "border-purple-600 font-bold text-gray-900"
+                                                : "border-transparent font-medium text-gray-400 hover:text-gray-600"
+                                        }`}
                                     >
-                                        <Filter size={14} /> Filtrele
+                                        {TabIcon && (
+                                            <Suspense fallback={null}>
+                                                <TabIcon size={18} className={active ? "text-purple-600" : "text-gray-400"} />
+                                            </Suspense>
+                                        )}
+                                        {cat.name}
                                     </button>
-                                </div>
-                            </div>
+                                )
+                            })}
+
+                            {/* TÜM İLANLAR — 2026-08-20, Gökay isteği: sekme menüsünün en
+                                sağına, tıklanınca il/ilçe/mahalle + kategoriye özel
+                                (Vasıta: marka/model/km/yıl, Emlak: ayrı alanlar) detaylı
+                                filtreleme sunan "Talep Pazaryeri" sayfasına (bkz.
+                                MarketPage.jsx, zaten mevcuttu) götüren bir link. ml-auto
+                                ile sekme sayısından bağımsız her zaman en sağda kalır. */}
+                            <Link
+                                to="/market"
+                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 text-sm font-bold text-purple-600 hover:text-purple-800 whitespace-nowrap transition-colors"
+                            >
+                                <LayoutGrid size={15} />
+                                Tüm İlanlar
+                                <ChevronRight size={14} />
+                            </Link>
                         </div>
 
-                        {/* TALEPLER */}
-                        <ul ref={listRef} className="flex flex-col relative">
+                        {/* TALEPLER — 2026-09-26, Gökay 3. geri bildirim: "padding değerini
+                            sıfırla, arka gri alanı kaldır, item arka alanlarını hafif sarı
+                            renkte yap" — dış gri sarmalayıcı (bg-gray-200 + dolgu) tamamen
+                            kaldırıldı, liste artık doğrudan sayfa zemininin üzerinde.
+                            6. geri bildirim ("sarı rengi kaldır, tamamiyle beyaz renk olsun,
+                            köşeler hafif radius olsun") — satırların (bkz. DemandRow.jsx)
+                            arka planı tekrar beyaza döndü, köşelere hafif `rounded-md`
+                            eklendi; buradaki skeleton da AYNI şekilde güncellendi. */}
+                        <ul ref={listRef} data-tour="demand-list" className="flex flex-col relative">
                             {demandsLoading ? (
                                 [...Array(6)].map((_, i) => (
-                                    <li key={i} className="bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] h-16 animate-pulse" />
+                                    <li key={i} className="bg-white border border-gray-200 rounded-md shadow-sm mb-2 h-16 animate-pulse" />
                                 ))
                             ) : demands.length === 0 ? (
-                                <li className="bg-white border border-gray-200 rounded-sm p-10 text-center">
+                                // 2026-09-26 (5. geri bildirim, Gökay: "talep bulunamadığı zaman
+                                // arka alanı kaldır") — boş-durum kartı arka plansız kalıyor
+                                // (kenarlıksız çerçeve dışında şeffaf), diğer satırlardan farklı.
+                                <li className="border border-gray-200 rounded-md p-10 text-center">
                                     <p className="text-sm font-bold text-gray-400">Bu filtrelere uyan talep bulunamadı</p>
                                     <p className="text-xs text-gray-300 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
                                 </li>
-                            ) : demands.map((d) => {
-                                const { title, location, category, isGayr } = deriveDemandDisplay(d)
-                                return (
-                                    <li
-                                        key={d.id}
-                                        ref={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
-                                        onClick={() => navigate(`/market/${d.id}`)}
-                                        className={`bg-white border border-gray-200 rounded-sm shadow-sm mb-[5px] flex items-center p-2 hover:bg-purple-50 transition-all duration-500 ease-in-out overflow-hidden group cursor-pointer gap-3 ${
-                                            d._removing ? "opacity-0 max-h-0 !mb-0 !p-0 !border-0" : "max-h-[60px]"
-                                        } ${d._justAdded ? "animate-demand-in" : ""}`}
-                                    >
-                                        {/* Kategori ikonu (talebin fotoğrafı yok) */}
-                                        <div className="w-12 h-9 bg-gray-100 rounded overflow-hidden flex-shrink-0 flex items-center justify-center">
-                                            {isGayr ? <Building2 size={14} className="text-gray-300" /> : <Car size={14} className="text-gray-300" />}
-                                        </div>
-                                        {/* Başlık, hemen altında lokasyon */}
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="text-[11.5px] font-medium text-gray-700 group-hover:text-purple-700 truncate">{title}</h3>
-                                            <span className="text-gray-400 text-[9px] flex items-center mt-0.5"><MapPin size={9} className="mr-0.5 flex-shrink-0"/><span className="truncate">{location}</span></span>
-                                        </div>
-                                        {/* Kategori rozeti */}
-                                        <div className="hidden sm:block flex-shrink-0"><span className="bg-gray-100 px-2 py-1 rounded text-[9px] text-gray-400 font-normal">{category}</span></div>
-                                        {/* Canlı teklif sayısı */}
-                                        <div className={`flex-shrink-0 flex items-center gap-1 text-[9px] text-gray-400 font-medium ${d._bump ? "animate-demand-bump" : ""}`}>
-                                            <MessageSquare size={10} className="text-gray-300" /> {d.offers_count ?? 0}
-                                        </div>
-                                        {/* Geri sayım */}
-                                        <div className="flex-shrink-0">
-                                            <DemandCountdown expiresAt={d.expires_at} />
-                                        </div>
-                                    </li>
-                                )
-                            })}
+                            ) : demands.map((d) => (
+                                // 2026-08-21, Gökay: UX incelemesi — bu satır markup'ı
+                                // CityDemandsPage.jsx'te BİREBİR AYNI şekilde elle
+                                // tekrar ediliyordu, artık paylaşılan tek bileşen
+                                // (bkz. components/demand/DemandRow.jsx). rowRef/
+                                // _removing/_bump SADECE bu sayfadaki canlı Reverb
+                                // izleme animasyonları için — DemandRow'da opsiyonel.
+                                <DemandRow
+                                    key={d.id}
+                                    demand={d}
+                                    rowRef={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
+                                />
+                            ))}
                         </ul>
                             </div>
                         }
@@ -773,6 +840,38 @@ export default function HomePage() {
                     />
                 </main>
             </div>
+
+            {/* NASIL ÇALIŞIR — 2026-09-26, Gökay: "Nasıl Çalışır? anasayfadaki
+                burayı iptal et" — bölüm TAMAMEN kaldırıldı. Önceki amacı
+                (2026-08-21, UX incelemesi): "Almak İstiyorum"/"Satmak
+                İstiyorum" akışlarını 3'er adımlık basit bir anlatımla
+                açıklamaktı — Gökay artık bu açıklamayı anasayfada istemiyor. */}
+
+            {/* KAYDOL ÇAĞRISI (CTA) — 2026-08-20, Gökay isteği: "geç kalmayın,
+                ciddi alıcıların ciddi talepler beklediği bir platformda siz de
+                yerinizi alın gibisinden bir yazı, sonunda kaydol butonu". Zaten
+                giriş yapmış kullanıcıya "kaydol" göstermenin anlamı yok, bu
+                yüzden SADECE misafir kullanıcıda görünüyor. Tam genişlikte
+                (main'in dışında), site renkleriyle (mor→indigo gradient)
+                Footer'ın hemen üstünde. */}
+            {!isAuthenticated && (
+                <section ref={revealCtaRef} className={`bg-gradient-to-r from-purple-700 to-indigo-600 py-10 px-4 ${revealCtaVisible ? "reveal-in" : "opacity-0"}`}>
+                    <div className="max-w-[800px] mx-auto text-center">
+                        <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                            Geç Kalmayın
+                        </h2>
+                        <p className="text-purple-100 text-sm sm:text-base mt-2">
+                            Ciddi alıcıların ciddi talepler beklediği bir platformda siz de yerinizi alın.
+                        </p>
+                        <button
+                            onClick={() => navigate("/register")}
+                            className="mt-6 bg-white text-purple-700 font-bold text-sm px-6 py-3 rounded-lg shadow-lg hover:bg-purple-50 transition-all transform hover:-translate-y-0.5"
+                        >
+                            Ücretsiz Kaydol
+                        </button>
+                    </div>
+                </section>
+            )}
 
             {/* FOOTER */}
             <Footer />

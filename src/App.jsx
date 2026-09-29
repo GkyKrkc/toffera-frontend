@@ -16,6 +16,8 @@ import LegalReconsentGate from "./components/legal/LegalReconsentGate.jsx"
 const HomePage = lazy(() => import("./pages/HomePage.jsx"))
 const VitrinPage = lazy(() => import("./pages/VitrinPage.jsx"))
 const AuthPage = lazy(() => import("./pages/AuthPage.jsx"))
+const ProfileSetupPage = lazy(() => import("./pages/ProfileSetupPage.jsx"))
+const AccountStatusPage = lazy(() => import("./pages/AccountStatusPage.jsx"))
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
@@ -36,6 +38,13 @@ const PricingPage = lazy(() => import("./pages/billing/PricingPage.jsx"))
 const CheckoutPage = lazy(() => import("./pages/billing/CheckoutPage.jsx"))
 const PaymentResultPage = lazy(() => import("./pages/billing/PaymentResultPage.jsx"))
 const BayilikLoginPage = lazy(() => import("./pages/BayilikLoginPage.jsx"))
+const DealersMapPage = lazy(() => import("./pages/DealersMapPage.jsx"))
+const CityDemandsPage = lazy(() => import("./pages/CityDemandsPage.jsx"))
+const AboutPage = lazy(() => import("./pages/AboutPage.jsx"))
+const ContactPage = lazy(() => import("./pages/ContactPage.jsx"))
+const LegalPage = lazy(() => import("./pages/LegalPage.jsx"))
+const ComingSoonPage = lazy(() => import("./components/misc/ComingSoonPage.jsx"))
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"))
 
 // Suspense fallback — sayfa chunk'ı indirilirken (genelde <200ms, sonraki
 // ziyaretlerde tarayıcı cache'inden anında) gösterilen minimal yükleniyor
@@ -44,7 +53,7 @@ const BayilikLoginPage = lazy(() => import("./pages/BayilikLoginPage.jsx"))
 // boyamaya katmadan en sade haliyle gösteriyoruz).
 function RouteFallback() {
     return (
-        <div className="min-h-screen bg-gray-200 flex items-center justify-center">
+        <div className="min-h-screen flex items-center justify-center">
             <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
         </div>
     )
@@ -71,12 +80,66 @@ export default function App() {
                     <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
                     <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
                     <Route path="/bayilik" element={<BayilikLoginPage />} />
+                    <Route path="/galeri-emlakci-bul" element={<DealersMapPage />} />
+                    <Route path="/talepler/il/:il" element={<CityDemandsPage />} />
+
+                    {/* ── Kurumsal / statik sayfalar — 2026-08-21, Gökay: UX
+                        incelemesi (rapor 1.1) — Footer'daki href="#" linkler
+                        gerçek sayfalara bağlandı. Hakkımızda/İletişim/Yasal
+                        Metinler gerçek içerikli; Güvenli e-Ticaret (GeT) ve
+                        Ekspertiz Hizmetleri için henüz yazılı içerik yok, bu
+                        yüzden ortak ComingSoonPage "yakında" placeholder'ıyla
+                        açılıyor (bkz. components/misc/ComingSoonPage.jsx). ── */}
+                    <Route path="/hakkimizda" element={<AboutPage />} />
+                    <Route path="/iletisim" element={<ContactPage />} />
+                    <Route path="/yasal-metinler" element={<LegalPage />} />
+                    <Route path="/guvenli-eticaret" element={
+                        <ComingSoonPage
+                            title="Güvenli e-Ticaret (GeT)"
+                            description="Alıcı ve satıcıyı koruyan güvenli ödeme/teslimat hizmetimiz üzerinde çalışıyoruz."
+                        />
+                    } />
+                    <Route path="/ekspertiz-hizmetleri" element={
+                        <ComingSoonPage
+                            title="Ekspertiz Hizmetleri"
+                            description="Araç ve gayrimenkul ekspertiz hizmetimiz üzerinde çalışıyoruz."
+                        />
+                    } />
+
+                    {/* ── Talep oluşturma sayfaları — 2026-08-21, Gökay: UX incelemesi
+                        (rapor 1.3) — "misafir kullanıcı formu hiç görmeden /login'e
+                        atılıyordu" bulgusu üzerine RequireAuth SARMALAYICISININ
+                        DIŞINA alındı. Artık misafirler de formu doldurabiliyor;
+                        giriş şartı sadece "Gönder" anında isteniyor (bkz.
+                        _shared/useDemandForm.js submit() içindeki savePendingDemand
+                        + AuthPage.jsx'in mevcut location.state.from mekanizması). */}
+                    <Route path="/demands/create/vehicle" element={<VehicleDemandPage />} />
+                    <Route path="/demands/create/new-vehicle" element={<VehicleDemandPage />} />
+                    <Route path="/demands/create/used-vehicle" element={<VehicleDemandPage />} />
+                    <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
+                    <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
+                    <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
+                    {/* Genel, kategori parametreli talep sayfası — vehicle/realestate gibi
+                        özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
+                        korusun; form_component'i boş (jenerik) olan tüm yaprak kategoriler
+                        (ör. Elektronik > Cep Telefonu) buraya düşer, form_schema'ya göre
+                        dinamik alanlar render edilir. */}
+                    <Route path="/demands/create/:categorySlug" element={<GenericDemandPage />} />
 
                     {/* ── Özel sayfalar — giriş yapılmadan açılmaz ──
                         RequireAuth, AuthContext'in "loading" durumu bitene kadar
                         bekler, sonra isAuthenticated değilse /login'e (dönüş
                         adresini state.from'da taşıyarak) yönlendirir. */}
                     <Route element={<RequireAuth />}>
+                        {/* Profil tamamlama — hesap türü seçilmeden RequireAuth
+                            zaten tüm diğer korumalı rotaları buraya yönlendiriyor
+                            (bkz. RequireAuth.jsx), bu route'un kendisi o kontrole
+                            TABİ DEĞİL (sonsuz döngü olmasın diye). */}
+                        <Route path="/profil-tamamla" element={<ProfileSetupPage />} />
+                        {/* Ticari başvurusu onaylanmamış (needsAgentApproval) kullanıcıların
+                            GATED_PREFIXES'e girmeye çalışınca yönlendirildiği sayfa — bkz.
+                            RequireAuth.jsx. */}
+                        <Route path="/hesap-onay-bekliyor" element={<AccountStatusPage />} />
                         <Route path="/dashboard" element={<DashboardPage />} />
                         <Route path="/account" element={<AccountPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
@@ -101,22 +164,16 @@ export default function App() {
                             gibi özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
                             korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
                         <Route path="/portfolio/:categorySlug" element={<PortfolioCategoryPage />} />
-                        <Route path="/demands/create/vehicle" element={<VehicleDemandPage />} />
-                        <Route path="/demands/create/new-vehicle" element={<VehicleDemandPage />} />
-                        <Route path="/demands/create/used-vehicle" element={<VehicleDemandPage />} />
-                        <Route path="/demands/create/realestate" element={<RealEstateDemandPage />} />
-                        <Route path="/demands/create/new-property" element={<RealEstateDemandPage />} />
-                        <Route path="/demands/create/used-property" element={<RealEstateDemandPage />} />
-                        {/* Genel, kategori parametreli talep sayfası — vehicle/realestate gibi
-                            özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
-                            korusun; form_component'i boş (jenerik) olan tüm yaprak kategoriler
-                            (ör. Elektronik > Cep Telefonu) buraya düşer, form_schema'ya göre
-                            dinamik alanlar render edilir. */}
-                        <Route path="/demands/create/:categorySlug" element={<GenericDemandPage />} />
                         <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
                         <Route path="/abonelik" element={<PricingPage />} />
                         <Route path="/odeme/checkout" element={<CheckoutPage />} />
                     </Route>
+
+                    {/* 2026-08-24, Gökay: "Türkiye geneline aç" öncesi denetim —
+                        tanımsız TÜM URL'ler buraya düşer (en altta olmalı, React
+                        Router en spesifik eşleşmeyi zaten önceliklendirir ama
+                        okunurluk için de son sırada tutuluyor). */}
+                    <Route path="*" element={<NotFoundPage />} />
                 </Routes>
                 </Suspense>
             </ToastProvider>

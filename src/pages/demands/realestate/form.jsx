@@ -25,12 +25,10 @@
 // ─────────────────────────────────────────────────────────────
 import { useRef } from "react"
 import {
-    Building2, Upload, FileText, X, CheckCircle, AlertCircle, Loader2,
+    Building2, Upload, FileText, X, CheckCircle, AlertCircle, Loader2, Sparkles,
 } from "lucide-react"
-import { sanitizePrice } from "@/pages/demands/_shared/demandFormUtils"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
-import { DURATION_PRESETS } from "./realEstateConfig"
 
 // section başlığını şemadan siler — FormShell zaten adım rozetinde aynı
 // başlığı gösterdiği için DynamicCategoryFields'ın kendi bölüm başlığı
@@ -66,25 +64,34 @@ function DocumentUpload({ file, onChange }) {
 // ── Form gövdesi ──────────────────────────────────────────────
 export default function RealEstateForm(props) {
     const {
-        condition, step1Schema, step2Schema, step3Schema, formId,
+        condition, step1Schema, step2Schema, step3Schema, budgetDurationSchema, formId,
         features, setFeature,
         maxBudget, setMaxBudget,
         title, setTitle, desc, setDesc,
         duration, setDurationHours,
         uploadFile, setUploadFile,
-        budgetEnabled = true, budgetLabel, budgetFormat, durationPresets,
         errors, currentStep, onPrev, onNext,
         submitting, onSubmit,
+        generatingAi, onAiGenerate,
     } = props
 
     const isSatilik = features.islem_tipi === "Satılık"
-    const handleDynamicChange = (key, value) => setFeature(key, value)
-    // Bütçe/Süre artık admin panelinden özelleştirilebiliyor — admin bir
-    // etiket YAZMADIYSA satılık/kiralık'a göre değişen eski akıllı
-    // varsayılan (Satın Alma/Aylık Kira Bütçesi) AYNEN korunuyor.
-    const presets = durationPresets?.length ? durationPresets : DURATION_PRESETS
-    const budgetDisplayLabel = budgetLabel || (isSatilik ? "Maksimum Satın Alma Bütçesi" : "Maksimum Aylık Kira Bütçesi")
-    const budgetIsDecimal = budgetFormat === "decimal"
+
+    // Bütçe (max_budget) ve Süre (duration_hours) — 2026-08-30, Gökay
+    // isteği ("bütçe ve süre admin panelinden oluşturulsun, hazır modüller
+    // içinden eklenmedikçe frontend'de gözükmesin"): eski SABİT "BÜTÇE
+    // LİMİTLERİ" / "TALEBİN AKTİF KALACAĞI SÜRE" blokları kaldırıldı — bkz.
+    // vehicle/form.jsx'teki AYNI köprü deseni. budgetDurationSchema
+    // (index.jsx'te schema'dan system_budget/system_duration tipleri
+    // filtrelenerek hazırlanır) BOŞSA bu adımda hiçbir bütçe/süre alanı
+    // GÖRÜNMEZ. "step3Schema" burada FARKLI bir şey (Tapu & Finansman,
+    // sadece satılıkta) — isim çakışmasın diye ayrı tutuldu.
+    const handleDynamicChange = (key, value) => {
+        if (key === "max_budget") { setMaxBudget(value); return }
+        if (key === "duration_hours") { setDurationHours(value); return }
+        setFeature(key, value)
+    }
+    const budgetDurationValues = { ...features, max_budget: maxBudget, duration_hours: duration.duration_hours }
 
     return (
         <FormShell
@@ -130,25 +137,15 @@ export default function RealEstateForm(props) {
             {/* ── ADIM 3 ── */}
             {currentStep === 3 && (
                 <div className="space-y-4">
-                    {/* Bütçe */}
-                    {budgetEnabled && (
-                    <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">BÜTÇE LİMİTLERİ</p>
-                        <div className="flex flex-col gap-1 text-left max-w-xs">
-                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
-                                {budgetDisplayLabel} <span className="text-red-500">*</span>
-                            </label>
-                            <div className="relative">
-                                <input type="text" inputMode={budgetIsDecimal ? "decimal" : "numeric"}
-                                       value={budgetIsDecimal ? maxBudget : (maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : "")}
-                                       onChange={e => setMaxBudget(budgetIsDecimal ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1") : sanitizePrice(e.target.value))}
-                                       placeholder={isSatilik ? "ör. 4.500.000" : "ör. 25.000"} className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
-                            </div>
-                            {maxBudget && Number(maxBudget) > 0 && <p className="text-[10px] text-purple-700 font-bold">{Number(maxBudget).toLocaleString("tr-TR")} ₺ ve altı teklifler</p>}
-                            {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
-                        </div>
-                    </div>
+                    {/* Bütçe & Süre — admin modülüyle eklenmişse gösterilir */}
+                    {budgetDurationSchema.length > 0 && (
+                        <DynamicCategoryFields
+                            schema={stripSection(budgetDurationSchema)}
+                            values={budgetDurationValues}
+                            onChange={handleDynamicChange}
+                            errors={errors}
+                            formId={formId}
+                        />
                     )}
 
                     {/* Tapu & Kredi — sadece satılık (dinamik alanlar + bespoke belge yükleme) */}
@@ -169,26 +166,16 @@ export default function RealEstateForm(props) {
                         </div>
                     )}
 
-                    {/* Yayım Süresi */}
-                    <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TALEBİN AKTİF KALACAĞI SÜRE</p>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {presets.map(({ label, hrs }) => {
-                                const sel = duration.duration_hours === hrs
-                                return <button key={hrs} type="button" onClick={() => setDurationHours(hrs)} className={`py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>{label}</button>
-                            })}
-                        </div>
-                        {duration.expires_at && duration.duration_hours > 0 && (
-                            <div className="mt-2.5 bg-purple-50 border border-purple-100 rounded px-3 py-2 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 flex-shrink-0" />
-                                <span className="text-[10px] font-bold text-purple-800">{new Date(duration.expires_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric" })} tarihine kadar yayında kalacak</span>
-                            </div>
-                        )}
-                    </div>
-
                     {/* Başlık & Açıklama */}
                     <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">TALEP BAŞLIĞI & DETAYLI AÇIKLAMA</p>
+                        <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">TALEP BAŞLIĞI & DETAYLI AÇIKLAMA</p>
+                            <button type="button" onClick={onAiGenerate} disabled={generatingAi}
+                                    className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-purple-600 hover:text-purple-800 disabled:opacity-50 transition-colors">
+                                {generatingAi ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                                AI ile Oluştur
+                            </button>
+                        </div>
                         <div className="flex items-center gap-2 mb-1.5">
                             <input type="text" value={title} onChange={e => setTitle(e.target.value)}
                                    placeholder="Lokasyon seçince otomatik oluşur..."

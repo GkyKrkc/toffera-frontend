@@ -84,11 +84,25 @@ export function AuthProvider({ children }) {
   const isBuyer         = roles.includes("buyer")
   const isAdmin         = roles.includes("admin")
   const isPending       = user?.status === "pending"
+  // Hesap türü seçildi mi — bkz. backend User::hasCompletedProfile(),
+  // RequireAuth.jsx'in profil tamamlama yönlendirmesi.
+  const isProfileComplete = !!user?.profile_complete
+  // 2026-08-19 (Gökay'ın kararı): ticari (agent rolü verilmiş) bir hesap
+  // admin tarafından onaylanana (status='active') kadar Panelim/Portföyüm/
+  // Abonelik&Kontör/Profilim/Bayilik Başvurusu/Ayarlar gibi alanlara HİÇ
+  // giremesin — sitenin geri kalanını (market, ilan detayı vb.) serbestçe
+  // gezebilir, sadece talep/teklif veremez (bu zaten agent.approved
+  // middleware'iyle backend'de ayrıca korunuyor). Tek gerçek kaynak: agent
+  // rolü var VE status 'active' değil (incomplete=belge bekleniyor,
+  // pending=inceleniyor, rejected=reddedildi). Bkz. RequireAuth.jsx,
+  // Header.jsx (uyarı şeridi), AccountStatusPage.jsx.
+  const needsAgentApproval = isAgent && user?.status !== "active"
 
   return (
     <AuthContext.Provider value={{
       user, loading, login, logout, refreshUser,
-      isAuthenticated, isAgent, isBuyer, isAdmin, isPending,
+      isAuthenticated, isAgent, isBuyer, isAdmin, isPending, isProfileComplete,
+      needsAgentApproval,
       roles,
     }}>
       {children}

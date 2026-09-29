@@ -2,6 +2,8 @@ import { useState, useEffect } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/store/AuthContext"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import BuyerDashboard from "@/components/dashboard/BuyerDashboard"
 import AgentDashboard from "@/components/dashboard/AgentDashboard"
@@ -452,6 +454,7 @@ function GuideTab() {
 }
 
 export default function DashboardPage() {
+    usePageTitle("Panelim")
     const { user, isAuthenticated, isAgent, isBuyer, isAdmin, loading } = useAuth()
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
@@ -482,7 +485,7 @@ export default function DashboardPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -494,10 +497,10 @@ export default function DashboardPage() {
     if (!isAuthenticated) return null
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 <PanelHeader />
 

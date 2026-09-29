@@ -28,7 +28,7 @@
 import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
-import api from "@/lib/axios.js"
+import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
@@ -46,8 +46,8 @@ export default function RealEstateDemandPage() {
     // bilgisi de (form_schema, form_id) — vehicle/index.jsx ile AYNI desen.
     const [pageCategory, setPageCategory] = useState(null)
     useEffect(() => {
-        api.get("/categories")
-            .then(r => setPageCategory((r.data || []).find(c => c.slug === "gayrimenkul") || null))
+        getCategories()
+            .then(data => setPageCategory((data || []).find(c => c.slug === "gayrimenkul") || null))
             .catch(() => {})
     }, [])
     const rightWidgets = pageCategory?.right_widgets || []
@@ -58,9 +58,32 @@ export default function RealEstateDemandPage() {
     const statSchema = schema.filter(f => f.type !== "divider" && f.type !== "info_text")
     // Adım 1/Adım 2/Adım 3 ayrımı hâlâ VAR (bkz. FormShell step pill'leri,
     // form.jsx) — section adına göre şemadan FİLTRELENİYOR.
-    const step1Schema = schema.filter(f => f.section === "Lokasyon & Mülk Tipi")
-    const step2Schema = schema.filter(f => f.section === "Yapısal Özellikler")
-    const step3Schema = schema.filter(f => f.section === "Tapu & Finansman")
+    //
+    // 2026-08-30, Gökay isteği (vehicle/index.jsx'teki AYNI bug/fix — bkz.
+    // oradaki uzun not): section adları SABİT/HARDCODED string karşılaştırma
+    // yerine, şemadaki İLK ÜÇ "içerik" section'ının SIRASINA göre
+    // eşleştiriliyor — admin "Tanımlı Adımlar" pilinden section adını
+    // yeniden adlandırınca (ör. "Lokasyon & Mülk Tipi" → "Konum & Tip")
+    // alanlar artık KAYBOLMUYOR. "system_budget/system_duration" gibi
+    // SADECE sistem tipli alanlardan oluşan section'lar (bkz.
+    // budgetDurationSchema, form.jsx'te tip bazlı ayrı render ediliyor) bu
+    // sayıma DAHİL EDİLMEZ.
+    const SYSTEM_ONLY_TYPES = ["system_budget", "system_duration", "system_title", "system_description", "system_price", "system_eids"]
+    const contentSectionOrder = [...new Set(schema.map(f => (f.section || "").trim()).filter(Boolean))]
+        .filter(name => !schema.filter(f => (f.section || "").trim() === name).every(f => SYSTEM_ONLY_TYPES.includes(f.type)))
+    const step1Schema = schema.filter(f => (f.section || "").trim() === contentSectionOrder[0])
+    const step2Schema = schema.filter(f => (f.section || "").trim() === contentSectionOrder[1])
+    const step3Schema = schema.filter(f => (f.section || "").trim() === contentSectionOrder[2])
+    // Bütçe (system_budget) / Süre (system_duration) — 2026-08-30, Gökay
+    // isteği: eskiden Adım 3'te SABİT gösterilen bütçe/süre artık SADECE
+    // admin "Bütçe / Süre (Müşteri)" modülünü Gayrimenkul formuna gerçek
+    // bir alan olarak eklerse görünür (bkz. form.jsx budgetDurationSchema
+    // render'ı, vehicle/index.jsx'teki AYNI desen). Modül eklenmediyse
+    // aşağıdaki validateStep bunu YUMUŞAK (hasSystemBudget şartıyla) ele
+    // alır — canlı trafiği olan bu kategoriyi habersiz kilitlememek için.
+    const budgetEnabled = pageCategory?.budget_enabled !== false
+    const budgetDurationSchema = schema.filter(f => f.type === "system_budget" || f.type === "system_duration")
+    const hasSystemBudget = budgetDurationSchema.some(f => f.type === "system_budget")
 
     const f = useDemandForm({
         categorySlug: "gayrimenkul",
@@ -90,6 +113,7 @@ export default function RealEstateDemandPage() {
         uploadFile, setUploadFile, duration, setDurationHours,
         errors, setErrors, currentStep, submitting, submitted, result,
         resetForm, nextStep, prevStep, submit,
+        generatingAi, generateAiText,
     } = f
 
     const featuresRef = useRef(features); featuresRef.current = features
@@ -124,6 +148,15 @@ export default function RealEstateDemandPage() {
     const [descTouched, setDescTouched] = useState(false)
     const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
     const handleDescChange = value => { setDescTouched(true); setDesc(value) }
+
+    // "Başlık ve Açıklamayı AI ile Oluştur" — 2026-08-26, Gökay isteği
+    // (bkz. vehicle/index.jsx AYNI desen).
+    const handleAiGenerate = async () => {
+        await generateAiText("Gayrimenkul", statSchema)
+        setTitleTouched(true)
+        setDescTouched(true)
+    }
+
     useEffect(() => {
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription("Gayrimenkul", statSchema, features)
@@ -149,7 +182,7 @@ export default function RealEstateDemandPage() {
             if (!features.metrekare) e.metrekare = "Metrekare belirtmelisiniz."
         }
         if (step === 3) {
-            if (!maxBudget || Number(maxBudget) <= 0) e.maxBudget = "Maksimum bütçe girilmelidir."
+            if (budgetEnabled && hasSystemBudget && (!maxBudget || Number(maxBudget) <= 0)) { e.maxBudget = "Maksimum bütçe girilmelidir."; e.max_budget = "Maksimum bütçe girilmelidir." }
             if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
         }
         setErrors(e)
@@ -162,7 +195,7 @@ export default function RealEstateDemandPage() {
 
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -175,7 +208,7 @@ export default function RealEstateDemandPage() {
     if (submitted) {
         const konum = features.konum || {}
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <DemandSuccess
                     categoryLabel="Gayrimenkul talebiniz"
@@ -210,13 +243,10 @@ export default function RealEstateDemandPage() {
                     step1Schema={step1Schema}
                     step2Schema={step2Schema}
                     step3Schema={step3Schema}
+                    budgetDurationSchema={budgetDurationSchema}
                     formId={pageCategory?.form_id}
                     features={features} setFeature={setFeature}
                     maxBudget={maxBudget} setMaxBudget={setMaxBudget}
-                    budgetEnabled={pageCategory?.budget_enabled !== false}
-                    budgetLabel={pageCategory?.budget_label}
-                    budgetFormat={pageCategory?.budget_number_format}
-                    durationPresets={pageCategory?.duration_presets?.length ? pageCategory.duration_presets : undefined}
                     title={title} setTitle={handleTitleChange}
                     desc={desc} setDesc={handleDescChange}
                     duration={duration} setDurationHours={setDurationHours}
@@ -227,6 +257,8 @@ export default function RealEstateDemandPage() {
                     onNext={() => nextStep(validateStep)}
                     submitting={submitting}
                     onSubmit={submit}
+                    generatingAi={generatingAi}
+                    onAiGenerate={handleAiGenerate}
                 />
             }
             right={

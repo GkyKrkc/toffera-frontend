@@ -25,15 +25,17 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef, Suspense } from "react"
-import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check } from "lucide-react"
+import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react"
 import api from "@/lib/axios"
 import { fieldIconComponent } from "./fieldIcons.js"
 import DateRangeCalendar from "./DateRangeCalendar.jsx"
 import VehicleDamageMap from "./VehicleDamageMap.jsx"
+import EidsVerificationField from "@/components/portfolio/EidsVerificationField"
+import { normalizeOptions } from "./optionUtils.js"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
-const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "equipment_groups", "file", "date_range", "divider", "info_text", "system_duration", "system_title", "system_description"]
+const WIDE_TYPES = ["textarea", "radio", "checkbox", "toggle", "cascade", "component_status", "equipment_groups", "file", "date_range", "divider", "info_text", "system_duration", "system_title", "system_description", "system_eids"]
 
 // "Sistem alanları" — Bütçe/İlan Aktif Kalma Süresi/Talep Başlığı/Açıklama.
 // Admin bunları "Bütçe / Süre / Başlık" hazır modülüyle (bkz. admin
@@ -269,7 +271,17 @@ export function describeDynamicFieldValue(field, val) {
     const skip = ["divider", "info_text", "file", "system_budget", "system_duration", "system_title", "system_description", "system_price"]
     if (skip.includes(field.type)) return null
 
-    if (field.type === "checkbox" || field.type === "multiselect" || field.type === "equipment_groups") {
+    if (field.type === "checkbox" || field.type === "multiselect") {
+        // Saklanan değer artık (value/label ayrımından sonra) bir SABİT KOD
+        // olabilir ("2_el_arac" gibi) — ekrana kodu değil, o kodun O ANKİ
+        // etiketini basıyoruz (bkz. optionUtils.js). Eşleşme bulunamazsa
+        // (ör. seçenek admin panelden tamamen silinmiş) ham değer olduğu
+        // gibi gösterilir — sessizce kaybolmasındansa.
+        if (!Array.isArray(val) || !val.length) return null
+        const opts = normalizeOptions(field.options)
+        return val.map(v => opts.find(o => o.value === v)?.label ?? v).join(", ")
+    }
+    if (field.type === "equipment_groups") {
         return Array.isArray(val) && val.length ? val.join(", ") : null
     }
     if (field.type === "toggle") {
@@ -312,8 +324,13 @@ export function describeDynamicFieldValue(field, val) {
             ? `${num.toLocaleString("tr-TR")} ${field.currency_symbol || "₺"}`
             : String(val)
     }
-    // text/textarea/select/radio/email/url/time — değer zaten okunur bir
-    // metin (select/radio'da options'ın kendisi, bkz. dosya başı dokümanı).
+    if (field.type === "select" || field.type === "radio") {
+        // Saklanan değer artık sabit bir kod olabilir — o kodun O ANKİ
+        // etiketini bul (bkz. checkbox/multiselect dalındaki AYNI not).
+        const opts = normalizeOptions(field.options)
+        return opts.find(o => o.value === val)?.label ?? String(val).trim() ?? null
+    }
+    // text/textarea/email/url/time — değer zaten okunur bir metin.
     return String(val).trim() || null
 }
 
@@ -324,12 +341,22 @@ export function describeDynamicFieldValue(field, val) {
 // canlı doldurur. Kullanıcı bir kez elle değiştirdiğinde bu otomatik
 // doldurma o alan için durur — üretilen değer sadece bir "akıllı
 // varsayılan", zorunlu/tek seçenek değil.
-export function buildAutoTitleDescription(categoryName, schema, values) {
+// Doldurulmuş alanları {label, text} çiftlerine çevirir — hem
+// buildAutoTitleDescription (şablon-tabanlı, aşağıda) hem de "Başlık ve
+// Açıklamayı AI ile Oluştur" butonu (bkz. vehicle/form.jsx, realestate/
+// form.jsx, GenericDemandPage.jsx — backend'e AYNEN bu diziyi gönderirler,
+// bkz. AiDemandTextGenerator) TARAFINDAN paylaşılan tek kaynak.
+export function buildFeatureParts(schema, values) {
     const parts = []
     ;(schema || []).forEach(field => {
         const text = describeDynamicFieldValue(field, values?.[field.key])
         if (text) parts.push({ label: field.label, text })
     })
+    return parts
+}
+
+export function buildAutoTitleDescription(categoryName, schema, values) {
+    const parts = buildFeatureParts(schema, values)
 
     if (!categoryName) return { title: "", description: "" }
     if (!parts.length) return { title: `${categoryName} Talebi`, description: "" }
@@ -524,18 +551,21 @@ function fieldInputClass(hasError) {
     }`
 }
 
+// options: normalizeOptions() ile geçirilmiş [{value,label}] listesi —
+// isSelected/onToggle çağıranın verdiği KARŞILAŞTIRMA/YAZMA birimi
+// value'dur (opt.value), ekranda görünen opt.label'dır.
 function ChipGroup({ options, isSelected, onToggle }) {
     return (
         <div className="flex flex-wrap gap-1.5">
             {options.map(o => {
-                const sel = isSelected(o)
+                const sel = isSelected(o.value)
                 return (
-                    <button key={o} type="button" onClick={() => onToggle(o)}
+                    <button key={o.value} type="button" onClick={() => onToggle(o.value)}
                             className={`px-3 py-1.5 rounded text-[10px] font-bold border transition-all ${
                                 sel ? "bg-purple-700 text-white border-purple-700 shadow-sm"
                                     : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"
                             }`}>
-                        {o}
+                        {o.label}
                     </button>
                 )
             })}
@@ -557,13 +587,32 @@ function ChipGroup({ options, isSelected, onToggle }) {
 // düşüyordu, bkz. 2026-08-12). `source.options` bir NESNE ise (ör. Model→
 // Donanım, üst değere göre GRUPLANMIŞ liste, {"208":[...],"308":[...]})
 // üst değere göre arama yapılır — bu davranış DEĞİŞMEDİ.
-function cascadeStaticOptionsFor(level, parentValue) {
+// 2026-08-25 DÜZELTME, Gökay: "marka model ve donanım yıl seçiminden sonra
+// donanım kısmı çalışmıyor" — Yıl kademesi sonradan Model ile Donanım
+// arasına eklendiğinde (bkz. backend restructureVehicleCascadeAddYilLevel
+// migration'ı) Donanım'ın statik seçenek haritası HÂLÂ Model ADINA göre
+// anahtarlı bırakıldı (ör. {"208":[...],"A3":[...]}) — ama bu fonksiyon
+// SADECE "bir önceki kademe"nin (artık Yıl) değerine bakıyordu, o değer
+// haritada hiç anahtar olarak bulunmadığı için Donanım her zaman boş
+// dönüyordu. Artık TEK bir atanın değil, en yakından en uzağa TÜM
+// ataların değerlerine bakılıyor — haritanın anahtarlarından biriyle
+// eşleşen İLK ata bulunur (normal 2 kademeli senaryolarda bu zaten "bir
+// önceki kademe" ile aynı sonucu verir, davranış değişmez). Yıl gibi
+// araya sonradan eklenen, haritada hiç anahtarı olmayan bir kademe
+// böylece sessizce atlanmış olur.
+function cascadeStaticOptionsFor(level, ancestorValues) {
     const src = level.source?.options
     if (Array.isArray(src)) {
         return src.map(v => ({ value: v, label: v }))
     }
     const map = src && typeof src === "object" ? src : {}
-    return (map[parentValue] || []).map(v => ({ value: v, label: v }))
+    for (let i = ancestorValues.length - 1; i >= 0; i--) {
+        const candidate = ancestorValues[i]
+        if (candidate !== undefined && candidate !== "" && Object.prototype.hasOwnProperty.call(map, candidate)) {
+            return (map[candidate] || []).map(v => ({ value: v, label: v }))
+        }
+    }
+    return []
 }
 
 // Çoklu seçim kademeleri (ör. Mahalle) için — eski native <select multiple>
@@ -741,7 +790,16 @@ function CascadeField({ field, val, onChange, err }) {
                     const type = level.source?.type || "static"
                     const parentValue = parentValueFor(index)
                     const disabled = index > 0 && (parentValue === undefined || parentValue === "")
-                    const options = type === "api" ? (apiOptions[index] || []) : cascadeStaticOptionsFor(level, parentValue)
+                    // Statik kaynaklı kademeler için TÜM önceki kademelerin
+                    // değerleri (en yakından en uzağa) — bkz. yukarıdaki
+                    // cascadeStaticOptionsFor notu. "disabled" hâlâ SADECE bir
+                    // önceki kademeye bakıyor (kullanıcı akışı hep sırayla).
+                    const ancestorValues = []
+                    for (let i = 0; i < index; i++) {
+                        const raw = value[levels[i].key]
+                        ancestorValues.push(Array.isArray(raw) ? raw[0] : raw)
+                    }
+                    const options = type === "api" ? (apiOptions[index] || []) : cascadeStaticOptionsFor(level, ancestorValues)
                     const loading = !!apiLoading[index]
                     const levelVal = value[level.key]
 
@@ -1059,10 +1117,10 @@ function FileField({ field, val, onChange, err, formId }) {
     )
 }
 
-function renderField(field, values, onChange, errors, formId) {
+function renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi) {
     const val = values[field.key]
     const err = errors[field.key]
-    const options = field.options || []
+    const options = normalizeOptions(field.options)
 
     if (field.type === "cascade") {
         return <CascadeField key={field.key} field={field} val={val} onChange={onChange} err={err} />
@@ -1144,7 +1202,7 @@ function renderField(field, values, onChange, errors, formId) {
                     <select value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                             className={`appearance-none cursor-pointer ${fieldInputClass(err)}`}>
                         <option value="">{field.placeholder || "Seçin..."}</option>
-                        {options.map(o => <option key={o} value={o}>{o}</option>)}
+                        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                     <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 </div>
@@ -1183,7 +1241,7 @@ function renderField(field, values, onChange, errors, formId) {
                 <select multiple value={arr}
                         onChange={e => onChange(field.key, Array.from(e.target.selectedOptions).map(o => o.value))}
                         className={`${fieldInputClass(err)} h-24`}>
-                    {options.map(o => <option key={o} value={o}>{o}</option>)}
+                    {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
                 <p className="text-[9px] text-gray-400">Birden fazla seçmek için Ctrl/Cmd tuşunu basılı tutun.</p>
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
@@ -1346,6 +1404,49 @@ function renderField(field, values, onChange, errors, formId) {
         )
     }
 
+    if (field.type === "system_eids") {
+        // EİDS Yetki Doğrulama (Sistem) — 2026-08-19, Gökay: "hazır
+        // modüller içine bunu eklememişsin". Diğer sistem alanları gibi
+        // TEK bir düz değere değil, İKİ reserved key'e bridge olur: kodun
+        // kendisi field.key altında (modülde sabit "eids_code" — bkz.
+        // admin fieldModules.js "eids_verification" modülü), doğrulama
+        // durumu ise HER ZAMAN sabit "eids_verified" key'i altında (bkz.
+        // PortfolioCategoryFormPage.jsx mergedValues/mergedOnChange — price/
+        // title/description İLE AYNI desen, sadece bu tip ikinci bir
+        // reserved key daha kullanıyor). "eids_type" (values.eids_type) da
+        // sayfa tarafından enjekte edilen SALT OKUNUR üçüncü bir reserved
+        // key — hangi kök kategoriye (vasita/gayrimenkul) göre sorgu
+        // atılacağını EidsVerificationField'a söyler, kendisi hiç
+        // değiştirilmez (bkz. PortfolioCategoryFormPage.jsx category?.root_slug).
+        const eidsType = values.eids_type
+        if (eidsType !== "vasita" && eidsType !== "gayrimenkul") {
+            // Yanlış kategoriye eklenmiş (kök tipi taşıt/taşınmaz değil) —
+            // EİDS hiç zorunlu değil, admin'e formu düzeltmesi için net bir
+            // uyarı göster (backend zaten sadece bu iki kök tipte zorunlu
+            // tutuyor, bkz. PortfolioController::store()).
+            return (
+                <div key={field.key} className="flex flex-col gap-1 text-left">
+                    <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
+                    <div className="border rounded-sm p-3 border-gray-200 bg-gray-50 text-[10px] font-medium text-gray-500">
+                        Bu alan sadece kök kategorisi Vasıta ya da Gayrimenkul olan kategorilerde anlamlıdır — bu kategoride EİDS zorunlu değil.
+                    </div>
+                </div>
+            )
+        }
+        return (
+            <div key={field.key} className="flex flex-col gap-1 text-left">
+                <EidsVerificationField
+                    type={eidsType}
+                    code={val || ""}
+                    onCodeChange={v => onChange(field.key, v)}
+                    verified={!!values.eids_verified}
+                    onVerifiedChange={v => onChange("eids_verified", v)}
+                />
+                {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
+            </div>
+        )
+    }
+
     if (field.type === "system_duration") {
         const presets = field.duration_presets?.length ? field.duration_presets : DEFAULT_DURATION_PRESETS
         return (
@@ -1370,7 +1471,25 @@ function renderField(field, values, onChange, errors, formId) {
     if (field.type === "system_title") {
         return (
             <div key={field.key} className="flex flex-col gap-1 text-left sm:col-span-2">
-                <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
+                <div className="flex items-center justify-between gap-2">
+                    <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
+                    {/* "Başlık ve Açıklamayı AI ile Oluştur" — 2026-08-26, Gökay
+                        isteği. system_title/system_description modülünü kullanan
+                        kategorilerde (ör. kök "Vasıta" formu) eski sabit input/
+                        textarea bloğu hiç render EDİLMEDİĞİ için buton BURAYA,
+                        modülün kendi etiket satırına eklendi — bkz. vehicle/
+                        form.jsx, realestate/form.jsx, GenericDemandPage.jsx'teki
+                        AYNI butonun (hasSystemTitle false olan kategoriler için)
+                        eşdeğeri. onAiGenerate verilmemişse (bu bileşenin portföy
+                        tarafındaki gibi diğer kullanımlarında) hiçbir şey değişmez. */}
+                    {onAiGenerate && (
+                        <button type="button" onClick={onAiGenerate} disabled={generatingAi}
+                                className="flex-shrink-0 flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-purple-600 hover:text-purple-800 disabled:opacity-50 transition-colors">
+                            {generatingAi ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                            AI ile Oluştur
+                        </button>
+                    )}
+                </div>
                 <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
                 {err && <p className="text-[10px] text-red-600 font-bold">{err}</p>}
@@ -1508,7 +1627,7 @@ function StepBar({ groups, safeStep, onStepClick }) {
 // kenarına tam yaslamak için kullanılır. PortfolioCategoryPage.jsx
 // (px-5'lik modal içeriği) bu prop'u vermiyor — varsayılan davranış
 // (boşluksuz stil değişikliği yok) aynen korunuyor.
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false }) {
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false, onAiGenerate = undefined, generatingAi = false }) {
     const [currentStep, setCurrentStep] = useState(1)
     // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
     // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
@@ -1545,7 +1664,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
             <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                 {schema.filter(field => isFieldVisible(field, values)).map(field => (
                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
-                        {renderField(field, values, onChange, errors, formId)}
+                        {renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi)}
                     </div>
                 ))}
             </div>
@@ -1581,7 +1700,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                             <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                                 {fields.filter(field => isFieldVisible(field, values)).map(field => (
                                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
-                                        {renderField(field, values, onChange, errors, formId)}
+                                        {renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi)}
                                     </div>
                                 ))}
                             </div>
@@ -1627,7 +1746,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                 <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                     {group.fields.filter(field => isFieldVisible(field, values)).map(field => (
                         <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
-                            {renderField(field, values, onChange, mergedErrors, formId)}
+                            {renderField(field, values, onChange, mergedErrors, formId, onAiGenerate, generatingAi)}
                         </div>
                     ))}
                 </div>

@@ -11,11 +11,14 @@ import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import {
     ArrowLeft, CheckCircle, XCircle, ShieldCheck,
-    FileText, ChevronRight, Clock, Award, Eye,
+    FileText, Clock, Award, Eye,
     X, Star, MapPin, Activity, Video, Heart, History, MessageSquare,
     AlertTriangle, Package,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
 import api from "@/lib/axios"
@@ -129,6 +132,7 @@ function PremiumGallery({ images, onZoom }) {
 
 // ── Ana sayfa ─────────────────────────────────────────────────
 export default function OfferDetailPage() {
+    usePageTitle("Teklif Detayı")
     const { demandId, offerId } = useParams()
     const navigate = useNavigate()
     const { user } = useAuth()
@@ -270,7 +274,7 @@ export default function OfferDetailPage() {
     }
 
     if (loading) return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -279,7 +283,7 @@ export default function OfferDetailPage() {
         </div>
     )
     if (!loading && !offer) return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
             <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-gray-400">
                 <div className="w-7 h-7 border-2 border-gray-300 border-t-transparent rounded-full" />
@@ -291,22 +295,16 @@ export default function OfferDetailPage() {
     )
 
     return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
-            <div className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb — /demands/create/vehicle (DemandLayout.jsx) ile aynı stil */}
-                <nav className="flex items-center gap-2 text-[10px] sm:text-xs font-bold text-gray-400 mb-6 flex-wrap" aria-label="Breadcrumb">
-                    <button onClick={() => navigate("/")} className="hover:text-purple-700 transition-colors">Ana Sayfa</button>
-                    <ChevronRight size={10} />
-                    <button onClick={() => navigate("/market")} className="hover:text-purple-700 transition-colors">Pazaryeri</button>
-                    <ChevronRight size={10} />
-                    <button onClick={() => navigate(`/market/${demandId}`)} className="hover:text-purple-700 transition-colors truncate max-w-[160px]">
-                        {demand?.title || `İlan #${demandId}`}
-                    </button>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">Teklif Detayı</span>
-                </nav>
+                <Breadcrumb items={[
+                    { label: "Ana Sayfa", onClick: () => navigate("/") },
+                    { label: "Pazaryeri", onClick: () => navigate("/market") },
+                    { label: demand?.title || `İlan #${demandId}`, onClick: () => navigate(`/market/${demandId}`) },
+                    { label: "Teklif Detayı" },
+                ]} />
 
                 {/* Üst bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">

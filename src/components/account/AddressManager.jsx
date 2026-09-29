@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react"
 import {
     MapPin, Plus, Trash2, CheckCircle, Edit2,
-    Home, Briefcase, Star, Loader2
+    Home, Briefcase, Star, Loader2, Navigation
 } from "lucide-react"
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
+import { useAuth } from "@/store/AuthContext"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import LocationSelect from "@/components/ui/LocationSelect"
+import LocationPinPicker from "./LocationPinPicker.jsx"
 
 const ADDRESS_TITLE_PRESETS = ["Ev", "İş", "Anne Evi", "Yazlık", "Diğer"]
 
@@ -151,8 +153,9 @@ function AddressForm({ initial, onSave, onCancel }) {
 }
 
 // ── Adres Kartı ──────────────────────────────────────────────
-function AddressCard({ address, onEdit, onDelete, onSetDefault }) {
+function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinButton }) {
     const [deleting, setDeleting] = useState(false)
+    const hasPin = address.lat != null && address.lng != null
 
     const handleDelete = async () => {
         if (!confirm(`"${address.title}" adresini silmek istediğinizden emin misiniz?`)) return
@@ -182,10 +185,21 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault }) {
                   Varsayılan
                 </span>
                             )}
+                            {showPinButton && hasPin && (
+                                <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                    <Navigation size={9} /> Haritada işaretli
+                                </span>
+                            )}
                         </div>
                         <p className="text-xs text-gray-500 font-medium mt-1 leading-relaxed">{formatted}</p>
                         {address.full_address && (
                             <p className="text-[10px] text-gray-400 font-medium mt-1 leading-relaxed">{address.full_address}</p>
+                        )}
+                        {showPinButton && (
+                            <button onClick={() => onPin(address)}
+                                    className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-purple-600 hover:text-purple-800 uppercase tracking-wider">
+                                <MapPin size={11} /> {hasPin ? "Konumu Güncelle" : "Haritada İşaretle"}
+                            </button>
                         )}
                     </div>
                 </div>
@@ -215,10 +229,15 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault }) {
 // ── Ana Bileşen ──────────────────────────────────────────────
 export default function AddressManager() {
     const toast = useToast()
+    const { isAgent } = useAuth()
     const [addresses, setAddresses] = useState([])
     const [loading, setLoading] = useState(true)
     const [showForm, setShowForm] = useState(false)
     const [editing, setEditing] = useState(null) // null = yeni, obj = düzenleme
+    // Haritada konum işaretleme — SADECE uzman/galerici hesaplarda anlamlı
+    // (bkz. LocationPinPicker.jsx, backend DealersMapController). Bireysel
+    // kullanıcılar için bu buton hiç gösterilmiyor.
+    const [pinTarget, setPinTarget] = useState(null)
 
     useEffect(() => { fetchAddresses() }, [])
 
@@ -324,9 +343,22 @@ export default function AddressManager() {
                             onEdit={handleEdit}
                             onDelete={handleDelete}
                             onSetDefault={handleSetDefault}
+                            onPin={setPinTarget}
+                            showPinButton={isAgent && address.is_default}
                         />
                     ))}
                 </div>
+            )}
+
+            {pinTarget && (
+                <LocationPinPicker
+                    address={pinTarget}
+                    onClose={() => setPinTarget(null)}
+                    onSaved={(updated) => {
+                        setAddresses(prev => prev.map(a => a.id === updated.id ? { ...a, ...updated } : a))
+                        setPinTarget(null)
+                    }}
+                />
             )}
         </div>
     )

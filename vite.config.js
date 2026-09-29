@@ -25,6 +25,26 @@ export default defineConfig({
   },
   build: {
     reportCompressedSize: false, // Gzip boyutlarını hesaplamayı kapatır
-    chunkSizeWarningLimit: 1000  // Uyarı limitini biraz yükseltebilirsiniz
+    chunkSizeWarningLimit: 1000, // Uyarı limitini biraz yükseltebilirsiniz
+    rollupOptions: {
+      output: {
+        // 2026-08-24, Gökay: "Türkiye geneline aç" öncesi performans
+        // denetimi — sayfalar zaten route bazlı lazy() ile code-split
+        // ediliyor (Vite bunları otomatik olarak paylaşılan chunk'lara
+        // ayırıyor, doğrulandı). Buradaki tek ek kazanç: react/react-dom/
+        // react-router-dom HER sayfada kullanılan, deploy'dan deploy'a
+        // neredeyse hiç değişmeyen kütüphaneler — kendi sabit "vendor-react"
+        // chunk'ına ayrılınca, uygulama kodun değiştiği her deploy'da
+        // kullanıcının tarayıcısı bu chunk'ı YENİDEN İNDİRMEK zorunda
+        // kalmıyor (uzun ömürlü tarayıcı cache'i sayesinde). leaflet/echo
+        // gibi ağır ama sadece belirli sayfalarda kullanılan kütüphaneler
+        // BİLEREK burada zorlanmadı — onlar zaten sadece ilgili lazy
+        // route'un chunk'ında yükleniyor, elle vendor'a almak onları
+        // GEREKSİZ YERE her sayfada indirilecek hale getirirdi.
+        manualChunks: {
+          "vendor-react": ["react", "react-dom", "react-router-dom"],
+        },
+      },
+    },
   }
 })

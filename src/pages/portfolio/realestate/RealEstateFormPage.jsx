@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
 import {
-    Building2, ChevronRight, Save, ArrowLeft,
+    Building2, Save, ArrowLeft,
     ChevronDown, Loader2, MapPin, AlertCircle,
 } from "lucide-react"
 // KATEGORİ: eskiden kaydederken backend'e sabit "type: gayrimenkul" gönderiliyordu
@@ -19,6 +19,7 @@ import {
 // kullanılıyor (Kategori & Mülk Türü / Konum / Fiyat & Yayın) — iki portföy
 // formunun da aynı yapıdan okunması ve bakımının kolay olması için.
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -29,6 +30,8 @@ import PortfolioMediaWidget from "@/components/portfolio/PortfolioMediaWidget"
 import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
+import EidsVerificationField from "@/components/portfolio/EidsVerificationField"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 
 const STATUS_OPTIONS = [
     { value: "available", label: "Satışta" },
@@ -95,6 +98,9 @@ export default function RealEstateFormPage() {
     const [loadingItem, setLoadingItem] = useState(isEdit)
     const [currentStep, setCurrentStep] = useState(1)
     const [errors, setErrors] = useState({})
+    // EİDS — bkz. VehicleFormPage.jsx'teki aynı not (2026-08-19, Gökay).
+    const [eidsCode, setEidsCode] = useState("")
+    const [eidsVerified, setEidsVerified] = useState(false)
 
     // ── Kategori seçimi (VehicleFormPage ile aynı mantık) ──
     const [categories, setCategories] = useState([])
@@ -249,6 +255,11 @@ export default function RealEstateFormPage() {
 
     const handleSubmit = async () => {
         if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selectedCategory || !emlakTipi ? 1 : 3); return }
+        if (!isEdit && !eidsVerified) {
+            toast({ message: "İlanı yayınlamadan önce EİDS yetki kodunu doğrulamanız gerekiyor.", type: "error" })
+            setCurrentStep(3)
+            return
+        }
         setSaving(true)
         try {
             const district = [loc.selectedNeighborhood?.name, loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
@@ -257,6 +268,8 @@ export default function RealEstateFormPage() {
                 // başındaki not — artık seçilen gerçek yaprak kategori.
                 category_id: selectedCategory.id,
                 ...form,
+                // EİDS — bkz. VehicleFormPage.jsx handleSubmit'teki aynı not.
+                ...(isEdit ? {} : { eids_code: eidsCode }),
                 price: form.price || null,
                 district: district || null,
                 features: {
@@ -286,7 +299,7 @@ export default function RealEstateFormPage() {
 
     if (!pageWidgetsLoaded || loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
@@ -296,20 +309,16 @@ export default function RealEstateFormPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb — grid'in ÜSTÜNDE, tam genişlikte (VehicleFormPage
-                    ile aynı mimari — başlık artık FormShell'in kendi header'ında). */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to="/portfolio" className="hover:text-amber-600 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <Link to="/portfolio/realestate" className="hover:text-amber-600 transition-colors">Gayrimenkul</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Gayrimenkul"}</span>
-                </div>
+                <Breadcrumb items={[
+                    { label: "Portföy", to: "/portfolio" },
+                    { label: "Gayrimenkul", to: "/portfolio/realestate" },
+                    { label: isEdit ? "Düzenle" : "Yeni Gayrimenkul" },
+                ]} />
 
                 {/* PageGrid'e taşındı — VehicleFormPage ile AYNI gerekçe/oranlar
                     (bkz. o dosyadaki doküman notu). */}
@@ -499,8 +508,18 @@ export default function RealEstateFormPage() {
                                                 </div>
                                             </div>
 
+                                            {!isEdit && (
+                                                <EidsVerificationField
+                                                    type="gayrimenkul"
+                                                    code={eidsCode}
+                                                    onCodeChange={setEidsCode}
+                                                    verified={eidsVerified}
+                                                    onVerifiedChange={setEidsVerified}
+                                                />
+                                            )}
+
                                             <div className="pt-4 border-t border-gray-100">
-                                                <button type="button" onClick={handleSubmit} disabled={saving}
+                                                <button type="button" onClick={handleSubmit} disabled={saving || (!isEdit && !eidsVerified)}
                                                         className="w-full flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
                                                     {saving
                                                         ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</>

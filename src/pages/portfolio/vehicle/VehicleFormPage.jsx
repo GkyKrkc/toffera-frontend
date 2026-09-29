@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react"
-import { useNavigate, useParams, Link } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 import {
-    Car, ChevronRight, Save, ChevronDown, Loader2,
+    Car, Save, ChevronDown, Loader2,
     RefreshCw, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -14,6 +15,8 @@ import FormShell from "@/pages/demands/_shared/FormShell"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
 import DynamicCategoryFields from "@/components/category/DynamicCategoryFields"
+import EidsVerificationField from "@/components/portfolio/EidsVerificationField"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 // Bu form artık talep tarafındaki (demands/create/vehicle → 2. El Araç Talebi)
 // formla AYNI kaynaktan besleniyor: marka/model/yıl, KM, yakıt, vites, renk,
 // boya/değişen sınıfı ve seçenek metinleri buradan geliyor. Amaç: talep ile
@@ -155,6 +158,11 @@ export default function VehicleFormPage() {
     const [loadingItem, setLoadingItem] = useState(isEdit)
     const [currentStep, setCurrentStep] = useState(1)
     const [errors, setErrors] = useState({})
+    // EİDS (Elektronik İlan Doğrulama Sistemi) — 2026-08-19, Gökay'ın kararı.
+    // isEdit'te (zaten yayında/onaylı olabilecek bir kayıt) tekrar zorunlu
+    // tutmuyoruz — sadece YENİ ilan oluştururken şart (bkz. handleSubmit).
+    const [eidsCode, setEidsCode] = useState("")
+    const [eidsVerified, setEidsVerified] = useState(false)
 
     // ── Adım 0: kategori seçimi ──────────────────────────────────
     // categories: kullanıcının hesap grubuna admin panelden atanmış, GERÇEK
@@ -367,6 +375,11 @@ export default function VehicleFormPage() {
     const handleSubmit = async () => {
         if (!selectedCategory) { toast({ message: "Önce bir kategori seçmelisiniz.", type: "error" }); return }
         if (!validateStep(1) || !validateStep(3)) { setCurrentStep(!selBrand || !form.features.yil || (!isSifir && !form.features.km) ? 1 : 3); return }
+        if (!isEdit && !eidsVerified) {
+            toast({ message: "İlanı yayınlamadan önce EİDS yetki kodunu doğrulamanız gerekiyor.", type: "error" })
+            setCurrentStep(3)
+            return
+        }
         setSaving(true)
         try {
             // "marka_model_donanim" sadece FORM İÇİ (cascade) gösterim amaçlı —
@@ -382,6 +395,10 @@ export default function VehicleFormPage() {
                 // kategori gönderiliyor.
                 category_id: selectedCategory.id,
                 ...form,
+                // EİDS — yeni ilanlarda zorunlu (bkz. handleSubmit üstündeki
+                // kontrol); backend PortfolioController::store() bu kodu
+                // sunucu tarafında yeniden doğruluyor.
+                ...(isEdit ? {} : { eids_code: eidsCode }),
                 price: form.price || null,
                 district: loc.selectedProvince?.name
                     ? [loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
@@ -418,7 +435,7 @@ export default function VehicleFormPage() {
     // göstermemek için genel yükleniyor ekranını uzatıyoruz.
     if (!pageWidgetsLoaded || loadingItem || (isEdit && (categoriesLoading || !selectedCategory))) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -428,20 +445,16 @@ export default function VehicleFormPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb — grid'in ÜSTÜNDE, tam genişlikte (liste sayfaları
-                    ve RealEstateFormPage ile aynı mimari). */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to="/portfolio" className="hover:text-purple-700 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <Link to="/portfolio/vehicle" className="hover:text-purple-700 transition-colors">Vasıta</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">{isEdit ? "Düzenle" : "Yeni Araç"}</span>
-                </div>
+                <Breadcrumb items={[
+                    { label: "Portföy", to: "/portfolio" },
+                    { label: "Vasıta", to: "/portfolio/vehicle" },
+                    { label: isEdit ? "Düzenle" : "Yeni Araç" },
+                ]} />
 
                 {/* PageGrid'e taşındı — DemandLayout/VehicleListPage ile AYNI
                     ortak grid iskeleti (bkz. PageGrid.jsx). Eski md:grid-cols-4/
@@ -686,8 +699,18 @@ export default function VehicleFormPage() {
                                                 </div>
                                             </div>
 
+                                            {!isEdit && (
+                                                <EidsVerificationField
+                                                    type="vasita"
+                                                    code={eidsCode}
+                                                    onCodeChange={setEidsCode}
+                                                    verified={eidsVerified}
+                                                    onVerifiedChange={setEidsVerified}
+                                                />
+                                            )}
+
                                             <div className="pt-4 border-t border-gray-100">
-                                                <button type="button" onClick={handleSubmit} disabled={saving}
+                                                <button type="button" onClick={handleSubmit} disabled={saving || (!isEdit && !eidsVerified)}
                                                         className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
                                                     {saving
                                                         ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</>

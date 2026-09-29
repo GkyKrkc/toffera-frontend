@@ -25,11 +25,10 @@
 import { useState, useEffect } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import {
-    Tag, CheckCircle, Loader2, AlertCircle, Zap, ShieldCheck,
+    Tag, CheckCircle, Loader2, AlertCircle, Zap, ShieldCheck, Sparkles,
 } from "lucide-react"
-import api from "@/lib/axios.js"
+import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
-import { DURATION_PRESETS } from "@/pages/demands/_shared/demandFormUtils"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
@@ -51,9 +50,9 @@ export default function GenericDemandPage() {
     useEffect(() => {
         setCategoryLoading(true)
         setNotFound(false)
-        api.get("/categories")
-            .then(r => {
-                const found = findCategoryBySlug(r.data || [], categorySlug)
+        getCategories()
+            .then(data => {
+                const found = findCategoryBySlug(data || [], categorySlug)
                 if (!found) { setNotFound(true); return }
                 // Zengin formu olan kategoriler kendi özel sayfalarına aittir —
                 // biri doğrudan bu URL'e gelirse doğru sayfaya yönlendir.
@@ -82,23 +81,17 @@ export default function GenericDemandPage() {
     // gösteriyor — "{kategori} ÖZELLİKLERİ" üst başlığı bu durumda
     // tekrarlı/gereksiz görünüyordu, sadece o zaman gizleniyor.
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
-    // Bütçe/İlan Süresi — eskiden TÜM kategorilerde sabit, aynı
-    // seçeneklerle gösterilen bloklardı. Artık formun (bkz.
-    // backend DynamicForm::$budget_enabled vb.) "hazır modül" ayarlarına
-    // göre kategori bazında açılıp kapanabiliyor / özelleştirilebiliyor —
-    // form bağlı değilse (category.form_*  alanları yoksa) eski sabit
-    // davranışla birebir aynı: hepsi açık, varsayılan süre listesi.
+    // Bütçe — category.budget_enabled bazı kategorilerde bütçeyi tamamen
+    // KAPATABİLİYOR (bkz. admin DemandSettingsEditor.jsx) — bu, "modül
+    // eklendi mi" sorusundan AYRI bir anahtar, o yüzden hâlâ okunuyor
+    // (validateBeforeSubmit'te kullanılıyor). 2026-08-26, Gökay isteği
+    // ("kaldıralım, admin panelden eklenecek"): Bütçe Limiti ve İlan Aktif
+    // Kalma Süresi'nin eski SABİT yedek blokları (system_budget/
+    // system_duration modülü eklenmediğinde gösterilen) TAMAMEN kaldırıldı
+    // — bkz. aşağıdaki JSX notu. Artık bütçe/süre SADECE admin'in "Bütçe /
+    // Süre (Müşteri)" modülünü forma gerçek bir alan olarak eklemesiyle
+    // toplanabiliyor.
     const budgetEnabled = category?.budget_enabled !== false
-    const budgetFormat = category?.budget_number_format === "decimal" ? "decimal" : "integer"
-    const durationPresets = category?.duration_presets?.length ? category.duration_presets : DURATION_PRESETS
-    // Admin artık Bütçe/Süre/Başlık/Açıklama'yı "Bütçe / Süre / Başlık"
-    // hazır modülüyle GERÇEK form elemanı olarak (schema içine, istediği
-    // adıma/genişlikte) ekleyebiliyor (bkz. admin fieldModules.js). Bu
-    // durumda aşağıdaki eski SABİT bloklar gizlenir — aksi halde aynı alan
-    // iki kez görünürdü. Modül kullanılmayan kategorilerde hiçbir şey
-    // değişmez (eski davranış birebir korunur).
-    const hasSystemBudget = schema.some(sf => sf.type === "system_budget")
-    const hasSystemDuration = schema.some(sf => sf.type === "system_duration")
     const hasSystemTitle = schema.some(sf => sf.type === "system_title")
     // Sihirbaz (wizard) aktifken gönder butonu her adımda görünüyordu —
     // DynamicCategoryFields kendi adım state'ini KENDİ İÇİNDE tuttuğu için
@@ -120,12 +113,13 @@ export default function GenericDemandPage() {
         maxBudget, setMaxBudget, title, setTitle, desc, setDesc,
         duration, setDurationHours,
         errors, setErrors, submitting, submitted, result,
-        submit, toast,
+        submit, toast, generatingAi, generateAiText,
     } = f
 
     // DynamicCategoryFields generic "values[key] / onChange(key, val)"
-    // sözleşmesiyle konuşur — Bütçe/Süre/Başlık/Açıklama için (bkz.
-    // yukarıdaki hasSystemBudget vb.) bu köprü, rezerve anahtarları
+    // sözleşmesiyle konuşur — Bütçe/Süre/Başlık/Açıklama modül alanları
+    // (system_budget/system_duration/system_title/system_description) için
+    // bu köprü, rezerve anahtarları
     // (max_budget, duration_hours, title, description) "features" yerine
     // bu sayfanın kendi ilgili state/setter'ına yönlendirir — veri hâlâ
     // demands tablosunun ilk sınıf kolonlarına gidiyor, sadece NEREDE
@@ -161,7 +155,35 @@ export default function GenericDemandPage() {
     const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
     const handleDescChange = value => { setDescTouched(true); setDesc(value) }
 
+    // "Başlık ve Açıklamayı AI ile Oluştur" — 2026-08-26, Gökay isteği.
+    // Üretilen metin de "elle düzenlenmiş" sayılır (titleTouched/descTouched
+    // true) — aksi halde bir sonraki alan değişikliğinde yukarıdaki şablon-
+    // tabanlı useEffect AI'ın ürettiği metnin üzerine sessizce yazardı.
+    const handleAiGenerate = async () => {
+        await generateAiText(category?.name, visibleStatSchema)
+        setTitleTouched(true)
+        setDescTouched(true)
+    }
+
+    // BUG (2026-08-26, Gökay: "modül olarak eklenmediği zaman hazır bir
+    // şablon mı devreye giriyor") — bu efekt eskiden hasSystemTitle'a hiç
+    // bakmadan çalışıyordu: admin "Başlık & Açıklama" modülünü forma HİÇ
+    // eklemese bile, title/desc state'i (ki submit() BUNU gönderiyor, bkz.
+    // useDemandForm.js) sessizce buildAutoTitleDescription/
+    // buildTitleFromTemplate ile dolduruluyor ve talep OLUŞTURULUYORDU —
+    // aşağıdaki `!hasSystemTitle` bloğu görünür olduğu için kullanıcı bunu
+    // GÖRÜP DÜZENLEYEBİLİYORDU aslında, ama admin'in isteği net: başlık/
+    // açıklama SADECE gerçek modülden gelmeli, "arka planda hazır bir
+    // şablon" fikri tamamen iptal. `hasSystemTitle` false iken artık bu
+    // efekt HİÇ ÇALIŞMIYOR — kutu boş başlar, kullanıcı kendi yazmadıkça
+    // hiçbir otomatik/şablon metin ATANMAZ (tıpkı uzman/portföy tarafında
+    // zaten böyle olduğu gibi, bkz. PortfolioCategoryFormPage.jsx). Modül
+    // GERÇEKTEN eklenmişse (hasSystemTitle true) akıllı ön-doldurma
+    // (auto/template) AYNEN eskisi gibi çalışmaya devam eder — bu davranış
+    // Gökay'ın şikayetinin KONUSU değil, sadece modül HİÇ yokken sessizce
+    // veri üretilmesi iptal edildi.
     useEffect(() => {
+        if (!hasSystemTitle) return
         if (titleTouched && descTouched) return
         const auto = buildAutoTitleDescription(category?.name, visibleStatSchema, mergedValues)
         // Admin "İlan Başlığı Şablonu"nda alan seçtiyse (bkz. admin
@@ -173,7 +195,7 @@ export default function GenericDemandPage() {
         if (!titleTouched && nextTitle && nextTitle !== title) setTitle(nextTitle)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [JSON.stringify(mergedValues), category?.name, titleTouched, descTouched])
+    }, [JSON.stringify(mergedValues), category?.name, titleTouched, descTouched, hasSystemTitle])
 
     const mergedOnChange = (key, value) => {
         if (key === "max_budget") { setMaxBudget(value); return }
@@ -205,7 +227,7 @@ export default function GenericDemandPage() {
 
     if (authLoading || categoryLoading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -216,7 +238,7 @@ export default function GenericDemandPage() {
 
     if (notFound || !category) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex-1 flex items-center justify-center px-4">
                     <div className="max-w-sm w-full bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
@@ -235,7 +257,7 @@ export default function GenericDemandPage() {
 
     if (submitted) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <DemandSuccess
                     categoryLabel={`${category.name} talebiniz`}
@@ -295,60 +317,36 @@ export default function GenericDemandPage() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed />
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} />
                             </div>
                         )}
 
-                        {budgetEnabled && !hasSystemBudget && (
-                            <div>
-                                <SectionHeader>BÜTÇE LİMİTİ</SectionHeader>
-                                <div className="flex flex-col gap-1 text-left max-w-xs">
-                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{category.budget_label || "Maksimum Bütçe"} <span className="text-red-500">*</span></label>
-                                    <div className="relative">
-                                        {/* budget_number_format "decimal" ise virgüllü/kuruşlu giriş
-                                            serbest bırakılır — bu durumda binlik ayraçlı gösterim
-                                            YAPILMAZ (yazarken imleç sıçraması/yanlış yuvarlama
-                                            olmasın diye, bkz. DynamicCategoryFields.jsx number
-                                            alanındaki AYNI "decimal ham, currency ayraçlı" ayrımı).
-                                            Varsayılan "integer" formatta davranış eskisiyle BİREBİR
-                                            AYNI. */}
-                                        <input type="text" inputMode={budgetFormat === "decimal" ? "decimal" : "numeric"}
-                                               value={budgetFormat === "decimal" ? (maxBudget || "") : (maxBudget ? Number(maxBudget).toLocaleString("tr-TR") : "")}
-                                               onChange={e => {
-                                                   const raw = budgetFormat === "decimal"
-                                                       ? e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1")
-                                                       : e.target.value.replace(/[^0-9]/g, "")
-                                                   setMaxBudget(raw)
-                                               }}
-                                               placeholder={budgetFormat === "decimal" ? "ör. 15000.50" : "ör. 15.000"}
-                                               className={`w-full px-3 py-2.5 pr-8 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.maxBudget ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
-                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
-                                    </div>
-                                    {errors.maxBudget && <p className="text-[10px] text-red-600 font-bold">{errors.maxBudget}</p>}
-                                </div>
-                            </div>
-                        )}
-
-                        {!hasSystemDuration && (
-                            <div>
-                                <SectionHeader>İLAN AKTİF KALMA SÜRESİ</SectionHeader>
-                                <div className="flex gap-2">
-                                    {durationPresets.map(({ label, hrs }) => {
-                                        const sel = duration.duration_hours === hrs
-                                        return (
-                                            <button key={hrs} type="button" onClick={() => setDurationHours(hrs)}
-                                                    className={`flex-1 py-1.5 rounded text-[10px] font-bold border transition-all ${sel ? "bg-purple-700 text-white border-purple-700 shadow-sm" : "bg-gray-50 text-gray-700 border-gray-200 hover:border-purple-300 hover:bg-purple-50"}`}>
-                                                {label}
-                                            </button>
-                                        )
-                                    })}
-                                </div>
-                            </div>
-                        )}
+                        {/* BÜTÇE LİMİTİ ve İLAN AKTİF KALMA SÜRESİ — 2026-08-26, Gökay
+                            isteği: "kaldıralım, admin panelden eklenecek". Eskiden
+                            system_budget/system_duration modülü forma eklenmediyse
+                            burada SABİT bir yedek blok gösteriliyordu (aynen Başlık
+                            & Açıklama'nın eski davranışı gibi). O yedek bloklar
+                            TAMAMEN kaldırıldı — bütçe/süre artık SADECE admin'in
+                            "Bütçe / Süre (Müşteri)" modülünü (bkz. fieldModules.js
+                            "demand_settings") forma GERÇEK bir alan olarak eklemesiyle
+                            görünür. Modül eklenmezse (ve budgetEnabled/duration için
+                            bir kaçış yolu yoksa) validateBeforeSubmit'teki zorunluluk
+                            kontrolleri (maxBudget/duration.expires_at) her zaman
+                            başarısız olur — bu BİLEREK böyle: admin'in modülü unutup
+                            unutmadığını DynamicFormBuilderPage.jsx'teki uyarı bandı
+                            (bkz. customerHasBudgetModule/customerHasDurationModule)
+                            yayına almadan ÖNCE yakalasın diye. */}
 
                         {!hasSystemTitle && (
                             <div>
-                                <SectionHeader>TALEP BAŞLIĞI & AÇIKLAMA</SectionHeader>
+                                <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-gray-100">
+                                    <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500">TALEP BAŞLIĞI & AÇIKLAMA</p>
+                                    <button type="button" onClick={handleAiGenerate} disabled={generatingAi}
+                                            className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-purple-600 hover:text-purple-800 disabled:opacity-50 transition-colors">
+                                        {generatingAi ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                                        AI ile Oluştur
+                                    </button>
+                                </div>
                                 <input type="text" value={title} onChange={e => handleTitleChange(e.target.value)}
                                        placeholder={`${category.name} arıyorum`}
                                        className={`w-full px-2.5 py-2 bg-gray-50 border text-[11px] font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 mb-1.5 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />

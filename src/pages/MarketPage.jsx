@@ -6,7 +6,7 @@
 // Kart tıklanınca /market/:id (DemandDetailPage — henüz kurulmadı).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useCallback } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import {
     Search, X, Building2, Car,
     RefreshCw, ChevronDown, MapPin, Tag, Timer,
@@ -14,10 +14,14 @@ import {
     Eye, Filter, LayoutGrid, LayoutList,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import { useAuth } from "@/store/AuthContext"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import api from "@/lib/axios"
-import DynamicFilterPanel from "@/components/category/DynamicFilterPanel"
+import DynamicFilterPanel, { CollapsibleSection } from "@/components/category/DynamicFilterPanel"
+import LocationSelect from "@/components/ui/LocationSelect"
+import { CountdownInline } from "@/components/ui/Countdown.jsx"
 
 const SORT_OPTIONS = [
     { value: "latest", label: "En Yeni" },
@@ -28,44 +32,13 @@ const SORT_OPTIONS = [
 ]
 const PER_PAGE = 12
 
-// ── Geri Sayım ────────────────────────────────────────────────
-function useCountdown(expiresAt) {
-    const calc = () => {
-        if (!expiresAt) return null
-        const diff = new Date(expiresAt).getTime() - Date.now()
-        if (diff <= 0) return { expired: true, total: 0 }
-        return {
-            expired: false, total: diff,
-            d: Math.floor(diff / 86400000),
-            h: Math.floor((diff % 86400000) / 3600000),
-            m: Math.floor((diff % 3600000) / 60000),
-            s: Math.floor((diff % 60000) / 1000),
-        }
-    }
-    const [r, setR] = useState(calc)
-    useEffect(() => {
-        if (!expiresAt) return
-        const t = setInterval(() => setR(calc()), 1000)
-        return () => clearInterval(t)
-    }, [expiresAt])
-    return r
-}
-
+// Geri sayım artık proje genelinde TEK paylaşılan bileşen (bkz.
+// components/ui/Countdown.jsx, 2026-08-21 UX incelemesi notu — bu
+// sayfadaki rozet ÖNCEDEN "1g 9s 10d" formatındaydı; "d" hem dakika hem
+// gün kısaltmasıyla karışabiliyordu, Anasayfa/İl sayfasındaki
+// "1g 09:12:27" formatından da farklıydı).
 function TimerBadge({ expiresAt }) {
-    const r = useCountdown(expiresAt)
-    if (!r) return <span className="text-[9px] font-bold text-gray-400 flex items-center gap-0.5"><Timer size={9} />Süresiz</span>
-    if (r.expired) return <span className="text-[9px] font-bold text-red-500 flex items-center gap-0.5"><AlertTriangle size={9} />Doldu</span>
-    const isUrgent = r.total < 3 * 3600000
-    const parts = []
-    if (r.d > 0) parts.push(`${r.d}g`)
-    if (r.h > 0) parts.push(`${r.h}s`)
-    parts.push(`${String(r.m).padStart(2, "0")}d`)
-    if (r.d === 0) parts.push(`${String(r.s).padStart(2, "0")}sn`)
-    return (
-        <span className={`text-[9px] font-bold flex items-center gap-0.5 ${isUrgent ? "text-red-500 animate-pulse" : "text-gray-400"}`}>
-        <Timer size={9} />{parts.join(" ")}
-      </span>
-    )
+    return <CountdownInline expiresAt={expiresAt} className="text-[9px]" />
 }
 
 // ── Talep Kartı (grid) ──────────────────────────────────────────
@@ -186,7 +159,15 @@ function DemandListRow({ demand }) {
 }
 
 // ── Filtre Sol Kolon ────────────────────────────────────────────
-function FilterSidebar({ filters, setFilter, loc, clearFilters, hasActiveFilters, onRefresh }) {
+// 2026-08-23, Gökay: referans (sahibinden tarzı) sol filtre sidebar'ı —
+// "araç için filtre alanına sol tarafa bunlardan bırakabiliriz". Eskiden
+// Sıralama/Konum/Bütçe/Dinamik-alanlar 4 AYRI kart halindeydi; artık
+// Konum+Bütçe+dinamik alanlar TEK kartta, DynamicFilterPanel.jsx'teki AYNI
+// CollapsibleSection kabuğuyla (başlık+chevron+ayraç) gruplanıyor —
+// CityDemandsPage.jsx'teki "Filtrele" kartıyla BİREBİR aynı desen.
+// Sıralama BİLEREK ayrı/üstte kaldı: tekil seçimlik, anlık uygulanan bir
+// aksiyon, "filtreleme" akışının bir parçası değil.
+function FilterSidebar({ filters, setFilter, loc, clearFilters, hasActiveFilters, onRefresh, categoryFilterSchema, dynamicFilters, setDynamicFilters }) {
     return (
         <div className="space-y-4">
             <div className="bg-white border border-gray-200 rounded-sm p-4 shadow-sm">
@@ -201,39 +182,42 @@ function FilterSidebar({ filters, setFilter, loc, clearFilters, hasActiveFilters
             </div>
 
             <div className="bg-white border border-gray-200 rounded-sm p-4 shadow-sm">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-3">KONUM</p>
-                <div className="space-y-2">
-                    <div className="relative">
-                        <select value={loc.selectedProvince?.id || ""}
-                                onChange={e => { const p = loc.provinces.find(p => p.id === Number(e.target.value)); loc.setSelectedProvince(p || null) }}
-                                className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 cursor-pointer">
-                            <option value="">Tüm İller</option>
-                            {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                        </select>
-                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                    </div>
-                    <div className="relative">
-                        <select value={loc.selectedDistrict?.id || ""} disabled={!loc.selectedProvince}
-                                onChange={e => { const d = loc.districts.find(d => d.id === Number(e.target.value)); loc.setSelectedDistrict(d || null) }}
-                                className="w-full appearance-none px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 cursor-pointer disabled:opacity-40">
-                            <option value="">Tüm İlçeler</option>
-                            {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                        </select>
-                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                    </div>
-                </div>
-            </div>
+                {/* KONUM — 2026-08-20, Gökay isteği ("Tüm İlanlar" sayfası): il,
+                    ilçe, mahalle bazlı filtreleme. LocationSelect.jsx (demand
+                    oluşturma formlarındaki AYNI bileşen) yeniden kullanıldı —
+                    üç kademeli, birbirine bağlı (il seçilmeden ilçe, ilçe
+                    seçilmeden mahalle açılmaz) tekli seçim. Backend zaten
+                    il/ilce/mahalle parametrelerini destekliyor (bkz.
+                    DemandController::index — features JSON + district sütunu
+                    üzerinden eşleşiyor). */}
+                <CollapsibleSection title="Konum">
+                    <LocationSelect
+                        provinces={loc.provinces} districts={loc.districts} neighborhoods={loc.neighborhoods}
+                        selectedProvince={loc.selectedProvince} selectedDistrict={loc.selectedDistrict} selectedNeighborhood={loc.selectedNeighborhood}
+                        setSelectedProvince={loc.setSelectedProvince} setSelectedDistrict={loc.setSelectedDistrict} setSelectedNeighborhood={loc.setSelectedNeighborhood}
+                        loadingProv={loc.loadingProv} loadingDist={loc.loadingDist} loadingNeigh={loc.loadingNeigh}
+                        columns={1}
+                    />
+                </CollapsibleSection>
 
-            <div className="bg-white border border-gray-200 rounded-sm p-4 shadow-sm">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-gray-400 mb-3">BÜTÇE (₺)</p>
-                <div className="space-y-2">
-                    <input type="number" placeholder="Min bütçe" value={filters.min_budget}
-                           onChange={e => setFilter("min_budget")(e.target.value)}
-                           className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 transition-all placeholder:text-gray-400" />
-                    <input type="number" placeholder="Max bütçe" value={filters.max_budget}
-                           onChange={e => setFilter("max_budget")(e.target.value)}
-                           className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 transition-all placeholder:text-gray-400" />
-                </div>
+                <CollapsibleSection title="Bütçe (₺)">
+                    <div className="flex items-center gap-1.5">
+                        <input type="number" placeholder="Min" value={filters.min_budget}
+                               onChange={e => setFilter("min_budget")(e.target.value)}
+                               className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 transition-all placeholder:text-gray-400" />
+                        <span className="text-gray-300 text-[10px] flex-shrink-0">—</span>
+                        <input type="number" placeholder="Maks" value={filters.max_budget}
+                               onChange={e => setFilter("max_budget")(e.target.value)}
+                               className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 transition-all placeholder:text-gray-400" />
+                    </div>
+                </CollapsibleSection>
+
+                {/* Faz 4 — seçili kategorinin (Vasıta/Gayrimenkul) filterable=true
+                    alanları, artık AYNI kartın İÇİNDE, kendi bölüm başlıklarıyla
+                    (field.section) gösteriliyor — ayrı bir kart değil. */}
+                {categoryFilterSchema.length > 0 && (
+                    <DynamicFilterPanel schema={categoryFilterSchema} values={dynamicFilters} onChange={setDynamicFilters} bordered={false} className="p-0" />
+                )}
             </div>
 
             <div className="flex gap-2">
@@ -254,8 +238,17 @@ function FilterSidebar({ filters, setFilter, loc, clearFilters, hasActiveFilters
 
 // ── ANA SAYFA ─────────────────────────────────────────────────
 export default function MarketPage() {
+    usePageTitle("Talep Pazaryeri")
     const { isAgent } = useAuth()
     const loc = useTurkiyeLocation()
+    // 2026-08-24, Gökay: "kullanılabilirlik analizi" — header'daki genel
+    // arama kutusu hiçbir yere bağlı değildi (dekoratifti). Artık header
+    // buraya `/market?ara=...` ile yönlendiriyor (bkz. Header.jsx) — sayfa
+    // AÇILIRKEN bu URL parametresini okuyup filters.search'e aktarıyoruz.
+    // Sonrasında normal filtre state'i devam ediyor (URL'e geri YAZILMIYOR
+    // — bu sayfanın filtreleri zaten URL senkronizasyonlu değildi, mevcut
+    // davranış korunuyor, sadece GİRİŞ noktası eklendi).
+    const [searchParams] = useSearchParams()
 
     const [demands, setDemands] = useState([])
     const [loading, setLoading] = useState(true)
@@ -266,7 +259,7 @@ export default function MarketPage() {
     const [viewMode, setViewMode] = useState("grid")
 
     const [filters, setFilters] = useState({
-        search: "", category: "", sort: "latest", min_budget: "", max_budget: "",
+        search: searchParams.get("ara") || "", category: "", sort: "latest", min_budget: "", max_budget: "",
     })
     const setFilter = k => v => { setFilters(f => ({ ...f, [k]: v })); setPage(1) }
 
@@ -289,7 +282,13 @@ export default function MarketPage() {
             .catch(() => setCategoryFilterSchema([]))
     }, [filters.category])
 
-    const locationFilter = [loc.selectedDistrict?.name, loc.selectedProvince?.name].filter(Boolean).join(", ")
+    // İl/ilçe/mahalle — backend'in dedike parametreleri (bkz. Demand
+    // Controller::index: il/ilce/mahalle, features JSON + district sütunu
+    // üzerinden eşleşiyor). Eskiden tek bir serbest metin `district`
+    // string'i gönderilip `like` ile aranıyordu — 2026-08-20, Gökay'ın
+    // "Tüm İlanlar" sayfası isteğiyle (il, ilçe, mahalle ayrı filtre
+    // alanları) daha kesin eşleşen bu üç ayrı parametreye geçildi.
+    const hasLocationFilter = !!(loc.selectedProvince || loc.selectedDistrict || loc.selectedNeighborhood)
 
     const fetchDemands = useCallback(async (p = page) => {
         setLoading(true)
@@ -298,7 +297,9 @@ export default function MarketPage() {
                 page: p,
                 per_page: PER_PAGE,
                 ...Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== "")),
-                ...(locationFilter ? { district: locationFilter } : {}),
+                ...(loc.selectedProvince?.name ? { il: loc.selectedProvince.name } : {}),
+                ...(loc.selectedDistrict?.name ? { ilce: loc.selectedDistrict.name } : {}),
+                ...(loc.selectedNeighborhood?.name ? { mahalle: [loc.selectedNeighborhood.name] } : {}),
                 ...(Object.keys(dynamicFilters).length > 0 ? { filters: dynamicFilters } : {}),
             }
             const res = await api.get("/demands", { params })
@@ -307,10 +308,10 @@ export default function MarketPage() {
             setTotal(res.data.total || (res.data.data || res.data || []).length)
         } catch { setDemands([]) }
         finally { setLoading(false) }
-    }, [filters, locationFilter, dynamicFilters, page])
+    }, [filters, loc.selectedProvince, loc.selectedDistrict, loc.selectedNeighborhood, dynamicFilters, page])
 
-    useEffect(() => { setPage(1) }, [filters, locationFilter, dynamicFilters])
-    useEffect(() => { fetchDemands(page) }, [page, filters, locationFilter, dynamicFilters])
+    useEffect(() => { setPage(1) }, [filters, loc.selectedProvince, loc.selectedDistrict, loc.selectedNeighborhood, dynamicFilters])
+    useEffect(() => { fetchDemands(page) }, [page, filters, loc.selectedProvince, loc.selectedDistrict, loc.selectedNeighborhood, dynamicFilters])
 
     const clearFilters = () => {
         setFilters({ search: "", category: "", sort: "latest", min_budget: "", max_budget: "" })
@@ -319,12 +320,12 @@ export default function MarketPage() {
         setPage(1)
     }
 
-    const hasActiveFilters = !!(filters.search || filters.category || filters.min_budget || filters.max_budget || locationFilter)
+    const hasActiveFilters = !!(filters.search || filters.category || filters.min_budget || filters.max_budget || hasLocationFilter)
 
     return (
-        <div className="min-h-screen bg-gray-200 flex flex-col">
+        <div className="min-h-screen flex flex-col">
             <Header />
-            <div className="max-w-[1200px] mx-auto w-full px-4 py-8 flex-1">
+            <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8 flex-1`}>
 
                 {/* Başlık + Kontroller */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -385,14 +386,13 @@ export default function MarketPage() {
                 {/* İki Kolon Layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
 
-                    <div className={`lg:col-span-3 ${sidebarOpen ? "block" : "hidden lg:block"} space-y-4`}>
+                    <div className={`lg:col-span-3 ${sidebarOpen ? "block" : "hidden lg:block"}`}>
                         <FilterSidebar
                             filters={filters} setFilter={setFilter} loc={loc}
                             clearFilters={clearFilters} hasActiveFilters={hasActiveFilters}
-                            onRefresh={() => fetchDemands(page)} />
-                        {categoryFilterSchema.length > 0 && (
-                            <DynamicFilterPanel schema={categoryFilterSchema} values={dynamicFilters} onChange={setDynamicFilters} />
-                        )}
+                            onRefresh={() => fetchDemands(page)}
+                            categoryFilterSchema={categoryFilterSchema}
+                            dynamicFilters={dynamicFilters} setDynamicFilters={setDynamicFilters} />
                     </div>
 
                     <div className="lg:col-span-9">

@@ -37,6 +37,11 @@ export default function LocationSelect({
                                            loadingProv, loadingDist, loadingNeigh,
                                            showNeighborhood = true,
                                            required = false,
+                                           // Dar konteynerlerde (bkz. MarketPage.jsx sol filtre sütunu)
+                                           // 3 kutuyu yan yana sığdırmak yerine alt alta dizmek için —
+                                           // varsayılan (3) mevcut form kullanımlarını (AddressManager,
+                                           // ProfileSetupPage) DEĞİŞTİRMİYOR.
+                                           columns = 3,
                                        }) {
     const handleProvince = (id) => setSelectedProvince(provinces.find(p => String(p.id) === id) || null)
     const handleDistrict = (id) => setSelectedDistrict(districts.find(d => String(d.id) === id) || null)
@@ -49,7 +54,7 @@ export default function LocationSelect({
                 <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Konum</span>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div className={`grid grid-cols-1 ${columns >= 3 ? "md:grid-cols-3" : ""} gap-2.5`}>
                 <SelectBox
                     label="İl" value={selectedProvince?.id || ""} onChange={handleProvince}
                     options={provinces} loading={loadingProv} placeholder="İl seçin" required={required}

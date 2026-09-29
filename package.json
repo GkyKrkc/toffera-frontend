@@ -9,13 +9,20 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@changey/react-leaflet-markercluster": "^4.0.0-rc1",
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "axios": "^1.7.7",
+    "driver.js": "^1.8.0",
     "laravel-echo": "^2.4.0",
+    "leaflet": "^1.9.4",
+    "leaflet.markercluster": "^1.5.3",
     "lucide-react": "^0.383.0",
     "pusher-js": "^8.5.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-leaflet": "^4.2.1",
+    "react-router-dom": "^6.26.2",
+    "turkey-map-react": "^1.2.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",

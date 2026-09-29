@@ -4,8 +4,17 @@
   box-sizing: border-box;
 }
 
+/* 2026-09-03, Gökay: "anasayfa arka alan rengini frontendeki tüm sayfalara
+   uyarla" — eskiden HER sayfa kendi kök <div>'inde kendi bg-* class'ını
+   (bg-white/bg-gray-200/bg-gray-50 karışık, 24 dosyada 35+ satır) tekrar
+   ediyordu. Artık renk TEK burada tanımlı (Tailwind gray-50 ile aynı hex,
+   #f9fafb — Anasayfa'nın "hafif gri" isteğiyle seçilen ton) ve tüm sayfa
+   kök wrapper'larındaki (min-h-screen ...) bg-* class'ları KALDIRILDI —
+   yeni bir sayfa eklendiğinde de hiçbir şey yapmadan bu rengi otomatik
+   alır, rengi değiştirmek istersen tek değiştirmen gereken yer burası. */
 body {
   margin: 0;
+  background-color: #f9fafb;
   -webkit-font-smoothing: antialiased;
 }
 

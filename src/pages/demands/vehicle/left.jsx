@@ -2,12 +2,29 @@
 // vehicle/left.jsx
 // Sol grid içeriği: durum seçici (ortak LeftPanel) + araca özel widget'lar.
 // ─────────────────────────────────────────────────────────────
-import { Store, RotateCcw, Landmark, TrendingUp, HelpCircle } from "lucide-react"
+import { Store, RotateCcw, Landmark, TrendingUp, HelpCircle, Car as CarFallbackIcon } from "lucide-react"
+import BrandLogo, { BRAND_ICON_DATA } from "./brandIcons"
 import LeftPanel from "@/pages/demands/_shared/LeftPanel"
 
 const VEHICLE_CONDITIONS = [
     { id: "sifir", label: "Sıfır Araç", icon: Store, color: "#7e22ce", desc: "Plaza & yetkili bayi teklifleri" },
     { id: "ikinci_el", label: "2. El Araç", icon: RotateCcw, color: "#94a3b8", desc: "Galeri & vasıta danışmanları" },
+]
+
+// 2026-09-05, Gökay: "sol tarafta ... altında her satırda 3 logo olacak
+// şekilde tüm marka modellerin logosunu yerleştir" — sıralama ve isimler
+// BİREBİR carData.js'teki (Vasıta formunun gerçek marka/model kaskad verisi)
+// 16 markayla aynı, öyle ki burası "formda seçilebilenler" ile tutarlı kalsın.
+// Gerçek logolar brandIcons.jsx'te statik veri olarak tutuluyor (bkz. o
+// dosyanın başındaki not — @cardog-icons/react paketi SADECE bu veriyi
+// bir kerelik üretmek için kullanıldı, runtime bağımlılığı DEĞİL, npm'den
+// de kaldırıldı). Bu 16 markadan 11'i için gerçek logo var; Renault,
+// Peugeot, Dacia, Opel, Skoda için (paketin kapsamadığı markalar) Gökay'ın
+// seçimiyle (AskUserQuestion, 2026-09-05) nötr bir Car ikonu gösteriliyor.
+const BRAND_LOGOS = [
+    "Audi", "BMW", "Dacia", "Fiat", "Ford", "Honda", "Hyundai", "Kia",
+    "Mercedes-Benz", "Opel", "Peugeot", "Renault", "Skoda", "Toyota",
+    "Volkswagen", "Volvo",
 ]
 
 export default function VehicleLeft({ condition, onConditionChange }) {
@@ -19,6 +36,30 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             onConditionChange={onConditionChange}
             conditions={VEHICLE_CONDITIONS}
         >
+            {/* Markalar — 2026-09-05, Gökay isteği: durum seçici kartının hemen
+                altına, her satırda 3 logo olacak şekilde tüm marka logoları. */}
+            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+                <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
+                    <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Markalar</h2>
+                </div>
+                <div className="p-3 grid grid-cols-3 gap-2">
+                    {BRAND_LOGOS.map(name => {
+                        const hasLogo = !!BRAND_ICON_DATA[name]
+                        return (
+                            <div key={name}
+                                 className="flex flex-col items-center justify-center gap-1.5 p-2.5 bg-gray-50 hover:bg-purple-50/60 border border-gray-100 hover:border-purple-200 rounded transition-colors">
+                                <div className="w-9 h-9 flex items-center justify-center">
+                                    {hasLogo
+                                        ? <BrandLogo name={name} className="w-9 h-9" />
+                                        : <CarFallbackIcon size={22} className="text-gray-400" />}
+                                </div>
+                                <span className="text-[9px] font-semibold text-gray-600 text-center leading-tight">{name}</span>
+                            </div>
+                        )
+                    })}
+                </div>
+            </div>
+
             {/* Taşıt Kredisi Limit Rehberi */}
             <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">

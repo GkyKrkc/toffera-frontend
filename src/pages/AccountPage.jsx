@@ -7,6 +7,8 @@ import {
     Landmark, Clock, XCircle
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
@@ -433,6 +435,7 @@ function DealerApplicationTab() {
 
 // ── Ana Sayfa ─────────────────────────────────────────────────
 export default function AccountPage() {
+    usePageTitle("Hesabım")
     const { user, isAuthenticated, isAgent, loading: authLoading } = useAuth()
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
@@ -455,7 +458,7 @@ export default function AccountPage() {
 
     if (authLoading || !userData) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -465,10 +468,10 @@ export default function AccountPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 <PanelHeader />
 

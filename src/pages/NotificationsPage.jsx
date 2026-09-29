@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { useAuth } from "@/store/AuthContext"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PanelHeader from "@/components/dashboard/PanelHeader"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 import api from "@/lib/axios"
 import {
     markRead as storeMarkRead,
@@ -153,7 +155,7 @@ export default function NotificationsPage() {
 
     if (authLoading) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -164,18 +166,14 @@ export default function NotificationsPage() {
     if (!isAuthenticated) return null
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 <PanelHeader />
 
-                <nav className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to="/dashboard" className="hover:text-purple-700 transition-colors">Panelim</Link>
-                    <ChevronRight size={12} className="text-gray-300" />
-                    <span className="text-gray-600">Bildirimler</span>
-                </nav>
+                <Breadcrumb items={[{ label: "Panelim", to: "/dashboard" }, { label: "Bildirimler" }]} />
 
                 <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>

@@ -4,6 +4,16 @@ import { useAuth } from "@/store/AuthContext.jsx"
 import api from "@/lib/axios.js"
 import echo, { updateEchoToken } from "@/lib/echo.js"
 
+// 2026-08-24, Gökay: "Türkiye geneline aç" öncesi denetim — bu dosyadaki
+// renkli (%c) console.log çağrıları WebSocket/Echo bağlantı akışını takip
+// etmek için faydalı (bu oturumda bile canlı hata ayıklarken kullanıldı),
+// ama production'da HERKESİN DevTools konsolunda görünür durumda kalması
+// gereksiz/amatörce — sadece geliştirme ortamında (`npm run dev`) basılır.
+// console.error çağrıları BİLEREK dokunulmadı — gerçek bağlantı hataları
+// production'da da (kullanıcı destek talebi açtığında ekran görüntüsü
+// almak için) konsolda görünür kalmalı.
+const devLog = (...args) => { if (import.meta.env.DEV) console.log(...args) }
+
 // ─────────────────────────────────────────────────────────────
 // MİMARİ: Veritabanı tek gerçek kaynaktır (single source of truth).
 // WebSocket (Echo/Reverb) bir veri kaynağı DEĞİL, yalnızca "yeni bir şey
@@ -194,7 +204,7 @@ function onNewDemand(data) {
 // useMessages.js bu "toffera:new-message" CustomEvent'ini dinleyip konuşma
 // listesini tazeler; burada AYRI bir Echo bağlantısı açılmaz.
 function onNewMessage(data) {
-    console.log("%c[Toffera] Yeni mesaj olayı alındı (private-user kanalı):", "color:#7e22ce;font-weight:bold", data)
+    devLog("%c[Toffera] Yeni mesaj olayı alındı (private-user kanalı):", "color:#7e22ce;font-weight:bold", data)
     const msg = `${data.sender_name}: ${data.body}`
     onLiveEvent({
         sound: "default", toastMsg: `💬 ${msg}`, toastType: "info",
@@ -216,7 +226,7 @@ function onNewMessage(data) {
 const EXCLUDED_TYPES = [] // örn: ['offer_received', 'offer_accepted']
 
 function onGenericNotification(notification) {
-    console.log("%c[Toffera] Genel bildirim alındı:", "color:#7e22ce;font-weight:bold", notification)
+    devLog("%c[Toffera] Genel bildirim alındı:", "color:#7e22ce;font-weight:bold", notification)
     if (EXCLUDED_TYPES.includes(notification?.type)) {
         fetchNotifications({ silent: true }) // toast yok, sadece listeyi tazele
         return
@@ -237,13 +247,13 @@ function startEchoListeners(user) {
     const token = localStorage.getItem("token")
     if (token) updateEchoToken(token)
 
-    console.log("%c[Toffera] Echo dinleyicileri başlatılıyor — user.%s", "color:#7e22ce;font-weight:bold", user.id)
+    devLog("%c[Toffera] Echo dinleyicileri başlatılıyor — user.%s", "color:#7e22ce;font-weight:bold", user.id)
 
     // Bağlantı durumu teşhisi — bunlar konsolda görünmüyorsa Echo hiç
     // kurulamamış demektir (env değişkenleri / echo.js kontrolü gerekir).
     try {
         echo.connector.pusher.connection.bind("state_change", (states) => {
-            console.log(`%c[Toffera] Reverb bağlantı durumu: ${states.previous} → ${states.current}`, "color:#7e22ce;font-weight:bold")
+            devLog(`%c[Toffera] Reverb bağlantı durumu: ${states.previous} → ${states.current}`, "color:#7e22ce;font-weight:bold")
         })
         echo.connector.pusher.connection.bind("error", (err) => {
             console.error("[Toffera] Reverb bağlantı hatası:", err)
@@ -260,7 +270,7 @@ function startEchoListeners(user) {
     // Private kanal — bu kullanıcıya gelen bildirimler
     const channel = echo.private(`user.${user.id}`)
     channel.subscribed(() => {
-        console.log(`%c[Toffera] private-user.${user.id} kanalına abone olundu ✔`, "color:#16a34a;font-weight:bold")
+        devLog(`%c[Toffera] private-user.${user.id} kanalına abone olundu ✔`, "color:#16a34a;font-weight:bold")
     })
     channel.error((err) => {
         console.error(`[Toffera] private-user.${user.id} kanal aboneliği HATA verdi:`, err)

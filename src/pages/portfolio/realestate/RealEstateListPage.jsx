@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import {
-    Building2, Plus, Search, ChevronRight, Edit2, Trash2,
+    Building2, Plus, Search, Edit2, Trash2,
     RefreshCw, ChevronDown, X, MapPin, Ruler, Home, Image
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
@@ -13,6 +14,7 @@ import OfferStatsButton from "@/components/portfolio/OfferStatsButton"
 import PortfolioAddMenu from "@/components/portfolio/PortfolioAddMenu"
 import PageGrid from "@/components/layout/PageGrid"
 import FormWidgets from "@/components/category/FormWidgets"
+import Breadcrumb from "@/components/ui/Breadcrumb"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -179,7 +181,7 @@ export default function RealEstateListPage() {
     // bkz. dosya başı pageWidgetsLoaded notu.
     if (!pageWidgetsLoaded) {
         return (
-            <div className="min-h-screen bg-gray-200 flex flex-col">
+            <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
                     <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
@@ -189,18 +191,14 @@ export default function RealEstateListPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-200 font-sans text-gray-800 flex flex-col">
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="max-w-[1200px] mx-auto w-full px-4 py-6 flex-1">
+            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 {/* Breadcrumb + Başlık — artık grid'in ÜSTÜNDE, tam genişlikte
                     (dashboard'daki "Merhaba, Aslıhan" üst bloğuyla aynı mimari). */}
-                <div className="flex items-center gap-2 text-[10px] font-bold text-gray-400 mb-4">
-                    <Link to="/portfolio" className="hover:text-amber-700 transition-colors">Portföy</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">Gayrimenkul</span>
-                </div>
+                <Breadcrumb items={[{ label: "Portföy", to: "/portfolio" }, { label: "Gayrimenkul" }]} />
 
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                     <div>
