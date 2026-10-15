@@ -92,7 +92,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                className="w-full flex items-center gap-2 px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 rounded text-xs font-medium outline-none transition-all"
+                className="w-full flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-400 rounded text-xs font-medium outline-none transition-all"
             >
                 <Calendar size={13} className="text-gray-400 flex-shrink-0" />
                 <span className={`truncate ${hasValue ? "text-gray-700 font-bold" : "text-gray-400"}`}>{triggerLabel}</span>
@@ -110,7 +110,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                         </button>
                     </div>
                     <div className="grid grid-cols-7 gap-0.5 mb-1">
-                        {WEEKDAYS.map(w => <div key={w} className="text-center text-[9px] font-bold text-gray-400 py-1">{w}</div>)}
+                        {WEEKDAYS.map(w => <div key={w} className="text-center text-[11px] font-bold text-gray-500 py-1">{w}</div>)}
                     </div>
                     <div className="grid grid-cols-7 gap-0.5">
                         {cells.map((d, i) => {
@@ -138,7 +138,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                             )
                         })}
                     </div>
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 text-[10px] font-medium text-gray-500">
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 text-[12px] font-medium text-gray-500">
                         <span>Giriş: <span className="font-bold text-gray-700">{formatDisplay(range.start)}</span></span>
                         <span>Çıkış: <span className="font-bold text-gray-700">{formatDisplay(range.end)}</span></span>
                     </div>

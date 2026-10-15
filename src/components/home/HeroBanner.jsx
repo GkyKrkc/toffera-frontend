@@ -63,7 +63,7 @@ export default function HeroBanner() {
                     {/* Üst Badge */}
                     <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 mb-6">
                         <Sparkles className="w-4 h-4 text-orange-500" />
-                        <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                        <span className="text-xs font-semibold text-slate-300">
                             Türkiye'nin Yükselen Talep Platformu
                         </span>
                     </div>

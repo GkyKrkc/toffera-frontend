@@ -22,7 +22,7 @@ import api from "@/lib/axios"
 //   rounded-md; hesap durumu rozetinde anlamı taşıyan renk SADECE küçük
 //   noktada. Admin kartı siyah yerine Anasayfa/ipuçları gri kartı (bg-gray-200).
 export default function PanelHeader() {
-    const { user, isAgent, isBuyer, isAdmin } = useAuth()
+    const { user, isAgent, isBuyer, isAdmin, canSell } = useAuth()
     const [agentStats, setAgentStats] = useState(null)
 
     // Rozet satırı (Teklif/Kabul/Kontör) — hangi sayfada açılırsa açılsın
@@ -89,7 +89,7 @@ export default function PanelHeader() {
                             <span className="w-1.5 h-1.5 bg-green-500 rounded-full" aria-hidden="true" /> Doğrulanmış hesap
                         </span>
                     )}
-                    {isAgent && (
+                    {canSell && (
                         <Link to="/portfolio"
                               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-[12px] font-semibold transition-colors shadow-sm">
                             <Package size={14} /> Aktif Stok Portföyüm

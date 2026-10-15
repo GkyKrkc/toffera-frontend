@@ -5,7 +5,15 @@
 // React kodu BİREBİR uyarlandı: "style yapısı aynen korunsun içerik aynen
 // korunsun şimdilik gerçek kategorileri bağlama".
 //
-// ⚠️ ÖNEMLİ — BU BİLEŞEN ŞU AN SAHTE/SABİT VERİ (menuData) KULLANIYOR.
+// 2026-10-02, Gökay: "gerçek verilere bağlayıp henüz talep girilmemiş açık
+// kategorileri 0 olarak gösterebiliriz" — ARTIK GERÇEK VERİ: kategori ağacı
+// ve sayılar GET /categories'ten (getCategories, node.demand_count = o dal
+// altındaki aktif onaylı talep sayısı). Tıklanan kategori anasayfanın talep
+// listesini yerinde süzer (HomePage → selected/onSelect, sayfa yenilenmez).
+// Görünüm (renkler, akordeon, girinti) önceki taslakla aynı tutuldu.
+//
+// (Aşağıdaki eski not tarihçe için duruyor.)
+// ⚠️ ESKİ — BU BİLEŞEN SAHTE/SABİT VERİ (menuData) KULLANIYORDU.
 // Gökay'ın AÇIK isteğiyle GERÇEK kategori API'sine (GET /categories, bkz.
 // getCategories() @/lib/apiCache — CategoryTree.jsx/QuickCreateButtons.jsx
 // bunu zaten kullanıyor) HENÜZ BAĞLANMADI. Sayı rozetleri ((10), (24) vb.)
@@ -131,214 +139,146 @@
 //      varsayılanı, 1px) — ikisi de (Konut altındaki Satılık/Kiralık'ı
 //      saran İÇ çizgi dahil) inceltildi.
 // ─────────────────────────────────────────────────────────────
-import { useState } from 'react';
-import {
-  Home, Building2, Trees, Building, Key, Palmtree,
-  Car, Tractor, FileText, Truck, Zap, ChevronDown
-} from 'lucide-react';
-import CarIcon from "@/components/ui/CarIcon.jsx"
+import { useEffect, useMemo, useState } from "react"
+import { ChevronDown, LayoutList } from "lucide-react"
+import { getCategories } from "@/lib/apiCache"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 
-// Her ana kategorinin (menuData'daki üst seviye `id`) kendi rengi — bkz.
-// dosya başı Revizyon 3 notu. Tailwind JIT dinamik class string'lerini
-// tarayamadığı için (bkz. FieldOrderCanvas.jsx'teki AYNI konvansiyon),
-// class isimleri burada TAM/SABİT yazılıyor, template string İLE
-// birleştirilmiyor. Yeni bir ana kategori eklenirse (gerçek veriye
-// bağlanınca) buraya bir satır eklemek yeterli — eşleşmeyen id'ler
-// DEFAULT'a düşer.
-// Emlak: #facc15 — CityDemandMap.jsx'teki MAP_HOVER_COLOR ile BİREBİR
-// AYNI hex kod (bkz. dosya başı Revizyon 5 notu), Tailwind'in kendi
-// amber-500 tonu (#f59e0b) DEĞİL.
+// Kök kategoriye göre renk (eski taslaktaki gibi: Emlak sarı, Vasıta indigo).
 const CATEGORY_COLORS = {
-  emlak: { icon: 'text-[#facc15]', hoverBg: 'hover:bg-[#facc15]/10', dot: 'before:bg-[#facc15]' },
-  vasita: { icon: 'text-indigo-500', hoverBg: 'hover:bg-indigo-50/60', dot: 'before:bg-indigo-500' },
-  default: { icon: 'text-purple-500', hoverBg: 'hover:bg-purple-50/60', dot: 'before:bg-purple-500' },
+  emlak:   { icon: "text-[#eab308]", hoverBg: "hover:bg-[#facc15]/10", activeBg: "bg-[#facc15]/15" },
+  vasita:  { icon: "text-indigo-500", hoverBg: "hover:bg-indigo-50/70", activeBg: "bg-indigo-50" },
+  default: { icon: "text-purple-600", hoverBg: "hover:bg-purple-50/70", activeBg: "bg-purple-50" },
+}
+const colorsFor = (rootSlug) =>
+  CATEGORY_COLORS[rootSlug === "gayrimenkul" ? "emlak" : rootSlug] || CATEGORY_COLORS.default
+
+const activeOnly = (nodes) => (nodes || []).filter(n => n.is_active !== false)
+
+function containsSlug(node, slug) {
+  if (!slug) return false
+  if (node.slug === slug) return true
+  return activeOnly(node.children).some(c => containsSlug(c, slug))
 }
 
-const menuData = [
-  {
-    id: 'emlak',
-    title: 'Gayrimenkul Talepleri',
-    icon: Home,
-    count: 8,
-    subItems: [
-      {
-        id: 'konut',
-        title: 'Konut',
-        icon: Home,
-        count: 4,
-        subItems: [
-          { id: 'satilik', title: 'Satılık', count: 10 },
-          { id: 'kiralik', title: 'Kiralık', count: 5 }
-        ]
-      },
-      { id: 'is-yeri', title: 'İş Yeri', icon: Building2, count: 2 },
-      { id: 'arsa', title: 'Arsa', icon: Trees, count: 2 },
-      { id: 'bina', title: 'Bina', icon: Building, count: 0 },
-      { id: 'devre-mulk', title: 'Devre Mülk', icon: Key, count: 0 },
-      { id: 'turistik', title: 'Turistik Tesis', icon: Palmtree, count: 0 },
-    ],
-  },
-  {
-    id: 'vasita',
-    title: 'Vasıta Talepleri',
-    icon: Car,
-    count: 25,
-    subItems: [
-      { id: 'otomobil', title: 'Otomobil', icon: Car, count: 24 },
-      { id: 'arazi', title: 'Arazi, SUV & Pickup', icon: Tractor, count: 0 },
-      { id: 'elektrikli', title: 'Elektrikli Araçlar', icon: Zap, count: 0 },
-      { id: 'motosiklet', title: 'Motosiklet', icon: FileText, count: 0 },
-      { id: 'minivan', title: 'Minivan & Panelvan', icon: Truck, count: 1 },
-      { id: 'ticari', title: 'Ticari Araçlar', icon: Truck, count: 0 },
-    ],
-  },
-];
+function Node({ node, level, rootSlug, selected, onSelect, expanded, onToggle, countFor }) {
+  const children = activeOnly(node.children)
+  const hasChildren = children.length > 0
+  const isOpen = !!expanded[node.slug]
+  const isActive = selected === node.slug
+  const colors = colorsFor(rootSlug)
+  const count = countFor ? countFor(node) : (node.demand_count ?? 0)
 
-const MenuItem = ({ item, expandedItems, onToggle, onSelect }) => {
-  const isExpanded = expandedItems[item.id];
-  const Icon = item.icon;
-  // Bu ana kategorinin (Emlak/Vasıta) kendi rengi — bkz. dosya başı
-  // Revizyon 3 notu. Alt seviyeler (2/3) de AYNI rengi kullanıyor, o
-  // yüzden burada bir kez çözülüp aşağıya taşınıyor.
-  const colors = CATEGORY_COLORS[item.id] || CATEGORY_COLORS.default
   return (
-    <div className="menu-group border-b border-gray-100 last:border-none">
-      {/* 1. Seviye Ana Kategori */}
+    <li>
       <div
-        className="w-full flex items-center justify-between py-2.5 pb-2.5 px-4 hover:bg-slate-50 transition-colors cursor-pointer bg-white"
-        onClick={() => onToggle(item.id)}
+        className={`flex items-center gap-1 pr-2 transition-colors ${isActive ? colors.activeBg : colors.hoverBg}`}
+        style={{ paddingLeft: level === 0 ? 8 : 8 + level * 16 }}
       >
-        <div className="flex items-center gap-3.5">
-          {Icon === Car ? (
-            <CarIcon className={`${colors.icon} text-[18px]`} />
-          ) : (
-            <Icon className={`${colors.icon} w-[18px] h-[18px]`} strokeWidth={2.5} />
-          )}
-          <span className="font-bold text-slate-800 text-[13px]">{item.title}</span>
-        </div>
-        <span className="text-[11px] font-medium text-gray-400">({item.count})</span>
+        <button
+          type="button"
+          onClick={() => onSelect(isActive ? "" : node.slug)}
+          aria-pressed={isActive}
+          className={`flex-1 min-w-0 flex items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-400 rounded ${level === 0 ? "min-h-[44px] pl-2" : "min-h-[38px] pl-2"}`}
+        >
+          <CategoryIcon slug={node.slug} icon={node.icon} size={level === 0 ? 18 : 14} className={`${colors.icon} shrink-0`} />
+          <span className={`truncate ${level === 0 ? "text-[13px] font-semibold text-gray-900" : "text-[12.5px] font-medium text-gray-700"} ${isActive ? "!text-gray-900" : ""}`}>
+            {node.name}
+          </span>
+          <span className={`ml-auto text-[12px] tabular-nums ${count ? "text-gray-600" : "text-gray-400"}`}>({count})</span>
+        </button>
+        {hasChildren ? (
+          <button
+            type="button"
+            onClick={() => onToggle(node.slug)}
+            aria-expanded={isOpen}
+            aria-label={`${node.name} alt kategorileri ${isOpen ? "gizle" : "göster"}`}
+            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+          >
+            <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+          </button>
+        ) : <span className="w-8 shrink-0" aria-hidden="true" />}
       </div>
-      {/* Alt Kategoriler (Akordeon İçeriği) */}
-      <div
-        className={`overflow-hidden transition-all duration-300 ease-in-out bg-white ${
-          isExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'
-        }`}
-      >
-        <div className="ml-[25px] border-l border-gray-100 py-1 pb-3">
-          {item.subItems.map((subItem) => {
-            const SubIcon = subItem.icon;
-            const hasSubItems = subItem.subItems && subItem.subItems.length > 0;
-            const isSubExpanded = expandedItems[subItem.id];
-            return (
-              <div key={subItem.id}>
-                {/* 2. Seviye Kategori */}
-                <a
-                  href={`#${subItem.id}`}
-                  className={`flex items-center justify-between py-2.5 pl-4 pr-4 ${colors.hoverBg} group transition-colors duration-200 decoration-transparent cursor-pointer`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    if (hasSubItems) {
-                      onToggle(subItem.id);
-                    } else if (onSelect) {
-                      onSelect(subItem.id);
-                    }
-                  }}
-                >
-                  <div className="flex items-center gap-3">
-                    {SubIcon === Car ? (
-                      <CarIcon className={`${colors.icon} text-[14px]`} />
-                    ) : (
-                      <SubIcon className={`${colors.icon} w-[14px] h-[14px]`} strokeWidth={2.5} />
-                    )}
-                    <span className="text-[12.5px] font-medium text-slate-600 group-hover:text-slate-900 transition-colors">
-                      {subItem.title}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-gray-400">
-                    {subItem.count !== undefined && (
-                      <span className="text-[11.5px] font-medium">({subItem.count})</span>
-                    )}
-                    {hasSubItems && (
-                      <ChevronDown
-                        className={`w-3 h-3 transition-transform duration-300 ${isSubExpanded ? 'rotate-180' : ''}`}
-                      />
-                    )}
-                  </div>
-                </a>
-                {/* 3. Seviye Kategori */}
-                {hasSubItems && (
-                  <div
-                    className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                      isSubExpanded ? 'max-h-[300px] opacity-100' : 'max-h-0 opacity-0'
-                    }`}
-                  >
-                    <div className="ml-[27px] border-l border-gray-100 py-1 mb-1">
-                      {subItem.subItems.map((deepItem) => (
-                        <a
-                          key={deepItem.id}
-                          href={`#${deepItem.id}`}
-                          className={`flex items-center justify-between py-2 pl-4 pr-4 ${colors.hoverBg} group transition-colors duration-200 decoration-transparent cursor-pointer`}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (onSelect) onSelect(deepItem.id);
-                          }}
-                        >
-                          <span className={`text-[12px] text-gray-500 group-hover:text-slate-900 transition-colors relative before:content-[''] before:w-1.5 before:h-1.5 ${colors.dot} before:rounded-full before:absolute before:-left-[21px] before:top-[7px] before:opacity-0 group-hover:before:opacity-100 before:transition-opacity`}>
-                            {deepItem.title}
-                          </span>
-                          {deepItem.count !== undefined && (
-                            <span className="text-[10.5px] text-gray-400 font-medium">({deepItem.count})</span>
-                          )}
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-};
+      {hasChildren && isOpen && (
+        <ul className="border-l border-gray-100" style={{ marginLeft: 8 + level * 16 + 17 }}>
+          {children.map(c => (
+            <Node key={c.id} node={c} level={level + 1} rootSlug={rootSlug} selected={selected}
+                  onSelect={onSelect} expanded={expanded} onToggle={onToggle} countFor={countFor} />
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
 
-export default function CategoryAccordionSidebar() {
-  // Başlangıçta hangi menülerin açık olacağını belirliyoruz.
-  // 2026-09-02, Gökay: "akardion menüde ikinci menüler kapalı gelsin" —
-  // 1. seviye ana kategoriler (Emlak/Vasıta) yine açık geliyor (altındaki
-  // 2. seviye listesi görünsün diye), ama "Konut" gibi kendi İÇİNDE 3.
-  // seviyeye açılan bir 2. seviye öğe artık `konut: true` KALDIRILDIĞI
-  // için KAPALI geliyor.
-  const [expandedItems, setExpandedItems] = useState({
-    emlak: true,
-    vasita: true,
-  });
+// 2026-10-14: Portföyüm sayfası da bu menüyü kullanıyor — countFor (düğüm
+// sayısı), allowedIds (sadece bu yaprakları ve atalarını göster), allLabel/
+// ariaLabel ile. Verilmezse anasayfadaki talep menüsü davranışı aynen.
+function pruneTo(nodes, allowed) {
+  return activeOnly(nodes).map(n => {
+    const kids = pruneTo(n.children, allowed)
+    return (allowed.has(n.id) || kids.length) ? { ...n, children: kids } : null
+  }).filter(Boolean)
+}
 
-  // Tıklanan kategoriyi takip etmek için state
-  const [activeMenu, setActiveMenu] = useState('all');
-  // Akordeon menüleri açıp kapatan fonksiyon
-  const toggleItem = (id) => {
-    setExpandedItems((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
+export default function CategoryAccordionSidebar({ selected = "", onSelect = () => {}, countFor, allowedIds, allLabel = "Tüm Talepler", ariaLabel = "Talep kategorileri" }) {
+  const [tree, setTree] = useState(null)
+  const [expanded, setExpanded] = useState({})
+
+  useEffect(() => {
+    let cancelled = false
+    getCategories()
+      .then(t => {
+        if (cancelled) return
+        const roots = allowedIds ? pruneTo(t, new Set(allowedIds)) : activeOnly(t)
+        setTree(roots)
+        // Kökler açık başlar (eski taslaktaki gibi).
+        setExpanded(Object.fromEntries(roots.map(r => [r.slug, true])))
+      })
+      .catch(() => { if (!cancelled) setTree([]) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allowedIds ? allowedIds.join(",") : ""])
+
+  // Dışarıdan (ör. liste başlığındaki sekmeler) seçilen kategorinin dalı açılsın.
+  useEffect(() => {
+    if (!selected || !tree) return
+    const open = {}
+    const walk = (nodes) => nodes.forEach(n => { if (containsSlug(n, selected) && n.slug !== selected) { open[n.slug] = true; walk(activeOnly(n.children)) } })
+    walk(tree)
+    if (Object.keys(open).length) setExpanded(prev => ({ ...prev, ...open }))
+  }, [selected, tree])
+
+  const total = useMemo(() => (tree || []).reduce((a, r) => a + (countFor ? countFor(r) : (r.demand_count || 0)), 0), [tree, countFor])
+  const toggle = (slug) => setExpanded(prev => ({ ...prev, [slug]: !prev[slug] }))
+
   return (
-    <aside className="w-full bg-white rounded-lg shadow-sm flex-shrink-0 overflow-hidden sticky top-[20px] font-sans">
+    <aside className="w-full bg-white rounded-lg shadow-sm flex-shrink-0 overflow-hidden font-sans" aria-label={ariaLabel}>
+      <button
+        type="button"
+        onClick={() => onSelect("")}
+        aria-pressed={!selected}
+        className={`w-full min-h-[44px] flex items-center gap-3 px-4 text-left border-b border-gray-100 transition-colors ${!selected ? "bg-purple-50" : "hover:bg-gray-50"}`}
+      >
+        <LayoutList size={18} className="text-purple-700 shrink-0" aria-hidden="true" />
+        <span className="text-[13px] font-semibold text-gray-900">{allLabel}</span>
+        <span className="ml-auto text-[12px] tabular-nums text-gray-600">({total})</span>
+      </button>
 
-      {/* Kategoriler (Dinamik Menü Yükleme) */}
-      <div className="py-0">
-        {menuData.map((item) => (
-          <MenuItem
-            key={item.id}
-            item={item}
-            expandedItems={expandedItems}
-            onToggle={toggleItem}
-            onSelect={setActiveMenu}
-          />
-        ))}
-      </div>
+      {tree === null ? (
+        <div className="p-3 space-y-2" aria-hidden="true">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-8 rounded bg-gray-100 animate-pulse" />)}
+        </div>
+      ) : tree.length === 0 ? (
+        <p className="px-4 py-4 text-[12px] text-gray-500">Kategoriler yüklenemedi.</p>
+      ) : (
+        <ul className="py-1 divide-y divide-gray-100">
+          {tree.map(root => (
+            <Node key={root.id} node={root} level={0} rootSlug={root.slug} selected={selected}
+                  onSelect={onSelect} expanded={expanded} onToggle={toggle} countFor={countFor} />
+          ))}
+        </ul>
+      )}
     </aside>
-  );
+  )
 }

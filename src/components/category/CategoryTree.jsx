@@ -85,7 +85,7 @@ export default function CategoryTree({ title = "Almak İstiyorum" }) {
     }, []);
 
     return (
-        <aside className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden h-max">
+        <aside className="bg-white rounded-lg shadow-sm overflow-hidden h-max">
             <div className="bg-gray-100 p-3 border-b border-gray-200">
                 <h2 className="font-bold text-gray-700 text-sm">{title}</h2>
             </div>

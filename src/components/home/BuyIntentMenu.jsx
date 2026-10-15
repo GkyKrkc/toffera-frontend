@@ -72,12 +72,13 @@
 //   form_component'e göre özel sayfaya kendisi yönlendiriyor). Alttaki iki
 //   kısayol butonu olduğu gibi duruyor.
 import { Suspense, useEffect, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ChevronDown, ChevronRight, Plus, Tag, Sparkles, Key, Palmtree, Car, Home, Building2, Trees } from "lucide-react"
 import CategoryIcon, { isRealEstateSlug, isVehicleSlug } from "@/components/category/CategoryIcon.jsx"
 import { getCategories } from "@/lib/apiCache"
 import CarIcon from "@/components/ui/CarIcon.jsx"
 import api from "@/lib/axios"
+import { useAuth } from "@/store/AuthContext"
 import { fieldIconComponent } from "@/components/category/fieldIcons.js"
 
 const ITEMS = [
@@ -158,11 +159,19 @@ function optionIconFor(label, adminIcon) {
   return hit ? hit[1] : Tag
 }
 
-function findVehicleConditionField(root) {
-  return (root.form_schema || []).find(f =>
+// 2026-09-30: formlar artık yaprak kategorilerde (Vasıta › Otomobil ...), kök
+// formsuz — alan kökte yoksa alt kategorilerin formlarında (ilk bulunan) aranır.
+function findVehicleConditionField(node) {
+  const own = (node.form_schema || []).find(f =>
     (f.type === "select" || f.type === "radio") &&
     optionPairs(f.options).some(o => /sıfır/.test(normName(o.label)))
-  ) || null
+  )
+  if (own) return own
+  for (const child of node.children || []) {
+    const found = findVehicleConditionField(child)
+    if (found) return found
+  }
+  return null
 }
 
 const normName = (s) => String(s || "").toLocaleLowerCase("tr-TR").replace(/\s+/g, " ").trim()
@@ -227,7 +236,32 @@ function buildIntentOptions(roots) {
 // Tüm KÖK kategorileri listeleyen açılır menülü "Talep Oluştur" butonu —
 // bkz. dosya başı Revizyon 4 notu.
 // Dışa açık — Panelim (DashboardPage.jsx) sol sütununda da aynı buton kullanılıyor.
-export function CreateDemandButton() {
+// Uzman hesabı talep oluşturmaz (2026-10-15) — aynı yerde, aynı görünümde
+// "Portföye İlan Ekle" düğmesi (Gökay: "uzman için portföy girişi yap gibi bir şey yazsın").
+export function CreateDemandButton(props) {
+  const { isAgent } = useAuth()
+  return isAgent ? <AddPortfolioButton /> : <CreateDemandButtonInner {...props} />
+}
+
+export function AddPortfolioButton() {
+  return (
+    <Link
+      to="/ilan-ver"
+      className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 !text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
+    >
+      <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+        <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[14px] font-semibold leading-tight truncate">Portföye İlan Ekle</span>
+        <span className="block text-[11px] text-white/75 leading-snug mt-0.5 truncate">Eşleşen talepleri yakalayın</span>
+      </span>
+      <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
+    </Link>
+  )
+}
+
+function CreateDemandButtonInner() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [roots, setRoots] = useState(null) // null = yükleniyor
@@ -279,12 +313,12 @@ export function CreateDemandButton() {
         // Aynı gün "turuncu linear buton yapalım" denendi (amber→orange), sonra
         // Gökay: "ilk rengine al bunları sevmedim, ya da daha güzel bir öneri
         // varsa dene" — ilk renk olan mora dönüldü, düz purple-700 yerine
-        // Header'ın (Header.jsx: indigo-800 → purple-700 → fuchsia-600) mor
+        // Header'ın (Header.jsx: indigo-950 → purple-900 → purple-700) mor
         // ailesinden hafif bir indigo-700 → purple-700 geçiş: sitenin tek
         // vurgu rengiyle (sekme çizgisi, "Teklif Ver", adım çubuğu) aynı
         // ailede kalıp header'la bütünleşiyor. Düz mora tam dönüş için:
         // "bg-purple-700 hover:bg-purple-800".
-        className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
+        className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
       >
         <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
           <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
@@ -338,6 +372,11 @@ export function CreateDemandButton() {
             ))}
           </ul>
         )}
+        {/* 2026-10-09: tüm kategoriler — adım adım seçim sayfası (CategorySelectPage) */}
+        <button type="button" role="menuitem" onClick={() => { setOpen(false); navigate("/talep-olustur") }}
+                className="w-full flex items-center justify-between gap-2 px-4 min-h-[42px] border-t border-gray-100 text-[12.5px] font-semibold text-purple-700 hover:bg-purple-50 transition-colors">
+          Tüm kategoriler · adım adım seç <ChevronRight size={14} aria-hidden="true" />
+        </button>
       </div>
     </div>
   )
@@ -356,7 +395,14 @@ function OptionIcon({ icon: Icon }) {
   )
 }
 
+// 2026-10-15, Gökay: "uzman girişi olduğunda Arıyorum butonları gözükmesin,
+// uzmanların hiçbirinde bireysel talep olsun istemiyorum" — uzmanda menü yok.
 export default function BuyIntentMenu() {
+  const { isAgent } = useAuth()
+  return isAgent ? <AddPortfolioButton /> : <BuyIntentMenuInner />
+}
+
+function BuyIntentMenuInner() {
   const navigate = useNavigate()
   const [intentOptions, setIntentOptions] = useState({})
   const [openId, setOpenId] = useState(null)

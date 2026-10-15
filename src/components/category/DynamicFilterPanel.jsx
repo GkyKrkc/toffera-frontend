@@ -1,3 +1,4 @@
+// 2026-09-30: filtre bileşenleri sitenin yeni diline getirildi (9px BÜYÜK HARF etiketler → 11px normal; gri dolgulu küçük inputlar → beyaz, 12px, rounded-md, min 36px) — Pazaryeri, il sayfası ve Vitrin'de ortak.
 // ─────────────────────────────────────────────────────────────
 // DynamicFilterPanel.jsx
 // Faz 4 (dinamik mimari yol haritası — otomatik filtre sistemi).
@@ -43,7 +44,7 @@ const FILTERABLE_TYPES = ["select", "radio", "checkbox", "multiselect", "number"
 // zaten CityStatsSidePanel'in istatistik satırlarında kullanılan AYNI
 // "dotted" deseni, buradaki tüm filtre input/select'lerine de uygulandı —
 // solid border yerine border-dotted, odaklanınca (focus) mor renge dönüyor.
-const FIELD_BORDER = "border border-dotted border-gray-300 hover:border-gray-400 focus:border-purple-400"
+const FIELD_BORDER = "border border-gray-300 hover:border-gray-400 focus:border-purple-600"
 
 // Sol sidebar'daki her bölüm (Konum, Fiyat, Renk, Araç Durumu, ...) için
 // ORTAK katlanabilir kabuk — başlık + chevron + (açıkken) içerik, altında
@@ -58,7 +59,7 @@ export function CollapsibleSection({ title, defaultOpen = true, children }) {
                 onClick={() => setOpen(o => !o)}
                 className="w-full flex items-center justify-between text-left group"
             >
-                <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider group-hover:text-purple-700 transition-colors">{title}</span>
+                <span className="text-[13px] font-semibold text-gray-900 group-hover:text-purple-700 transition-colors">{title}</span>
                 {open ? <ChevronUp size={13} className="text-gray-400" /> : <ChevronDown size={13} className="text-gray-400" />}
             </button>
             {open && <div className="mt-2.5">{children}</div>}
@@ -69,10 +70,10 @@ export function CollapsibleSection({ title, defaultOpen = true, children }) {
 function FilterSelect({ label, value, options, onChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{label}</label>}
+            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
             <div className="relative">
                 <select value={value || ""} onChange={e => onChange(e.target.value)}
-                        className={`w-full appearance-none px-2.5 py-2 bg-gray-50 hover:bg-white ${FIELD_BORDER} focus:ring-1 focus:ring-purple-400 text-[11px] font-medium text-gray-700 rounded outline-none cursor-pointer transition-all`}>
+                        className={`w-full appearance-none min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none cursor-pointer transition-all`}>
                     <option value="">Tümü</option>
                     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
@@ -93,7 +94,7 @@ function FilterCheckList({ label, value, options, onChange }) {
     const scroll = options.length > 6
     return (
         <div className="flex flex-col gap-1.5">
-            {label && <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{label}</label>}
+            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
             <div className={`flex flex-col gap-0.5 ${scroll ? "max-h-36 overflow-y-auto pr-1" : ""}`}>
                 {options.map(o => {
                     const checked = selected.includes(o.value)
@@ -102,7 +103,7 @@ function FilterCheckList({ label, value, options, onChange }) {
                             key={o.value}
                             type="button"
                             onClick={() => toggle(o.value)}
-                            className="flex items-center gap-2 py-1 px-1 rounded hover:bg-purple-50/60 transition-colors text-left"
+                            className="flex items-center gap-2 min-h-[32px] py-1 px-1.5 rounded-md hover:bg-gray-50 transition-colors text-left"
                         >
                             <span className={`w-3.5 h-3.5 flex-shrink-0 rounded-[3px] border flex items-center justify-center transition-all ${
                                 checked ? "bg-purple-600 border-purple-600" : "bg-white border-gray-300"
@@ -121,13 +122,13 @@ function FilterCheckList({ label, value, options, onChange }) {
 function FilterRange({ label, min, max, onMinChange, onMaxChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{label}</label>}
+            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
             <div className="flex items-center gap-1.5">
                 <input type="number" value={min || ""} onChange={e => onMinChange(e.target.value)} placeholder="Min"
-                       className={`w-full px-2.5 py-2 bg-gray-50 hover:bg-white ${FIELD_BORDER} focus:ring-1 focus:ring-purple-400 text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400`} />
-                <span className="text-gray-300 text-[10px] flex-shrink-0">—</span>
+                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
+                <span className="text-gray-300 text-[12px] flex-shrink-0">—</span>
                 <input type="number" value={max || ""} onChange={e => onMaxChange(e.target.value)} placeholder="Maks"
-                       className={`w-full px-2.5 py-2 bg-gray-50 hover:bg-white ${FIELD_BORDER} focus:ring-1 focus:ring-purple-400 text-[11px] font-medium text-gray-700 rounded outline-none transition-all placeholder:text-gray-400`} />
+                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
             </div>
         </div>
     )
@@ -136,12 +137,12 @@ function FilterRange({ label, min, max, onMinChange, onMaxChange }) {
 function FilterToggle({ label, value, onChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{label}</label>}
-            <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded border border-gray-200">
+            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
+            <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded-lg">
                 {[["", "Farketmez"], ["1", "Evet"], ["0", "Hayır"]].map(([v, l]) => (
-                    <button key={v} type="button" onClick={() => onChange(v)}
-                            className={`flex-1 px-2 py-1.5 text-[10px] font-bold rounded transition-all ${
-                                (value || "") === v ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
+                    <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={(value || "") === v}
+                            className={`flex-1 min-h-[32px] px-2 text-[12px] rounded-md transition-colors ${
+                                (value || "") === v ? "bg-white text-gray-900 font-semibold shadow-sm" : "text-gray-500 font-medium hover:text-gray-800"
                             }`}>
                         {l}
                     </button>
@@ -243,7 +244,7 @@ export default function DynamicFilterPanel({ schema = [], values = {}, onChange,
     }
 
     return (
-        <div className={`bg-white ${bordered ? "border border-gray-200 rounded-sm shadow-sm p-3" : ""} ${className}`}>
+        <div className={`bg-white ${bordered ? "rounded-lg shadow-sm p-4" : ""} ${className}`}>
             {/* 2026-08-24, Gökay: "detaylı filtre diye yazmasına gerek yok,
                 resimdeki alanı kaldır" — panel embedded (bordered=false)
                 kullanıldığında bu başlık, onu zaten saran üst kartın KENDİ
@@ -254,14 +255,14 @@ export default function DynamicFilterPanel({ schema = [], values = {}, onChange,
                 başlık artık hiçbir sayfada görünmüyor. */}
             {bordered && (
                 <div className="flex items-center justify-between mb-1">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+                    <p className="text-[13px] font-semibold text-gray-900 flex items-center gap-1.5">
                         <SlidersHorizontal size={11} className="text-purple-500" /> Detaylı Filtreler
                         {activeCount > 0 && (
-                            <span className="bg-purple-100 text-purple-700 rounded-full px-1.5 py-0.5 text-[9px]">{activeCount}</span>
+                            <span className="bg-purple-100 text-purple-700 rounded-full px-1.5 py-0.5 text-[11px]">{activeCount}</span>
                         )}
                     </p>
                     {activeCount > 0 && (
-                        <button type="button" onClick={clearAll} className="flex items-center gap-1 text-[10px] font-bold text-gray-400 hover:text-red-500 transition-colors">
+                        <button type="button" onClick={clearAll} className="flex items-center gap-1 text-[12px] font-medium text-gray-500 hover:text-red-600 transition-colors">
                             <X size={11} /> Temizle
                         </button>
                     )}

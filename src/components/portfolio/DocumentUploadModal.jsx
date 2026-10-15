@@ -76,12 +76,12 @@ function DocumentRow({ doc, checked, onToggle, onDelete, onPreview, deleting }) 
             <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-gray-800 truncate">{doc.name || doc.file_name || "Belge"}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${meta.bg} ${meta.color}`}>
+          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${meta.bg} ${meta.color}`}>
             {meta.ext}
           </span>
-                    {doc.size && <span className="text-[10px] text-gray-400">{formatBytes(doc.size)}</span>}
+                    {doc.size && <span className="text-[12px] text-gray-500">{formatBytes(doc.size)}</span>}
                     {doc.created_at && (
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-[12px] text-gray-500">
               {new Date(doc.created_at).toLocaleDateString("tr-TR")}
             </span>
                     )}
@@ -209,11 +209,11 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
              onClick={onClose}>
             <div onClick={e => e.stopPropagation()}
-                 className="bg-white rounded-sm shadow-2xl w-full max-w-xl max-h-[85vh] overflow-hidden flex flex-col">
+                 className="bg-white rounded-lg shadow-2xl w-full max-w-xl max-h-[85vh] overflow-hidden flex flex-col">
 
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                     <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700 mb-0.5">Eksper Dökümanları</p>
+                        <p className="text-[11px] font-semibold text-purple-700 mb-0.5">Eksper Dökümanları</p>
                         <h3 className="text-sm font-bold text-gray-800">{item?.title || "Belge Yönetimi"}</h3>
                     </div>
                     <button onClick={onClose}
@@ -228,7 +228,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                          onDragLeave={() => setDragOver(false)}
                          onDrop={handleDrop}
                          onClick={() => !uploading && fileInputRef.current?.click()}
-                         className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-sm py-6 cursor-pointer transition-all ${
+                         className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-lg py-6 cursor-pointer transition-all ${
                              dragOver ? "border-purple-400 bg-purple-50" : "border-gray-200 hover:border-purple-300 hover:bg-purple-50/30"
                          }`}>
                         <input ref={fileInputRef} type="file" accept={ACCEPT_ATTR}
@@ -243,16 +243,16 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                         </p>
                         <div className="flex items-center gap-2 flex-wrap justify-center">
                             {["PDF", "JPG", "PNG", "WEBP", "DOC", "DOCX", "XLS"].map(t => (
-                                <span key={t} className="text-[9px] font-bold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{t}</span>
+                                <span key={t} className="text-[11px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{t}</span>
                             ))}
                         </div>
-                        <p className="text-[10px] text-gray-400">Görsel max 5 MB · PDF/Belge max 10 MB</p>
+                        <p className="text-[12px] text-gray-500">Görsel max 5 MB · PDF/Belge max 10 MB</p>
                     </div>
 
                     {documents.length > 0 && (
                         <div className="flex items-center justify-between">
                             <button onClick={toggleSelectAll}
-                                    className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 hover:text-gray-700 transition-colors">
+                                    className="flex items-center gap-1.5 text-[12px] font-bold text-gray-500 hover:text-gray-700 transition-colors">
                                 {selectedIds.length === documents.length
                                     ? <CheckSquare size={13} className="text-purple-600" />
                                     : <Square size={13} />}
@@ -260,7 +260,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                             </button>
                             {selectedIds.length > 0 && (
                                 <button onClick={handleDeleteSelected} disabled={deleting}
-                                        className="flex items-center gap-1.5 text-[10px] font-bold text-red-600 hover:text-red-700 disabled:opacity-50 transition-colors">
+                                        className="flex items-center gap-1.5 text-[12px] font-bold text-red-600 hover:text-red-700 disabled:opacity-50 transition-colors">
                                     {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                                     Seçilenleri Sil ({selectedIds.length})
                                 </button>
@@ -273,7 +273,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                             <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3">
                                 <FileText size={20} className="text-gray-300" />
                             </div>
-                            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Henüz belge yok</p>
+                            <p className="text-xs font-semibold text-gray-400">Henüz belge yok</p>
                             <p className="text-[11px] text-gray-400 mt-1">Ekspertiz raporları, tapu, sigorta belgelerini yükleyin.</p>
                         </div>
                     ) : (
@@ -310,7 +310,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                         <div className="flex items-center justify-between mb-3">
                             <p className="text-white text-xs font-bold truncate">{previewDoc.name || previewDoc.file_name}</p>
                             <a href={previewDoc.url || previewDoc.path} target="_blank" rel="noopener noreferrer"
-                               className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold px-3 py-1.5 rounded transition-colors ml-4 flex-shrink-0">
+                               className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-[12px] font-bold px-3 py-1.5 rounded transition-colors ml-4 flex-shrink-0">
                                 <Download size={12} /> İndir
                             </a>
                         </div>

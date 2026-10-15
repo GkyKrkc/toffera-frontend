@@ -87,7 +87,7 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="bg-white rounded-sm shadow-xl w-full max-w-2xl overflow-hidden">
+            <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
                     <div>
                         <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
@@ -127,7 +127,7 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
                         İptal
                     </button>
                     <button onClick={handleSave} disabled={saving || !position} type="button"
-                            className="flex-1 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                            className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
                         {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                         {saving ? "Kaydediliyor..." : "Konumu Kaydet"}
                     </button>

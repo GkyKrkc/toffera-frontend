@@ -31,7 +31,7 @@ export default function ComingSoonPage({ title, description, icon: Icon = Clock 
                         </div>
                         <h1 className="text-lg font-bold text-gray-800">{title}</h1>
                         <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">{description}</p>
-                        <span className="inline-block mt-5 text-[11px] font-bold uppercase tracking-wider text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
+                        <span className="inline-block mt-5 text-[11px] font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
                             Yakında
                         </span>
                     </div>

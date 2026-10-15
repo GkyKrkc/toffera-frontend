@@ -39,6 +39,7 @@ import Header from "@/components/layout/Header.jsx"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PageGrid from "@/components/layout/PageGrid.jsx"
 import Breadcrumb from "@/components/ui/Breadcrumb.jsx"
+import Footer from "@/components/layout/Footer.jsx"
 
 // showBreadcrumb (2026-09-29, varsayılan true): GenericDemandPage false geçiyor
 // ("en üstteki breadcrumb linklerini kaldır"); diğer kullanımlar değişmedi.
@@ -61,6 +62,10 @@ export default function DemandLayout({ breadcrumb, left, form, right, panelLabel
 
                 <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={centerSpan} rightSpan={4} />
             </main>
+
+            {/* 2026-09-30: talep formu / kategori seçimi / portföy formu sayfalarında
+                Footer yoktu (diğer tüm sayfalarda var) — site bütünlüğü için eklendi. */}
+            <Footer />
         </div>
     )
 }

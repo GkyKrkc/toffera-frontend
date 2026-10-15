@@ -32,6 +32,7 @@ import DateRangeCalendar from "./DateRangeCalendar.jsx"
 import VehicleDamageMap from "./VehicleDamageMap.jsx"
 import EidsVerificationField from "@/components/portfolio/EidsVerificationField"
 import { normalizeOptions } from "./optionUtils.js"
+import { locative } from "@/lib/trSuffix"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
@@ -196,7 +197,10 @@ export function dynamicFieldHasValue(field, val) {
         if (!val || typeof val !== "object") return false
         const levels = field.levels || []
         if (!levels.length) return false
+        // 2026-09-30: `optional: true` işaretli kademe (ör. Konum › Mahalle)
+        // boş bırakılabilir — alanın geri kalanı dolduysa "dolu" sayılır.
         return levels.every(lvl => {
+            if (lvl.optional) return true
             const v = val[lvl.key]
             return Array.isArray(v) ? v.length > 0 : !!v
         })
@@ -355,11 +359,114 @@ export function buildFeatureParts(schema, values) {
     return parts
 }
 
-export function buildAutoTitleDescription(categoryName, schema, values) {
+// ── Akıllı başlık (2026-10-13) ──────────────────────────────────────
+// Eskiden başlık "ilk 3 alan, virgülle + — Kategori Talebi" idi ("2. El Araç,
+// Otomobil / Hyundai / i20 / 2026 / Farketmez — Otomobil Talebi"). Yapay zeka
+// (Gemini) yoğunken 503 verdiği için başlık çoğu zaman bu haliyle kalıyordu.
+// Artık bilinen alanlardan doğal bir cümle kuruluyor; AI isteğe bağlı bir
+// iyileştirme, başarısız olursa bu başlık kalır.
+//   Vasıta: "2023 BMW 3 Serisi 320d xDrive Benzinli Otomatik Arıyorum"
+//   Emlak : "Onikişubat Mimar Sinan'da Satılık 5+1 Daire Arıyorum"
+const TITLE_MAX = 90
+const isUnset = t => !t || /farketmez|belirtilmemiş|fark etmez/i.test(t)
+
+function fieldText(schema, values, key) {
+    const field = (schema || []).find(f => f.key === key)
+    const raw = values?.[key]
+    if (field) {
+        const t = describeDynamicFieldValue(field, raw)
+        if (t) return t
+    }
+    if (raw === undefined || raw === null || raw === "" || typeof raw === "object" || typeof raw === "boolean") return null
+    // Şemada olmayan kod değerleri: "5_1" → "5+1", "benzin" → "Benzin".
+    const str = String(raw).replace(/^(\d+)_(\d+)$/, "$1+$2").replace(/_/g, " ")
+    return str.charAt(0).toLocaleUpperCase("tr-TR") + str.slice(1)
+}
+
+// Başlık uzunsa en az önemli parçalardan başlayarak at (öncelik küçük = önce gider).
+function fitTitle(bits, suffix) {
+    let list = bits.filter(b => b.text)
+    const build = () => [...list.map(b => b.text), suffix].filter(Boolean).join(" ").replace(/\s+/g, " ").trim()
+    while (build().length > TITLE_MAX && list.some(b => b.drop)) {
+        const victim = list.filter(b => b.drop).sort((a, b) => a.drop - b.drop)[0]
+        list = list.filter(b => b !== victim)
+    }
+    const t = build()
+    return t.length > TITLE_MAX ? t.slice(0, TITLE_MAX - 1) + "…" : t
+}
+
+const FUEL_ADJ = { benzin: "Benzinli", dizel: "Dizel", hibrit: "Hibrit", elektrik: "Elektrikli", elektrikli: "Elektrikli", lpg: "LPG'li", "benzin & lpg": "Benzin & LPG'li" }
+
+function vehicleTitle(schema, v, suffix = "Arıyorum") {
+    const mmd = v.marka_model_donanim && typeof v.marka_model_donanim === "object" ? v.marka_model_donanim : {}
+    const marka = v.marka || mmd.marka
+    const model = v.model || mmd.model
+    const yil = v.yil || mmd.yil
+    let versiyon = v.versiyon || mmd.donanim
+    if (Array.isArray(versiyon)) versiyon = versiyon.length === 1 ? versiyon[0] : null
+    const fuelRaw = fieldText(schema, v, "yakit")
+    const fuel = fuelRaw ? (FUEL_ADJ[fuelRaw.toLocaleLowerCase("tr-TR")] || fuelRaw) : null
+    const kateg = fieldText(schema, v, "arac_kateg")
+    return fitTitle([
+        { text: kateg && /s[ıi]f[ıi]r/i.test(kateg) ? "Sıfır" : kateg && /kiral/i.test(kateg) ? "Kiralık" : null, drop: 4 },
+        { text: Array.isArray(yil) ? null : yil },
+        { text: marka },
+        { text: model },
+        { text: isUnset(versiyon) ? null : versiyon, drop: 3 },
+        { text: isUnset(fuel) ? null : fuel, drop: 2 },
+        { text: isUnset(fieldText(schema, v, "vites")) ? null : fieldText(schema, v, "vites"), drop: 1 },
+    ], suffix)
+}
+
+function realEstateTitle(schema, v, categoryName, pathNames, suffix = "Arıyorum") {
+    const konum = v.konum && typeof v.konum === "object" ? v.konum : {}
+    const ilce = v.ilce || konum.ilce
+    const il = v.il || konum.il
+    const mahalleler = v.mahalleler || konum.mahalleler || []
+    const mah = Array.isArray(mahalleler) && mahalleler.length === 1 ? mahalleler[0] : null
+    // "Onikişubat Mimar Sinan'da" / "Onikişubat'ta" / "Konya'da" — ek son kelimeye.
+    const placeWords = [ilce || il, mah].filter(Boolean)
+    const place = placeWords.length ? [...placeWords.slice(0, -1), locative(placeWords[placeWords.length - 1])].join(" ") : null
+    const names = pathNames || []
+    const islem = names.find(n => /^(satılık|kiralık|günlük kiralık|devren)/i.test(n))
+        || fieldText(schema, v, "islem_tipi")
+    const oda = fieldText(schema, v, "oda_sayisi")
+    const min = v.min_metrekare, max = v.max_metrekare
+    const m2 = categoryName && /arsa|tarla/i.test(categoryName) && (min || max)
+        ? `${min && max ? `${min}-${max}` : min ? `${min}+` : `en fazla ${max}`} m²` : null
+    const imar = fieldText(schema, v, "imar_durumu")
+    return fitTitle([
+        { text: place, drop: 2 },
+        { text: islem && !(categoryName || "").toLocaleLowerCase("tr-TR").includes(islem.toLocaleLowerCase("tr-TR")) ? islem : null },
+        { text: isUnset(oda) ? null : oda, drop: 3 },
+        { text: m2, drop: 3 },
+        { text: imar && !isUnset(imar) ? `${imar} İmarlı` : null, drop: 1 },
+        { text: categoryName },
+    ], suffix)
+}
+
+// opts.suffix: talep "Arıyorum" (varsayılan); portföy/satıcı ilanında "" (2026-10-15).
+export function buildSmartTitle(categoryName, schema, values, pathNames, opts = {}) {
+    const suffix = opts.suffix ?? "Arıyorum"
+    const v = values || {}
+    const names = (pathNames || []).map(n => String(n))
+    const inPath = re => names.some(n => re.test(n)) || re.test(categoryName || "")
+    if (v.marka || v.marka_model_donanim?.marka || inPath(/vasıta|araç|otomobil/i)) {
+        if (v.marka || v.marka_model_donanim?.marka) return vehicleTitle(schema, v, suffix)
+    }
+    if (v.oda_sayisi || v.konum || v.imar_durumu || inPath(/emlak|gayrimenkul|konut|daire|arsa/i)) {
+        return realEstateTitle(schema, v, categoryName, names, suffix)
+    }
+    return null
+}
+
+export function buildAutoTitleDescription(categoryName, schema, values, pathNames) {
     const parts = buildFeatureParts(schema, values)
 
     if (!categoryName) return { title: "", description: "" }
-    if (!parts.length) return { title: `${categoryName} Talebi`, description: "" }
+    if (!parts.length) return { title: `${categoryName} Arıyorum`, description: "" }
+
+    const smart = buildSmartTitle(categoryName, schema, values, pathNames)
 
     // Başlığa sadece ilk birkaç anlamlı değer eklenir (kısa/okunur kalsın
     // diye) — sayısal/tarihsel alanlarda etiket de eklenir (tek başına
@@ -370,7 +477,7 @@ export function buildAutoTitleDescription(categoryName, schema, values) {
         const field = schema.find(f => f.label === p.label)
         return needsLabel.has(field?.type) ? `${p.label}: ${p.text}` : p.text
     })
-    let title = `${titleBits.join(", ")} — ${categoryName} Talebi`
+    let title = smart || `${categoryName} Arıyorum: ${titleBits.join(", ")}`
     if (title.length > 100) title = title.slice(0, 97) + "…"
 
     const description = `${categoryName} arıyorum:\n` + parts.map(p => `• ${p.label}: ${p.text}`).join("\n")
@@ -503,7 +610,7 @@ function HelpIcon({ text }) {
                 <Info size={12} />
             </button>
             {open && (
-                <span className="absolute z-30 left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-max max-w-[220px] px-2.5 py-1.5 rounded bg-gray-900 text-white text-[10px] font-medium leading-snug shadow-lg normal-case tracking-normal">
+                <span className="absolute z-30 left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-max max-w-[220px] px-2.5 py-1.5 rounded bg-gray-900 text-white text-[12px] font-medium leading-snug shadow-lg normal-case tracking-normal">
                     {text}
                     <span className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-4 border-transparent border-t-gray-900" />
                 </span>
@@ -698,7 +805,7 @@ function CheckboxMultiSelect({ options, value, onChange, disabled, loading, plac
             {arr.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
                     {selectedLabels.map((label, i) => (
-                        <span key={arr[i]} className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[10px] font-medium">
+                        <span key={arr[i]} className="inline-flex items-center gap-1 pl-2 pr-1 py-0.5 rounded-full bg-purple-50 text-purple-700 text-[12px] font-medium">
                             {label}
                             <button type="button" onClick={() => toggle(arr[i])} aria-label={`${label} seçimini kaldır`}
                                     className="w-6 h-6 -my-1 -mr-1 flex items-center justify-center rounded-full hover:bg-purple-200 text-purple-500 hover:text-purple-700 transition-colors">
@@ -799,6 +906,21 @@ function CascadeField({ field, val, onChange, err }) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [JSON.stringify(levels), JSON.stringify(value)])
 
+    // 2026-09-30: ilk kademe statik ve TEK seçenekliyse (ör. Vasıta › Otomobil
+    // formunda "Araç Tipi: Otomobil") kendiliğinden seçilir — kullanıcı tek
+    // seçenekli bir kutuyu elle seçmek zorunda kalmaz, marka listesi hemen yüklenir.
+    const firstLevel = levels[0]
+    const firstStaticOpts = firstLevel && (firstLevel.source?.type || "static") === "static" && !firstLevel.multiple
+        ? cascadeStaticOptionsFor(firstLevel, [])
+        : []
+    const firstValue = firstLevel ? value[firstLevel.key] : undefined
+    useEffect(() => {
+        if (firstStaticOpts.length === 1 && (firstValue === undefined || firstValue === "")) {
+            onChange(field.key, { ...value, [firstLevel.key]: firstStaticOpts[0].value })
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [field.key, firstStaticOpts.length, firstValue])
+
     if (!levels.length) return null
 
     const setLevelValue = (index, newVal) => {
@@ -836,7 +958,7 @@ function CascadeField({ field, val, onChange, err }) {
                     if (level.multiple) {
                         return (
                             <div key={level.key} className={`flex flex-col gap-1.5 ${COL_SPAN_CLASSES[levelWidth(level)]}`}>
-                                <label className="text-[10.5px] font-medium text-gray-500">{level.label}</label>
+                                <label className="text-[12px] font-medium text-gray-500">{level.label}</label>
                                 <CheckboxMultiSelect
                                     options={options}
                                     value={levelVal}
@@ -851,7 +973,7 @@ function CascadeField({ field, val, onChange, err }) {
 
                     return (
                         <div key={level.key} className={`flex flex-col gap-1.5 ${COL_SPAN_CLASSES[levelWidth(level)]}`}>
-                            <label className="text-[10.5px] font-medium text-gray-500">{level.label}</label>
+                            <label className="text-[12px] font-medium text-gray-500">{level.label}</label>
                             <div className="relative">
                                 <select disabled={disabled} value={levelVal || ""}
                                         onChange={e => setLevelValue(index, e.target.value)}
@@ -869,7 +991,7 @@ function CascadeField({ field, val, onChange, err }) {
                     )
                 })}
             </div>
-            {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+            {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
         </div>
     )
 }
@@ -918,12 +1040,12 @@ function ComponentStatusField({ field, val, onChange, err }) {
             <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
                 <div className="flex items-center gap-1.5">
                     <Wrench size={11} className="text-amber-700 flex-shrink-0" />
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
-                    {field.required && <span className="text-red-500 text-[10px]">*</span>}
+                    <span className="text-[11px] font-semibold text-amber-700">{field.label}</span>
+                    {field.required && <span className="text-red-500 text-[12px]">*</span>}
                     <HelpIcon text={field.help_text} />
                 </div>
                 <VehicleDamageMap parts={parts} statuses={statuses} value={value} onSet={set} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -932,17 +1054,17 @@ function ComponentStatusField({ field, val, onChange, err }) {
         <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
             <div className="flex items-center gap-1.5">
                 <Wrench size={11} className="text-amber-700 flex-shrink-0" />
-                <span className="text-[9px] font-bold uppercase tracking-wider text-amber-700">{field.label}</span>
-                {field.required && <span className="text-red-500 text-[10px]">*</span>}
+                <span className="text-[11px] font-semibold text-amber-700">{field.label}</span>
+                {field.required && <span className="text-red-500 text-[12px]">*</span>}
                 <HelpIcon text={field.help_text} />
             </div>
             <div className="overflow-x-auto">
                 <div className="grid gap-0 mb-1 min-w-fit" style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
-                    <div className="text-[9px] font-bold uppercase tracking-wider text-gray-400 pl-2 pb-1">Parça</div>
+                    <div className="text-[12px] font-medium text-gray-500 pl-2 pb-1">Parça</div>
                     {durumlar.map(d => (
                         <div key={d.value} className="flex flex-col items-center gap-1 pb-1">
                             <div className={`w-2.5 h-2.5 rounded-full ${d.dot}`} />
-                            <span className={`text-[8px] font-bold uppercase tracking-wider text-center leading-tight ${d.color}`}>{d.label}</span>
+                            <span className={`text-[8px] font-semibold text-center leading-tight ${d.color}`}>{d.label}</span>
                         </div>
                     ))}
                 </div>
@@ -991,7 +1113,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                     })}
                 </div>
             )}
-            {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+            {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
         </div>
     )
 }
@@ -1020,7 +1142,7 @@ function EquipmentGroupsField({ field, val, onChange, err }) {
             {groups.map((g, gi) => (
                 <div key={g.label || gi} className="flex flex-col gap-2">
                     <p className="text-[12px] font-bold text-blue-600">{g.label}</p>
-                    <div className="bg-amber-50/50 border border-amber-100 rounded-sm p-3">
+                    <div className="bg-amber-50/50 border border-amber-100 rounded-lg p-3">
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2.5">
                             {(g.items || []).map(item => {
                                 const isSel = selected.includes(item)
@@ -1038,7 +1160,7 @@ function EquipmentGroupsField({ field, val, onChange, err }) {
                     </div>
                 </div>
             ))}
-            {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+            {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
         </div>
     )
 }
@@ -1120,7 +1242,7 @@ function FileField({ field, val, onChange, err, formId }) {
                 >
                     {uploading ? <Loader2 size={18} className="text-purple-400 animate-spin" /> : <Upload size={18} className="text-gray-300" />}
                     <p className="text-[11px] font-bold text-gray-600">{uploading ? "Yükleniyor..." : "Dosyayı buraya sürükle ya da tıkla"}</p>
-                    <p className="text-[9px] text-gray-400">{accept.length ? accept.join(", ").toUpperCase() : "Tüm türler"} · maks. {Math.round(maxKb / 1024)}MB</p>
+                    <p className="text-[11px] text-gray-500">{accept.length ? accept.join(", ").toUpperCase() : "Tüm türler"} · maks. {Math.round(maxKb / 1024)}MB</p>
                     <input type="file" accept={acceptAttr} multiple={multiple} className="hidden" disabled={uploading}
                            onChange={e => { doUpload(Array.from(e.target.files)); e.target.value = "" }} />
                 </label>
@@ -1132,7 +1254,7 @@ function FileField({ field, val, onChange, err, formId }) {
                         <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded">
                             <FileText size={13} className="text-gray-400 flex-shrink-0" />
                             <a href={f.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 text-[11px] font-bold text-gray-700 truncate hover:text-purple-700">{f.name}</a>
-                            <span className="text-[9px] text-gray-400 flex-shrink-0">{formatSize(f.size)}</span>
+                            <span className="text-[11px] text-gray-500 flex-shrink-0">{formatSize(f.size)}</span>
                             <button type="button" onClick={() => removeAt(i)} className="p-0.5 rounded text-red-500 hover:bg-red-50 flex-shrink-0">
                                 <X size={13} />
                             </button>
@@ -1141,8 +1263,8 @@ function FileField({ field, val, onChange, err, formId }) {
                 </div>
             )}
 
-            {localError && <p className="text-[10.5px] text-red-600 font-medium">{localError}</p>}
-            {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+            {localError && <p className="text-[12px] text-red-600 font-medium">{localError}</p>}
+            {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
         </div>
     )
 }
@@ -1197,7 +1319,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
         }
         if (display === "badge") {
             return (
-                <span key={field.key} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold" style={textStyle}>
+                <span key={field.key} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[12px] font-bold" style={textStyle}>
                     {iconEl}{content}
                 </span>
             )
@@ -1219,7 +1341,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <textarea rows={3} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                           placeholder={field.placeholder || ""} className={`${fieldInputClass(err)} resize-none`} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1236,7 +1358,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                     </select>
                     <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                 </div>
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1246,7 +1368,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
             <div key={field.key} className="flex flex-col gap-2 text-left sm:col-span-2">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <ChipGroup options={options} isSelected={o => val === o} onToggle={o => onChange(field.key, o)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1258,7 +1380,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <ChipGroup options={options} isSelected={o => arr.includes(o)}
                            onToggle={o => onChange(field.key, arr.includes(o) ? arr.filter(x => x !== o) : [...arr, o])} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1273,8 +1395,8 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         className={`${fieldInputClass(err)} h-24`}>
                     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
-                <p className="text-[10.5px] text-gray-500">Birden fazla seçmek için Ctrl/Cmd tuşunu basılı tutun.</p>
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                <p className="text-[12px] text-gray-500">Birden fazla seçmek için Ctrl/Cmd tuşunu basılı tutun.</p>
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1296,7 +1418,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                     </span>
                 </button>
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1307,7 +1429,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1326,7 +1448,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
             <div key={field.key} className="flex flex-col gap-1.5 text-left sm:col-span-2">
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <DateRangeCalendar value={range} onChange={next => onChange(field.key, next)} dateLimit={field.date_limit || "none"} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1337,7 +1459,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input type="time" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1348,7 +1470,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input type="email" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        placeholder={field.placeholder || "ornek@eposta.com"} className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1359,7 +1481,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input type="tel" value={formatTRPhone(val || "")} onChange={e => onChange(field.key, sanitizeTRPhoneDigits(e.target.value))}
                        placeholder={field.placeholder || "(555) 555 55 55"} className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1370,7 +1492,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input type="url" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        placeholder={field.placeholder || "https://..."} className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1402,7 +1524,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         className={`${fieldInputClass(err)} ${format === "currency" ? "pr-8" : ""}`} />
                     {format === "currency" && <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-gray-500">{symbol}</span>}
                 </div>
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1434,7 +1556,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         className={`${fieldInputClass(err)} pr-8`} />
                     <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] font-medium text-gray-500">₺</span>
                 </div>
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1462,7 +1584,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
             return (
                 <div key={field.key} className="flex flex-col gap-1.5 text-left">
                     <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
-                    <div className="border rounded-sm p-3 border-gray-200 bg-gray-50 text-[10px] font-medium text-gray-500">
+                    <div className="border rounded-lg p-3 border-gray-200 bg-gray-50 text-[12px] font-medium text-gray-500">
                         Bu alan sadece kök kategorisi Vasıta ya da Gayrimenkul olan kategorilerde anlamlıdır — bu kategoride EİDS zorunlu değil.
                     </div>
                 </div>
@@ -1477,7 +1599,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                     verified={!!values.eids_verified}
                     onVerifiedChange={v => onChange("eids_verified", v)}
                 />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1499,7 +1621,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         )
                     })}
                 </div>
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1528,7 +1650,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 </div>
                 <input type="text" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                        placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1539,7 +1661,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <textarea rows={4} value={val || ""} onChange={e => onChange(field.key, e.target.value)}
                           placeholder={field.placeholder || ""} className={`${fieldInputClass(err)} resize-none`} />
-                {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+                {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
             </div>
         )
     }
@@ -1563,7 +1685,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
             <FieldLabel label={field.label} required={field.required} icon={field.icon} helpText={field.help_text} style={fieldLabelStyle(field)} />
             <input type="text" value={val || ""} onChange={e => handleTextChange(e.target.value)}
                    placeholder={field.placeholder || ""} className={fieldInputClass(err)} />
-            {err && <p className="text-[10.5px] text-red-600 font-medium">{err}</p>}
+            {err && <p className="text-[12px] text-red-600 font-medium">{err}</p>}
         </div>
     )
 }
@@ -1665,6 +1787,9 @@ function StepBar({ groups, safeStep, onStepClick }) {
 // bileşenin DIŞINDA kalan öğelerin (bkz. GenericDemandPage.jsx "Yayın
 // Ayarları" adımı SON adım değilken de görünen buton şikayeti) "şu an son
 // adımda mıyız" bilgisine ihtiyacı olduğunda kullanılır.
+// jumpToStep (opsiyonel): { step } nesnesi — her YENİ nesnede sihirbaz o
+// adıma geçer (2026-10-07: yarım kalan talep taslağı geri yüklenince
+// kullanıcı kaldığı adımdan devam etsin diye, bkz. GenericDemandPage).
 // stepBarFullBleed (opsiyonel, varsayılan false): true ise step bar'a
 // -mx-6 negatif kenar boşluğu uygulanır — SADECE çağıran sayfanın bu
 // bileşeni px-6 iç boşluklu bir kapta render ettiği durumlarda (bkz.
@@ -1672,7 +1797,56 @@ function StepBar({ groups, safeStep, onStepClick }) {
 // kenarına tam yaslamak için kullanılır. PortfolioCategoryPage.jsx
 // (px-5'lik modal içeriği) bu prop'u vermiyor — varsayılan davranış
 // (boşluksuz stil değişikliği yok) aynen korunuyor.
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false, onAiGenerate = undefined, generatingAi = false }) {
+// collapseOptional (2026-10-15, portföy formu "Tasarım A"): adımda sadece
+// zorunlu alanlar (+ sistem alanları: fiyat/başlık/açıklama/EİDS, fotoğraflar,
+// bilgi metinleri) açık; diğerleri "Daha fazla detay ekle" altında. stickyNav:
+// Geri/Sonraki ekranın altına sabitlenir. İkisi de varsayılan kapalı — talep
+// formu aynen kalır.
+function isPrimaryField(f) {
+    if (f.required) return true
+    if ((f.type || "").startsWith("system_") || f.type === "info_text") return true
+    return f.type === "file" && /foto|görsel|resim/i.test(`${f.key} ${f.label}`)
+}
+
+function FieldGroup({ fields, values, onChange, errors, formId, onAiGenerate, generatingAi, collapseOptional }) {
+    const visible = fields.filter(field => isFieldVisible(field, values))
+    // Adımda hiç zorunlu/sistem alanı yoksa (ör. "Durum & Hasar") gizleyecek bir şey yok — hepsi açık.
+    const collapse = collapseOptional && visible.some(isPrimaryField)
+    const primary = collapse ? visible.filter(isPrimaryField) : visible
+    const optional = collapse ? visible.filter(f => !isPrimaryField(f) && f.type !== "divider") : []
+    // Düzenlemede dolu isteğe bağlı alan varsa bölüm açık gelir.
+    const [open, setOpen] = useState(() => optional.some(f => dynamicFieldHasValue(f, values[f.key])))
+    const grid = list => (
+        <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
+            {list.map(field => (
+                <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
+                    {renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi)}
+                </div>
+            ))}
+        </div>
+    )
+    return (
+        <div className="flex flex-col gap-4">
+            {primary.length > 0 && grid(primary)}
+            {optional.length > 0 && (
+                <div className="rounded-lg border border-dashed border-gray-300">
+                    <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+                            className="w-full flex items-center gap-2 px-4 min-h-[48px] text-left rounded-lg hover:bg-gray-50">
+                        <span className="w-6 h-6 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center text-[15px] font-bold shrink-0">{open ? "−" : "+"}</span>
+                        <span className="flex-1 min-w-0">
+                            <span className="block text-[13px] font-semibold text-gray-900">{open ? "Ek detayları gizle" : `Daha fazla detay ekle (${optional.length})`}</span>
+                            <span className="block text-[11.5px] text-gray-500">İsteğe bağlı — doldurdukça uygun talepler daha isabetli eşleşir</span>
+                        </span>
+                        <ChevronDown size={16} className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />
+                    </button>
+                    {open && <div className="px-4 pb-4 pt-1">{grid(optional)}</div>}
+                </div>
+            )}
+        </div>
+    )
+}
+
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false, onAiGenerate = undefined, generatingAi = false, jumpToStep = null, collapseOptional = false, stickyNav = false, hideNavOnLastStep = false }) {
     const [currentStep, setCurrentStep] = useState(1)
     // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
     // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
@@ -1686,6 +1860,12 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
         setCurrentStep(1)
         setStepErrors({})
     }, [formId])
+
+    useEffect(() => {
+        if (!jumpToStep?.step) return
+        setCurrentStep(jumpToStep.step)
+        setStepErrors({})
+    }, [jumpToStep])
 
     // Hook kuralları gereği (koşulsuz, her render'da aynı sırada çağrılmalı)
     // groups/isWizard/safeStep hesaplaması ve onStepChange effect'i, altdaki
@@ -1788,6 +1968,10 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
             </div>
 
             <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
+                {collapseOptional ? (
+                    <FieldGroup key={safeStep} fields={group.fields} values={values} onChange={onChange} errors={mergedErrors} formId={formId}
+                                onAiGenerate={onAiGenerate} generatingAi={generatingAi} collapseOptional />
+                ) : (
                 <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                     {group.fields.filter(field => isFieldVisible(field, values)).map(field => (
                         <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
@@ -1795,9 +1979,10 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                         </div>
                     ))}
                 </div>
+                )}
             </div>
 
-            <div className="pt-4 border-t border-gray-100 flex items-center justify-between gap-3">
+            {!(hideNavOnLastStep && safeStep >= groups.length) && <div className={`pt-4 border-t border-gray-100 flex items-center justify-between gap-3 ${stickyNav ? "sticky bottom-0 z-10 bg-white -mx-6 px-6 pb-4" : ""}`}>
                 {safeStep > 1 ? (
                     <button type="button" onClick={goPrev}
                             className="flex items-center gap-1.5 min-h-[40px] px-4 py-2 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 hover:text-gray-900 rounded-lg text-[12px] font-semibold transition-colors">
@@ -1810,7 +1995,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                         Sonraki <ArrowRight size={14} />
                     </button>
                 ) : null}
-            </div>
+            </div>}
         </div>
     )
 }

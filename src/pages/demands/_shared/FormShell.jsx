@@ -41,7 +41,7 @@ export default function FormShell({
                         )}
                     </div>
                     {badge && (
-                        <span className={`self-start sm:self-center text-[9px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border ${badge.cls}`}>
+                        <span className={`self-start sm:self-center text-[11px] font-semibold px-3 py-1.5 rounded border ${badge.cls}`}>
               {badge.label}
             </span>
                     )}
@@ -83,14 +83,14 @@ export default function FormShell({
                 <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
                     {currentStep > 1 ? (
                         <button type="button" onClick={onPrev}
-                                className="flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                className="flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-semibold transition-all">
                             <ArrowLeft size={14} /> Geri Dön
                         </button>
                     ) : <div />}
 
                     {currentStep < lastStep ? (
                         <button type="button" onClick={onNext}
-                                className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all ml-auto">
+                                className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded text-xs font-semibold transition-all ml-auto">
                             Sonraki Adım <ArrowRight size={14} />
                         </button>
                     ) : null}

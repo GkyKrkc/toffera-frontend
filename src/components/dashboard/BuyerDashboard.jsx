@@ -85,7 +85,7 @@ function DemandRow({ demand, onCancel, onView }) {
             <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
                     <span className="text-[14px] font-semibold text-gray-900 block leading-none tabular-nums">{demand.offers_count || 0}</span>
-                    <span className="text-[10px] text-gray-500">teklif</span>
+                    <span className="text-[12px] text-gray-500">teklif</span>
                 </div>
                 <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${status.cls}`}>{status.label}</span>
                 {demand.offers_count > 0 && (
@@ -102,6 +102,44 @@ function DemandRow({ demand, onCancel, onView }) {
                     </button>
                 )}
                 <ChevronRight size={15} className="text-gray-300 group-hover:text-gray-600 transition-colors" />
+            </div>
+        </div>
+    )
+}
+
+// 2026-10-02: talep iptalinde neden (isteğe bağlı) — talebin sonuç özetinde
+// "Talep sahibi kapattı: teklifler beklentiyi karşılamadı" gibi gösterilir.
+const CANCEL_REASONS = [
+    { value: "offers_insufficient", label: "Gelen teklifler beklentimi karşılamadı" },
+    { value: "bought_elsewhere",    label: "Başka bir yerden aldım" },
+    { value: "changed_mind",        label: "Vazgeçtim / artık ihtiyacım yok" },
+    { value: "other",               label: "Diğer" },
+]
+
+function CancelDemandDialog({ onClose, onConfirm, busy }) {
+    const [reason, setReason] = useState("")
+    return (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-demand-title">
+            <div className="absolute inset-0 bg-gray-900/50" onClick={onClose} />
+            <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl p-5">
+                <h2 id="cancel-demand-title" className="text-[16px] font-semibold text-gray-900">Talebi kapat</h2>
+                <p className="text-[13px] text-gray-600 mt-1">Talep yayından kalkar ve yeni teklif alamaz. Nedenini paylaşırsanız talebin sonuç bilgisinde gösterilir (isteğe bağlı).</p>
+                <fieldset className="mt-4 space-y-2">
+                    <legend className="sr-only">Kapatma nedeni</legend>
+                    {CANCEL_REASONS.map(r => (
+                        <label key={r.value} className={`flex items-center gap-2.5 min-h-[40px] px-3 rounded-lg border cursor-pointer text-[13px] ${reason === r.value ? "border-purple-600 bg-purple-50 text-gray-900" : "border-gray-200 hover:border-gray-300 text-gray-700"}`}>
+                            <input type="radio" name="cancel-reason" value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} className="accent-purple-700" />
+                            {r.label}
+                        </label>
+                    ))}
+                </fieldset>
+                <div className="flex gap-2 mt-5">
+                    <button type="button" onClick={onClose} className="flex-1 min-h-[42px] rounded-lg border border-gray-300 text-[13px] font-medium text-gray-700 hover:bg-gray-50">Vazgeç</button>
+                    <button type="button" onClick={() => onConfirm(reason || null)} disabled={busy}
+                            className="flex-1 min-h-[42px] rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold disabled:opacity-50">
+                        {busy ? "Kapatılıyor…" : "Talebi kapat"}
+                    </button>
+                </div>
             </div>
         </div>
     )
@@ -128,14 +166,20 @@ export default function BuyerDashboard() {
         finally { setLoading(false) }
     }
 
-    const handleCancel = async (id) => {
-        if (!confirm("Bu talebi iptal etmek istediğinizden emin misiniz?")) return
+    const [cancelId, setCancelId] = useState(null)
+    const [cancelBusy, setCancelBusy] = useState(false)
+    const handleCancel = (id) => setCancelId(id)
+    const confirmCancel = async (reason) => {
+        const id = cancelId
+        setCancelBusy(true)
         try {
-            await api.post(`/buyer/demands/${id}/cancel`)
+            await api.post(`/buyer/demands/${id}/cancel`, reason ? { reason } : {})
+            setCancelId(null)
             setDemands(prev => prev.map(d => d.id === id ? { ...d, status: "cancelled" } : d))
             setSummary(s => s && ({ ...s, by_status: { ...s.by_status, active: Math.max(0, (s.by_status?.active || 0) - 1), cancelled: (s.by_status?.cancelled || 0) + 1 } }))
-            toast({ message: "Talep iptal edildi." })
-        } catch { toast({ message: "İptal başarısız.", type: "error" }) }
+            toast({ message: "Talep kapatıldı." })
+        } catch (err) { toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" }) }
+        finally { setCancelBusy(false) }
     }
 
     const filtered = demands.filter(d => activeTab === "all" ? true : d.status === activeTab)
@@ -215,6 +259,7 @@ export default function BuyerDashboard() {
                     </div>
                 )}
             </section>
+            {cancelId && <CancelDemandDialog busy={cancelBusy} onClose={() => setCancelId(null)} onConfirm={confirmCancel} />}
         </div>
     )
 }

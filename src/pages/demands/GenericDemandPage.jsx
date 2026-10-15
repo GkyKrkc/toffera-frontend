@@ -22,10 +22,10 @@
 // eşik istemek gereksiz bulundu (bkz. backend DynamicForm model
 // dokümanı).
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import {
-    Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles,
+    Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles, ChevronRight, ArrowLeft, Tag, History,
 } from "lucide-react"
 import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
@@ -35,6 +35,8 @@ import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAuto
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 import BuyIntentMenu from "@/components/home/BuyIntentMenu"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
+import { draftAgeText } from "@/lib/demandDraft"
 
 // 2026-09-29, Gökay: "talep sayfasının tasarımı ana sayfadaki style yapısı
 // ile uyumlu olsun — sol taraftaki butonlar, orta sayfadaki formlar, fontlar
@@ -91,6 +93,56 @@ function withInheritedForm(path) {
     }
 }
 
+// 2026-09-30, kategori/form yapılandırması (TaxonomySeeder): formlar artık
+// YAPRAK kategorilerde (Otomobil, Satılık › Konut › Daire ...). Alt kategorisi
+// olan bir düğüme (Vasıta, Satılık, Konut) gelinince form yerine alt kategori
+// seçtirilir; adresteki sorgu (ör. ?arac_kateg=sifir_arac — Anasayfa menüsü)
+// seçilen alt kategoriye TAŞINIR, oradaki form o alanı ön-seçili açar.
+function SubcategoryPicker({ category, path, search }) {
+    const navigate = useNavigate()
+    const parent = path.length > 1 ? path[path.length - 2] : null
+    const go = slug => navigate(`/demands/create/${slug}${search ? `?${search}` : ""}`)
+    const children = category.children || []
+
+    return (
+        <div className="p-6">
+            {parent && (
+                <button type="button" onClick={() => go(parent.slug)}
+                        className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900 mb-3 transition-colors">
+                    <ArrowLeft size={14} /> {parent.name}
+                </button>
+            )}
+            <h1 className="text-[18px] font-semibold text-gray-900">{category.name}: ne arıyorsunuz?</h1>
+            <p className="text-[13px] text-gray-500 mt-1">Talebinizi doğru satıcılara iletebilmemiz için bir kategori seçin.</p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+                {children.map(ch => {
+                    const sub = (ch.children || []).map(c => c.name)
+                    return (
+                        <li key={ch.id}>
+                            <button type="button" onClick={() => go(ch.slug)}
+                                    className="w-full min-h-[64px] flex items-center gap-3 p-4 bg-white rounded-lg text-left hover:border-purple-300 hover:shadow-sm transition-all group outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
+                                <span className="w-10 h-10 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                    <CategoryIcon slug={ch.slug} icon={ch.icon} size={17} fallback={Tag} />
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-[14px] font-semibold text-gray-900">{ch.name}</span>
+                                    <span className="block text-[12px] text-gray-500 truncate">
+                                        {sub.length ? sub.join(", ") : "Talep formunu doldurun"}
+                                    </span>
+                                </span>
+                                {ch.demand_count > 0 && (
+                                    <span className="text-[11px] font-medium text-gray-500 tabular-nums shrink-0">({ch.demand_count})</span>
+                                )}
+                                <ChevronRight size={16} className="text-gray-300 group-hover:text-gray-700 shrink-0 transition-colors" aria-hidden="true" />
+                            </button>
+                        </li>
+                    )
+                })}
+            </ul>
+        </div>
+    )
+}
+
 // Sol sütundaki BuyIntentMenu ile bu sayfadayken başka bir kategoriye
 // geçilebiliyor (/demands/create/vasita → /emlak). React Router aynı route
 // elemanını yeniden kullandığı için useDemandForm'un state'i (features,
@@ -106,6 +158,7 @@ function GenericDemandPageInner() {
     const navigate = useNavigate()
 
     const [category, setCategory] = useState(null)
+    const [categoryPath, setCategoryPath] = useState([])
     const [categoryLoading, setCategoryLoading] = useState(true)
     const [notFound, setNotFound] = useState(false)
 
@@ -126,6 +179,7 @@ function GenericDemandPageInner() {
                 // kategoriler özel sayfalara yönlendiriliyordu; o sayfalar
                 // kaldırıldı (bkz. App.jsx), her kategori bu genel formu kullanır.
                 setCategory(found)
+                setCategoryPath(path)
             })
             .catch(() => setNotFound(true))
             .finally(() => setCategoryLoading(false))
@@ -170,12 +224,25 @@ function GenericDemandPageInner() {
     const [wizardStepInfo, setWizardStepInfo] = useState({ isWizard: false, currentStep: 1, totalSteps: 1 })
     const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
 
+    // Başlık/açıklama elle (ya da AI ile) düzenlendi mi — bkz. aşağıdaki
+    // otomatik başlık efekti. Taslakla birlikte saklandığı için hook'tan önce.
+    const [titleTouched, setTitleTouched] = useState(false)
+    const [descTouched, setDescTouched] = useState(false)
+    // 2026-10-07: taslakla birlikte sihirbaz adımı ve "elle düzenlendi"
+    // bayrakları da saklanır — "devam et"te kullanıcı kaldığı adıma döner,
+    // geri yüklenen başlığın üzerine otomatik başlık yazılmaz.
+    const draftExtra = useMemo(() => ({ step: wizardStepInfo.currentStep, titleTouched, descTouched }),
+        [wizardStepInfo.currentStep, titleTouched, descTouched])
+    const [jumpToStep, setJumpToStep] = useState(null)
+    const [aiAfterRestore, setAiAfterRestore] = useState(false)
+
     const f = useDemandForm({
         // Adresteki slug takma ad olabilir (emlak/gayrimenkul) — gönderimde
         // ağaçta GERÇEKTEN bulunan kategorinin slug'ı kullanılır.
         categorySlug: category?.slug || categorySlug,
         initialDurationHours: 24,
         schema,
+        draftExtra,
     })
     const {
         authLoading, features, setFeature,
@@ -183,6 +250,7 @@ function GenericDemandPageInner() {
         duration, setDurationHours,
         errors, setErrors, submitting, submitted, result,
         submit, toast, generatingAi, generateAiText,
+        isAuthenticated, pendingDraft, restoreDraft, discardDraft,
     } = f
 
     // URL ön-doldurma (2026-09-29): Anasayfa "Vasıta Arıyorum" menüsü
@@ -199,6 +267,14 @@ function GenericDemandPageInner() {
             if (!field.key || String(field.type || "").startsWith("system_")) return
             if (!searchParams.has(field.key)) return
             const raw = searchParams.get(field.key)
+            // Kademeli alan (Marka/Model/Yıl/Donanım) — kategori seçim sayfasından JSON gelir (2026-10-15).
+            if (field.type === "cascade") {
+                try {
+                    const obj = JSON.parse(raw)
+                    if (obj && typeof obj === "object" && !Array.isArray(obj)) setFeature(field.key, obj)
+                } catch { /* geçersiz — yok say */ }
+                return
+            }
             if (field.type === "select" || field.type === "radio") {
                 const allowed = (field.options || []).map(o => String(o && typeof o === "object" ? (o.value ?? o.label) : o))
                 if (!allowed.includes(raw)) return
@@ -242,8 +318,6 @@ function GenericDemandPageInner() {
     // sistem alanı (system_title/system_description, mergedOnChange
     // üzerinden) hem de eski sabit input/textarea (hasSystemTitle false
     // olduğunda) için TEK ortak "elle değiştirildi" işaretleme noktası.
-    const [titleTouched, setTitleTouched] = useState(false)
-    const [descTouched, setDescTouched] = useState(false)
     const handleTitleChange = value => { setTitleTouched(true); setTitle(value) }
     const handleDescChange = value => { setDescTouched(true); setDesc(value) }
 
@@ -256,6 +330,25 @@ function GenericDemandPageInner() {
         setTitleTouched(true)
         setDescTouched(true)
     }
+
+    // "Kaldığım yerden devam et" (bkz. useDemandForm restoreDraft).
+    const handleContinueDraft = () => {
+        const d = restoreDraft()
+        if (!d) return
+        setTitleTouched(!!d.extra?.titleTouched)
+        setDescTouched(!!d.extra?.descTouched)
+        if (d.extra?.step > 1) setJumpToStep({ step: d.extra.step })
+        // Misafirken "AI ile Oluştur"a basıp girişe gitmişse: giriş yaptıysa
+        // metin şimdi üretilir (geri yüklenen değerlerle, bir sonraki render'da).
+        if (d.pendingAction === "ai" && isAuthenticated) setAiAfterRestore(true)
+        else toast({ message: "Kaldığınız yerden devam ediyorsunuz." })
+    }
+    useEffect(() => {
+        if (!aiAfterRestore) return
+        setAiAfterRestore(false)
+        handleAiGenerate()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [aiAfterRestore])
 
     // BUG (2026-08-26, Gökay: "modül olarak eklenmediği zaman hazır bir
     // şablon mı devreye giriyor") — bu efekt eskiden hasSystemTitle'a hiç
@@ -277,7 +370,7 @@ function GenericDemandPageInner() {
     useEffect(() => {
         if (!hasSystemTitle) return
         if (titleTouched && descTouched) return
-        const auto = buildAutoTitleDescription(category?.name, visibleStatSchema, mergedValues)
+        const auto = buildAutoTitleDescription(category?.name, visibleStatSchema, mergedValues, categoryPath?.map(c => c.name))
         // Admin "İlan Başlığı Şablonu"nda alan seçtiyse (bkz. admin
         // TitleTemplateEditor.jsx) ÖNCELİK ondadır — seçilen alanların
         // HİÇBİRİ henüz doldurulmadıysa (null döner) eski otomatik
@@ -287,7 +380,7 @@ function GenericDemandPageInner() {
         if (!titleTouched && nextTitle && nextTitle !== title) setTitle(nextTitle)
         if (!descTouched && auto.description !== desc) setDesc(auto.description)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [JSON.stringify(mergedValues), category?.name, titleTouched, descTouched, hasSystemTitle])
+    }, [JSON.stringify(mergedValues), category?.name, categoryPath, titleTouched, descTouched, hasSystemTitle])
 
     const mergedOnChange = (key, value) => {
         if (key === "max_budget") { setMaxBudget(value); return }
@@ -347,6 +440,19 @@ function GenericDemandPageInner() {
         )
     }
 
+    if ((category.children || []).length > 0) {
+        return (
+            <DemandLayout
+                breadcrumb={category.name}
+                showBreadcrumb={false}
+                centerSpan={12}
+                left={<BuyIntentMenu />}
+                form={<SubcategoryPicker category={category} path={categoryPath} search={searchParams.toString()} />}
+                right={null}
+            />
+        )
+    }
+
     if (submitted) {
         return (
             <div className="min-h-screen flex flex-col">
@@ -367,7 +473,11 @@ function GenericDemandPageInner() {
         )
     }
 
-    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
+    // 2026-09-30: özet kartındaki "x/y özellik dolduruldu" sayacı sistem
+    // alanlarını (süre — varsayılan seçili, başlık — otomatik) da sayıyordu;
+    // hiçbir şey doldurulmamışken "2/12" yazıyordu. Sadece kategori özellikleri.
+    const featureSchema = visibleStatSchema.filter(f => !String(f.type || "").startsWith("system_"))
+    const filledDynamicCount = featureSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
 
     // Form tamamlanma kontrolleri (sağ paneldeki dairesel grafik). BUG
     // (2026-09-29, ekran görüntüsünde "Başlık girildi" + "Başlık dolduruldu"
@@ -376,10 +486,21 @@ function GenericDemandPageInner() {
     // system_duration/system_description) zorunlu işaretlediğinde AYNI şey
     // bir daha sayılıp yüzdeyi şişiriyordu. system_* alanları artık dinamik
     // listeye girmiyor. Uyarı metni de "... dolduruldu" yerine "... bekleniyor".
+    //
+    // 2026-09-30, Gökay: "dairesel yüzde neden sıfırdan başlamıyor, zorunlu
+    // alanlar dolduruldukça %100 olması gerekmiyor mu" — HAKLI. Yüzde artık
+    // SADECE kullanıcının gerçekten doldurması gereken maddelerden hesaplanıyor:
+    //  - "Yayın süresi" SAYILMIYOR: form 24 saati varsayılan seçili açıyor,
+    //    kullanıcı hiçbir şey yapmadan "tamam" görünüyordu.
+    //  - "Başlık" sadece otomatik üretilmiyorsa (başlık modülü yoksa, kullanıcı
+    //    elle yazıyorsa) sayılıyor — modül varken başlık alanlar boşken bile
+    //    otomatik doluyordu.
+    //  - "Bütçe" sadece kategoride bütçe AÇIKSA (budgetEnabled) sayılıyor —
+    //    kapalıyken (ör. Vasıta) bütçe girmeyen kullanıcı hiç %100 olamıyordu.
+    // Bu maddelerin gönderim kontrolü (validateAndSubmit) DEĞİŞMEDİ.
     const checks = [
-        { ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-        { ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" },
-        { ok: !!duration.expires_at, label: "Yayın süresi seçildi", warn: "Yayın süresi seçilmedi" },
+        ...(!hasSystemTitle ? [{ ok: !!title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" }] : []),
+        ...(budgetEnabled ? [{ ok: !!maxBudget && Number(maxBudget) > 0, label: "Bütçe belirtildi", warn: "Bütçe belirtilmedi" }] : []),
         ...visibleStatSchema.filter(sf => sf.required && !String(sf.type || "").startsWith("system_")).map(sf => ({
             ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
             label: `${sf.label} dolduruldu`,
@@ -424,11 +545,43 @@ function GenericDemandPageInner() {
                         grafikte (RightPanel.jsx). */}
                     <h1 className="sr-only">{category.name} Talebi</h1>
 
+                    {/* 2026-10-07, Gökay: yarım kalan talep taslağı (bkz. lib/demandDraft.js) —
+                        giriş/kayıt sonrası ya da sayfaya sonradan dönülünce. */}
+                    {pendingDraft && (
+                        <div className="px-6 pt-5">
+                            <div role="status" className="flex flex-col gap-3 bg-purple-50 border border-purple-200 rounded-lg p-4">
+                                <div className="flex items-start gap-3 min-w-0">
+                                    <span className="w-9 h-9 rounded-md bg-white text-purple-700 border border-purple-200 flex items-center justify-center flex-shrink-0">
+                                        <History size={16} aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-[13px] font-semibold text-gray-900">Yarım kalan talebinize devam etmek ister misiniz?</p>
+                                        <p className="text-[12px] text-gray-600 mt-0.5 leading-relaxed">
+                                            <span className="font-medium text-gray-700">{pendingDraft.title?.trim() || `${category.name} talebi`}</span>
+                                            {" · "}{draftAgeText(pendingDraft.savedAt)} kaydedildi
+                                            {pendingDraft.pendingAction === "ai" && isAuthenticated && " · başlık ve açıklama yapay zeka ile oluşturulacak"}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2 sm:pl-12">
+                                    <button type="button" onClick={handleContinueDraft}
+                                            className="flex-1 sm:flex-none min-h-[40px] px-4 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-[13px] font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
+                                        Kaldığım yerden devam et
+                                    </button>
+                                    <button type="button" onClick={discardDraft}
+                                            className="flex-1 sm:flex-none min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 rounded-lg text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
+                                        Yeni başla
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     <div className={wizardActive ? "px-6 pb-6 space-y-6" : "p-6 space-y-6"}>
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} />
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
                             </div>
                         )}
 
@@ -462,7 +615,7 @@ function GenericDemandPageInner() {
                                        placeholder={`${category.name} arıyorum`}
                                        aria-label="Talep başlığı"
                                        className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-[12px] text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"}`} />
-                                {errors.title && <p className="text-[10.5px] text-red-600 font-medium mb-2">{errors.title}</p>}
+                                {errors.title && <p className="text-[12px] text-red-600 font-medium mb-2">{errors.title}</p>}
                                 <textarea value={desc} onChange={e => handleDescChange(e.target.value)} rows={4}
                                           placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
                                           aria-label="Talep açıklaması"
@@ -510,8 +663,8 @@ function GenericDemandPageInner() {
                                 <p className="text-[12px] text-gray-600">
                                     {maxBudget ? `Bütçe: en fazla ${Number(maxBudget).toLocaleString("tr-TR")} ₺` : "Bütçe belirtilmedi"}
                                 </p>
-                                {visibleStatSchema.length > 0 && (
-                                    <p className="text-[12px] text-gray-600">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
+                                {featureSchema.length > 0 && (
+                                    <p className="text-[12px] text-gray-600">{filledDynamicCount}/{featureSchema.length} özellik dolduruldu</p>
                                 )}
                             </>
                         ),

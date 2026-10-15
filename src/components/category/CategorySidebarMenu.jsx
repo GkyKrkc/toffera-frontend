@@ -133,7 +133,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                                     <span className={`text-[12px] transition-colors relative before:content-[''] before:w-1.5 before:h-1.5 ${item.dot} before:rounded-full before:absolute before:-left-[21px] before:top-[7px] before:transition-opacity ${leaf.active ? "text-slate-900 font-bold before:opacity-100" : "text-gray-500 group-hover:text-slate-900 before:opacity-0 group-hover:before:opacity-100"}`}>
                                                         {leaf.title}
                                                     </span>
-                                                    <span className="text-[10.5px] text-gray-400 font-medium">({leaf.count})</span>
+                                                    <span className="text-[12px] text-gray-500 font-medium">({leaf.count})</span>
                                                 </button>
                                             ))}
                                         </div>

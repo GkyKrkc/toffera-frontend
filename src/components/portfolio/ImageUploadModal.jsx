@@ -185,12 +185,12 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
              onClick={onClose}>
             <div onClick={e => e.stopPropagation()}
-                 className="bg-white rounded-sm shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+                 className="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
 
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                     <div>
-                        <p className="text-[9px] font-bold uppercase tracking-wider text-purple-700 mb-0.5">Fotoğraf Galerisi</p>
+                        <p className="text-[11px] font-semibold text-purple-700 mb-0.5">Fotoğraf Galerisi</p>
                         <h3 className="text-sm font-bold text-gray-800">{item?.title || "İlan Fotoğrafları"}</h3>
                     </div>
                     <button onClick={onClose}
@@ -203,7 +203,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                 <div className="flex-1 overflow-y-auto p-5">
 
                     {/* Yükleme alanı */}
-                    <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded-sm py-6 cursor-pointer transition-all mb-4">
+                    <label className="flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 hover:border-purple-300 hover:bg-purple-50/30 rounded-lg py-6 cursor-pointer transition-all mb-4">
                         <input ref={fileInputRef} type="file" accept="image/*" multiple
                                onChange={handleFileChange} className="hidden" disabled={uploading} />
                         {uploading ? (
@@ -214,13 +214,13 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         <p className="text-xs font-bold text-gray-600">
                             {uploading ? "Yükleniyor..." : "Fotoğraf eklemek için tıklayın"}
                         </p>
-                        <p className="text-[10px] text-gray-400 font-medium">PNG, JPG — birden fazla seçebilirsiniz, kare (1:1) kırpılır</p>
+                        <p className="text-[12px] text-gray-500 font-medium">PNG, JPG — birden fazla seçebilirsiniz, kare (1:1) kırpılır</p>
                     </label>
 
                     {images.length > 0 && (
                         <div className="flex items-center justify-between mb-3">
                             <button onClick={toggleSelectAll}
-                                    className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 hover:text-gray-700 transition-colors">
+                                    className="flex items-center gap-1.5 text-[12px] font-bold text-gray-500 hover:text-gray-700 transition-colors">
                                 {selectedIds.length === images.length
                                     ? <CheckSquare size={13} className="text-purple-600" />
                                     : <Square size={13} />}
@@ -228,7 +228,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                             </button>
                             {selectedIds.length > 0 && (
                                 <button onClick={handleDeleteSelected} disabled={deleting}
-                                        className="flex items-center gap-1.5 text-[10px] font-bold text-red-600 hover:text-red-700 disabled:opacity-50 transition-colors">
+                                        className="flex items-center gap-1.5 text-[12px] font-bold text-red-600 hover:text-red-700 disabled:opacity-50 transition-colors">
                                     {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                                     Seçilenleri Sil ({selectedIds.length})
                                 </button>
@@ -242,7 +242,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         </div>
                     ) : images.length === 0 ? (
                         <div className="text-center py-10">
-                            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider">Henüz fotoğraf yok</p>
+                            <p className="text-xs font-semibold text-gray-400">Henüz fotoğraf yok</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-3 gap-2">
@@ -316,7 +316,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         <span className="text-white/70 text-xs font-bold">{lightboxIndex + 1} / {images.length}</span>
                         <button onClick={e => { e.stopPropagation(); handleDeleteSingle(images[lightboxIndex].id) }}
                                 disabled={deleting}
-                                className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-wider transition-colors">
+                                className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded text-[12px] font-semibold transition-colors">
                             {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Sil
                         </button>
                     </div>

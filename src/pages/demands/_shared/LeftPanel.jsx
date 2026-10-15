@@ -15,10 +15,10 @@ export default function LeftPanel({
                                   }) {
     return (
         <>
-            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+            <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                    <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">{title}</h2>
-                    <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
+                    <h2 className="text-xs font-semibold text-gray-800">{title}</h2>
+                    <p className="text-[12px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
                         {subtitle}
                     </p>
@@ -38,7 +38,7 @@ export default function LeftPanel({
                                 </div>
                                 <div className="flex-1 min-w-0">
                                     <p className={`text-[11px] font-bold ${isActive ? "text-purple-800" : "text-gray-700"}`}>{c.label}</p>
-                                    <p className={`text-[9px] font-medium mt-0.5 ${isActive ? "text-purple-600" : "text-gray-400"}`}>{c.desc}</p>
+                                    <p className={`text-[11px] font-medium mt-0.5 ${isActive ? "text-purple-600" : "text-gray-400"}`}>{c.desc}</p>
                                 </div>
                                 {isActive && <Check size={14} className="text-purple-600 flex-shrink-0" />}
                             </button>

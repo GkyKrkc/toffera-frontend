@@ -229,15 +229,15 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
         </div>
 
         <div className="overflow-x-auto -mx-1">
-          <table className={`w-full text-[10px] border-collapse ${readOnly ? "" : "min-w-[380px]"}`}>
+          <table className={`w-full text-[12px] border-collapse ${readOnly ? "" : "min-w-[380px]"}`}>
             <thead>
               <tr>
-                <th className="text-left font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100">Parça</th>
+                <th className="text-left font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100">Parça</th>
                 {readOnly ? (
-                  <th className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
+                  <th className="font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
                 ) : (
                   statuses.map(s => (
-                    <th key={s.value} className="font-bold text-slate-400 uppercase tracking-wider text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
+                    <th key={s.value} className="font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
                       {s.label}
                     </th>
                   ))
@@ -299,7 +299,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
               onChange={markAllOriginal}
               className="w-3.5 h-3.5 rounded border-slate-300 text-[#5a189a] focus:ring-[#5a189a] focus:ring-offset-0"
             />
-            <span className="text-[10px] font-bold text-slate-600">Aracın tüm parçaları orijinaldir</span>
+            <span className="text-[12px] font-bold text-slate-600">Aracın tüm parçaları orijinaldir</span>
           </label>
         )}
       </div>

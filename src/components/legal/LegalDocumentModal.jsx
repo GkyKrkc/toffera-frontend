@@ -42,14 +42,14 @@ export default function LegalDocumentModal({ type, onClose }) {
     return (
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-            <div className="relative w-full max-w-2xl max-h-[85vh] bg-white rounded-sm shadow-2xl flex flex-col overflow-hidden">
+            <div className="relative w-full max-w-2xl max-h-[85vh] bg-white rounded-lg shadow-2xl flex flex-col overflow-hidden">
 
                 <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         <FileText size={15} className="text-purple-600 flex-shrink-0" />
                         <h3 className="font-bold text-gray-800 text-sm truncate">{doc?.title || "Yasal Metin"}</h3>
                         {doc?.version && (
-                            <span className="text-[9px] font-bold text-gray-400 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
+                            <span className="text-[11px] font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                                 v{doc.version}
                             </span>
                         )}
@@ -75,7 +75,7 @@ export default function LegalDocumentModal({ type, onClose }) {
 
                 <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 text-right">
                     <button onClick={onClose}
-                            className="text-xs font-bold uppercase tracking-wider text-purple-700 hover:text-purple-800 px-3 py-1.5">
+                            className="text-xs font-semibold text-purple-700 hover:text-purple-800 px-3 py-1.5">
                         Kapat
                     </button>
                 </div>

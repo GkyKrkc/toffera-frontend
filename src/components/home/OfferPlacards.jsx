@@ -114,6 +114,9 @@ const PLACARDS = [
 // bkz. dosya başı Revizyon 9 notu — QuickCreateButtons.jsx'teki "Talep
 // Asistanı" etiketinin belirme anıyla (giriş+yolculuk ≈ 4.7s) senkronize,
 // birkaç yüz ms sonrası.
+// 2026-10-07: artık varsayılan — CityDemandMap `baseDelay` prop'uyla
+// IntroSlogans.jsx sloganlarının bitişine göre (ya da oturumda sloganlar
+// zaten oynadıysa kısa bir gecikmeyle) veriyor.
 const BASE_DELAY = 4.9
 // Dinlenme konumunda pankartın panelin ÜST kenarının ne kadar İÇİNDE
 // (aşağısında) durduğu. Pankartın kendi (rotasyon dahil en geniş) dikey
@@ -121,7 +124,15 @@ const BASE_DELAY = 4.9
 // olarak panelin içinde/gizli kalsın.
 const PLACARD_HIDE = 110
 
-export default function OfferPlacards() {
+// `once` modunda bir turun süresi (sn, baseDelay HARİÇ): son pankart tamamen
+// inene kadar — her pankart keyframes'in %84'ünde gizli konuma dönüyor.
+// CityDemandMap sloganlar → pankartlar döngüsünü bununla kuruyor.
+export const PLACARDS_ROUND_S = Math.max(...PLACARDS.map(p => p.delay + p.duration * 0.84))
+
+// once (2026-10-07): pankartlar sonsuz değil BİR kez kalkıp iner — fill-mode
+// `both`, böylece bitişte de son karedeki gizli konumda kalırlar (yalnız
+// `backwards` olsaydı animasyon bitince çıplak/görünür hale dönerlerdi).
+export default function OfferPlacards({ baseDelay = BASE_DELAY, once = false }) {
     return (
         <div className="absolute inset-0 pointer-events-none" style={{ overflow: "visible" }}>
             <style>{`
@@ -144,7 +155,7 @@ export default function OfferPlacards() {
                         // süresi boyunca da %0 karesindeki (PLACARD_HIDE kadar
                         // aşağıda/gizli) hali kullanılıyor, artık ÇIPLAK
                         // (transform'suz) render EDİLMİYOR.
-                        animation: `offerPlacardRise ${p.duration}s ease-in-out ${BASE_DELAY + p.delay}s infinite backwards`,
+                        animation: `offerPlacardRise ${p.duration}s ease-in-out ${baseDelay + p.delay}s ${once ? "1 both" : "infinite backwards"}`,
                     }}
                 >
                     <div

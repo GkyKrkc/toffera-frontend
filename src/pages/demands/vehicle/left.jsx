@@ -38,9 +38,9 @@ export default function VehicleLeft({ condition, onConditionChange }) {
         >
             {/* Markalar — 2026-09-05, Gökay isteği: durum seçici kartının hemen
                 altına, her satırda 3 logo olacak şekilde tüm marka logoları. */}
-            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+            <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                    <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Markalar</h2>
+                    <h2 className="text-xs font-semibold text-gray-800">Markalar</h2>
                 </div>
                 <div className="p-3 grid grid-cols-3 gap-2">
                     {BRAND_LOGOS.map(name => {
@@ -53,7 +53,7 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                                         ? <BrandLogo name={name} className="w-9 h-9" />
                                         : <CarFallbackIcon size={22} className="text-gray-400" />}
                                 </div>
-                                <span className="text-[9px] font-semibold text-gray-600 text-center leading-tight">{name}</span>
+                                <span className="text-[11px] font-semibold text-gray-600 text-center leading-tight">{name}</span>
                             </div>
                         )
                     })}
@@ -61,15 +61,15 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             </div>
 
             {/* Taşıt Kredisi Limit Rehberi */}
-            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+            <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">
                     <Landmark size={15} className="text-gray-700" />
-                    <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Taşıt Kredisi Limit Rehberi</h2>
+                    <h2 className="text-xs font-semibold text-gray-800">Taşıt Kredisi Limit Rehberi</h2>
                 </div>
                 <div className="p-4 space-y-3">
                     <div className="p-3 bg-purple-50/50 rounded border border-purple-100">
                         <div className="flex justify-between items-center mb-1">
-                            <span className="text-[10px] font-bold text-gray-600 uppercase">Fatura Değeri</span>
+                            <span className="text-[12px] font-semibold text-gray-600">Fatura Değeri</span>
                             <span className="text-xs font-bold text-purple-950">BDDK Azami Limit</span>
                         </div>
                         <p className="text-[11px] text-gray-600 leading-relaxed">
@@ -94,34 +94,34 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             </div>
 
             {/* Vasıta Pazar Endeksi */}
-            <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
+            <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">
                     <TrendingUp size={15} className="text-green-600" />
-                    <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">Vasıta Pazar Endeksi</h2>
+                    <h2 className="text-xs font-semibold text-gray-800">Vasıta Pazar Endeksi</h2>
                 </div>
                 <div className="p-4 space-y-3">
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-green-50 flex items-center justify-center text-green-600 text-xs font-bold flex-shrink-0">1.</div>
                         <div>
                             <p className="text-xs font-bold text-gray-800">{condition === "sifir" ? "Sıfır Araç Teslim Süreleri" : "2. El Talep Yoğunluğu"}</p>
-                            <p className="text-[10px] text-gray-500 font-semibold">{condition === "sifir" ? "Stoktan teslim modellerde bekleme süresi kısaldı." : "Düşük km ve boyasız araç talepleri hızla eşleşiyor."}</p>
+                            <p className="text-[12px] text-gray-500 font-semibold">{condition === "sifir" ? "Stoktan teslim modellerde bekleme süresi kısaldı." : "Düşük km ve boyasız araç talepleri hızla eşleşiyor."}</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-purple-50 flex items-center justify-center text-purple-600 text-xs font-bold flex-shrink-0">2.</div>
                         <div>
                             <p className="text-xs font-bold text-gray-800">Hibrit & Elektrikli Trendi</p>
-                            <p className="text-[10px] text-gray-500 font-semibold">Hibrit ve elektrikli araç talepleri pazarda payını artırıyor.</p>
+                            <p className="text-[12px] text-gray-500 font-semibold">Hibrit ve elektrikli araç talepleri pazarda payını artırıyor.</p>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Nasıl Çalışır? */}
-            <div className="bg-gray-900 border border-gray-800 rounded-sm overflow-hidden shadow-sm text-white">
+            <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden shadow-sm text-white">
                 <div className="border-b border-gray-800 px-4 py-3 flex items-center gap-2">
                     <HelpCircle size={15} className="text-amber-400" />
-                    <h2 className="text-xs font-bold uppercase tracking-wide">TeklifMeydanı Nasıl Çalışır?</h2>
+                    <h2 className="text-xs font-semibold">TeklifMeydanı Nasıl Çalışır?</h2>
                 </div>
                 <div className="p-4 space-y-3 text-[11px] text-gray-300">
                     <div className="space-y-1">

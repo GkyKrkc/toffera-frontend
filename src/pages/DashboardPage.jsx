@@ -24,6 +24,7 @@ import {
     ArrowUpRight, ArrowDownRight, HelpCircle, Lightbulb, LayoutDashboard,
     Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck, MessageSquare,
     Store, BadgeCheck, Lock, Percent,
+    Radar,
 } from "lucide-react"
 
 // ─────────────────────────────────────────────────────────────
@@ -52,71 +53,88 @@ const TABS = [
     { key: "guide",         label: "Güvenli İşlem Rehberi",    icon: HelpCircle      },
 ]
 
-// Canlı Bölgesel Fiyat Endeksi — şimdilik simüle veri, endeks API'si
-// bağlanınca sadece setIndexData kaynağı değişecek.
-function LiveMarketIndexWidget() {
-    const [indexData, setIndexData] = useState({
-        emlak: { index: 1245.2, diff: 1.45, dir: "up" },
-        vasita: { index: 942.8, diff: -0.22, dir: "down" },
-        talepYogunluk: { index: 88.5, diff: 3.12, dir: "up" },
-    })
+// Bölge piyasa göstergeleri — 2026-10-02: eskiden tamamen simüle (Math.random)
+// sayılar "Canlı" etiketiyle gösteriliyordu. Artık GET /insights/market (bkz.
+// backend MarketInsightsController): kullanıcının yetkili olduğu kök
+// kategoriler, gerçek talep/satış/ilan verisi, örneklem eşiği altında sayı yok.
+function MarketInsightsWidget() {
+    const [state, setState] = useState({ loading: true, data: [], city: null })
 
     useEffect(() => {
-        const interval = setInterval(() => {
-            setIndexData(prev => {
-                const e = (Math.random() - 0.45) * 0.8
-                const v = (Math.random() - 0.52) * 0.6
-                const y = (Math.random() - 0.4) * 0.5
-                return {
-                    emlak: { index: +(prev.emlak.index + e).toFixed(1), diff: +(prev.emlak.diff + e / 10).toFixed(2), dir: e >= 0 ? "up" : "down" },
-                    vasita: { index: +(prev.vasita.index + v).toFixed(1), diff: +(prev.vasita.diff + v / 10).toFixed(2), dir: v >= 0 ? "up" : "down" },
-                    talepYogunluk: { index: +(prev.talepYogunluk.index + y).toFixed(1), diff: +(prev.talepYogunluk.diff + y / 10).toFixed(2), dir: y >= 0 ? "up" : "down" },
-                }
-            })
-        }, 3000)
-        return () => clearInterval(interval)
+        let cancelled = false
+        api.get("/insights/market")
+            .then(r => { if (!cancelled) setState({ loading: false, data: r.data.data || [], city: r.data.city }) })
+            .catch(() => { if (!cancelled) setState({ loading: false, data: [], city: null }) })
+        return () => { cancelled = true }
     }, [])
 
-    const rows = [
-        { label: "Gayrimenkul Endeksi", val: `${indexData.emlak.index} TL / m²`, d: indexData.emlak },
-        { label: "Oto-Fiyat Endeksi", val: `${indexData.vasita.index} Puan`, d: indexData.vasita },
-        { label: "Günlük Talep İvmesi", val: `${indexData.talepYogunluk.index} Yoğunluk`, d: indexData.talepYogunluk },
-    ]
+    if (!state.loading && state.data.length === 0) return null
+
+    const tl = v => `${Number(v).toLocaleString("tr-TR")} ₺`
+    const Row = ({ label, value, hint, note }) => (
+        <div className="flex items-start justify-between gap-3 py-2.5 border-b border-gray-100 last:border-0">
+            <div className="min-w-0">
+                <p className="text-[12px] font-medium text-gray-600">{label}</p>
+                {hint && <p className="text-[11px] text-gray-400 mt-0.5">{hint}</p>}
+            </div>
+            <div className="text-right shrink-0">
+                {value != null
+                    ? <p className="text-[14px] font-semibold text-gray-900 tabular-nums">{value}</p>
+                    : <p className="text-[12px] text-gray-400">Yeterli veri yok</p>}
+                {note && <p className="text-[11px] text-gray-500 mt-0.5 tabular-nums">{note}</p>}
+            </div>
+        </div>
+    )
 
     return (
         <section className="border border-gray-200 rounded-lg overflow-hidden">
-            <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between">
+            <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between gap-3">
                 <h2 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
-                    <TrendingUp size={15} className="text-gray-400" /> Bölgesel Fiyat Endeksi
+                    <TrendingUp size={15} className="text-gray-400" /> Bölge Piyasa Göstergeleri
                 </h2>
-                <span className="flex items-center gap-1.5 text-[11px] font-medium text-gray-500">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" aria-hidden="true" /> Canlı
-                </span>
+                <span className="text-[11px] text-gray-500">{state.city || "Türkiye"} · fiyatlar son 6 ay</span>
             </div>
-            <div className="p-4 space-y-3">
-                {rows.map((r, i) => (
-                    <div key={i} className={`flex items-center justify-between ${i < rows.length - 1 ? "border-b border-gray-100 pb-3" : ""}`}>
-                        <div>
-                            <p className="text-[11px] font-medium text-gray-500">{r.label}</p>
-                            <p className="text-[13px] font-semibold text-gray-900 mt-0.5 tabular-nums">{r.val}</p>
-                        </div>
-                        <div className={`flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md tabular-nums ${r.d.dir === "up" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
-                            {r.d.dir === "up" ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-                            %{Math.abs(r.d.diff).toFixed(2)}
-                        </div>
-                    </div>
-                ))}
-            </div>
+            {state.loading ? (
+                <div className="p-4 space-y-2" aria-hidden="true">{[...Array(3)].map((_, i) => <div key={i} className="h-9 rounded bg-gray-100 animate-pulse" />)}</div>
+            ) : (
+                <div className="divide-y divide-gray-100">
+                    {state.data.map(g => {
+                        const a = g.demand_activity
+                        const change = a.change_pct
+                        return (
+                            <div key={g.root.slug} className="px-4 py-2">
+                                <p className="text-[12px] font-semibold text-gray-900 pt-1.5 pb-0.5">{g.root.name}</p>
+                                <Row label="Aktif talep" hint={`${a.scope} · son 7 günde ${a.new_7d} yeni talep`}
+                                     value={a.active.toLocaleString("tr-TR")}
+                                     note={change != null ? `${change >= 0 ? "▲" : "▼"} %${Math.abs(change)} önceki haftaya göre` : null} />
+                                <Row label="Anlaşma fiyatı / bütçe" hint="Kesinleşen satışlarda alıcılar bütçelerinin yüzde kaçına anlaşıyor"
+                                     value={g.offer_budget.value != null ? `%${g.offer_budget.value}` : null}
+                                     note={`${g.offer_budget.sample} satış · ${g.offer_budget.scope}`} />
+                                <Row label="Medyan satış fiyatı" hint="Kesinleşen satışlar"
+                                     value={g.median_sale.value != null ? tl(g.median_sale.value) : null}
+                                     note={`${g.median_sale.sample} satış · ${g.median_sale.scope}`} />
+                                {g.price_per_m2 && (
+                                    <Row label="Satılık m² fiyatı (medyan)" hint="Onaylı satılık ilanlar"
+                                         value={g.price_per_m2.value != null ? `${tl(g.price_per_m2.value)} / m²` : null}
+                                         note={`${g.price_per_m2.sample} ilan · ${g.price_per_m2.scope}`} />
+                                )}
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
         </section>
     )
 }
 
 // ── Genel Bakış Sekmesi ──────────────────────────────────────
-function OverviewTab({ isBuyer, isAgent, isAdmin, navigate, onStatsChange }) {
+function OverviewTab({ isBuyer, isAgent, isAdmin, canOffer, navigate, onStatsChange }) {
     return (
         <div className="space-y-6">
             {isBuyer && <BuyerDashboard />}
-            {isAgent && <AgentDashboard onGoToMarket={() => navigate("/market")} onStatsChange={onStatsChange} />}
+            {/* Satış tarafı: ticari hesaplar + teklif yetkisi açık bireysel hesaplar
+                (verdiği teklifler ve portföy özeti burada). */}
+            {(isAgent || canOffer) && <AgentDashboard onGoToMarket={() => navigate("/market")} onStatsChange={onStatsChange} />}
             {isAdmin && (
                 <EmptyState icon={ShieldAlert} title="Yönetim modu aktif" text="İşlemleri admin paneli üzerinden yürütebilirsiniz." />
             )}
@@ -124,7 +142,7 @@ function OverviewTab({ isBuyer, isAgent, isAdmin, navigate, onStatsChange }) {
                 <EmptyState icon={LayoutDashboard} title="Gösterilecek içerik bulunamadı" text="Hesap türünüz belirlendiğinde paneliniz burada görünecek." />
             )}
 
-            <LiveMarketIndexWidget />
+            {(isAgent || canOffer) && <MarketInsightsWidget />}
         </div>
     )
 }
@@ -140,6 +158,7 @@ const NOTIF_ICONS = {
     "x-circle":     { Icon: XCircle     },
     "shield-check": { Icon: ShieldCheck },
     "target":       { Icon: Target      },
+    "radar":        { Icon: Radar      },
     "bell":         { Icon: Bell        },
 }
 
@@ -209,7 +228,7 @@ function ConversationRow({ conv, onOpen }) {
     return (
         <div onClick={() => onOpen(conv)}
              className="flex gap-3 px-5 py-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors cursor-pointer">
-            <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-[14px] font-semibold uppercase">
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-[14px] font-semibold">
                 {(conv.other_party?.name || "?").charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
@@ -225,7 +244,7 @@ function ConversationRow({ conv, onOpen }) {
                 <p className="text-[12px] text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
             </div>
             {conv.unread_count > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-[10px] font-semibold rounded-full flex-shrink-0 mt-1">
+                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-[12px] font-semibold rounded-full flex-shrink-0 mt-1">
                     {conv.unread_count > 9 ? "9+" : conv.unread_count}
                 </span>
             )}
@@ -454,7 +473,7 @@ function GuideTab() {
 
 export default function DashboardPage() {
     usePageTitle("Panelim")
-    const { user, isAuthenticated, isAgent, isBuyer, isAdmin, loading } = useAuth()
+    const { user, isAuthenticated, isAgent, isBuyer, isAdmin, canOffer, loading } = useAuth()
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
     const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "overview")
@@ -512,7 +531,7 @@ export default function DashboardPage() {
                     <div className="md:col-span-1 space-y-2">
                         {isAgent ? (
                             <button type="button" onClick={() => navigate("/market")}
-                                    className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-700 to-purple-700 hover:from-indigo-800 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
+                                    className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
                                 <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
                                     <Store size={17} aria-hidden="true" />
                                 </span>
@@ -585,7 +604,7 @@ export default function DashboardPage() {
                             </div>
                             <div className="p-5">
                                 {activeTab === "overview" && (
-                                    <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} navigate={navigate} />
+                                    <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} canOffer={canOffer} navigate={navigate} />
                                 )}
                                 {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
                                 {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}

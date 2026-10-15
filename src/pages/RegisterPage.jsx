@@ -374,7 +374,7 @@ export default function RegisterPage() {
                       )}
 
                       <button onClick={handleRegister} disabled={loading}
-                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                              className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                         {loading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={15} />
                       </button>
                     </div>
@@ -411,7 +411,7 @@ export default function RegisterPage() {
                           </div>
                       )}
                       <button onClick={verifyOtp} disabled={loading || otp.some(d => !d)}
-                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                              className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                         {loading ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={15} />} Doğrula
                       </button>
                       <div className="flex justify-between text-sm">
@@ -456,7 +456,7 @@ export default function RegisterPage() {
                                       {group.kind === "individual" ? "Talep oluşturmak istiyorum" : "Ticari hesap — teklif verebilirsiniz"}
                                     </p>
                                     {requiresDocs && (
-                                        <span className="mt-1.5 inline-block text-[10px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">Belge gerekli</span>
+                                        <span className="mt-1.5 inline-block text-[12px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">Belge gerekli</span>
                                     )}
                                   </button>
                               )
@@ -486,7 +486,7 @@ export default function RegisterPage() {
                           Geri
                         </button>
                         <button onClick={handleSetType} disabled={loading || !selectedGroupId}
-                                className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                className="flex-1 bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                           {loading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={15} />
                         </button>
                       </div>
@@ -536,7 +536,7 @@ export default function RegisterPage() {
                           Geri
                         </button>
                         <button onClick={uploadDocuments} disabled={loading}
-                                className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                                className="flex-1 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                           {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={15} />} Gönder
                         </button>
                       </div>
@@ -560,7 +560,7 @@ export default function RegisterPage() {
                         </p>
                       </div>
                       <button onClick={() => navigate("/")}
-                              className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold rounded-xl transition-all">
+                              className="px-8 py-3 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-xl transition-all">
                         {isAgent ? "Tamam" : "Başlayalım"}
                       </button>
                     </div>

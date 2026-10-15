@@ -5,6 +5,7 @@ import {
     RefreshCw, AlertCircle,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import ListingLocationField from "@/components/map/ListingLocationField"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
@@ -120,13 +121,13 @@ function buildPortfolioVehicleDescription({ isSifir, categoryName, selBrand, sel
 }
 
 function SectionHeader({ children }) {
-    return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
+    return <p className="text-[12px] font-medium text-gray-700 mb-3 pb-2 border-b border-gray-100">{children}</p>
 }
 
 function SelectField({ label, value, onChange, options, required, error, placeholder = "Seçin..." }) {
     return (
         <div className="flex flex-col gap-1 text-left">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+            <label className="text-[12px] font-medium text-gray-700">
                 {label} {required && <span className="text-red-500">*</span>}
             </label>
             <div className="relative">
@@ -141,7 +142,7 @@ function SelectField({ label, value, onChange, options, required, error, placeho
                 </select>
                 <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             </div>
-            {error && <p className="text-[10px] text-red-600 font-bold">{error}</p>}
+            {error && <p className="text-[12px] text-red-600 font-bold">{error}</p>}
         </div>
     )
 }
@@ -177,7 +178,7 @@ export default function VehicleFormPage() {
     const isSifir = !!selectedCategory?.slug?.includes("sifir-arac")
 
     const [form, setForm] = useState({
-        title: "", description: "", price: "", status: "available", district: "", features: {},
+        title: "", description: "", price: "", status: "available", district: "", features: {}, lat: null, lng: null,
     })
     const [images, setImages] = useState([])
     const [documents, setDocuments] = useState([])
@@ -287,6 +288,7 @@ export default function VehicleFormPage() {
                 setForm({
                     title: item.title || "", description: item.description || "", price: item.price || "",
                     status: item.status || "available", district: item.district || "", features: item.features || {},
+                    lat: item.lat ?? null, lng: item.lng ?? null,
                 })
                 setImages(item.images || [])
                 setDocuments(item.documents || [])
@@ -504,7 +506,7 @@ export default function VehicleFormPage() {
                                             <div>
                                                 <SectionHeader>KATEGORİ & MARKA</SectionHeader>
                                                 <div className="mb-3">
-                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                                                    <label className="text-[12px] font-medium text-gray-700 block mb-1.5">
                                                         Araç Kategorisi <span className="text-red-500">*</span>
                                                     </label>
                                                     {categoriesLoading ? (
@@ -533,7 +535,7 @@ export default function VehicleFormPage() {
                                                             <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                                         </div>
                                                     )}
-                                                    {errors.category && <p className="text-[10px] text-red-600 font-bold mt-1.5">{errors.category}</p>}
+                                                    {errors.category && <p className="text-[12px] text-red-600 font-bold mt-1.5">{errors.category}</p>}
                                                 </div>
 
                                                 {!selectedCategory ? (
@@ -572,7 +574,7 @@ export default function VehicleFormPage() {
                                                 <SectionHeader>PLAKA & ŞASİ <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                                     <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Plaka İli</label>
+                                                        <label className="text-[12px] font-medium text-gray-700">Plaka İli</label>
                                                         <div className="relative">
                                                             <select value={loc.selectedProvince?.id || ""}
                                                                     disabled={!loc.provinces?.length}
@@ -585,7 +587,7 @@ export default function VehicleFormPage() {
                                                         </div>
                                                     </div>
                                                     <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        <label className="text-[12px] font-medium text-gray-700">
                                                             Plaka <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
                                                         </label>
                                                         <input type="text" placeholder="34 ABC 123" maxLength={10}
@@ -602,8 +604,8 @@ export default function VehicleFormPage() {
                                                                        }
                                                                    }
                                                                }}
-                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
-                                                        <p className="text-[9px] text-gray-400">
+                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-semibold text-gray-800 rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal" />
+                                                        <p className="text-[11px] text-gray-500">
                                                             Örn: 34 ABC 123 — il otomatik seçilir
                                                             {loc.selectedProvince && form.features.plaka && (
                                                                 <span className="ml-1 text-purple-700 font-bold">→ {loc.selectedProvince.name}</span>
@@ -611,14 +613,14 @@ export default function VehicleFormPage() {
                                                         </p>
                                                     </div>
                                                     <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        <label className="text-[12px] font-medium text-gray-700">
                                                             Şasi Numarası <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
                                                         </label>
                                                         <input type="text" placeholder="WBA12345678901234" maxLength={17}
                                                                value={form.features.sasi_no || ""}
                                                                onChange={e => setFeature("sasi_no", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-bold text-gray-800 tracking-widest rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal uppercase" />
-                                                        <p className="text-[9px] text-gray-400">17 haneli VIN/şasi kodu</p>
+                                                               className="px-3 py-2.5 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white focus:ring-1 focus:ring-purple-400 text-xs font-semibold text-gray-800 rounded outline-none transition-all placeholder:text-gray-400 placeholder:font-normal placeholder:tracking-normal" />
+                                                        <p className="text-[11px] text-gray-500">17 haneli VIN/şasi kodu</p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -649,7 +651,7 @@ export default function VehicleFormPage() {
                                                 <SectionHeader>FİYAT & DURUM <span className="normal-case font-medium text-gray-400">— sadece galericiye özel</span></SectionHeader>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        <label className="text-[12px] font-medium text-gray-700">
                                                             Satış Fiyatı (₺) <span className="text-red-500">*</span>
                                                         </label>
                                                         <div className="relative">
@@ -659,11 +661,20 @@ export default function VehicleFormPage() {
                                                                    className={`w-full px-3 py-2.5 pr-7 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.price ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-purple-400"}`} />
                                                             <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">₺</span>
                                                         </div>
-                                                        {errors.price && <p className="text-[10px] text-red-600 font-bold">{errors.price}</p>}
+                                                        {errors.price && <p className="text-[12px] text-red-600 font-bold">{errors.price}</p>}
                                                     </div>
                                                     <SelectField label="Stok Durumu" required value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUS_OPTIONS} />
                                                 </div>
                                             </div>
+
+                                            {/* Haritada konum — kategorinin admin ayarına göre; galeride
+                                                genelde "sabit lokasyon" (mağaza konumu). */}
+                                            <ListingLocationField
+                                                mode={selectedCategory?.location_mode || "store"}
+                                                value={form.lat != null ? { lat: form.lat, lng: form.lng } : null}
+                                                onChange={v => setForm(f => ({ ...f, lat: v?.lat ?? null, lng: v?.lng ?? null }))}
+                                                province={loc.selectedProvince?.name || form.features?.il}
+                                            />
 
                                             <div>
                                                 <SectionHeader>İLAN BAŞLIĞI & AÇIKLAMA</SectionHeader>
@@ -675,20 +686,20 @@ export default function VehicleFormPage() {
                                                     {selBrand && (
                                                         <button type="button"
                                                                 onClick={() => setForm(f => ({ ...f, title: buildPortfolioVehicleTitle({ isSifir, categoryName: selectedCategory.name, selBrand, selModel, selVersion }) }))}
-                                                                className="flex-shrink-0 flex items-center gap-1 px-2.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded text-[10px] font-bold transition-colors whitespace-nowrap">
+                                                                className="flex-shrink-0 flex items-center gap-1 px-2.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 rounded text-[12px] font-bold transition-colors whitespace-nowrap">
                                                             <RefreshCw size={10} /> Yenile
                                                         </button>
                                                     )}
                                                 </div>
-                                                {errors.title && <p className="text-[10px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
-                                                <p className="text-[9px] font-bold text-gray-400 mb-1.5">Açıklama seçimlerinize göre otomatik oluşturulur — dilerseniz düzenleyebilirsiniz.</p>
+                                                {errors.title && <p className="text-[12px] text-red-600 font-bold mb-1.5">{errors.title}</p>}
+                                                <p className="text-[11px] font-bold text-gray-500 mb-1.5">Açıklama seçimlerinize göre otomatik oluşturulur — dilerseniz düzenleyebilirsiniz.</p>
                                                 <textarea rows={4} placeholder="Araç hakkında ek bilgiler..."
                                                           value={form.description}
                                                           onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                                                           className="w-full px-2.5 py-2 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:border-purple-400 focus:bg-white text-[11px] font-medium text-gray-700 rounded outline-none resize-none transition-all placeholder:text-gray-400 leading-relaxed" />
 
                                                 <div className="flex flex-col gap-1 text-left mt-3">
-                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                    <label className="text-[12px] font-medium text-gray-700">
                                                         Garanti & Taahhüt Cümlesi
                                                         <span className="text-gray-400 font-normal normal-case ml-1">(düzenlenebilir)</span>
                                                     </label>
@@ -711,14 +722,14 @@ export default function VehicleFormPage() {
 
                                             <div className="pt-4 border-t border-gray-100">
                                                 <button type="button" onClick={handleSubmit} disabled={saving || (!isEdit && !eidsVerified)}
-                                                        className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                                        className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white py-3.5 rounded text-xs font-semibold transition-all shadow-sm">
                                                     {saving
                                                         ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</>
                                                         : <><Save size={13} /> {isEdit ? "Güncelle" : "Portföye Ekle"}</>}
                                                 </button>
                                                 <div className="flex items-start gap-2.5 mt-3.5 bg-purple-50/50 border border-purple-100 rounded p-3">
                                                     <AlertCircle size={14} className="text-purple-600 mt-0.5 flex-shrink-0" />
-                                                    <p className="text-[10px] text-purple-800 font-semibold leading-relaxed">
+                                                    <p className="text-[12px] text-purple-800 font-semibold leading-relaxed">
                                                         Kaydettiğinizde bu araç, kriterlerine uyan aktif araç taleplerine göre otomatik eşleştirilir.
                                                     </p>
                                                 </div>
@@ -729,7 +740,7 @@ export default function VehicleFormPage() {
                     }
                     right={
                         <>
-                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                                     <div className="h-[3px] bg-purple-600" />
                                     <div className="p-4">
                                         <div className="flex items-center gap-3 mb-3">
@@ -746,7 +757,7 @@ export default function VehicleFormPage() {
                                         </p>
                                         {form.title && (
                                             <div className="mt-4 pt-4 border-t border-gray-100">
-                                                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mb-1">İlan Başlığı</p>
+                                                <p className="text-[11px] font-semibold text-gray-500 mb-1">İlan Başlığı</p>
                                                 <p className="text-xs font-bold text-gray-800 leading-snug">{form.title}</p>
                                             </div>
                                         )}
@@ -781,10 +792,10 @@ export default function VehicleFormPage() {
                                     />
                                 )}
 
-                                <div className="bg-gray-900 border border-gray-800 rounded-sm shadow-sm p-4 text-white">
-                                    <p className="text-[9px] font-bold uppercase tracking-wider text-purple-400 mb-1.5">İpucu</p>
+                                <div className="bg-gray-900 border border-gray-800 rounded-lg shadow-sm p-4 text-white">
+                                    <p className="text-[11px] font-semibold text-purple-400 mb-1.5">İpucu</p>
                                     <h3 className="font-bold text-sm text-white leading-snug mb-1">Eksiksiz bilgi, hızlı eşleşme</h3>
-                                    <p className="text-gray-400 text-[10px] font-medium leading-relaxed">
+                                    <p className="text-gray-500 text-[12px] font-medium leading-relaxed">
                                         Yakıt, vites, renk ve KM durumu gibi detayları doldurmak; aracınızın gelen taleplerle otomatik eşleşme şansını artırır.
                                     </p>
                                 </div>

@@ -1,10 +1,11 @@
+// 2026-09-30: filtre bileşenleri sitenin yeni diline getirildi (9px BÜYÜK HARF etiketler → 11px normal; gri dolgulu küçük inputlar → beyaz, 12px, rounded-md, min 36px) — Pazaryeri, il sayfası ve Vitrin'de ortak.
 import { MapPin, ChevronDown, Loader2 } from "lucide-react"
 
 function SelectBox({ label, value, onChange, options, loading, disabled, placeholder, required }) {
     return (
         <div className="flex flex-col gap-1">
             {label && (
-                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                <label className="text-[11px] font-medium text-gray-600">
                     {label} {required && <span className="text-red-500">*</span>}
                 </label>
             )}
@@ -13,7 +14,7 @@ function SelectBox({ label, value, onChange, options, loading, disabled, placeho
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     disabled={disabled || loading}
-                    className="w-full appearance-none pl-3 pr-8 py-2 border border-gray-200 rounded text-[11px] font-medium bg-gray-50 hover:bg-white outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-gray-700"
+                    className="w-full appearance-none min-h-[36px] pl-3 pr-8 py-2 border border-gray-300 hover:border-gray-400 rounded-md text-[12px] bg-white outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-gray-900"
                 >
                     <option value="">{loading ? "Yükleniyor..." : placeholder}</option>
                     {options.map(opt => (
@@ -51,7 +52,7 @@ export default function LocationSelect({
         <div className="flex flex-col gap-2">
             <div className="flex items-center gap-1.5">
                 <MapPin size={12} className="text-purple-500" />
-                <span className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Konum</span>
+                <span className="text-[11px] font-medium text-gray-600">Konum</span>
             </div>
 
             <div className={`grid grid-cols-1 ${columns >= 3 ? "md:grid-cols-3" : ""} gap-2.5`}>

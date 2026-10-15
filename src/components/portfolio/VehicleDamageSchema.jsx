@@ -47,17 +47,17 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
 
     return (
         <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+            <p className="text-[12px] font-semibold text-gray-500 mb-3 pb-2 border-b border-gray-100">
                 HASAR & BOYA DURUMU
             </p>
 
             {/* Başlık satırı */}
             <div className="grid gap-0 mb-1" style={{ gridTemplateColumns: "1fr repeat(4, 52px)" }}>
-                <div className="text-[9px] font-bold uppercase tracking-wider text-gray-400 pl-2 pb-1">Parça</div>
+                <div className="text-[12px] font-medium text-gray-500 pl-2 pb-1">Parça</div>
                 {DURUMLAR.map(d => (
                     <div key={d.value} className="flex flex-col items-center gap-1 pb-1">
                         <div className={`w-2.5 h-2.5 rounded-full ${d.dot}`} />
-                        <span className={`text-[9px] font-bold uppercase tracking-wider ${d.color}`}>{d.label}</span>
+                        <span className={`text-[11px] font-semibold ${d.color}`}>{d.label}</span>
                     </div>
                 ))}
             </div>

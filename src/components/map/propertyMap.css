@@ -1,0 +1,266 @@
+/* ─────────────────────────────────────────────────────────────
+   propertyMap.css — Emlak ilan haritası özel marker stilleri
+   (bkz. markerIcons.js). Leaflet DivIcon'ları kendi kutusunu
+   (.leaflet-div-icon: beyaz arka plan + kenarlık) ekliyor; bu yüzden
+   ikonlar `className: "pm-icon"` ile oluşturulup o kutu sıfırlanıyor.
+   ───────────────────────────────────────────────────────────── */
+
+.pm-icon {
+    background: transparent;
+    border: 0;
+}
+
+/* Küme: koyu lacivert yuvarlak rozet, içinde ilan sayısı ("+451"). */
+.pm-cluster {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: #1e2a5a;
+    color: #fff;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    box-shadow: 0 0 0 4px rgba(30, 42, 90, 0.22), 0 2px 6px rgba(15, 23, 42, 0.35);
+    cursor: pointer;
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+.pm-cluster:hover {
+    background: #16204a;
+    transform: scale(1.06);
+}
+.pm-cluster--md { font-size: 13px; }
+.pm-cluster--lg { font-size: 14px; }
+
+/* Tekil ilan: yeşil fiyat etiketi + altta küçük ok (pin ucu). */
+.pm-price {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #15803d;
+    color: #fff;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+    cursor: pointer;
+    transition: background-color 120ms ease, transform 120ms ease;
+}
+.pm-price::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #15803d;
+    transition: border-top-color 120ms ease;
+}
+.pm-price:hover,
+.pm-price--active {
+    background: #166534;
+    transform: translateX(-50%) scale(1.05);
+    z-index: 1;
+}
+.pm-price:hover::after,
+.pm-price--active::after { border-top-color: #166534; }
+
+/* Fiyatı olmayan ilan için nötr etiket. */
+.pm-price--empty { background: #475569; }
+.pm-price--empty::after { border-top-color: #475569; }
+
+/* Klavye erişimi: Leaflet marker'ları odaklanabilir (keyboard: true). */
+.leaflet-marker-icon:focus-visible .pm-cluster,
+.leaflet-marker-icon:focus-visible .pm-price {
+    outline: 2px solid #7e22ce;
+    outline-offset: 2px;
+}
+
+/* Popup — sitenin kart diline yakın. */
+.pm-popup .leaflet-popup-content-wrapper {
+    border-radius: 8px;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+.pm-popup .leaflet-popup-content {
+    margin: 0;
+    width: 240px !important;
+}
+.pm-popup a.leaflet-popup-close-button {
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font: 16px/24px sans-serif;
+}
+
+/* İl sınırı tooltip'i. */
+.pm-tooltip {
+    border: 0;
+    border-radius: 6px;
+    padding: 6px 8px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #111827;
+}
+
+/* ── MapLibre (PropertyMap.jsx) marker'ları ─────────────────────
+   MapLibre Marker'ı elemanın kendisini konumlar (Leaflet'teki 0×0
+   ikon kutusu yok); bu yüzden fiyat etiketi burada statik akışta. */
+.pm-mk {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+.pm-mk:focus-visible { outline: none; }
+.pm-mk:focus-visible .pm-cluster,
+.pm-mk:focus-visible .pm-price-ml {
+    outline: 2px solid #7e22ce;
+    outline-offset: 2px;
+}
+.pm-price-ml {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    padding: 5px 8px;
+    margin-bottom: 6px; /* alttaki ok için yer */
+    border-radius: 6px;
+    background: #15803d;
+    color: #fff;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.3);
+    transition: background-color 120ms ease, transform 120ms ease;
+}
+.pm-price-ml::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #15803d;
+    transition: border-top-color 120ms ease;
+}
+.pm-mk:hover .pm-price-ml,
+.pm-price-ml.pm-price--active { background: #166534; transform: scale(1.05); }
+.pm-mk:hover .pm-price-ml::after,
+.pm-price-ml.pm-price--active::after { border-top-color: #166534; }
+.pm-price-ml.pm-price--empty { background: #475569; }
+.pm-price-ml.pm-price--empty::after { border-top-color: #475569; }
+
+/* MapLibre popup — sitenin kart diline yakın. */
+.pm-popup .maplibregl-popup-content {
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+}
+.pm-popup .maplibregl-popup-close-button {
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 16px;
+    line-height: 24px;
+}
+.pm-hover .maplibregl-popup-content {
+    padding: 6px 8px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    font: 12px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #111827;
+    pointer-events: none;
+}
+.pm-hover .maplibregl-popup-tip { display: none; }
+.maplibregl-ctrl-attrib { font-size: 11px; }
+
+/* Kaynak yazısı haritanın altında tek satır, harita üstü kartların altında kalmasın. */
+.maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { background: rgba(255,255,255,0.8); }
+.maplibregl-ctrl-bottom-right { z-index: 5; }
+
+/* Talep baloncukları (bölge bazlı sayı) — nokta konum değil. */
+.pm-bubble-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.pm-bubble {
+    width: var(--s);
+    height: var(--s);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: #5b21b6;
+    color: #fff;
+    font: 700 13px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 0 0 4px rgba(91, 33, 182, 0.22), 0 2px 8px rgba(15, 23, 42, 0.3);
+    transition: transform 120ms ease, background-color 120ms ease;
+}
+.pm-mk:hover .pm-bubble, .pm-bubble--active { background: #3b1a7a; transform: scale(1.08); }
+.pm-bubble-name {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #1f2937;
+    font: 600 11px/1.2 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+
+/* Mağaza pini (sabit lokasyon kategorileri) — aynı mağazanın ilanları tek pinde. */
+.pm-store {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    padding: 5px 9px 5px 6px;
+    margin-bottom: 6px;
+    border-radius: 9999px;
+    background: #1e2a5a;
+    color: #fff;
+    font: 600 12px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+.pm-store::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1e2a5a;
+}
+.pm-store-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #fff;
+    color: #1e2a5a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.pm-store-count {
+    padding: 2px 6px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.18);
+    font-variant-numeric: tabular-nums;
+}
+.pm-mk:hover .pm-store, .pm-store--active { background: #111a3d; }

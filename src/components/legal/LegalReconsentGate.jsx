@@ -38,29 +38,29 @@ export default function LegalReconsentGate() {
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60">
-            <div className="w-full max-w-md bg-white rounded-sm shadow-2xl overflow-hidden">
+            <div className="w-full max-w-md bg-white rounded-lg shadow-2xl overflow-hidden">
                 <div className="px-5 py-4 bg-amber-50 border-b border-amber-100 flex items-center gap-2.5">
                     <ShieldAlert size={18} className="text-amber-600 flex-shrink-0" />
                     <div>
                         <h3 className="font-bold text-gray-800 text-sm">Güncellenen Metinleri Onaylayın</h3>
-                        <p className="text-[10px] text-gray-500 font-medium mt-0.5">Devam edebilmeniz için aşağıdaki metinleri tekrar onaylamanız gerekiyor.</p>
+                        <p className="text-[12px] text-gray-500 font-medium mt-0.5">Devam edebilmeniz için aşağıdaki metinleri tekrar onaylamanız gerekiyor.</p>
                     </div>
                 </div>
 
                 <div className="p-5 space-y-2">
                     {pending.map(doc => (
                         <button key={doc.type} type="button" onClick={() => setViewingType(doc.type)}
-                                className="w-full flex items-center gap-2.5 p-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-200 rounded-sm transition-colors text-left">
+                                className="w-full flex items-center gap-2.5 p-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-200 rounded-lg transition-colors text-left">
                             <FileText size={14} className="text-purple-600 flex-shrink-0" />
                             <span className="text-xs font-bold text-gray-700 flex-1">{doc.title}</span>
-                            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider">Oku</span>
+                            <span className="text-[11px] font-semibold text-gray-500">Oku</span>
                         </button>
                     ))}
                 </div>
 
                 <div className="px-5 pb-5">
                     <button onClick={handleAccept} disabled={submitting}
-                            className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                            className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white py-2.5 rounded text-xs font-semibold transition-all">
                         {submitting && <Loader2 size={14} className="animate-spin" />}
                         {submitting ? "İşleniyor..." : "Okudum, Kabul Ediyorum"}
                     </button>

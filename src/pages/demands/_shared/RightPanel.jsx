@@ -51,7 +51,7 @@ function ProgressRing({ pct }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-[20px] font-semibold text-gray-900 leading-none tabular-nums">%{pct}</span>
-                <span className="text-[10px] text-gray-500 mt-1">tamamlandı</span>
+                <span className="text-[12px] text-gray-500 mt-1">tamamlandı</span>
             </div>
         </div>
     )

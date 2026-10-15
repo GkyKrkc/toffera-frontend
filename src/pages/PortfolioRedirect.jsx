@@ -48,7 +48,7 @@ export default function PortfolioRedirect() {
                         <div className="w-12 h-12 bg-white border border-gray-200 rounded flex items-center justify-center mx-auto mb-3 text-gray-300 shadow-sm">
                             <Package size={22} />
                         </div>
-                        <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Kategori Bulunamadı</p>
+                        <p className="text-xs font-semibold text-gray-500">Kategori Bulunamadı</p>
                         <p className="text-[11px] text-gray-400 font-medium mt-1">
                             Hesap türünüze tanımlı bir portföy kategorisi bulunmuyor. Yönetici ile iletişime geçin.
                         </p>

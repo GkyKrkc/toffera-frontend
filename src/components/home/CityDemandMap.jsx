@@ -174,14 +174,16 @@
 //     kutusu 9→6, ikon 17→12, yazı 13px→10.5px, dolgu azaldı) VE sütun
 //     genişliği %30 azaltıldı: 240px (w-60) → 168px (w-[168px]).
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect, useRef, cloneElement } from "react"
+import { useState, useEffect, useRef, useCallback, cloneElement } from "react"
 import { useNavigate } from "react-router-dom"
 import TurkeyMap from "turkey-map-react"
 import { MapPin, Sparkles, Building2, ShoppingBag, ArrowRight } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
 import { normalizeProvinceName } from "@/lib/provinceNames"
-import OfferPlacards from "@/components/home/OfferPlacards"
+import OfferPlacards, { PLACARDS_ROUND_S } from "@/components/home/OfferPlacards"
+import IntroSlogans, { introTotalS } from "@/components/home/IntroSlogans"
+import useSlogans from "@/hooks/useSlogans"
 
 // 2026-09-01, Gökay bir "buton tasarımları" showcase HTML'i yükleyip
 // "seçenek 1 deki menüleri harita panelindeki sol taraftaki menülere
@@ -293,7 +295,7 @@ function GlassLinkButton({ icon: Icon, color, label, subtitle, onClick }) {
                 </span>
                 <span className="min-w-0">
                     <span className={`block text-[12px] font-bold text-gray-900 ${c.hoverText} leading-tight transition-colors`}>{label}</span>
-                    {subtitle && <span className="block text-[9px] text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
+                    {subtitle && <span className="block text-[11px] text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
                 </span>
             </span>
             <span className={`w-6 h-6 rounded-full bg-gray-100 ${c.arrowHoverBg} text-gray-500 group-hover:text-white flex items-center justify-center transition-all shrink-0`}>
@@ -525,6 +527,34 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
     const handleCityMouseLeave = () => setHoverBox(null)
 
     const popupStyle = computeHoverPopupStyle(hoverBox)
+
+    // 2026-10-07, Gökay: pankartlardan önce sistemi anlatan sloganlar (bkz.
+    // IntroSlogans.jsx). İlk sürüm oturum başına bir kez oynuyordu; aynı gün
+    // "yazı gösterildikten sonra araya pankart girip sonra yeniden yazı ile
+    // devam edilebilir" — artık sonsuz döngü: her TUR = sloganlar (~8.7 sn) +
+    // pankartların BİRER kez kalkıp inmesi. Tur bitince `round` artar, ikisi
+    // de baştan kurulur (key) ve sloganlar yeniden oynar.
+    //
+    // Pankart animasyonunun ilk %40'ı gizli bekleme (bkz. OfferPlacards
+    // keyframes) — ilk pankart gecikmeden ~2.9 sn SONRA yükselmeye başlıyor.
+    // Bu yüzden gecikme, ilk pankart sloganlar söndükten hemen sonra görünecek
+    // şekilde INTRO_TOTAL_S'den 2.6 sn erken veriliyor.
+    //
+    // 2026-10-07: sloganlar admin panelden geliyor (useSlogans). Anasayfada
+    // kapatılmışsa ya da hiç aktif slogan yoksa pankartlar eskisi gibi kendi
+    // başlarına sürekli döner.
+    const { loaded: slogansLoaded, slides, homeEnabled, slideMs } = useSlogans()
+    const loopSlogans = slogansLoaded && homeEnabled && slides.length > 0
+    const placardDelay = loopSlogans ? Math.max(0, introTotalS(slides.length, slideMs) - 2.6) : 1.2
+    const [round, setRound] = useState(0)
+    const [showSlogans, setShowSlogans] = useState(true)
+    const handleIntroDone = useCallback(() => setShowSlogans(false), [])
+    useEffect(() => {
+        if (!loopSlogans) return
+        const t = setTimeout(() => { setRound(r => r + 1); setShowSlogans(true) },
+            (placardDelay + PLACARDS_ROUND_S + 0.4) * 1000)
+        return () => clearTimeout(t)
+    }, [round, placardDelay, loopSlogans])
     const popupStats = hoveredCity ? cityStats?.[hoveredCity] : null
 
     // 2026-09-05, Gökay: "[talep] butonu tamamiyle kaldıralım, pankartları
@@ -537,7 +567,10 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
     // kendi içinde yönetiyor, bir "faz" state'ine ihtiyacı yok.
 
     return (
-        <div className="mb-8">
+        // overflow-x: clip — sağdaki pankartlar (left: 91%) dar ekranda sayfayı
+        // yatayda taşırıyordu (telefonda 16px yatay kaydırma). `clip` kaydırma
+        // kabı oluşturmaz, pankartların yukarı taşması (overflow-y) görünür kalır.
+        <div className="mb-8" style={{ overflowX: "clip" }}>
             {/* 2026-09-02, Gökay: "harita panelinin arka tarafından sayfanın
                 headerına doğru, renkli renkli teklif pankartları çıkıp
                 gösterip tekrar aşağı inecek" — bkz. OfferPlacards.jsx'in
@@ -555,7 +588,12 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                 başına/sürekli render ediliyor (heroPhase/IntroTextAnimation
                 YOK — o ikili birlikte silindi). */}
             <div className="relative">
-                <OfferPlacards />
+                {loopSlogans && showSlogans && (
+                    <IntroSlogans key={`s${round}`} slides={slides} slideMs={slideMs} onDone={handleIntroDone} />
+                )}
+                {slogansLoaded && (loopSlogans
+                    ? <OfferPlacards key={`p${round}`} baseDelay={placardDelay} once />
+                    : <OfferPlacards baseDelay={placardDelay} />)}
 
             {/* Açık gri "keşfet" kartı — bkz. dosya başı Revizyon 18 notu.
                 Solda cam saydamlı kısayol butonları + küçük açıklama notu,
@@ -646,11 +684,11 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                         />
                                     </svg>
-                                    <div className={`absolute inset-0 flex items-center justify-center font-bold text-[10px] ${activeStatColors.text}`}>{activeStat.value}</div>
+                                    <div className={`absolute inset-0 flex items-center justify-center font-bold text-[12px] ${activeStatColors.text}`}>{activeStat.value}</div>
                                 </div>
                                 <div className="flex flex-col min-w-0">
-                                    <span className="text-[11px] font-bold text-gray-500 uppercase whitespace-nowrap">{activeStat.label}</span>
-                                    <span className="text-[9px] text-gray-400 whitespace-nowrap">{activeStat.desc}</span>
+                                    <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">{activeStat.label}</span>
+                                    <span className="text-[11px] text-gray-500 whitespace-nowrap">{activeStat.desc}</span>
                                 </div>
                             </div>
                         </div>
@@ -665,8 +703,8 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 events-none: altındaki illerin hover/tıklamasını engellemesin
                                 diye (bkz. Revizyon 19'daki AYNI konvansiyon). */}
                             <div className="absolute bottom-2 right-2 z-10 pointer-events-none text-right">
-                                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Şehrine Göre Keşfet</p>
-                                <p className="text-[10px] text-gray-400 leading-snug mt-0.5 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
+                                <p className="text-[12px] font-semibold text-gray-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Şehrine Göre Keşfet</p>
+                                <p className="text-[12px] text-gray-500 leading-snug mt-0.5 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
                             </div>
 
                             <TurkeyMap

@@ -112,10 +112,38 @@ export function deriveDemandDisplay(d) {
     return { title, location, category, isGayr }
 }
 
-export default function DemandRow({ demand: d, rowRef, matchPercent }) {
+// Kapanmış talepte kısa sonuç etiketi (2026-10-02, bkz. backend Demand::outcomeSummary).
+export function outcomeLabel(o) {
+    if (!o) return null
+    const short = v => {
+        const n = Number(v)
+        return n >= 1e6 ? `${String(+(n / 1e6).toFixed(2)).replace(".", ",")} M ₺` : `${Math.round(n / 1e3)} B ₺`
+    }
+    switch (o.kind) {
+        case "sold":                return { t: o.close_price ? `${short(o.close_price)}'ye satıldı` : "Satıldı", cls: "bg-green-50 text-green-800" }
+        case "pre_agreement":       return { t: "Ön anlaşma", cls: "bg-purple-50 text-purple-800" }
+        case "expired_no_offers":   return { t: "Süresi doldu · teklif yok", cls: "bg-gray-100 text-gray-600" }
+        case "expired_with_offers": return { t: "Süresi doldu", cls: "bg-gray-100 text-gray-600" }
+        case "cancelled":           return { t: "Kapatıldı", cls: "bg-gray-100 text-gray-600" }
+        default:                    return { t: "Kapandı", cls: "bg-gray-100 text-gray-600" }
+    }
+}
+
+// compact (2026-10-13, Gökay: il sayfası "başlık ve lokasyon fontları birer tık
+// küçülsün") — sadece bu iki satırın yazı boyutu; diğer sayfalar aynı kalır.
+// inCity (2026-10-13): il sayfasında il adı tekrar yazılmaz — "Onikişubat · Bin Evler".
+function cityPageLocation(d, fallback) {
+    const f = d.features || {}
+    const mah = f.mahalleler || f.konum?.mahalleler || []
+    const mahText = Array.isArray(mah) && mah.length ? (mah.length > 1 ? `${mah[0]} +${mah.length - 1}` : mah[0]) : null
+    return [f.ilce || f.konum?.ilce, mahText].filter(Boolean).join(" · ") || fallback
+}
+
+export default function DemandRow({ demand: d, rowRef, matchPercent, compact = false, inCity = false }) {
     const navigate = useNavigate()
     const { isAgent } = useAuth()
-    const { title, location, category, isGayr } = deriveDemandDisplay(d)
+    const { title, location: fullLocation, category, isGayr } = deriveDemandDisplay(d)
+    const location = inCity ? cityPageLocation(d, fullLocation) : fullLocation
     // GET /demands talebin KENDİ kategorisini döner (çoğu zaman alt kategori,
     // ör. "Satılık Daire" — kök slug'ı değil). Kök eşleşmezse admin'in o
     // kategoriye verdiği ikon, o da yoksa nötr Tag ikonu gösterilir; eskisi
@@ -127,7 +155,8 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
     // rol ayrımı: uzman/galeri (isAgent) hesaplar buradan doğrudan teklif
     // verme akışına yönlenmeli, normal kullanıcı/talep sahibi içinse bu
     // sadece bir "incele" (detay sayfasına git) linki.
-    const ctaLabel = isAgent ? "Teklif Ver" : "İncele"
+    const outcome = outcomeLabel(d.outcome)
+    const ctaLabel = isAgent && !outcome ? "Teklif Ver" : "İncele"
 
     return (
         <li
@@ -154,8 +183,8 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
             </div>
             {/* Başlık, hemen altında kategori · lokasyon */}
             <div className="flex-1 min-w-0">
-                <h3 className="text-[13px] font-semibold text-gray-900 truncate">{title}</h3>
-                <p className="text-gray-500 text-[11px] flex items-center gap-1 mt-0.5 min-w-0">
+                <h3 className={`${compact ? "text-[12px]" : "text-[13px]"} font-semibold text-gray-900 truncate`}>{title}</h3>
+                <p className={`text-gray-500 ${compact ? "text-[10.5px]" : "text-[11px]"} flex items-center gap-1 mt-0.5 min-w-0`}>
                     <span className="flex-shrink-0 font-medium text-gray-600">{category}</span>
                     <span className="text-gray-300" aria-hidden="true">·</span>
                     <MapPin size={11} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
@@ -167,7 +196,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                 geçildiğinde) görünür. */}
             {matchPercent != null && (
                 <div className="flex-shrink-0">
-                    <span className={`text-[9px] font-bold px-2 py-1 rounded-full border ${matchBadgeColor(matchPercent)}`}>%{matchPercent} eşleşme</span>
+                    <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${matchBadgeColor(matchPercent)}`}>%{matchPercent} eşleşme</span>
                 </div>
             )}
             {/* Canlı teklif sayısı — 2026-09-26 (8. geri bildirim, Gökay: "teklif
@@ -189,12 +218,15 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                 (group-hover DEĞİL, butonun kendi hover'ı) küçük bir tooltip
                 olarak beliriyor. relative/absolute ile konumlanıyor, satırın
                 geri kalanını itmiyor. */}
+            {outcome && (
+                <span className={`hidden sm:inline-flex flex-shrink-0 text-[11.5px] font-semibold px-2 py-1 rounded-md whitespace-nowrap ${outcome.cls}`}>{outcome.t}</span>
+            )}
             <div className="relative flex-shrink-0 group/cta">
                 <button
                     type="button"
                     onClick={e => { e.stopPropagation(); navigate(`/market/${d.id}`) }}
                     className={`text-[11px] font-semibold px-3 py-1.5 rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
-                        isAgent
+                        isAgent && !outcome
                             ? "bg-purple-700 text-white hover:bg-purple-800"
                             : "bg-white text-gray-700 border border-gray-300 hover:border-gray-400 hover:text-gray-900"
                     }`}
@@ -206,9 +238,9 @@ export default function DemandRow({ demand: d, rowRef, matchPercent }) {
                     baloncuk yerine, sitenin GERÇEK kart dilini (bkz. bu dosyanın
                     kendi satır kartı: beyaz + border-gray-200 + shadow) kullanan
                     açık bir tooltip; küçük bir ok (before) ile butona bağlanıyor. */}
-                <div className="absolute -top-9 right-0 opacity-0 group-hover/cta:opacity-100 transition-opacity pointer-events-none bg-white border border-gray-200 shadow-md px-2.5 py-1.5 rounded-md whitespace-nowrap z-10">
-                    <CountdownInline expiresAt={d.expires_at} className="text-[10px]" />
-                </div>
+                {!outcome && <div className="absolute -top-9 right-0 opacity-0 group-hover/cta:opacity-100 transition-opacity pointer-events-none bg-white border border-gray-200 shadow-md px-2.5 py-1.5 rounded-md whitespace-nowrap z-10">
+                    <CountdownInline expiresAt={d.expires_at} className="text-[12px]" />
+                </div>}
             </div>
         </li>
     )

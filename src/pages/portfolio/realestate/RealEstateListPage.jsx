@@ -42,10 +42,10 @@ function PropertyRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
             <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-gray-800 truncate group-hover:text-amber-700 transition-colors">{item.title}</p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                    {f.emlak_tipi  && <span className="text-[10px] text-gray-400 font-medium flex items-center gap-0.5"><Home size={9} />{f.emlak_tipi}</span>}
-                    {f.oda_sayisi  && <span className="text-[10px] text-gray-400 font-medium">{f.oda_sayisi}</span>}
-                    {f.metrekare   && <span className="text-[10px] text-gray-400 font-medium flex items-center gap-0.5"><Ruler size={9} />{f.metrekare}</span>}
-                    {item.district && <span className="text-[10px] text-gray-400 font-medium flex items-center gap-0.5"><MapPin size={9} />{item.district}</span>}
+                    {f.emlak_tipi  && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><Home size={9} />{f.emlak_tipi}</span>}
+                    {f.oda_sayisi  && <span className="text-[12px] text-gray-500 font-medium">{f.oda_sayisi}</span>}
+                    {f.metrekare   && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><Ruler size={9} />{f.metrekare}</span>}
+                    {item.district && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><MapPin size={9} />{item.district}</span>}
                 </div>
             </div>
 
@@ -61,19 +61,19 @@ function PropertyRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
                 <p className="text-sm font-bold text-gray-800 leading-none">
                     {item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "—"}
                 </p>
-                <p className="text-[8px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">Satış Fiyatı</p>
+                <p className="text-[8px] text-gray-400 font-semibold mt-0.5">Satış Fiyatı</p>
             </div>
 
             <div className="relative flex-shrink-0">
                 <button onClick={() => setStatusOpen(v => !v)}
-                        className={`flex items-center gap-1 text-[9px] font-bold px-2.5 py-1.5 rounded border transition-colors ${status.cls}`}>
+                        className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded border transition-colors ${status.cls}`}>
                     {status.label} <ChevronDown size={10} />
                 </button>
                 {statusOpen && (
                     <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded shadow-lg z-10 overflow-hidden min-w-[120px]">
                         {Object.entries(STATUS_MAP).map(([key, val]) => (
                             <button key={key} onClick={() => { onStatusChange(item.id, key); setStatusOpen(false) }}
-                                    className={`w-full text-left px-3 py-2.5 text-[10px] font-bold hover:bg-gray-50 transition-colors ${item.status === key ? "text-amber-700" : "text-gray-700"}`}>
+                                    className={`w-full text-left px-3 py-2.5 text-[12px] font-bold hover:bg-gray-50 transition-colors ${item.status === key ? "text-amber-700" : "text-gray-700"}`}>
                                 {val.label}
                             </button>
                         ))}
@@ -235,7 +235,7 @@ export default function RealEstateListPage() {
                                 </div>
                             )}
 
-                            <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                             <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-200 bg-gray-50">
                                 <div className="relative flex-1">
                                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -252,7 +252,7 @@ export default function RealEstateListPage() {
                                         { key: "sold",      label: "Satıldı" },
                                     ].map(f => (
                                         <button key={f.key} onClick={() => setStatus(f.key)}
-                                                className={`px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider rounded transition-all ${
+                                                className={`px-3 py-1.5 text-[11px] font-semibold rounded transition-all ${
                                                     statusFilter === f.key ? "bg-white text-amber-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
                                                 }`}>
                                             {f.label}
@@ -273,12 +273,12 @@ export default function RealEstateListPage() {
                                     <div className="w-12 h-12 bg-amber-50 rounded flex items-center justify-center mx-auto mb-3 text-amber-300">
                                         <Building2 size={22} />
                                     </div>
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Gayrimenkul Bulunamadı</p>
-                                    <p className="text-[10px] text-gray-400 font-medium mt-1 mb-4">
+                                    <p className="text-xs font-semibold text-gray-500">Gayrimenkul Bulunamadı</p>
+                                    <p className="text-[12px] text-gray-500 font-medium mt-1 mb-4">
                                         {search ? "Arama kriterlerinize uygun gayrimenkul yok." : "Henüz portföyünüze gayrimenkul eklemediniz."}
                                     </p>
                                     <Link to="/portfolio/realestate/add"
-                                          className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                          className="inline-flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 text-white px-4 py-2 rounded text-xs font-semibold transition-all">
                                         <Plus size={12} /> İlk Gayrimenkulü Ekle
                                     </Link>
                                 </div>
@@ -294,7 +294,7 @@ export default function RealEstateListPage() {
                                     {hasMore && (
                                         <div className="p-3">
                                             <button onClick={() => fetchItems(false)}
-                                                    className="w-full py-2.5 text-[10px] font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
+                                                    className="w-full py-2.5 text-[12px] font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
                                                 Daha Fazla Yükle
                                             </button>
                                         </div>

@@ -53,7 +53,7 @@ export default function AboutPage() {
                     <div className="mt-8 bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
                         <Users size={20} className="text-gray-400 mx-auto mb-2" />
                         <p className="text-xs font-bold text-gray-600">Kurumsal hikayemiz ve ekibimiz</p>
-                        <span className="inline-block mt-2 text-[11px] font-bold uppercase tracking-wider text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
+                        <span className="inline-block mt-2 text-[11px] font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
                             Yakında
                         </span>
                     </div>

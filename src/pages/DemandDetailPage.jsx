@@ -9,19 +9,24 @@
 // (/market/:demandId/offers/:offerId — OfferDetailPage, henüz kurulmadı).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useMemo } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import AdSlot from "@/components/ads/AdSlot.jsx"
+import { useParams, useNavigate, Link } from "react-router-dom"
 import {
     ArrowLeft, MapPin, Clock, CheckCircle,
     Building2, Car, Send, AlertCircle, XCircle,
     ShieldCheck, Activity, HelpCircle, Inbox,
     AlertTriangle, X, MessageSquare, Star,
-    Calendar, Plus, Pencil, Eye, Sparkles,
+    Calendar, Plus, Pencil, Eye, Sparkles, Tag, Wallet, Hash, Award,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
-import Breadcrumb from "@/components/ui/Breadcrumb"
-import { CountdownBadge } from "@/components/ui/Countdown.jsx"
+import { CountdownInline } from "@/components/ui/Countdown.jsx"
+import Footer from "@/components/layout/Footer"
+import ShareButtons, { searchTitle } from "@/components/ui/ShareButtons.jsx"
+import CategoryIcon from "@/components/category/CategoryIcon.jsx"
+import { describeDynamicFieldValue, findCategoryBySlug } from "@/components/category/DynamicCategoryFields"
+import { getCategories } from "@/lib/apiCache"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
 import OfferModal from "@/components/market/OfferModal"
@@ -38,6 +43,62 @@ function timeAgo(dateStr) {
     return "Az önce"
 }
 function formatPrice(val) { return val ? Number(val).toLocaleString("tr-TR") + " TL" : "—" }
+// 2026-09-30: sağ sütundaki "Benzer talepler" — önce aynı kategori + aynı
+// il, 3'ten az çıkarsa aynı kategoriden diğer iller. Ziyaretçiyi (özellikle
+// satıcıyı) tek talepte bırakmayıp pazaryerinde gezdirmek için.
+function SimilarDemands({ demand, showBudget }) {
+    const [items, setItems] = useState(null)
+    const slug = demand.category?.slug
+    const il = demand.features?.il
+
+    useEffect(() => {
+        if (!slug) { setItems([]); return }
+        let cancelled = false
+        const fetchList = params => api.get("/demands", { params: { category: slug, per_page: 6, ...params } })
+            .then(r => (r.data.data || []).filter(d => d.id !== demand.id))
+        ;(async () => {
+            try {
+                let list = il ? await fetchList({ il }) : []
+                if (list.length < 3) {
+                    const more = await fetchList({})
+                    const seen = new Set(list.map(d => d.id))
+                    list = [...list, ...more.filter(d => !seen.has(d.id))]
+                }
+                if (!cancelled) setItems(list.slice(0, 4))
+            } catch {
+                if (!cancelled) setItems([])
+            }
+        })()
+        return () => { cancelled = true }
+    }, [slug, il, demand.id])
+
+    if (!items || items.length === 0) return null
+    return (
+        <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-labelledby="similar-demands">
+            <h2 id="similar-demands" className="px-4 pt-4 pb-2 text-[13px] font-semibold text-gray-900">Benzer talepler</h2>
+            <ul className="divide-y divide-gray-100">
+                {items.map(d => {
+                    const place = [d.features?.ilce, d.features?.il].filter(Boolean).join(", ")
+                    return (
+                        <li key={d.id}>
+                            <Link to={`/market/${d.id}`} className="block px-4 py-3 hover:bg-gray-50 transition-colors">
+                                <p className="text-[13px] font-medium text-gray-900 leading-snug line-clamp-2">{d.title}</p>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[12px] text-gray-500">
+                                    {place && <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{place}</span>}
+                                    {showBudget && d.max_budget && <span className="tabular-nums">En fazla {Number(d.max_budget).toLocaleString("tr-TR")} ₺</span>}
+                                </div>
+                            </Link>
+                        </li>
+                    )
+                })}
+            </ul>
+            <Link to={`/market?kategori=${encodeURIComponent(slug)}`} className="flex items-center justify-center min-h-[40px] border-t border-gray-100 text-[12px] font-medium text-purple-700 hover:bg-gray-50 transition-colors">
+                Tüm {demand.category?.name} taleplerini gör
+            </Link>
+        </section>
+    )
+}
+
 function formatDateTime(dateStr) {
     if (!dateStr) return ""
     return new Date(dateStr).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -62,56 +123,142 @@ function matchColor(pct) {
 }
 
 // ── Teklif Satır Kartı (talep sahibine görünür) ────────────────
+// 2026-10-02: yeni tasarım dili + opsiyon durumu ("başka alıcı opsiyonladı").
 function OfferRow({ offer, demand }) {
     const navigate = useNavigate()
     const isAccepted = offer.status === "accepted"
     const isRejected = offer.status === "rejected"
     const isSold = offer.portfolio_item?.status === "sold"
+    const isOnHold = !!offer.on_hold_since && !isAccepted && !isRejected
     const trust = Math.round(offer.user?.trust_score ?? offer.user?.reliability_score ?? 100)
-    const trustCls = trust >= 90 ? "bg-green-50 text-green-700 border-green-200"
-        : trust >= 70 ? "bg-purple-50 text-purple-700 border-purple-200"
-            : "bg-amber-50 text-amber-700 border-amber-200"
 
     return (
-        <div className={`bg-white border rounded p-2.5 shadow-sm relative overflow-hidden transition-all ${
-            isSold ? "border-red-300 bg-red-50/30"
-                : isAccepted ? "border-green-400 ring-1 ring-green-50"
-                    : isRejected ? "border-gray-200 opacity-60 bg-gray-50/40"
-                        : "border-gray-200 hover:border-gray-300 hover:shadow"
+        <div className={`bg-white border rounded-lg p-3 transition-colors ${
+            isAccepted ? "border-green-400 ring-1 ring-green-100"
+                : isRejected ? "border-gray-200 opacity-60"
+                    : isOnHold ? "border-amber-300"
+                        : "border-gray-200 hover:border-gray-300"
         }`}>
-            <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-bold text-gray-700 text-[11px] truncate max-w-[62%]">
+            <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-gray-900 text-[13px] truncate">
                     {offer.user?.company_name || offer.user?.name}
                 </span>
-                <span className={`text-[7px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded border flex-shrink-0 flex items-center gap-0.5 ${trustCls}`}>
-                    <ShieldCheck size={8} /> %{trust}
+                <span className="text-[11px] font-medium text-green-700 bg-green-50 rounded px-1.5 py-0.5 flex items-center gap-1 shrink-0" title="Güven puanı">
+                    <ShieldCheck size={11} /> %{trust}
                 </span>
             </div>
-            <div className="mb-1.5">
-                <span className={`text-[7px] font-bold px-1.5 py-0.5 rounded ${offer.user?.agent_type ? "bg-indigo-50 text-indigo-600" : "bg-gray-100 text-gray-500"}`}>
-                    {offer.user?.agent_type ? "Kurumsal Satıcı" : "Bireysel Satıcı"}
-                </span>
-            </div>
+            <p className="text-[12px] text-gray-500 mt-0.5">{offer.user?.agent_type ? "Kurumsal satıcı" : "Bireysel satıcı"}</p>
 
-            {isSold && (
-                <div className="flex items-center gap-1.5 bg-red-100 border border-red-200 text-red-700 rounded px-1.5 py-1 mb-1.5">
-                    <AlertTriangle size={10} className="flex-shrink-0" />
-                    <span className="text-[8px] font-bold uppercase tracking-wider">
-                        Araç Satıldı{offer.portfolio_item?.sold_at ? ` · ${formatDateTime(offer.portfolio_item.sold_at)}` : ""}
-                    </span>
-                </div>
+            {isSold && !isAccepted && (
+                <p className="mt-2 flex items-center gap-1.5 bg-red-50 text-red-700 rounded-md px-2 py-1.5 text-[12px] font-medium">
+                    <AlertTriangle size={13} className="shrink-0" /> Ürün başka bir alıcıya satıldı
+                </p>
+            )}
+            {isOnHold && !isSold && (
+                <p className="mt-2 flex items-center gap-1.5 bg-amber-50 text-amber-800 rounded-md px-2 py-1.5 text-[12px] font-medium">
+                    <Clock size={13} className="shrink-0" /> Başka bir alıcı opsiyonladı
+                </p>
             )}
 
-            <div className="flex items-center justify-between gap-2">
-                <p className={`text-xs font-bold tracking-tight ${isAccepted ? "text-green-700" : "text-purple-900"}`}>
+            <div className="flex items-center justify-between gap-2 mt-2">
+                <p className={`text-[15px] font-semibold tabular-nums ${isAccepted ? "text-green-700" : "text-gray-900"}`}>
                     {formatPrice(offer.price)}
                 </p>
                 <button onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
-                        className="py-1 px-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-600 text-[8px] font-bold uppercase tracking-wider rounded flex items-center justify-center gap-1 transition-all flex-shrink-0">
-                    <Eye size={9} /> Detay
+                        className="min-h-[32px] px-3 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-[12px] font-medium rounded-md flex items-center gap-1.5 transition-colors shrink-0">
+                    <Eye size={13} /> Detay
                 </button>
             </div>
         </div>
+    )
+}
+
+// ── Sonuç kutusu (kapanmış talepler, 2026-10-02) ───────────────
+// Kurallar backend'de (Demand::outcomeSummary): istatistik ≥3 teklifte,
+// kapanış fiyatı yalnızca kesin satışta, satıcı adı yok.
+const CLOSE_REASON_TEXT = {
+    offers_insufficient: "gelen teklifler beklentiyi karşılamadı",
+    bought_elsewhere: "talep sahibi başka bir yerden aldı",
+    changed_mind: "talep sahibi vazgeçti",
+    other: "diğer",
+}
+// 2026-10-02 (rev.): sonuç sağ sütunda — üstte şehir sayfasındaki özet kartıyla
+// aynı yapıda üç sayı + durum satırı, altında detaylı sonuç özeti.
+const OUTCOME_HEAD = {
+    sold:                { t: "Satış tamamlandı", cls: "text-green-700", dot: "bg-green-500" },
+    pre_agreement:       { t: "Ön anlaşma sağlandı", cls: "text-purple-700", dot: "bg-purple-500" },
+    expired_no_offers:   { t: "Süresi doldu · teklif gelmedi", cls: "text-gray-600", dot: "bg-gray-400" },
+    expired_with_offers: { t: "Süresi doldu · teklif kabul edilmedi", cls: "text-gray-600", dot: "bg-gray-400" },
+    cancelled:           { t: "Talep sahibi kapattı", cls: "text-gray-600", dot: "bg-gray-400" },
+}
+const shortTl = v => {
+    const n = Number(v)
+    if (!n) return "—"
+    if (n >= 1e6) return `${String(+(n / 1e6).toFixed(2)).replace(".", ",")} M ₺`
+    if (n >= 1e3) return `${Math.round(n / 1e3)} B ₺`
+    return `${n} ₺`
+}
+const fullTl = v => `${Number(v).toLocaleString("tr-TR")} ₺`
+
+function OutcomeBox({ o, budget }) {
+    const head = OUTCOME_HEAD[o.kind] || { t: "Talep kapandı", cls: "text-gray-600", dot: "bg-gray-400" }
+    const reason = o.kind === "cancelled" && CLOSE_REASON_TEXT[o.reason]
+    const closed = o.closed_at ? new Date(o.closed_at).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : null
+    const Item = ({ label, children }) => (
+        <div className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
+            <dt className="text-[12px] text-gray-500">{label}</dt>
+            <dd className="text-[12.5px] font-medium text-gray-900 text-right tabular-nums">{children}</dd>
+        </div>
+    )
+
+    return (
+        <>
+            <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-label="Talep sonucu">
+                <dl className={`grid ${budget ? "grid-cols-3" : "grid-cols-2"} divide-x divide-gray-100`}>
+                    {[
+                        { label: "Gelen teklif", value: o.offer_count },
+                        budget && { label: "Bütçe", value: shortTl(budget) },
+                        { label: "Anlaşma", value: o.close_price ? shortTl(o.close_price) : "—" },
+                    ].filter(Boolean).map(x => (
+                        <div key={x.label} className="px-1 py-3 flex flex-col-reverse items-center justify-center text-center gap-1">
+                            <dt className="text-[11px] leading-tight text-gray-500">{x.label}</dt>
+                            <dd className="text-[16px] font-semibold text-gray-900 tabular-nums leading-none">{x.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <p className={`flex items-center justify-center gap-1.5 min-h-[36px] px-2 border-t border-gray-100 text-[12px] font-semibold text-center ${head.cls}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${head.dot}`} aria-hidden="true" /> {head.t}
+                </p>
+            </section>
+
+            <section className="bg-white rounded-lg shadow-sm p-4" aria-labelledby="outcome-detail-title">
+                <h2 id="outcome-detail-title" className="text-[13px] font-semibold text-gray-900 flex items-center gap-1.5 mb-1">
+                    <Award size={15} className="text-gray-400" aria-hidden="true" /> Sonuç özeti
+                </h2>
+                <dl>
+                    <Item label="Durum">{head.t}</Item>
+                    {reason && <Item label="Neden">{reason}</Item>}
+                    <Item label="Gelen teklif">{o.offer_count}</Item>
+                    {budget && <Item label="Bütçe">{fullTl(budget)}</Item>}
+                    {o.close_price && <Item label="Anlaşılan fiyat"><span className="text-green-700">{fullTl(o.close_price)}</span></Item>}
+                    {budget && o.budget_ratio && <Item label="Bütçeye oranı">%{o.budget_ratio}</Item>}
+                    {o.stats && (
+                        <>
+                            <Item label="En düşük teklif">{fullTl(o.stats.min)}</Item>
+                            <Item label="Ortalama teklif">{fullTl(o.stats.avg)}</Item>
+                            <Item label="En yüksek teklif">{fullTl(o.stats.max)}</Item>
+                        </>
+                    )}
+                    {o.kind === "sold" && o.days_to_close !== null && <Item label="Sonuçlanma süresi">{o.days_to_close === 0 ? "Aynı gün" : `${o.days_to_close} gün`}</Item>}
+                    {closed && <Item label="Kapanış">{closed}</Item>}
+                </dl>
+                {o.kind === "pre_agreement" && <p className="text-[12px] text-gray-600 mt-2">Talep sahibi bir teklifi kabul etti; satış onayı bekleniyor. Fiyat, satış kesinleşince görünür.</p>}
+                {o.kind === "expired_no_offers" && <p className="text-[12px] text-gray-600 mt-2">Bu talebe süresi içinde teklif verilmedi.</p>}
+                {!o.stats && o.offer_count > 0 && (
+                    <p className="text-[11.5px] text-gray-500 mt-2 leading-relaxed">Teklif fiyat aralığı, satıcıların gizliliği için yalnızca 3 ve daha fazla teklif alan taleplerde gösterilir.</p>
+                )}
+            </section>
+        </>
     )
 }
 
@@ -119,7 +266,8 @@ function OfferRow({ offer, demand }) {
 export default function DemandDetailPage() {
     const { id } = useParams()
     const navigate = useNavigate()
-    const { user, isAuthenticated, isAgent } = useAuth()
+    // Teklif akışı: ticari hesaplar + teklif yetkisi açık bireysel hesaplar.
+    const { user, isAuthenticated, isAdmin, canOffer: isAgent } = useAuth()
     const toast = useToast()
 
     const [demand, setDemand] = useState(null)
@@ -152,6 +300,12 @@ export default function DemandDetailPage() {
     const isEmlak = (demand?.category_root_slug || demand?.category?.slug) === "gayrimenkul"
     const isVasita = (demand?.category_root_slug || demand?.category?.slug) === "vasita"
     const isOwner = user?.id === demand?.user_id
+    // 2026-10-03, Gökay: alıcının bütçesi satıcılara gösterilmiyor — bütçeyi
+    // görünce teklifler bütçeye göre şekilleniyordu (bütçenin altında teklif
+    // verebilecek olan da bütçeye yaklaşıyor). Sadece talep sahibi ve admin
+    // görür. Not: API (DemandController::show) max_budget'ı hâlâ döndürüyor,
+    // bu sadece arayüzde gizleme.
+    const canSeeBudget = isOwner || isAdmin
     const features = demand?.features || {}
 
     // Üst kart "Aranan Detayları" ızgarası — 2026-08-26, Gökay'ın gönderdiği
@@ -174,6 +328,42 @@ export default function DemandDetailPage() {
         { label: "Yapı Yaşı", value: features.yapi_yasi },
     ] : []
     const visibleHeadlineSpecs = headlineSpecs.filter(s => s.value)
+
+    // 2026-09-30, Gökay: "sayfalarda gezin, eksikleri düzelt" — yukarıdaki sabit
+    // anahtar listesi (arac_tipi, emlak_tipi, yapi_yasi...) yeni kategori
+    // formlarındaki alanları (imar durumu, m² aralığı, marka/model/yıl...)
+    // hiç göstermiyordu; gösterdiklerinde de ham kod ("dizel", "konut") çıkıyordu.
+    // Artık talebin KENDİ kategori formunun şemasından okunuyor — her alan kendi
+    // etiketi ve seçenek adıyla (describeDynamicFieldValue). Formu olmayan eski
+    // talepler (ör. kök "Vasıta") için eski sabit liste yedek olarak kalıyor.
+    const [categorySchema, setCategorySchema] = useState([])
+    useEffect(() => {
+        if (!demand?.category?.slug) return
+        getCategories()
+            .then(tree => setCategorySchema(findCategoryBySlug(tree || [], demand.category.slug)?.form_schema || []))
+            .catch(() => setCategorySchema([]))
+    }, [demand?.category?.slug])
+    const schemaSpecs = categorySchema
+        .filter(f => f.key !== "konum" && !String(f.type || "").startsWith("system_") && !["divider", "info_text", "file"].includes(f.type))
+        .map(f => {
+            const raw = features[f.key]
+            if (f.type === "toggle") return raw ? { label: f.label, value: "Evet" } : null
+            const value = describeDynamicFieldValue(f, raw)
+            return value ? { label: f.label, value, wide: f.type === "cascade" || f.type === "checkbox" } : null
+        })
+        .filter(Boolean)
+    const specs = schemaSpecs.length ? schemaSpecs : visibleHeadlineSpecs
+    const budgetText = canSeeBudget && demand?.max_budget
+        ? (demand.min_budget ? `${Number(demand.min_budget).toLocaleString("tr-TR")} – ${Number(demand.max_budget).toLocaleString("tr-TR")} ₺` : `En fazla ${Number(demand.max_budget).toLocaleString("tr-TR")} ₺`)
+        : null
+    // 2026-10-03, Gökay: konum etiketi büyükten küçüğe "İl, İlçe, Mahalle" —
+    // eskiden ayrı satırda duran "Tercih edilen mahalleler" de buraya eklendi.
+    // 2'den fazla mahalle varsa ilk 2'si + "+N"; tamamı title'da.
+    const mahalleler = Array.isArray(features.mahalleler) ? features.mahalleler : []
+    const locationText = [features.il, features.ilce].filter(Boolean).join(", ") || demand?.district || null
+    const locationFull = [locationText, ...mahalleler].filter(Boolean).join(", ") || null
+    const locationShort = [locationText, ...mahalleler.slice(0, 2)].filter(Boolean).join(", ")
+        + (mahalleler.length > 2 ? ` +${mahalleler.length - 2}` : "")
 
     const visibleOffers = useMemo(() => {
         let list = [...offers]
@@ -220,7 +410,9 @@ export default function DemandDetailPage() {
 
     useEffect(() => {
         if (!demand || !isAgent || isOwner) return
-        api.get("/agent/offers")
+        // 2026-09-30: /agent/offers sayfalı (varsayılan 20) — 20'den fazla teklifi
+        // olan uzman bu talebe verdiği teklifi göremiyordu; 100'lük sayfa.
+        api.get("/agent/offers", { params: { per_page: 100 } })
             .then(res => {
                 const list = res.data.data || res.data || []
                 setMyOffer(list.find(o => o.demand_id === Number(id)) || null)
@@ -295,8 +487,8 @@ export default function DemandDetailPage() {
         <div className="min-h-screen flex flex-col">
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
-                <div className="w-8 h-8 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Talep Bilgileri Alınıyor...</p>
+                <div className="w-7 h-7 border-2 border-purple-700 border-t-transparent rounded-full animate-spin" role="status" aria-label="Yükleniyor" />
+                <p className="text-[13px] text-gray-500">Talep bilgileri yükleniyor…</p>
             </div>
         </div>
     )
@@ -307,11 +499,7 @@ export default function DemandDetailPage() {
             <Header />
             <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                <Breadcrumb items={[
-                    { label: "Ana Sayfa", onClick: () => navigate("/") },
-                    { label: "Pazaryeri", onClick: () => navigate("/market") },
-                    { label: demand.title },
-                ]} />
+                {/* 2026-10-03, Gökay: breadcrumb (Ana Sayfa › Pazaryeri › başlık) kaldırıldı. */}
 
                 {/* 2026-08-24, Gökay: "bu paneli kaldırıyoruz, arka alanı anasayfa
                     arka alanı yapıyoruz" — üst bilgi çubuğu (kategori/konum/geri
@@ -319,85 +507,81 @@ export default function DemandDetailPage() {
                     sayfa arka planı anasayfayla AYNI (bg-white) yapıldı (önceden
                     bg-gray-200'dü). "Talep Pazaryerine Dön" linki tek başına kaldı. */}
                 <button onClick={() => navigate(-1)}
-                        className="mb-4 inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-gray-500 hover:text-purple-700 transition-colors">
-                    <ArrowLeft size={14} /> Talep Pazaryerine Dön
+                        className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900 transition-colors">
+                    <ArrowLeft size={14} /> Geri dön
                 </button>
 
                 {/* ── 8 + 4 ANA GRID ── */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                     {/* ── SOL 8 ── */}
-                    <div className="lg:col-span-8 space-y-4">
+                    <div className="lg:col-span-9 space-y-4">
 
-                        <div className="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-                            {/* Sayfa title bölümü — portfolio/:categorySlug/add sayfasındaki
-                                panel başlığıyla (bkz. PortfolioCategoryFormPage.jsx "form"
-                                slotu: bg-gray-50 border-b + ikon + uppercase kalın başlık +
-                                mor nokta/alt yazı) AYNI görsel desen (2026-08-16, Gökay'ın
-                                "sayfa title kısımlarını resimdeki gibi yap" isteği). */}
-                            <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                                <h1 className="text-xs sm:text-sm font-bold text-gray-800 uppercase tracking-wide flex items-center gap-1.5">
-                                    {isVasita ? <Car className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" /> : <Building2 className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />}
-                                    {demand.title}
-                                </h1>
-                                <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block flex-shrink-0" />
-                                    {demand.category?.name || "Talep"} Alım Talebi
-                                </p>
-                            </div>
-                            <div className="p-5">
-                                {(features.il || features.ilce || demand.district) && (
-                                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-gray-500 mb-3">
-                                        <MapPin size={11} className="text-purple-400 flex-shrink-0" />
-                                        {[features.ilce, features.il].filter(Boolean).join(", ") || demand.district}
-                                        {features.mahalleler?.length > 0 && (
-                                            <span className="text-gray-400 font-semibold">
-                                                · {features.mahalleler.slice(0, 3).join(", ")}
-                                                {features.mahalleler.length > 3 ? ` +${features.mahalleler.length - 3} mahalle` : ""}
-                                            </span>
-                                        )}
-                                    </p>
-                                )}
-                                {demand.description && (
-                                    <p className="text-xs text-gray-600 leading-relaxed font-medium bg-gray-50/50 border border-gray-100 rounded p-3 italic mb-3">
-                                        "{demand.description}"
-                                    </p>
-                                )}
-
-                                {visibleHeadlineSpecs.length > 0 && (
-                                    <div className="mb-4">
-                                        <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-700 mb-2">
-                                            Aranan {isVasita ? "Araç" : "Gayrimenkul"} Detayları
-                                        </h3>
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                            {visibleHeadlineSpecs.map(s => (
-                                                <div key={s.label} className="bg-gray-50 rounded p-2.5">
-                                                    <p className="text-[9px] font-semibold text-gray-500 mb-0.5">{s.label}</p>
-                                                    <p className={`text-xs font-bold ${s.isRed ? "text-red-600" : "text-gray-900"}`}>{s.value}</p>
-                                                </div>
-                                            ))}
+                        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+                            {/* 2026-09-30: başlık bölgesi — gri şerit + BÜYÜK HARF başlık yerine
+                                normal yazılı büyük başlık, kategori/konum etiketleri, talep no /
+                                tarih / kalan süre / teklif sayısı satırı ve belirgin bütçe. */}
+                            <div className="p-5 border-b border-gray-100">
+                                {/* 2026-10-02: sağ üst köşede paylaşım ikonları
+                                    2026-10-03: yan yana ikonlar yerine il sayfasındaki
+                                    (CityDemandsPage) gibi tek "Paylaş" butonu + açılır liste. */}
+                                <div className="flex items-start justify-between gap-3 mb-2.5">
+                                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">
+                                        <CategoryIcon slug={demand.category?.slug} icon={demand.category?.icon} size={13} fallback={Tag} className="text-gray-500" />
+                                        {demand.category?.name || "Talep"}
+                                    </span>
+                                    {locationFull && (
+                                        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5" title={locationFull}>
+                                            <MapPin size={13} className="text-gray-500" /> {locationShort}
+                                        </span>
+                                    )}
+                                    <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium rounded-md px-2 py-0.5 ${demand.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                                        <span className={`w-1.5 h-1.5 rounded-full ${demand.status === "active" ? "bg-green-500" : "bg-gray-400"}`} />
+                                        {demand.status === "active" ? "Aktif" : demand.status === "matched" ? "Ön anlaşma" : demand.status === "completed" ? "Tamamlandı" : demand.status === "expired" ? "Süresi doldu" : "Kapalı"}
+                                    </span>
+                                </div>
+                                    <ShareButtons variant="menu" className="shrink-0 -mt-1"
+                                        // Botlar için talebe özel önizleme (og:title "… arıyorum"); insanlar /market/{id}'ye yönlenir.
+                                        url={demand.moderation_status === "approved" ? `${window.location.origin}/api/s/t/${demand.id}` : undefined}
+                                        title={`${searchTitle(demand.title)} — sizde varsa Teklif Meydanı'nda teklif verin`} />
+                                </div>
+                                <h1 className="text-[20px] font-semibold text-gray-900 leading-snug">{demand.title}</h1>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[12px] text-gray-500">
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums"><Hash size={13} className="text-gray-400" />Talep {demand.id}</span>
+                                    {demand.created_at && <span className="inline-flex items-center gap-1.5"><Calendar size={13} className="text-gray-400" />{formatDateTime(demand.created_at)}</span>}
+                                    {demand.expires_at && <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" /><CountdownInline expiresAt={demand.expires_at} className="text-[12px]" /></span>}
+                                    <span className="inline-flex items-center gap-1.5 tabular-nums"><MessageSquare size={13} className="text-gray-400" />{demand.offers_count || 0} teklif</span>
+                                </div>
+                                {budgetText && (
+                                    <div className="mt-4 inline-flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5">
+                                        <Wallet size={18} className="text-gray-500" />
+                                        <div>
+                                            <p className="text-[11px] text-gray-500">Alıcının bütçesi</p>
+                                            <p className="text-[16px] font-semibold text-gray-900 tabular-nums">{budgetText}</p>
                                         </div>
                                     </div>
                                 )}
-
-                                {(features.boya_durumu || features.degisen_parca) && (
-                                    <div className="bg-orange-50 border border-orange-100 rounded p-2.5 mb-2.5">
-                                        <p className="text-[10px] text-orange-900 leading-relaxed">
-                                            <span className="font-bold">Kabul Edilebilir Durumlar:</span>{" "}
-                                            {[
-                                                features.boya_durumu && `Boya Durumu (${features.boya_durumu})`,
-                                                features.degisen_parca && `Değişen Parça (${features.degisen_parca})`,
-                                            ].filter(Boolean).join(", ")}
-                                        </p>
+                            </div>
+                            <div className="p-5">
+                                {demand.description && (
+                                    <div className="mb-4">
+                                        <h2 className="text-[13px] font-semibold text-gray-900 mb-1.5">Açıklama</h2>
+                                        <p className="text-[13px] text-gray-700 leading-relaxed bg-gray-50 border border-gray-100 rounded-md p-3 whitespace-pre-line">{demand.description}</p>
                                     </div>
                                 )}
 
-                                {features.kabul_edilemez?.length > 0 && (
-                                    <div className="bg-red-50 border border-red-100 rounded p-2.5 mb-4">
-                                        <p className="text-[10px] text-red-900 leading-relaxed">
-                                            <span className="font-bold">Kabul Edilmez Hasar / Kaporta Durumları:</span>{" "}
-                                            {features.kabul_edilemez.join(", ")}
-                                        </p>
+                                {specs.length > 0 && (
+                                    <div className="mb-4">
+                                        <h2 className="text-[13px] font-semibold text-gray-900 mb-2">Aranan özellikler</h2>
+                                        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                            {specs.map(sp => (
+                                                <div key={sp.label} className={`bg-gray-50 rounded-md px-3 py-2.5 ${sp.wide ? "col-span-2 sm:col-span-3" : ""}`}>
+                                                    <dt className="text-[11px] text-gray-500">{sp.label}</dt>
+                                                    <dd className={`text-[13px] font-semibold mt-0.5 ${sp.isRed ? "text-red-600" : "text-gray-900"}`}>{sp.value}</dd>
+                                                </div>
+                                            ))}
+                                        </dl>
                                     </div>
                                 )}
 
@@ -408,9 +592,9 @@ export default function DemandDetailPage() {
                                     (eski sırasına) alındı. */}
                                 {isOwner && (
                                     <div className="border-t border-gray-100 pt-4">
-                                        <p className="text-[11px] font-bold uppercase tracking-wider text-gray-700 flex items-center gap-1.5 mb-2.5">
-                                            <Send size={12} className="text-purple-600" /> Gelen Teklifler
-                                            <span className="text-gray-400 font-semibold normal-case">({offers.length})</span>
+                                        <p className="text-[14px] font-semibold text-gray-900 flex items-center gap-1.5 mb-2.5">
+                                            <Send size={14} className="text-gray-400" /> Gelen Teklifler
+                                            <span className="text-gray-400 font-medium">({offers.length})</span>
                                         </p>
                                         <div className="flex items-center justify-between gap-2 flex-wrap border-b border-gray-100 mb-3">
                                             <div className="flex items-center gap-4 flex-wrap">
@@ -422,15 +606,16 @@ export default function DemandDetailPage() {
                                                     { key: "withdrawn", label: "Geri Çekilen" },
                                                 ].map(f => (
                                                     <button key={f.key} onClick={() => setOfferFilter(f.key)}
-                                                            className={`text-[10px] font-bold uppercase tracking-wide pb-2 border-b-2 transition-all ${
-                                                                offerFilter === f.key ? "text-purple-700 border-purple-700" : "text-gray-500 border-transparent hover:text-gray-700"
+                                                            className={`text-[12px] pb-2 border-b-2 transition-colors ${
+                                                                offerFilter === f.key ? "text-gray-900 font-semibold border-purple-700" : "text-gray-500 font-medium border-transparent hover:text-gray-800"
                                                             }`}>
                                                         {f.label}
                                                     </button>
                                                 ))}
                                             </div>
                                             <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
-                                                    className="text-[10px] font-bold text-gray-600 bg-white border border-gray-200 rounded px-2 py-1 outline-none cursor-pointer mb-2">
+                                                    aria-label="Teklif sıralaması"
+                                                    className="text-[12px] text-gray-700 bg-white border border-gray-300 rounded-md px-2 py-1.5 outline-none cursor-pointer mb-2">
                                                 <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
                                                 <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
                                                 <option value="trust_desc">Firma Güvenilirliği</option>
@@ -444,7 +629,7 @@ export default function DemandDetailPage() {
                                                     <Inbox className="text-gray-400" size={18} />
                                                 </div>
                                                 <p className="text-xs font-bold text-gray-700">Henüz teklif iletilmemiş</p>
-                                                <p className="text-[10px] text-gray-400 font-medium mt-1">
+                                                <p className="text-[12px] text-gray-500 font-medium mt-1">
                                                     Bu talep için şu an herhangi bir teklif bulunmuyor.<br />Yeni teklifler geldiğinde burada listeleyeceğiz.
                                                 </p>
                                             </div>
@@ -467,7 +652,7 @@ export default function DemandDetailPage() {
 
                         {/* Verdiğiniz Teklif */}
                         {isAgent && !isOwner && myOffer && (
-                            <div className={`border rounded-sm overflow-hidden shadow-sm ${
+                            <div className={`border rounded-lg overflow-hidden shadow-sm ${
                                 myOffer.status === "accepted" ? "border-green-300 bg-green-50/60"
                                     : myOffer.status === "rejected" ? "border-gray-200 bg-gray-50/60 opacity-70"
                                         : myOffer.status === "withdrawn" ? "border-orange-200 bg-orange-50/30"
@@ -486,9 +671,9 @@ export default function DemandDetailPage() {
                                                     : myOffer.status === "withdrawn" ? "text-orange-500"
                                                         : "text-amber-600"
                                         } />
-                                        <span className="text-[9px] font-bold uppercase tracking-widest text-gray-500">Verdiğiniz Teklif</span>
+                                        <span className="text-[12px] font-medium text-gray-700">Verdiğiniz Teklif</span>
                                     </div>
-                                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+                                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${
                                         myOffer.status === "accepted" ? (myOffer.sale_confirmed_at ? "bg-green-200 text-green-900 border-green-400" : "bg-green-100 text-green-700 border-green-200")
                                             : myOffer.status === "rejected" ? "bg-gray-100 text-gray-400 border-gray-200"
                                                 : myOffer.status === "withdrawn" ? "bg-orange-100 text-orange-700 border-orange-200"
@@ -506,7 +691,7 @@ export default function DemandDetailPage() {
                                         <p className={`text-xs font-bold tracking-tight ${myOffer.status === "accepted" ? "text-green-700" : myOffer.status === "rejected" ? "text-gray-400" : "text-gray-900"}`}>
                                             {Number(myOffer.price).toLocaleString("tr-TR")} ₺
                                         </p>
-                                        <p className="text-[9px] text-gray-400 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
+                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
                                     </div>
                                     {(() => {
                                         const pf = myOffer.portfolio_item?.features || {}
@@ -514,7 +699,7 @@ export default function DemandDetailPage() {
                                         return summary ? (
                                             <div className="flex items-center gap-1 bg-white border border-amber-200 px-2 py-1 rounded flex-1 min-w-0">
                                                 <Car size={9} className="text-amber-500 flex-shrink-0" />
-                                                <span className="text-[9px] font-bold text-gray-600 truncate">{summary}</span>
+                                                <span className="text-[11px] font-bold text-gray-600 truncate">{summary}</span>
                                             </div>
                                         ) : null
                                     })()}
@@ -546,59 +731,58 @@ export default function DemandDetailPage() {
 
 
 
-                        {!isAuthenticated && (
+                        {!isAuthenticated && demand.status === "active" && (
                             <button onClick={() => navigate("/login")}
-                                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 rounded-sm shadow transition-all flex items-center justify-center gap-2">
-                                <Plus size={14} /> Giriş Yap & Teklif Ver
+                                    className="w-full min-h-[48px] bg-purple-700 hover:bg-purple-800 text-white font-semibold text-[14px] px-4 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
+                                <Plus size={16} /> Giriş yapın ve teklif verin
                             </button>
                         )}
 
                         {demand.status === "completed" && (
-                            <div className="bg-green-50 border border-green-100 rounded-sm p-3 flex items-center gap-2.5">
+                            <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
                                 <CheckCircle size={14} className="text-green-600 flex-shrink-0" />
                                 <div>
                                     <p className="font-bold text-xs text-green-800">Süreç Kapandı</p>
-                                    <p className="text-[10px] text-green-700 mt-0.5">Satış onaylandı.</p>
+                                    <p className="text-[12px] text-green-700 mt-0.5">Satış onaylandı.</p>
                                 </div>
                             </div>
                         )}
 
                         {demand.status === "matched" && (
-                            <div className="bg-amber-50 border border-amber-100 rounded-sm p-3 flex items-center gap-2.5">
+                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-center gap-3">
                                 <Clock size={14} className="text-amber-600 flex-shrink-0" />
                                 <div>
                                     <p className="font-bold text-xs text-amber-800">Ön Anlaşma Sağlandı</p>
-                                    <p className="text-[10px] text-amber-700 mt-0.5">Bir teklif kabul edildi, satış onayı bekleniyor.</p>
+                                    <p className="text-[12px] text-amber-700 mt-0.5">Bir teklif kabul edildi, satış onayı bekleniyor.</p>
                                 </div>
                             </div>
                         )}
 
-                        <div className="bg-gray-950 border border-gray-800 rounded-sm p-3.5 text-white relative overflow-hidden shadow-lg">
-                            <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-purple-500/40 to-transparent" />
-                            <div className="relative z-10">
-                                <p className="text-[9px] font-bold uppercase tracking-widest text-purple-400 mb-0.5">Acente Güvencesi</p>
-                                <p className="font-bold text-xs text-white">Yalnızca Onaylı Acenteler</p>
-                                <p className="text-gray-400 text-[10px] leading-relaxed mt-0.5">Tüm teklifler kimliği doğrulanmış yetki belgeli acenteler tarafından verilebilir.</p>
+                        <div className="bg-gray-200 rounded-lg p-4 flex items-start gap-3">
+                            <ShieldCheck size={18} className="text-gray-600 shrink-0 mt-0.5" />
+                            <div>
+                                <p className="text-[13px] font-semibold text-gray-900">Yalnızca onaylı satıcılar teklif verebilir</p>
+                                <p className="text-[12px] text-gray-700 leading-relaxed mt-0.5">Teklifler, kimliği ve yetki belgesi doğrulanmış satıcılar tarafından verilir; iletişim bilgileriniz teklif kabul edilene kadar paylaşılmaz.</p>
                             </div>
                         </div>
 
                         {isAgent && !isOwner && (
-                            <div className="bg-purple-50/60 border border-purple-100 rounded-sm p-3 flex gap-2">
-                                <HelpCircle size={13} className="text-purple-600 flex-shrink-0 mt-0.5" />
+                            <div className="bg-white rounded-lg shadow-sm p-4 flex gap-3">
+                                <HelpCircle size={16} className="text-gray-400 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h4 className="text-[9px] font-bold text-purple-700 uppercase tracking-wider">Nasıl Kazanırım?</h4>
-                                    <p className="text-[10px] text-gray-600 font-medium leading-relaxed mt-0.5">Alıcının bütçesine uygun, dürüst portföy teklifleri tercih edilir.</p>
+                                    <h4 className="text-[13px] font-semibold text-gray-900">Nasıl kazanırım?</h4>
+                                    <p className="text-[12px] text-gray-600 leading-relaxed mt-0.5">Rekabetçi fiyatlı, dürüst portföy teklifleri tercih edilir.</p>
                                 </div>
                             </div>
                         )}
 
                     </div>
 
-                    {/* ── SAĞ 4 ── */}
-                    <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4">
-
-                        {/* Doğrulanmış Alıcı — talep sahibinin maskelenmiş kimliği */}
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                    {/* ── YAN SÜTUN (2026-10-02: masaüstünde SOLDA, şehir sayfasıyla aynı
+                        düzen; mobilde içerikten sonra). Sıra: alıcı kartı, sonuç, akış. ── */}
+                    <div className="lg:col-span-3 lg:order-first space-y-3 lg:sticky lg:top-4 self-start">
+                        {/* Alıcı kartı — talep sahibinin maskelenmiş kimliği */}
+                        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
 
                             <div className="p-4">
                                 <div className="flex items-center gap-2.5">
@@ -607,20 +791,26 @@ export default function DemandDetailPage() {
                                     </div>
                                     <div className="min-w-0">
                                         {/* Talep sahibinin ham adı API'den hiç gelmiyor (backend'de
-                                            maskeleniyor) — gizlilik için "Doğrulanmış Alıcı" ibaresinin
+                                            maskeleniyor) — gizlilik için "Alıcı:" ibaresinin
                                             yanında sadece maskelenmiş hâli (ör. "G**** K********")
                                             gösteriliyor. */}
-                                        <p className="font-bold text-gray-900 text-xs truncate">
-                                            Doğrulanmış Alıcı{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
+                                        <p className="font-semibold text-gray-900 text-[13px] truncate">
+                                            Alıcı:{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
                                         </p>
-                                        <p className="text-[9px] text-gray-400 font-bold">Kurumsal Alıcı / Doğrulanmış Üye</p>
+                                        <p className="text-[12px] text-gray-500">Doğrulanmış üye</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1 text-[9px] font-bold text-green-700 bg-green-50 border border-green-100 px-2.5 py-1.5 rounded mt-3">
-                                    <ShieldCheck size={10} /> GÜVENLİ TİCARET ÜYESİ
+                                <div className="flex items-center gap-1.5 text-[12px] font-medium text-green-700 bg-green-50 px-2.5 py-1.5 rounded-md mt-3">
+                                    <ShieldCheck size={13} /> Güvenli ticaret üyesi
                                 </div>
                             </div>
                         </div>
+
+                        {/* Kapanmış talepte sonuç — alıcı kartının hemen altında. */}
+                        {demand.outcome && <OutcomeBox o={demand.outcome} budget={canSeeBudget ? demand.max_budget : null} />}
+
+                        {/* 2026-10-07: sponsorlu alan (300×250), talebin il/kategorisine hedeflenir — bkz. AdSlot.jsx */}
+                        <AdSlot placement="demand_detail" variant="box" il={features.il} category={demand.category?.slug} />
 
                         {/* Teklif Ver — Portföyümle Eşleştir */}
                         {isAgent && !isOwner && !myOffer && demand.status === "active" && (
@@ -628,17 +818,17 @@ export default function DemandDetailPage() {
                                 {!canOffer && (
                                     <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded">
                                         <AlertCircle size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
-                                        <p className="text-[10px] text-amber-700 font-bold">
+                                        <p className="text-[12px] text-amber-700 font-bold">
                                             Hesap tipiniz{demand?.category?.name ? ` "${demand.category.name}"` : " bu"} kategorisinde teklif vermeye yetkili değil.
                                         </p>
                                     </div>
                                 )}
 
                                 {canOffer && (
-                                    <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                                         <button onClick={loadMatchingPortfolio}
-                                                className="w-full flex items-center justify-center gap-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs uppercase tracking-wider py-3 px-4 shadow-md transition-all active:scale-[0.98]">
-                                            <Sparkles size={14} /> Portföyümdeki İlanlar ile Eşleştir
+                                                className="w-full min-h-[48px] flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-[14px] px-4 transition-colors">
+                                            <Sparkles size={16} /> Portföyümdeki ilanlarla eşleştir
                                         </button>
 
                                         {matchOpen && (
@@ -646,7 +836,7 @@ export default function DemandDetailPage() {
                                                 {matching ? (
                                                     <div className="flex items-center justify-center gap-2 py-5">
                                                         <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                                                        <span className="text-[10px] font-bold text-gray-400">Portföyünüz taranıyor...</span>
+                                                        <span className="text-[12px] font-bold text-gray-500">Portföyünüz taranıyor...</span>
                                                     </div>
                                                 ) : matchItems.length === 0 ? (
                                                     <div className="text-center py-5 px-3">
@@ -673,12 +863,12 @@ export default function DemandDetailPage() {
                                                                         <div className="flex-1 min-w-0">
                                                                             <p className="text-[11px] font-bold text-gray-900 truncate">{item.title}</p>
                                                                             <div className="flex items-center gap-1.5 mt-0.5">
-                                                                                <p className="text-[10px] text-gray-400">{item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}</p>
-                                                                                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${col.bg} ${col.text}`}>%{item.match_percent ?? 0} eşleşme</span>
+                                                                                <p className="text-[12px] text-gray-500">{item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}</p>
+                                                                                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${col.bg} ${col.text}`}>%{item.match_percent ?? 0} eşleşme</span>
                                                                             </div>
                                                                         </div>
                                                                         <button onClick={() => toggleOfferForm(item)}
-                                                                                className={`flex-shrink-0 text-[9px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded border transition-all ${
+                                                                                className={`flex-shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded border transition-all ${
                                                                                     isFormOpen ? "bg-gray-100 text-gray-500 border-gray-200" : "bg-purple-600 text-white border-purple-600 hover:bg-purple-700"
                                                                                 }`}>
                                                                             {isFormOpen ? "Vazgeç" : "Teklif Ver"}
@@ -696,7 +886,7 @@ export default function DemandDetailPage() {
                                                                                       onChange={e => setOfferDraft(d => ({ ...d, message: e.target.value }))}
                                                                                       className="w-full px-3 py-2 border border-gray-300 rounded text-xs resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400" />
                                                                             <button onClick={() => submitInlineOffer(item)} disabled={submittingOffer}
-                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-bold text-[10px] uppercase tracking-wider py-2 rounded transition-all">
+                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-[12px] py-2 rounded transition-all">
                                                                                 {submittingOffer ? <div className="w-3 h-3 border-2 border-white/60 border-t-transparent rounded-full animate-spin" /> : <Send size={11} />}
                                                                                 Teklifimi Gönder
                                                                             </button>
@@ -714,6 +904,8 @@ export default function DemandDetailPage() {
                             </div>
                         )}
 
+                        <SimilarDemands demand={demand} showBudget={isAdmin} />
+
                     </div>
                 </div>
             </div>
@@ -730,6 +922,7 @@ export default function DemandDetailPage() {
                                 })
                                 .catch(() => {})
                         }} />
+            <Footer />
         </div>
     )
 }

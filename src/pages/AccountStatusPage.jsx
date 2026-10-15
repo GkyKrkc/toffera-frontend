@@ -91,7 +91,7 @@ export default function AccountStatusPage() {
             <Header />
 
             <main className="flex-1 max-w-xl mx-auto w-full px-4 py-8 lg:py-10">
-                <div className="w-full bg-white rounded-sm shadow-sm overflow-hidden border border-gray-200">
+                <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-gray-50/50 flex items-start justify-between gap-3">
                         <div>
                             <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
@@ -102,7 +102,7 @@ export default function AccountStatusPage() {
                             </p>
                         </div>
                         <button onClick={logout}
-                                className="flex-shrink-0 flex items-center gap-1 text-[10px] font-bold text-gray-400 hover:text-gray-600 uppercase tracking-wider">
+                                className="flex-shrink-0 flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-gray-600">
                             <LogOut size={12} /> Çıkış
                         </button>
                     </div>
@@ -138,7 +138,7 @@ export default function AccountStatusPage() {
                                         </p>
                                     </div>
                                     <button onClick={async () => { await refreshUser() }}
-                                            className="flex items-center gap-1.5 text-[10px] font-bold text-purple-700 hover:text-purple-900 uppercase tracking-wider">
+                                            className="flex items-center gap-1.5 text-[12px] font-semibold text-purple-700 hover:text-purple-900">
                                         <RefreshCw size={12} /> Durumu Yenile
                                     </button>
                                 </div>
@@ -158,11 +158,11 @@ export default function AccountStatusPage() {
                                                 Ticari hesabınız için kayıt sırasında yüklenmesi gereken belgeler tamamlanmamış. Onay sürecinin başlaması için aşağıdakileri yükleyin.
                                             </p>
                                         </div>
-                                        <p className="text-[10px] text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
+                                        <p className="text-[12px] text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
                                         {requiredDocuments.map(doc => {
                                             const uploaded = files[doc.key]
                                             return (
-                                                <div key={doc.key} className={`flex items-center gap-3 p-3 border rounded-sm transition-all ${
+                                                <div key={doc.key} className={`flex items-center gap-3 p-3 border rounded-lg transition-all ${
                                                     uploaded ? "border-emerald-300 bg-emerald-50" : "border-gray-200"
                                                 }`}>
                                                     <div className={`w-9 h-9 rounded flex items-center justify-center flex-shrink-0 ${uploaded ? "bg-emerald-100" : "bg-gray-100"}`}>
@@ -172,7 +172,7 @@ export default function AccountStatusPage() {
                                                         <p className="text-xs font-bold text-gray-800">
                                                             {doc.label} {doc.required !== false && <span className="text-red-500">*</span>}
                                                         </p>
-                                                        <p className={`text-[10px] font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
+                                                        <p className={`text-[12px] font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
                                                             {uploaded ? uploaded.name : "Belge yükleyin"}
                                                         </p>
                                                     </div>
@@ -182,7 +182,7 @@ export default function AccountStatusPage() {
                                                         </button>
                                                     ) : (
                                                         <button onClick={() => fileRefs.current[doc.key]?.click()}
-                                                                className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-[10px] font-bold uppercase tracking-wider">
+                                                                className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-[12px] font-semibold">
                                                             <Upload size={12} /> Seç
                                                         </button>
                                                     )}
@@ -192,9 +192,9 @@ export default function AccountStatusPage() {
                                                 </div>
                                             )
                                         })}
-                                        <p className="text-[10px] text-gray-400 font-medium">* işaretli belgeler zorunludur.</p>
+                                        <p className="text-[12px] text-gray-500 font-medium">* işaretli belgeler zorunludur.</p>
                                         <button onClick={uploadDocuments} disabled={loading}
-                                                className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all mt-1">
+                                                className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-semibold transition-all mt-1">
                                             {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder
                                         </button>
                                     </div>

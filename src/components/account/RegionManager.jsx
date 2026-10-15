@@ -65,11 +65,11 @@ function RegionForm({ agentType, onSave, onCancel }) {
     }
 
     return (
-        <div className="bg-gray-50 rounded-sm p-4 border border-gray-200 space-y-4">
+        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-4">
 
             {/* Kategori seçimi */}
             <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
+                <label className="text-[12px] font-medium text-gray-700 block mb-2">
                     Hangi Kategori
                 </label>
                 <div className="flex gap-2 flex-wrap">
@@ -92,7 +92,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
             {/* İl / İlçe / Mahalle */}
             <div className="space-y-3">
                 <div>
-                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                    <label className="text-[12px] font-medium text-gray-700 block mb-1.5">
                         İl <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
@@ -103,7 +103,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
                                 loc.setSelectedProvince(p || null)
                             }}
                             disabled={loc.loadingProv}
-                            className="w-full appearance-none px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-colors"
+                            className="w-full appearance-none px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-colors"
                         >
                             <option value="">İl seçin...</option>
                             {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -114,7 +114,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
 
                 {loc.selectedProvince && (
                     <div>
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                        <label className="text-[12px] font-medium text-gray-700 block mb-1.5">
                             İlçe <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
                         </label>
                         <div className="relative">
@@ -125,7 +125,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
                                     loc.setSelectedDistrict(d || null)
                                 }}
                                 disabled={loc.loadingDist}
-                                className="w-full appearance-none px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-colors"
+                                className="w-full appearance-none px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-colors"
                             >
                                 <option value="">Tüm ilçeler</option>
                                 {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -137,12 +137,12 @@ function RegionForm({ agentType, onSave, onCancel }) {
 
                 {loc.selectedDistrict && (
                     <div className="relative" ref={mahalleRef}>
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
+                        <label className="text-[12px] font-medium text-gray-700 block mb-1.5">
                             Mahalle <span className="text-gray-400 font-normal normal-case">(opsiyonel, çoklu seçilebilir)</span>
                         </label>
                         <div
                             onClick={() => setIsMahalleOpen(!isMahalleOpen)}
-                            className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 transition-colors cursor-pointer flex items-center justify-between select-none"
+                            className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-colors cursor-pointer flex items-center justify-between select-none"
                         >
               <span className="truncate pr-2">
                 {loc.loadingNeigh ? "Yükleniyor..." :
@@ -169,7 +169,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
                                             <label key={n.id} className="flex items-center gap-2.5 px-3 py-2 hover:bg-purple-50 cursor-pointer text-[11px] text-gray-700 border-b border-gray-50 last:border-0 transition-colors">
                                                 <input
                                                     type="checkbox"
-                                                    className="rounded-sm border-gray-300 w-3.5 h-3.5 cursor-pointer accent-purple-600"
+                                                    className="rounded-lg border-gray-300 w-3.5 h-3.5 cursor-pointer accent-purple-600"
                                                     checked={loc.selectedNeighborhoods.some(x => x.id === n.id)}
                                                     onChange={() => loc.toggleNeighborhood(n)}
                                                 />
@@ -204,7 +204,7 @@ function RegionForm({ agentType, onSave, onCancel }) {
                     İptal
                 </button>
                 <button onClick={handleSave} disabled={saving || !loc.selectedProvince} type="button"
-                        className="flex-1 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                        className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
                     {saving ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />}
                     {saving
                         ? "Ekleniyor..."
@@ -234,7 +234,7 @@ function RegionCard({ region, onDelete, onToggle }) {
     }
 
     return (
-        <div className="bg-white rounded-sm border border-gray-200 p-3.5 flex items-center gap-3">
+        <div className="bg-white rounded-lg border border-gray-200 p-3.5 flex items-center gap-3">
             <div className={`w-9 h-9 rounded flex items-center justify-center flex-shrink-0 ${
                 region.category_slug === "gayrimenkul" ? "bg-orange-50 text-orange-500" :
                     region.category_slug === "vasita"      ? "bg-purple-50 text-purple-600" :
@@ -245,7 +245,7 @@ function RegionCard({ region, onDelete, onToggle }) {
 
             <div className="flex-1 min-w-0">
                 <p className="font-bold text-gray-800 text-xs truncate">{formatted}</p>
-                <p className="text-[10px] text-gray-400 font-bold mt-0.5">{catOption?.label || "Tüm Kategoriler"}</p>
+                <p className="text-[12px] text-gray-500 font-bold mt-0.5">{catOption?.label || "Tüm Kategoriler"}</p>
             </div>
 
             <button onClick={handleToggle} disabled={loading}
@@ -345,7 +345,7 @@ export default function RegionManager() {
                 </div>
                 {!showForm && regions.length < 10 && (
                     <button onClick={() => setShowForm(true)}
-                            className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-3 py-2 rounded font-bold text-[11px] transition-all">
+                            className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded font-bold text-[11px] transition-all">
                         <Plus size={13} /> Bölge Ekle
                     </button>
                 )}
@@ -360,7 +360,7 @@ export default function RegionManager() {
                     <Loader2 size={18} className="animate-spin text-purple-500" />
                 </div>
             ) : regions.length === 0 && !showForm ? (
-                <div className="text-center py-10 bg-gray-50 rounded-sm border border-gray-200">
+                <div className="text-center py-10 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="w-11 h-11 bg-white border border-gray-200 rounded flex items-center justify-center mx-auto mb-3">
                         <MapPin size={18} className="text-gray-300" />
                     </div>
@@ -376,9 +376,9 @@ export default function RegionManager() {
             )}
 
             {regions.length > 0 && (
-                <div className="flex items-start gap-2.5 px-3.5 py-3 bg-purple-50 border border-purple-100 rounded-sm">
+                <div className="flex items-start gap-2.5 px-3.5 py-3 bg-purple-50 border border-purple-100 rounded-lg">
                     <Bell size={12} className="text-purple-500 mt-0.5 flex-shrink-0" />
-                    <p className="text-[10px] text-purple-700 font-semibold leading-relaxed">
+                    <p className="text-[12px] text-purple-700 font-semibold leading-relaxed">
                         Bildirim açık bölgelerde yeni ilan girildiğinde kayıtlı telefonunuza SMS gönderilir.
                         <span className="text-purple-500"> Bildirimi kapattığınızda SMS gelmez ama ilanı görebilirsiniz.</span>
                     </p>

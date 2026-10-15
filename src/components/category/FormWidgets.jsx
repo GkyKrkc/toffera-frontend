@@ -67,11 +67,11 @@ function WidgetCard({ widget }) {
             {text && <p className={`text-[11px] font-medium leading-relaxed ${s.text}`}>{text}</p>}
             {link_url && link_label && (
                 isInternal ? (
-                    <Link to={link_url} className={`inline-flex items-center gap-1 mt-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${s.link}`}>
+                    <Link to={link_url} className={`inline-flex items-center gap-1 mt-2.5 text-[12px] font-semibold transition-colors ${s.link}`}>
                         {link_label} <ArrowRight size={11} />
                     </Link>
                 ) : (
-                    <a href={link_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 mt-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${s.link}`}>
+                    <a href={link_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 mt-2.5 text-[12px] font-semibold transition-colors ${s.link}`}>
                         {link_label} <ExternalLink size={11} />
                     </a>
                 )
@@ -178,7 +178,7 @@ function Block({ block, containerIsDark }) {
             const cls = block.style === "outline"
                 ? "border border-purple-400 text-purple-700 hover:bg-purple-50"
                 : "bg-purple-600 hover:bg-purple-700 text-white"
-            const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-[11px] font-bold uppercase tracking-wider transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
+            const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-[11px] font-semibold transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
             if (!block.link_url) return btnBody
             return isInternal
                 ? <Link to={block.link_url}>{btnBody}</Link>
@@ -186,7 +186,7 @@ function Block({ block, containerIsDark }) {
         }
         case "badge":
             return (
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${BADGE_COLORS[block.color] || BADGE_COLORS.purple}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-bold border ${BADGE_COLORS[block.color] || BADGE_COLORS.purple}`}>
                     {block.label}
                 </span>
             )
@@ -209,13 +209,13 @@ function Block({ block, containerIsDark }) {
             // (bkz. admin WidgetPreview.jsx'teki AYNI düzeltme, 2026-08-14) —
             // object-cover burada zaten sabit bir yükseklik yoksa etkisizdi,
             // yine de admin/frontend BİREBİR aynı class kalsın diye kaldırıldı.
-            return <img src={block.image_url} alt={block.alt || ""} loading="lazy" className="w-full h-auto rounded-sm" />
+            return <img src={block.image_url} alt={block.alt || ""} loading="lazy" className="w-full h-auto rounded-lg" />
         case "video": {
             if (!block.video_url) return null
             const embed = videoEmbedUrl(block.video_url)
             if (embed) {
                 return (
-                    <div className="relative w-full rounded-sm overflow-hidden" style={{ paddingTop: "56.25%" }}>
+                    <div className="relative w-full rounded-lg overflow-hidden" style={{ paddingTop: "56.25%" }}>
                         <iframe
                             src={embed}
                             title="video"
@@ -307,14 +307,14 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
     if (!categoryId && !portfolioType) return null
 
     if (!counts) {
-        return <div className="bg-white border border-gray-200 rounded-sm shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
     }
 
     const accent = STAT_COLOR_ACCENTS[widget.config?.color] || STAT_COLOR_ACCENTS.purple
     const IconComp = widget.config?.icon ? fieldIconComponent(widget.config.icon) : null
 
     return (
-        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
             <div className={`h-[3px] ${accent.bar}`} />
             <div className="p-4">
                 <div className="flex items-center gap-3 mb-4">
@@ -416,7 +416,7 @@ function FormProgressSummaryWidgetCard({ widget, contextValues }) {
 // kıyaslama widget'larında AYNI görünüm kullanılıyor.
 function BenchmarkShell({ icon: Icon, title, text, children }) {
     return (
-        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
             <div className="h-[3px] bg-purple-600" />
             <div className="p-4">
                 <div className="flex items-center gap-3 mb-4">
@@ -463,7 +463,7 @@ function VehiclePriceBenchmarkWidgetCard({ widget, contextValues }) {
     const text = widget.config?.text || widget.text || `${marka}${model ? " " + model : ""} — son satışlara göre`
 
     if (!data) {
-        return <div className="bg-white border border-gray-200 rounded-sm shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
     }
 
     return (
@@ -514,7 +514,7 @@ function RealEstatePriceBenchmarkWidgetCard({ widget, categoryId, contextValues 
     const text = widget.config?.text || widget.text || [emlakTipi, ilce, il].filter(Boolean).join(" — ")
 
     if (!data) {
-        return <div className="bg-white border border-gray-200 rounded-sm shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
     }
 
     return (

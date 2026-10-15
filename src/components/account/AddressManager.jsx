@@ -78,11 +78,11 @@ function AddressForm({ initial, onSave, onCancel }) {
     }
 
     return (
-        <div className="bg-gray-50 rounded-sm p-4 border border-gray-200 space-y-4">
+        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-4">
 
             {/* Başlık seçimi */}
             <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
+                <label className="text-[12px] font-medium text-gray-700 block mb-2">
                     Adres Başlığı <span className="text-red-500">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2 mb-2.5">
@@ -103,7 +103,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                         placeholder="Adres başlığı girin..."
                         value={customTitle}
                         onChange={e => setCustom(e.target.value)}
-                        className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 placeholder:text-gray-400 transition-colors"
+                        className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 placeholder:text-gray-400 transition-colors"
                     />
                 )}
             </div>
@@ -113,7 +113,7 @@ function AddressForm({ initial, onSave, onCancel }) {
 
             {/* Açık adres */}
             <div>
-                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-2">
+                <label className="text-[12px] font-medium text-gray-700 block mb-2">
                     Açık Adres <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
                 </label>
                 <textarea
@@ -121,7 +121,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                     onChange={e => setFullAddr(e.target.value)}
                     placeholder="Sokak, bina no, daire no..."
                     rows={2}
-                    className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 resize-none outline-none focus:border-purple-400 focus:ring-1 focus:ring-purple-400 placeholder:text-gray-400 transition-colors"
+                    className="w-full px-3 py-2.5 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 resize-none outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 placeholder:text-gray-400 transition-colors"
                 />
             </div>
 
@@ -143,7 +143,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                     İptal
                 </button>
                 <button onClick={handleSave} disabled={saving} type="button"
-                        className="flex-1 py-2.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                        className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
                     {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                     {saving ? "Kaydediliyor..." : "Kaydet"}
                 </button>
@@ -167,7 +167,7 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinBu
     const formatted = [address.neighborhood, address.district, address.city].filter(Boolean).join(", ")
 
     return (
-        <div className={`bg-white rounded-sm p-4 border transition-all ${
+        <div className={`bg-white rounded-lg p-4 border transition-all ${
             address.is_default ? "border-purple-200 shadow-sm" : "border-gray-200 hover:border-gray-300"
         }`}>
             <div className="flex items-start justify-between gap-3">
@@ -181,23 +181,23 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinBu
                         <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-bold text-gray-800 text-sm">{address.title}</h4>
                             {address.is_default && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
+                                <span className="text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
                   Varsayılan
                 </span>
                             )}
                             {showPinButton && hasPin && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                                     <Navigation size={9} /> Haritada işaretli
                                 </span>
                             )}
                         </div>
                         <p className="text-xs text-gray-500 font-medium mt-1 leading-relaxed">{formatted}</p>
                         {address.full_address && (
-                            <p className="text-[10px] text-gray-400 font-medium mt-1 leading-relaxed">{address.full_address}</p>
+                            <p className="text-[12px] text-gray-500 font-medium mt-1 leading-relaxed">{address.full_address}</p>
                         )}
                         {showPinButton && (
                             <button onClick={() => onPin(address)}
-                                    className="mt-2 flex items-center gap-1.5 text-[10px] font-bold text-purple-600 hover:text-purple-800 uppercase tracking-wider">
+                                    className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-purple-600 hover:text-purple-800">
                                 <MapPin size={11} /> {hasPin ? "Konumu Güncelle" : "Haritada İşaretle"}
                             </button>
                         )}
@@ -312,7 +312,7 @@ export default function AddressManager() {
                 </div>
                 {!showForm && addresses.length < 5 && (
                     <button onClick={() => { setEditing(null); setShowForm(true) }}
-                            className="flex items-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 text-white px-3 py-2 rounded font-bold text-[11px] transition-all">
+                            className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded font-bold text-[11px] transition-all">
                         <Plus size={13} /> Adres Ekle
                     </button>
                 )}
@@ -327,7 +327,7 @@ export default function AddressManager() {
                     <Loader2 size={18} className="animate-spin text-purple-500" />
                 </div>
             ) : addresses.length === 0 && !showForm ? (
-                <div className="text-center py-10 bg-gray-50 rounded-sm border border-gray-200">
+                <div className="text-center py-10 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="w-11 h-11 bg-white border border-gray-200 rounded flex items-center justify-center mx-auto mb-3">
                         <MapPin size={18} className="text-gray-300" />
                     </div>

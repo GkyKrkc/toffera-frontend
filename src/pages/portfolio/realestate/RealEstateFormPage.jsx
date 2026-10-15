@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate, useParams, Link } from "react-router-dom"
+import ListingLocationField from "@/components/map/ListingLocationField"
 import {
     Building2, Save, ArrowLeft,
     ChevronDown, Loader2, MapPin, AlertCircle,
@@ -41,7 +42,7 @@ const STATUS_OPTIONS = [
 
 function SectionHeader({ children }) {
     return (
-        <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">
+        <p className="text-[12px] font-semibold text-gray-500 mb-3 pb-2 border-b border-gray-100">
             {children}
         </p>
     )
@@ -50,12 +51,12 @@ function SectionHeader({ children }) {
 function SelectField({ label, value, onChange, options, required, placeholder = "Seçin..." }) {
     return (
         <div className="flex flex-col gap-1 text-left">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+            <label className="text-[12px] font-medium text-gray-700">
                 {label}{required && <span className="text-red-500 ml-0.5">*</span>}
             </label>
             <div className="relative">
                 <select value={value || ""} onChange={e => onChange(e.target.value)}
-                        className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-amber-400 focus:bg-white focus:ring-1 focus:ring-amber-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
+                        className="w-full appearance-none px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-amber-400 focus:bg-white focus:ring-1 focus:ring-amber-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all">
                     <option value="">{placeholder}</option>
                     {options.map(o => (
                         <option key={typeof o === "string" ? o : o.value} value={typeof o === "string" ? o : o.value}>
@@ -72,7 +73,7 @@ function SelectField({ label, value, onChange, options, required, placeholder = 
 function LocSelect({ label, value, onChange, options, disabled, placeholder, loading }) {
     return (
         <div className="flex flex-col gap-1 text-left">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">{label}</label>
+            <label className="text-[12px] font-medium text-gray-700">{label}</label>
             <div className="relative">
                 <select value={value || ""} onChange={e => onChange(e.target.value)}
                         disabled={disabled || loading}
@@ -109,7 +110,7 @@ export default function RealEstateFormPage() {
     const [itemCategoryId, setItemCategoryId] = useState(null)
 
     const [form, setForm] = useState({
-        title: "", description: "", price: "", status: "available", features: {},
+        title: "", description: "", price: "", status: "available", features: {}, lat: null, lng: null,
     })
     const [images, setImages] = useState([])
     const [documents, setDocuments] = useState([])
@@ -203,6 +204,7 @@ export default function RealEstateFormPage() {
                 setForm({
                     title: item.title || "", description: item.description || "", price: item.price || "",
                     status: item.status || "available", features: item.features || {},
+                    lat: item.lat ?? null, lng: item.lng ?? null,
                 })
                 setImages(item.images || [])
                 setDocuments(item.documents || [])
@@ -388,7 +390,7 @@ export default function RealEstateFormPage() {
                                                             <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                                         </div>
                                                     )}
-                                                    {errors.category && <p className="text-[10px] text-red-600 font-bold mt-1.5">{errors.category}</p>}
+                                                    {errors.category && <p className="text-[12px] text-red-600 font-bold mt-1.5">{errors.category}</p>}
                                                 </div>
 
                                                 {!selectedCategory ? (
@@ -411,7 +413,7 @@ export default function RealEstateFormPage() {
                                                         </button>
                                                     ))}
                                                 </div>
-                                                {errors.emlakTipi && <p className="text-[10px] text-red-600 font-bold mt-1.5">{errors.emlakTipi}</p>}
+                                                {errors.emlakTipi && <p className="text-[12px] text-red-600 font-bold mt-1.5">{errors.emlakTipi}</p>}
                                                 </>
                                                 )}
                                             </div>
@@ -439,7 +441,7 @@ export default function RealEstateFormPage() {
                                                                onChange={v => { const n = loc.neighborhoods.find(n => n.id === Number(v)); loc.setSelectedNeighborhood(n || null) }} />
                                                 </div>
                                                 {loc.locationString && (
-                                                    <div className="mt-3 flex items-center gap-2 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-3 py-2 rounded">
+                                                    <div className="mt-3 flex items-center gap-2 text-[12px] font-bold text-amber-700 bg-amber-50 border border-amber-100 px-3 py-2 rounded">
                                                         <MapPin size={11} className="flex-shrink-0" />
                                                         {loc.locationString}
                                                     </div>
@@ -473,33 +475,40 @@ export default function RealEstateFormPage() {
                                                 <SectionHeader>FİYAT & DURUM</SectionHeader>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     <div className="flex flex-col gap-1 text-left">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        <label className="text-[12px] font-medium text-gray-700">
                                                             Satış Fiyatı (₺) <span className="text-red-500">*</span>
                                                         </label>
                                                         <input type="number" placeholder="örn. 2.500.000" value={form.price}
                                                                onChange={e => setForm(f => ({ ...f, price: e.target.value }))}
                                                                className={`px-3 py-2.5 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.price ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-amber-400"}`} />
-                                                        {errors.price && <p className="text-[10px] text-red-600 font-bold">{errors.price}</p>}
+                                                        {errors.price && <p className="text-[12px] text-red-600 font-bold">{errors.price}</p>}
                                                     </div>
                                                     <SelectField label="Stok Durumu" required value={form.status} onChange={v => setForm(f => ({ ...f, status: v }))} options={STATUS_OPTIONS} />
                                                 </div>
                                             </div>
 
+                                            <ListingLocationField
+                                                mode={selectedCategory?.location_mode || "free"}
+                                                value={form.lat != null ? { lat: form.lat, lng: form.lng } : null}
+                                                onChange={v => setForm(f => ({ ...f, lat: v?.lat ?? null, lng: v?.lng ?? null }))}
+                                                province={loc.selectedProvince?.name}
+                                            />
+
                                             <div>
                                                 <SectionHeader>İLAN DETAYLARI</SectionHeader>
                                                 <div className="space-y-3">
                                                     <div className="flex flex-col gap-1">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                                        <label className="text-[12px] font-medium text-gray-700">
                                                             Başlık <span className="text-red-500">*</span>
                                                         </label>
                                                         <input type="text" value={form.title}
                                                                onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
                                                                placeholder="Konum, oda sayısı ve emlak tipine göre otomatik oluşur"
                                                                className={`px-3 py-2.5 bg-gray-50 border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white transition-all placeholder:text-gray-400 ${errors.title ? "border-red-400" : "border-gray-200 hover:border-gray-300 focus:border-amber-400"}`} />
-                                                        {errors.title && <p className="text-[10px] text-red-600 font-bold">{errors.title}</p>}
+                                                        {errors.title && <p className="text-[12px] text-red-600 font-bold">{errors.title}</p>}
                                                     </div>
                                                     <div className="flex flex-col gap-1">
-                                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Açıklama</label>
+                                                        <label className="text-[12px] font-medium text-gray-700">Açıklama</label>
                                                         <textarea rows={4} value={form.description}
                                                                   onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
                                                                   placeholder="Mülk hakkında ek bilgiler, öne çıkan özellikler..."
@@ -520,7 +529,7 @@ export default function RealEstateFormPage() {
 
                                             <div className="pt-4 border-t border-gray-100">
                                                 <button type="button" onClick={handleSubmit} disabled={saving || (!isEdit && !eidsVerified)}
-                                                        className="w-full flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                                        className="w-full flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-semibold transition-all shadow-sm">
                                                     {saving
                                                         ? <><Loader2 size={13} className="animate-spin" /> Kaydediliyor...</>
                                                         : <><Save size={13} /> {isEdit ? "Güncelle" : "Portföye Ekle"}</>}
@@ -531,7 +540,7 @@ export default function RealEstateFormPage() {
                                                 </Link>
                                                 <div className="flex items-start gap-2.5 mt-3.5 bg-amber-50/50 border border-amber-100 rounded p-3">
                                                     <AlertCircle size={14} className="text-amber-600 mt-0.5 flex-shrink-0" />
-                                                    <p className="text-[10px] text-amber-800 font-semibold leading-relaxed">
+                                                    <p className="text-[12px] text-amber-800 font-semibold leading-relaxed">
                                                         Kaydettiğinizde bu mülk, kriterlerine uyan aktif gayrimenkul taleplerine göre otomatik eşleştirilir.
                                                     </p>
                                                 </div>
@@ -542,7 +551,7 @@ export default function RealEstateFormPage() {
                     }
                     right={
                         <>
-                                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                                     <div className="h-[3px] bg-amber-500" />
                                     <div className="p-4">
                                         <div className="flex items-center gap-3 mb-3">

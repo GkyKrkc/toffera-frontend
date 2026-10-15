@@ -22,7 +22,11 @@
 // (ör. CheckoutPage'in dar 900px gövdesi, MarketPage'in py-8 alt boşluğu)
 // kaybetmeden tek bileşende toplamak için var.
 // ─────────────────────────────────────────────────────────────
-export const PAGE_TOP_GAP = "pt-[100px]"
+// 2026-10-07: 100px boşluk anasayfadaki pankart/slogan alanı için; diğer
+// sayfalarda telefon/tabletta boşa yer kaplıyordu — lg altında 24px.
+// Anasayfa kendi sabitini kullanıyor (HOME_TOP_GAP, her boyutta 100px).
+export const PAGE_TOP_GAP = "pt-6 lg:pt-[100px]"
+export const HOME_TOP_GAP = "pt-[100px]"
 
 export default function PageMain({
     as: Tag = "main",

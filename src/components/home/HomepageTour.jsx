@@ -97,6 +97,17 @@ export default function HomepageTour() {
                     if (cancelled || startedRef.current) return
                     attempts += 1
                     const allPresent = STEPS.every(s => document.querySelector(s.element))
+                    // 2026-10-07: anasayfa sloganları (IntroSlogans.jsx) oynarken
+                    // tur ekranı karartıp onları kapatıyordu — ilk gelen kişi
+                    // önce sloganları görsün, tur bitişlerini beklesin.
+                    // Sloganlar admin'den gelir ve bir an sonra yüklenebilir —
+                    // ayarlarda anasayfa sloganları açıksa öğe henüz DOM'da
+                    // olmasa da beklenir.
+                    const slogansOn = r.data?.slogans_home_enabled !== false && (r.data?.slogans || []).length > 0
+                    if (allPresent && (slogansOn || document.querySelector("[data-intro-slogans]"))) {
+                        window.addEventListener("toffera:intro-done", () => setTimeout(tryStart, 400), { once: true })
+                        return
+                    }
                     if (allPresent) {
                         startedRef.current = true
                         localStorage.setItem(TOUR_SEEN_KEY, "1")

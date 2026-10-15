@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from "react"
-import { useNavigate, Link } from "react-router-dom"
+import { useNavigate, useLocation, Link } from "react-router-dom"
 import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
-  Package, Lock, CreditCard, Landmark, ShieldAlert, ChevronRight,
+  Package, Lock, CreditCard, Landmark, ShieldAlert, ChevronRight, Radar,
 } from "lucide-react"
+import { useToast } from "@/components/ui/Toast"
+import { takePendingRadar, createRadar } from "@/lib/radar"
 import { useAuth } from "@/store/AuthContext"
 import {
   useNotifications, subscribeNotifications, markRead, markAllRead,
@@ -13,6 +15,8 @@ import {
 } from "@/hooks/useNotifications.js"
 import { useMessages, subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
+import IntroSlogans from "@/components/home/IntroSlogans"
+import useSlogans from "@/hooks/useSlogans"
 
 /**
  * Paylaşılan site header'ı — SMS/Şifre login öncesi ve sonrası tüm sayfalarda
@@ -34,7 +38,21 @@ export default function Header({
                                  onLogoClick,
                                }) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const slogans = useSlogans()
   const { user, isAuthenticated, isAgent, isAdmin, logout, needsAgentApproval } = useAuth()
+  const radarToast = useToast()
+  // Radar: misafirken "Radara ekle"ye basılmışsa girişten sonra radarı oluştur
+  // (Header her sayfada var — giriş sonrası hangi sayfaya düşülürse düşülsün).
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const pending = takePendingRadar()
+    if (!pending) return
+    createRadar(pending)
+      .then(() => radarToast({ message: "Radarınız kaydedildi — uyan yeni talepler size bildirilecek." }))
+      .catch(e => radarToast({ type: "error", message: e?.response?.data?.message || "Radar kaydedilemedi." }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated])
 
   // Echo/Reverb dinleyicilerini başlatır — uygulama genelinde tek yer burası
   // olmalı, çünkü Header her sayfada render oluyor (bkz. useNotifications.js).
@@ -52,10 +70,13 @@ export default function Header({
   // MarketPage.jsx bu parametreyi açılışta okuyup filters.search'e aktarıp
   // gerçek bir arama çalıştırıyor (bkz. o dosyadaki değişiklik).
   const [headerSearch, setHeaderSearch] = useState("")
+  // 2026-09-30: boş arama da Pazaryeri'ne götürür (tüm talepler) — eskiden
+  // hiçbir şey olmuyordu, kullanıcı butonun bozuk olduğunu sanıyordu.
+  // Pazaryeri zaten açıksa MarketPage ?ara= değişimini dinleyip listeyi
+  // günceller (bkz. o dosya).
   const submitHeaderSearch = () => {
     const q = headerSearch.trim()
-    if (!q) return
-    navigate(`/market?ara=${encodeURIComponent(q)}`)
+    navigate(q ? `/market?ara=${encodeURIComponent(q)}` : "/market")
   }
 
   const [isMessagesOpen, setIsMessagesOpen] = useState(false)
@@ -214,7 +235,7 @@ export default function Header({
       >
         İçeriğe geç
       </a>
-      <header className="bg-gradient-to-r from-indigo-800 via-purple-700 to-fuchsia-600 border-b border-purple-900 sticky top-0 z-50 shadow-md">
+      <header className="bg-gradient-to-r from-indigo-950 via-purple-900 to-purple-700 border-b border-indigo-950 sticky top-0 z-50 shadow-md">
         {/* Logo titreme animasyonu — sadece burada kullanılıyor */}
         <style>{`
         @keyframes logoPulseShake {
@@ -235,32 +256,49 @@ export default function Header({
           <div className="flex items-center h-16">
 
             {/* Logo & Mobil Menü */}
-            <div className="flex items-center gap-4 md:w-64 flex-shrink-0">
+            {/* 2026-10-07: mobil/tablet düzeni — hamburger lg (1024px) altında
+                (eskiden sadece md altında; tablette menüye ulaşılamıyordu), logo
+                telefonda küçülüyor, boşluklar daralıyor (390px'te sağdaki
+                butonlar ekrandan taşıyordu). */}
+            <div className="flex items-center gap-2 sm:gap-3 lg:w-64 flex-shrink-0 min-w-0">
               {showCategoryMenuToggle && (
                   <button
-                      className="md:hidden p-1 text-white hover:bg-white/20 rounded-full transition-colors"
+                      className="lg:hidden w-9 h-9 -ml-1.5 flex items-center justify-center text-white hover:bg-white/20 rounded-full transition-colors"
                       onClick={onMobileMenuToggle}
+                      aria-label={isMobileMenuOpen ? "Menüyü kapat" : "Kategori menüsünü aç"}
+                      aria-expanded={!!isMobileMenuOpen}
                   >
                     {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
                   </button>
               )}
-              {/* 2026-09-29, Gökay: "logonun önüne beyaz zarf gibi güzel bir svg
-                  ikon bırak, projeye uygun olsun" — beyaz zarf (teklif mektubu)
-                  + sağ alt köşede sitenin sarısıyla (#facc15, harita hover rengi)
-                  onay mührü ("Güvenli Alışveriş"). Kapak çizgisi header'ın mor
-                  tonunda (purple-700). Dekoratif — erişilebilir ad Link'teki
-                  metinden geliyor, SVG aria-hidden. */}
-              <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2.5 leading-none cursor-pointer">
-                <svg width="36" height="36" viewBox="0 0 36 36" className="flex-shrink-0 drop-shadow-sm" aria-hidden="true" focusable="false">
-                  <rect x="2.5" y="7" width="27" height="20" rx="4" fill="#ffffff" />
-                  <path d="M4.5 9.5 L16 18.5 L27.5 9.5" fill="none" stroke="#6d28d9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M4.8 24.6 L12.6 17.4 M27.2 24.6 L19.4 17.4" fill="none" stroke="#c4b5fd" strokeWidth="1.6" strokeLinecap="round" />
-                  <circle cx="27" cy="26" r="6.5" fill="#facc15" stroke="#ffffff" strokeWidth="1.8" />
-                  <path d="M24.2 26.1 L26.2 28 L29.9 24.2" fill="none" stroke="#4c1d95" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              {/* 2026-10-03, Gökay: zarf yerine "teklif balonları" ikonu — arkada
+                  sarı balon (talep, "..." bekleyen yanıt), önde beyaz→lila balon
+                  (₺ teklif): alıcı ile satıcının buluştuğu yer. Sarı #facc15
+                  ailesi (sitenin vurgu rengi), çizgi/yazı header'ın morlarında.
+                  Dekoratif — erişilebilir ad Link'teki metinden geliyor, SVG
+                  aria-hidden. */}
+              <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2 sm:gap-2.5 leading-none cursor-pointer min-w-0">
+                <svg width="52" height="52" viewBox="0 0 36 36" className="w-9 h-9 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] flex-shrink-0 drop-shadow-sm" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="tmLogoWhite" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#ffffff" />
+                      <stop offset="1" stopColor="#ede9fe" />
+                    </linearGradient>
+                    <linearGradient id="tmLogoYellow" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stopColor="#fde047" />
+                      <stop offset="1" stopColor="#eab308" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M17 4 H29 a5 5 0 0 1 5 5 V15 a5 5 0 0 1 -5 5 H28.5 L31 24 L24.5 20 H17 a5 5 0 0 1 -5 -5 V9 a5 5 0 0 1 5 -5 Z" fill="url(#tmLogoYellow)" />
+                  <circle cx="19" cy="12" r="1.4" fill="#4c1d95" />
+                  <circle cx="23" cy="12" r="1.4" fill="#4c1d95" />
+                  <circle cx="27" cy="12" r="1.4" fill="#4c1d95" />
+                  <path d="M7 12.5 H20 a5 5 0 0 1 5 5 V24.5 a5 5 0 0 1 -5 5 H11.5 L5 33.5 L7 29.3 A5 5 0 0 1 2 24.5 V17.5 a5 5 0 0 1 5 -5 Z" fill="url(#tmLogoWhite)" stroke="#581c87" strokeWidth="1.2" strokeLinejoin="round" />
+                  <text x="13.5" y="26.2" fontSize="12" fontWeight="800" fill="#6d28d9" textAnchor="middle" fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">₺</text>
                 </svg>
                 <span className="flex flex-col items-start">
-                  <span className="text-2xl font-extrabold tracking-tight text-white logo-anim">Teklif Meydanı</span>
-                  <span className="text-[10px] font-medium text-purple-200 tracking-widest uppercase">Güvenli Alışveriş</span>
+                  <span className="text-[19px] sm:text-2xl font-extrabold tracking-tight text-white logo-anim whitespace-nowrap">Teklif Meydanı</span>
+                  <span className="text-[9px] sm:text-[10px] font-medium text-purple-200 tracking-widest uppercase whitespace-nowrap">Güvenli Alışveriş</span>
                 </span>
               </Link>
             </div>
@@ -271,15 +309,15 @@ export default function Header({
             <form
                 role="search"
                 onSubmit={e => { e.preventDefault(); submitHeaderSearch() }}
-                className="hidden md:flex flex-1 ml-6 mr-6 relative group"
+                className="hidden md:flex flex-1 min-w-0 mx-4 lg:mx-6 relative group"
             >
-              <label htmlFor="header-search" className="sr-only">Kelime, ilan no veya mağaza adı ile ara</label>
+              <label htmlFor="header-search" className="sr-only">Talep ara: marka, model, kategori, şehir veya talep numarası</label>
               <input
                   id="header-search"
                   type="search"
                   value={headerSearch}
                   onChange={e => setHeaderSearch(e.target.value)}
-                  placeholder="Kelime, ilan no veya mağaza adı ile ara"
+                  placeholder="Talep ara: marka, model, kategori, şehir veya talep no"
                   className="w-full pl-4 pr-12 py-2.5 rounded shadow-inner outline-none text-sm border border-transparent focus:border-purple-400 focus:ring-2 focus:ring-purple-400 transition-all bg-white"
               />
               <button
@@ -292,7 +330,7 @@ export default function Header({
             </form>
 
             {/* Kullanıcı Menüsü ve Butonlar */}
-            <div className="flex items-center gap-4 ml-auto">
+            <div className="flex items-center gap-1 sm:gap-2 lg:gap-4 ml-auto shrink-0">
               {/* Siteyi Kapat — giriş durumundan bağımsız, her zaman görünür.
                   Yapım aşaması erişim kodu ekranını (bkz. HomePage.jsx) yeniden
                   kilitler; ziyaretçi de, giriş yapmış kullanıcı da erişebilsin. */}
@@ -313,7 +351,7 @@ export default function Header({
                         (sadece kategori panelini açıyor, bkz. HomePage.jsx).
                         Eşik artık "sm" (640px) — telefonlarda metin yerine
                         aşağıdaki tek ikon her zaman görünür kalıyor. */}
-                    <div data-tour="header-account" className="hidden sm:flex items-center gap-4 text-sm font-medium text-white">
+                    <div data-tour="header-account" className="hidden lg:flex items-center gap-4 text-sm font-medium text-white whitespace-nowrap">
                       <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
                       <span className="text-purple-400">|</span>
                       <Link to="/register" className="hover:text-purple-200 transition-colors">Üye Ol</Link>
@@ -324,7 +362,7 @@ export default function Header({
                     <Link
                         to="/login"
                         title="Giriş Yap"
-                        className="sm:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors"
+                        className="lg:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors"
                     >
                       <User size={20} />
                     </Link>
@@ -333,6 +371,13 @@ export default function Header({
 
               {isAuthenticated && (
                   <div className="flex items-center gap-3 text-white" ref={dropdownRef}>
+
+                    {/* Radar (2026-10-13) — kayıtlı takipler */}
+                    {/* Telefonda header'a sığmıyor — orada hesap menüsündeki "Radarım" kullanılır. */}
+                    <Link to="/radarim" aria-label="Radarım" title="Radarım"
+                          className="hidden sm:inline-flex p-1.5 rounded-full transition-colors hover:bg-white/20">
+                      <Radar size={20} />
+                    </Link>
 
                     {/* Mesajlar */}
                     <div className="relative">
@@ -497,7 +542,7 @@ export default function Header({
                         <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-[11px] uppercase shadow-sm">
                           {avatarInitials || <User size={13} />}
                         </div>
-                        <span className="text-sm font-semibold hidden md:block whitespace-nowrap">
+                        <span className="text-sm font-semibold hidden lg:block whitespace-nowrap">
                       {avatarInitials} - {roleInfo.label}
                     </span>
                         <ChevronDown size={14} className={`hidden sm:block transition-transform duration-200 ${isAccountOpen ? "rotate-180" : ""}`} />
@@ -542,6 +587,13 @@ export default function Header({
                                 <User size={16} className="text-gray-400" /> Profilim
                               </Link>
                               <Link
+                                  to="/radarim"
+                                  onClick={() => setIsAccountOpen(false)}
+                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                              >
+                                <Radar size={16} className="text-gray-400" /> Radarım
+                              </Link>
+                              <Link
                                   to="/account?tab=dealer"
                                   onClick={() => setIsAccountOpen(false)}
                                   className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
@@ -580,7 +632,7 @@ export default function Header({
 
               {!isAuthenticated && (
                   <>
-                    <button onClick={() => navigate("/register")} className="hidden sm:flex items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-sm transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <button onClick={() => navigate("/ilan-ver")} className="hidden lg:flex whitespace-nowrap items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-sm transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                       <PlusCircle size={18} />
                       <span>Ücretsiz İlan Ver</span>
                     </button>
@@ -588,9 +640,9 @@ export default function Header({
                         anasayfa dışındaki sayfalarda (ör. Pazaryeri) bu
                         CTA'nın telefonda tamamen kaybolmaması için. */}
                     <button
-                        onClick={() => navigate("/register")}
+                        onClick={() => navigate("/ilan-ver")}
                         title="Ücretsiz İlan Ver"
-                        className="sm:hidden p-1.5 rounded-full bg-white text-purple-700 shadow-md"
+                        className="lg:hidden p-1.5 rounded-full bg-white text-purple-700 shadow-md"
                     >
                       <PlusCircle size={20} />
                     </button>
@@ -612,8 +664,8 @@ export default function Header({
                   type="search"
                   value={headerSearch}
                   onChange={e => setHeaderSearch(e.target.value)}
-                  placeholder="Arama yapın..."
-                  className="w-full pl-3 pr-10 py-2 rounded-lg outline-none text-sm focus:ring-2 focus:ring-purple-400"
+                  placeholder="Talep ara..."
+                  className="w-full pl-3 pr-10 py-2 rounded-lg outline-none text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-purple-400"
               />
               <button type="submit" aria-label="Ara" className="absolute right-0 top-0 h-full px-3 text-gray-400 hover:text-purple-600">
                 <Search size={18} />
@@ -652,6 +704,20 @@ export default function Header({
             />
         )}
       </header>
+      {/* 2026-10-07, Gökay: "ana sayfa haricindeki diğer sayfalarda sadece yazı
+          kısmı en üstünde sürekli olarak dönüp durabilir" — anasayfanın slogan
+          animasyonu (IntroSlogans) burada tek satırlık şerit olarak, sonsuz
+          döngüde. Anasayfada YOK (orada harita üstünde pankartlarla dönüyor).
+          Sticky değil, sayfa kaydırılınca header'ın arkasında kalır. */}
+      {/* 2026-10-07: içerik ve aç/kapa admin panelden (Genel Ayarlar ›
+          Sloganlar). Sloganlarda link olabildiği için artık aria-hidden değil. */}
+      {pathname !== "/" && slogans.stripEnabled && slogans.slides.length > 0 && (
+          <div className="bg-white border-b border-gray-200">
+            <div className="max-w-[1200px] mx-auto h-12 sm:h-10 overflow-hidden">
+              <IntroSlogans variant="strip" slides={slogans.slides} slideMs={slogans.slideMs} />
+            </div>
+          </div>
+      )}
       </>
   )
 }

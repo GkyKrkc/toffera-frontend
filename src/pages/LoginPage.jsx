@@ -208,7 +208,7 @@ export default function LoginPage() {
                         {errors.password && <p className="text-xs text-red-500">{errors.password[0]}</p>}
                       </div>
                       <button onClick={handlePasswordLogin} disabled={loading}
-                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                              className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                         {loading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                       </button>
                     </div>
@@ -219,7 +219,7 @@ export default function LoginPage() {
                     <div className="flex flex-col gap-4">
                       <PhoneInput value={phone} onChange={setPhone} error={errors.phone?.[0]} id="sms-phone" />
                       <button onClick={sendOtp} disabled={loading || phone.length !== 10 || !phone.startsWith("5")}
-                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                              className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                         {loading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                       </button>
                     </div>
@@ -255,7 +255,7 @@ export default function LoginPage() {
                       )}
                       {errors.otp && <p className="text-xs text-red-500 text-center">{errors.otp[0]}</p>}
                       <button onClick={verifyOtp} disabled={loading || otp.some(d => !d)}
-                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                              className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
                         {loading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                       </button>
                       <div className="flex items-center justify-between text-sm">

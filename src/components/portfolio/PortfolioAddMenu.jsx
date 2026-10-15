@@ -57,12 +57,12 @@ export default function PortfolioAddMenu({ current }) {
         <div className="flex items-center gap-2 flex-wrap">
             {secondary && (
                 <Link to={secondary.path}
-                      className="inline-flex items-center gap-2 bg-white border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-800 px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                      className="inline-flex items-center gap-2 bg-white border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-800 px-4 py-2.5 rounded text-xs font-semibold transition-all">
                     <SecondaryIcon size={13} /> {secondary.label}
                 </Link>
             )}
             <Link to={primary.path}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm ${primary.primaryCls}`}>
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded text-xs font-semibold transition-all shadow-sm ${primary.primaryCls}`}>
                 <Plus size={13} /> {primary.label}
             </Link>
         </div>

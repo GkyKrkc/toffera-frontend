@@ -42,13 +42,13 @@ export default function PortfolioSidebar() {
 
     return (
         <div className="md:col-span-1">
-            <div className="bg-white rounded-sm border border-gray-200 shadow-sm overflow-hidden">
+            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                 <Link to="/portfolio"
-                      className={`w-full flex items-center gap-2.5 px-4 py-3 text-left border-b border-gray-100 transition-all ${
-                          location.pathname === "/portfolio" ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
+                      className={`w-full min-h-[44px] flex items-center gap-2.5 px-4 text-left border-b border-gray-100 transition-colors ${
+                          location.pathname === "/portfolio" ? "bg-purple-50 text-purple-800" : "text-gray-800 hover:bg-gray-50"
                       }`}>
-                    <LayoutDashboard size={14} className={location.pathname === "/portfolio" ? "text-purple-600" : "text-gray-400"} />
-                    <span className="text-xs font-bold">Genel Bakış</span>
+                    <LayoutDashboard size={16} className={location.pathname === "/portfolio" ? "text-purple-700" : "text-gray-500"} />
+                    <span className="text-[13px] font-semibold">Genel Bakış</span>
                 </Link>
 
                 {loading ? (
@@ -126,14 +126,14 @@ function PortfolioCategoryItem({ node, level = 0, activePath }) {
             <span className="flex items-center gap-2.5 min-w-0">
                 {Icon && (
                     <Suspense fallback={null}>
-                        <Icon size={level === 0 ? 15 : 13} className={active ? "text-purple-600" : "text-gray-400"} />
+                        <Icon size={level === 0 ? 16 : 14} className={active ? "text-purple-700" : "text-gray-500"} />
                     </Suspense>
                 )}
-                <span className={`font-bold truncate ${level === 0 ? "text-xs" : "text-[11px]"}`}>{node.name}</span>
+                <span className={`truncate ${level === 0 ? "text-[13px] font-semibold" : "text-[13px] font-medium"}`}>{node.name}</span>
             </span>
             <span className="flex items-center gap-1.5 flex-shrink-0">
                 {node.leaf && (
-                    <span className="text-[9px] font-bold text-gray-400">
+                    <span className="text-[12px] text-gray-500 tabular-nums">
                         {node.leaf.limit === null ? "∞" : `${node.leaf.current}/${node.leaf.limit}`}
                     </span>
                 )}
@@ -148,8 +148,8 @@ function PortfolioCategoryItem({ node, level = 0, activePath }) {
     // CategoryTree.jsx'teki AYNI desen) — Tailwind dinamik class üretemediği
     // için (bkz. PageGrid.jsx'teki AYNI not) burada da sabit bir pl-* sınıfı
     // kullanılamıyor.
-    const rowClass = `w-full flex items-center pr-4 py-2.5 text-left border-b border-gray-100 last:border-0 transition-all ${
-        active ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
+    const rowClass = `w-full min-h-[40px] flex items-center pr-4 py-2 text-left border-b border-gray-100 last:border-0 transition-colors ${
+        active ? "bg-purple-50 text-purple-800" : "text-gray-800 hover:bg-gray-50"
     }`
 
     return (
@@ -167,7 +167,7 @@ function PortfolioCategoryItem({ node, level = 0, activePath }) {
             )}
 
             {hasChildren && isOpen && (
-                <ul className="bg-gray-50/60 flex flex-col">
+                <ul className="flex flex-col">
                     {node.children.map(child => (
                         <PortfolioCategoryItem key={child.id} node={child} level={level + 1} activePath={activePath} />
                     ))}

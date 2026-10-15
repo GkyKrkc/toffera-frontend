@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
 import RequireAuth from "./components/auth/RequireAuth.jsx"
+import NoAgentDemand from "./components/auth/NoAgentDemand.jsx"
 import LegalReconsentGate from "./components/legal/LegalReconsentGate.jsx"
 
 // Performans: sayfa bileşenleri artık STATİK değil, React.lazy() ile
@@ -15,21 +16,23 @@ import LegalReconsentGate from "./components/legal/LegalReconsentGate.jsx"
 // çekirdek bileşenler olduğu için statik (eager) kalıyor.
 const HomePage = lazy(() => import("./pages/HomePage.jsx"))
 const VitrinPage = lazy(() => import("./pages/VitrinPage.jsx"))
+const MapPage = lazy(() => import("./pages/MapPage.jsx"))
 const AuthPage = lazy(() => import("./pages/AuthPage.jsx"))
 const ProfileSetupPage = lazy(() => import("./pages/ProfileSetupPage.jsx"))
 const AccountStatusPage = lazy(() => import("./pages/AccountStatusPage.jsx"))
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
-const PortfolioRedirect = lazy(() => import("./pages/PortfolioRedirect.jsx"))
-const PortfolioCategoryPage = lazy(() => import("./pages/PortfolioCategoryPage.jsx"))
+const RadarPage = lazy(() => import("./pages/RadarPage.jsx"))
+// 2026-10-14: Portföyüm il sayfası tasarımında tek sayfa (PortfolioPage) — eski
+// PortfolioRedirect / PortfolioCategoryPage dosyaları artık bağlı değil.
+const PortfolioPage = lazy(() => import("./pages/PortfolioPage.jsx"))
 const PortfolioCategoryFormPage = lazy(() => import("./pages/portfolio/PortfolioCategoryFormPage.jsx"))
 const VehicleListPage = lazy(() => import("./pages/portfolio/vehicle/VehicleListPage.jsx"))
 const VehicleFormPage = lazy(() => import("./pages/portfolio/vehicle/VehicleFormPage.jsx"))
 const RealEstateListPage = lazy(() => import("./pages/portfolio/realestate/RealEstateListPage.jsx"))
 const RealEstateFormPage = lazy(() => import("./pages/portfolio/realestate/RealEstateFormPage.jsx"))
 const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.jsx"))
-const MarketPage = lazy(() => import("./pages/MarketPage.jsx"))
 const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
 const OfferDetailPage = lazy(() => import("./pages/OfferDetailPage.jsx"))
 const PricingPage = lazy(() => import("./pages/billing/PricingPage.jsx"))
@@ -40,6 +43,8 @@ const DealersMapPage = lazy(() => import("./pages/DealersMapPage.jsx"))
 const CityDemandsPage = lazy(() => import("./pages/CityDemandsPage.jsx"))
 const AboutPage = lazy(() => import("./pages/AboutPage.jsx"))
 const ContactPage = lazy(() => import("./pages/ContactPage.jsx"))
+const AdvertisePage = lazy(() => import("./pages/AdvertisePage.jsx"))
+const CategorySelectPage = lazy(() => import("./pages/CategorySelectPage.jsx"))
 const LegalPage = lazy(() => import("./pages/LegalPage.jsx"))
 const ComingSoonPage = lazy(() => import("./components/misc/ComingSoonPage.jsx"))
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage.jsx"))
@@ -61,6 +66,13 @@ function RouteFallback() {
 // (Profilim) + Settings (Ayarlar) + Portföy sistemi + Araç Talep Sihirbazı
 // + Gayrimenkul Talep Sihirbazı + Talep Pazaryeri + Talep Detay Sayfası
 // tam kurulu. OfferDetailPage (/market/:id/offers/:offerId) sırada.
+function LegacyMapRedirect() {
+    const q = new URLSearchParams(window.location.search)
+    q.set("mod", "ilan")
+    if (!q.get("kategori")) q.set("kategori", "emlak")
+    return <Navigate to={`/harita?${q.toString()}`} replace />
+}
+
 export default function App() {
     return (
         <AuthProvider>
@@ -71,9 +83,13 @@ export default function App() {
                     {/* ── Herkese açık sayfalar ── */}
                     <Route path="/" element={<HomePage />} />
                     <Route path="/vitrin" element={<VitrinPage />} />
+                    <Route path="/harita" element={<MapPage />} />
+                    {/* Eski adres — sorgu parametreleri (demo, il, ilce, lat/lng) korunarak yeni sayfanın ilan moduna. */}
+                    <Route path="/emlak-haritasi" element={<LegacyMapRedirect />} />
                     <Route path="/login" element={<AuthPage />} />
                     <Route path="/register" element={<AuthPage />} />
-                    <Route path="/market" element={<MarketPage />} />
+                    {/* 2026-10-13: Pazaryeri artık il sayfasıyla aynı tasarım (CityDemandsPage, Türkiye geneli modu). */}
+                    <Route path="/market" element={<CityDemandsPage />} />
                     <Route path="/market/:id" element={<DemandDetailPage />} />
                     <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
                     <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
@@ -90,6 +106,10 @@ export default function App() {
                         açılıyor (bkz. components/misc/ComingSoonPage.jsx). ── */}
                     <Route path="/hakkimizda" element={<AboutPage />} />
                     <Route path="/iletisim" element={<ContactPage />} />
+                    <Route path="/reklam-ver" element={<AdvertisePage />} />
+                    {/* 2026-10-09: adım adım kategori seçimi — talep (alıcı) ve ilan (satıcı) için ortak sayfa */}
+                    <Route path="/talep-olustur" element={<NoAgentDemand><CategorySelectPage mode="demand" /></NoAgentDemand>} />
+                    <Route path="/ilan-ver" element={<CategorySelectPage key="portfolio" mode="portfolio" />} />
                     <Route path="/yasal-metinler" element={<LegalPage />} />
                     <Route path="/guvenli-eticaret" element={
                         <ComingSoonPage
@@ -129,7 +149,7 @@ export default function App() {
                         korusun; form_component'i boş (jenerik) olan tüm yaprak kategoriler
                         (ör. Elektronik > Cep Telefonu) buraya düşer, form_schema'ya göre
                         dinamik alanlar render edilir. */}
-                    <Route path="/demands/create/:categorySlug" element={<GenericDemandPage />} />
+                    <Route path="/demands/create/:categorySlug" element={<NoAgentDemand><GenericDemandPage /></NoAgentDemand>} />
 
                     {/* ── Özel sayfalar — giriş yapılmadan açılmaz ──
                         RequireAuth, AuthContext'in "loading" durumu bitene kadar
@@ -148,8 +168,10 @@ export default function App() {
                         <Route path="/dashboard" element={<DashboardPage />} />
                         <Route path="/account" element={<AccountPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
+                        {/* 2026-10-13: Radar — kayıtlı takipler (bkz. RadarPage.jsx) */}
+                        <Route path="/radarim" element={<RadarPage />} />
                         <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
-                        <Route path="/portfolio" element={<PortfolioRedirect />} />
+                        <Route path="/portfolio" element={<PortfolioPage />} />
                         <Route path="/portfolio/vehicle" element={<VehicleListPage />} />
                         <Route path="/portfolio/vehicle/add" element={<VehicleFormPage />} />
                         <Route path="/portfolio/vehicle/:id/edit" element={<VehicleFormPage />} />
@@ -168,7 +190,7 @@ export default function App() {
                         {/* Genel, kategori parametreli portföy sayfası — /vehicle ve /realestate
                             gibi özel-form'lu sayfalardan SONRA tanımlı olmalı ki onlar önceliği
                             korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
-                        <Route path="/portfolio/:categorySlug" element={<PortfolioCategoryPage />} />
+                        <Route path="/portfolio/:categorySlug" element={<PortfolioPage />} />
                         <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
                         <Route path="/abonelik" element={<PricingPage />} />
                         <Route path="/odeme/checkout" element={<CheckoutPage />} />

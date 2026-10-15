@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useState, useEffect, useRef, useCallback, Fragment } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import { useAuth } from "@/store/AuthContext"
@@ -8,15 +8,19 @@ import { usePageTitle } from "@/hooks/usePageTitle"
 import echo from "@/lib/echo"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
-import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { HOME_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
+import RadarPromo from "@/components/radar/RadarPromo"
+import MobileDrawer from "@/components/layout/MobileDrawer"
+import useMediaQuery from "@/hooks/useMediaQuery"
 import CityDemandMap from "@/components/home/CityDemandMap"
 import CategoryAccordionSidebar from "@/components/home/CategoryAccordionSidebar"
 import BuyIntentMenu from "@/components/home/BuyIntentMenu"
 import HomepageTour from "@/components/home/HomepageTour"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import DemandRow from "@/components/demand/DemandRow.jsx"
+import AdSlot, { isAdAfter } from "@/components/ads/AdSlot.jsx"
 import {
     Car, Wrench,
     Building2, Laptop,
@@ -28,31 +32,11 @@ import {
 // amac: "buy" → talep (demand) oluşturma sayfalarına götürür.
 // amac: "sell" → portföy ekleme sayfalarına götürür (giriş yoksa register'a).
 const ACTION_CATEGORIES = [
-    { id: "gayrimenkul", name: "Gayrimenkul", icon: Building2, buyPath: "/demands/create/realestate", sellPath: "/portfolio/realestate/add" },
-    { id: "vasita", name: "Vasıta", icon: Car, buyPath: "/demands/create/vehicle", sellPath: "/portfolio/vehicle/add" },
+    { id: "gayrimenkul", name: "Gayrimenkul", icon: Building2, buyPath: "/demands/create/realestate", sellPath: "/portfolio/emlak/add" },
+    { id: "vasita", name: "Vasıta", icon: Car, buyPath: "/demands/create/vehicle", sellPath: "/portfolio/vasita/add" },
     { id: "elektronik", name: "Elektronik", icon: Laptop, comingSoon: true },
 ];
 
-// ════════════════════════════════════════════════════════════════
-// GEÇİCİ TEST VERİSİ — canlı izleme animasyonlarını (giriş/kum tanesi
-// çıkışı) gerçek backend/Reverb trafiği olmadan görsel doğrulamak için.
-// Onaylandıktan sonra bu diziyi ve HomePage() içindeki "GEÇİCİ TEST
-// BLOĞU" başlıklı useEffect'i TAMAMEN SİL — gerçek veri zaten yukarıdaki
-// Reverb dinleyicisinden (handlePublished/handleStatusChanged) geliyor.
-// ════════════════════════════════════════════════════════════════
-const hoursFromNow = (h) => new Date(Date.now() + h * 3600 * 1000).toISOString();
-const DEMO_FAKE_DEMANDS = [
-    { id: 900001, title: "İstanbul Kadıköy'de 2+1 kiralık daire arıyorum", district: null, features: { il: "İstanbul", ilce: "Kadıköy" }, max_budget: "25000", expires_at: hoursFromNow(18), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
-    { id: 900002, title: "2020 model dizel otomatik SUV arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "1200000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
-    { id: 900003, title: "Bursa Nilüfer'de satılık villa arıyorum", district: null, features: { il: "Bursa", ilce: "Nilüfer" }, max_budget: "8000000", expires_at: hoursFromNow(72), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
-    { id: 900004, title: "İkinci el elektrikli otomobil arıyorum", district: null, features: { il: "İzmir", ilce: "Bornova" }, max_budget: "900000", expires_at: hoursFromNow(24), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
-    { id: 900005, title: "Antalya Konyaaltı'nda yazlık kiralık ev arıyorum", district: null, features: { il: "Antalya", ilce: "Konyaaltı" }, max_budget: "40000", expires_at: hoursFromNow(12), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
-    { id: 900006, title: "Manuel vites ekonomik hatchback arıyorum", district: null, features: { il: "Kocaeli", ilce: "İzmit" }, max_budget: "650000", expires_at: hoursFromNow(48), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
-    { id: 900007, title: "Ankara Çankaya'da ofis olarak kullanılacak dükkan arıyorum", district: null, features: { il: "Ankara", ilce: "Çankaya" }, max_budget: "30000", expires_at: hoursFromNow(24), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
-    { id: 900008, title: "Kamyonet / pick-up ikinci el arıyorum", district: null, features: { il: "Gaziantep", ilce: "Şahinbey" }, max_budget: "1500000", expires_at: hoursFromNow(96), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
-    { id: 900009, title: "Trabzon'da deniz manzaralı satılık daire arıyorum", district: null, features: { il: "Trabzon", ilce: "Ortahisar" }, max_budget: "5500000", expires_at: hoursFromNow(120), category: { id: 1, name: "Gayrimenkul", slug: "gayrimenkul", icon: "building-2" }, offers_count: 0 },
-    { id: 900010, title: "Motosiklet 125cc ikinci el arıyorum", district: null, features: { il: "Eskişehir", ilce: "Tepebaşı" }, max_budget: "120000", expires_at: hoursFromNow(6), category: { id: 2, name: "Vasıta", slug: "vasita", icon: "car" }, offers_count: 0 },
-];
 
 // Talep satırı görünümü (ikon/başlık/konum/kategori/teklif/geri sayım)
 // artık paylaşılan tek bileşende — bkz. components/demand/DemandRow.jsx
@@ -74,7 +58,18 @@ export default function HomePage() {
     // ÖNCE giriş yapmış kullanıcının kendi ilini, o yoksa (misafir/adres
     // girmemiş) en çok talep gören ili gösteriyor.
     const userCity = (user?.addresses?.find(a => a.is_default) || user?.addresses?.[0])?.city?.trim() || null;
+    // 2026-10-08: reklam hedeflemesi için ziyaretçinin ili — sayfada seçili il,
+    // yoksa giriş yapmış kullanıcının kayıtlı adresi. Bilinmiyorsa (misafir)
+    // sadece "Tüm Türkiye" reklamları çıkar (bkz. AdController::show).
+    const adCity = loc.selectedProvince?.name || userCity || undefined;
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    // 2026-10-07, Gökay: "mobil görünüme geçildiğinde sidemenü gözükmüyor ya da
+    // çalışmıyor" — lg (1024px) altında kategori menüsü soldan açılan çekmecede
+    // (MobileDrawer), talep oluşturma butonları haritanın altında. Aynı
+    // bileşenler iki yerde birden render edilmesin diye ekran genişliğine göre
+    // TEK yerde render ediliyor.
+    const isDesktop = useMediaQuery("(min-width: 1024px)");
+    const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
 
     // Kategoriden BAĞIMSIZ, admin panelden Anasayfa'ya (page_key="homepage")
     // bağlanan sol/orta/sağ widget'lar — bkz. backend Widget::PAGE_KEYS,
@@ -323,7 +318,7 @@ export default function HomePage() {
     // kaynağı yine DB — WebSocket burada da salt tetikleyici.
     // handlePublished/handleStatusChanged/handleOfferCount component
     // seviyesinde tanımlı — hem gerçek Reverb event'leri hem de aşağıdaki
-    // GEÇİCİ TEST BLOĞU aynı fonksiyonları çağırıyor, animasyon mantığı
+    // (Eski geçici test bloğu 2026-10-02 kaldırıldı) animasyon mantığı
     // tek yerde kalsın diye.
     const handlePublished = useCallback((data) => {
         const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
@@ -370,31 +365,6 @@ export default function HomePage() {
             channel.stopListening(".demand.offer.count.changed", handleOfferCount);
         };
     }, [handlePublished, handleStatusChanged, handleOfferCount]);
-
-    // ════════════════════════════════════════════════════════════════
-    // GEÇİCİ TEST BLOĞU — animasyonları gerçek backend/Reverb trafiği
-    // olmadan görsel doğrulamak için DEMO_FAKE_DEMANDS'ı sahte "yeni
-    // talep" / "kabul edildi" event'i gibi enjekte eder. 10 talep ~9sn
-    // arayla girer (~1.5 dakikaya yayılı), ilk 6 tanesi girişten ~14sn
-    // sonra kum tanesi animasyonuyla kaldırılır (kabul edilmiş gibi).
-    // ONAYLANDIKTAN SONRA BU useEffect'İ VE DEMO_FAKE_DEMANDS DİZİSİNİ
-    // TAMAMEN SİL — gerçek veri zaten yukarıdaki Reverb dinleyicisinden
-    // geliyor.
-    // ════════════════════════════════════════════════════════════════
-    useEffect(() => {
-        const timers = [];
-        DEMO_FAKE_DEMANDS.forEach((fake, i) => {
-            const arriveAt = (i + 1) * 9000;
-            timers.push(setTimeout(() => handlePublished(fake), arriveAt));
-
-            if (i < 6) {
-                const removeAt = arriveAt + 14000;
-                timers.push(setTimeout(() => handleStatusChanged({ id: fake.id, status: "accepted" }), removeAt));
-            }
-        });
-        return () => timers.forEach(clearTimeout);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     // "Almak İstiyorum" / "Satmak İstiyorum" altında açılan kategori şeridi:
     // null | "buy" | "sell"
@@ -492,12 +462,12 @@ export default function HomePage() {
                     <button
                         onClick={() => checkGateCode(gateOtp.join(""))}
                         disabled={gateOtp.some(d => !d)}
-                        className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5"
+                        className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5"
                     >
                         Giriş Yap
                     </button>
 
-                    <p className="text-[10px] text-gray-300 mt-6 flex items-center gap-1">
+                    <p className="text-[12px] text-gray-300 mt-6 flex items-center gap-1">
                         <ShieldCheck size={11} /> Teklif Meydanı © {new Date().getFullYear()}
                     </p>
                 </div>
@@ -596,6 +566,13 @@ export default function HomePage() {
                 onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             />
 
+            {!isDesktop && (
+                <MobileDrawer open={isMobileMenuOpen} onClose={closeMobileMenu} title="Kategoriler">
+                    <CategoryAccordionSidebar selected={selectedCategory}
+                                              onSelect={slug => { handleCategoryTabClick(slug); closeMobileMenu() }} />
+                </MobileDrawer>
+            )}
+
             {/* Anasayfa tanıtım/onboarding turu — 2026-08-20, Gökay: "hepsini
                 yapalım gerektiğinde bunu adminden kapatabilelim". Görünür bir
                 şey render etmiyor, sadece admin ayarını (GET /site-settings)
@@ -637,7 +614,7 @@ export default function HomePage() {
                     (dekoratif katman eklenmemesi) hâlâ geçerli, sadece renk
                     DEĞERİ değişti. */}
 
-                <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+                <main className={`max-w-[1200px] mx-auto w-full px-4 ${HOME_TOP_GAP} pb-6 flex-1`}>
                     {/* 2026-09-05, Gökay: "pankartların gözüktüğü aralığın
                         yüksekliğini biraz artıralım, header ile ana sayfa
                         gövdesi arasında 100px'lik yaklaşık bir boşluk olsun" —
@@ -657,8 +634,8 @@ export default function HomePage() {
                         centerSpan={pageWidgets.right_widgets.length > 0 ? 8 : 12}
                         rightSpan={4}
                         wrapCenter={false}
-                        left={
-                            <div className={`${isMobileMenuOpen ? 'block' : 'hidden'} lg:block space-y-4`}>
+                        left={isDesktop &&
+                            <div className="space-y-4">
                                 {/* 2026-09-01, Gökay: "sol tarafdaki yeni talep ekle butonunu,
                                     harita tarafında 'Şehrine Göre Keşfet...' yazısının altına
                                     al" — QuickCreateButtons ARTIK BURADA DEĞİL, taşındı: bkz.
@@ -688,7 +665,10 @@ export default function HomePage() {
                                     TEKRAR buraya kondu, CityDemandsPage.jsx de kendi eski
                                     (CategorySidebarMenu) haline döndü. */}
                                 <BuyIntentMenu />
-                                <CategoryAccordionSidebar />
+                                <CategoryAccordionSidebar selected={selectedCategory} onSelect={handleCategoryTabClick} />
+                                <RadarPromo />
+                                {/* 2026-10-07: sponsorlu alan (300×250) — bkz. AdSlot.jsx */}
+                                <AdSlot placement="home_sidebar" variant="box" il={adCity} />
                             </div>
                         }
                         center={
@@ -749,6 +729,11 @@ export default function HomePage() {
                                 cityStats={cityStats}
                             />
                         </div>
+
+                        {/* Telefon/tablet: talep oluşturma butonları sol sütun yerine
+                            burada, haritanın ALTINDA (üstündeki alan sloganlar ve
+                            pankartlar için — bkz. CityDemandMap/IntroSlogans). */}
+                        {!isDesktop && <div className="-mt-3 mb-7"><BuyIntentMenu /></div>}
 
                         {/* KATEGORİ SEKMELERİ — 2026-08-20, Gökay isteği (referans ekran
                             görüntüsü): "aşağıdaki ilanları resimdeki tab menu şeklinde
@@ -820,7 +805,7 @@ export default function HomePage() {
                                 kaybolmuyor. */}
                             <Link
                                 to="/market"
-                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 pt-1 text-[13px] font-semibold text-gray-600 hover:text-gray-900 whitespace-nowrap transition-colors group/all outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-sm"
+                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 pt-1 text-[13px] font-semibold text-gray-600 hover:text-gray-900 whitespace-nowrap transition-colors group/all outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-lg"
                             >
                                 Tüm Talepler
                                 <ArrowRight size={14} className="transition-transform group-hover/all:translate-x-0.5" />
@@ -868,18 +853,21 @@ export default function HomePage() {
                                         Tüm Talepler <ArrowRight size={14} />
                                     </Link>
                                 </li>
-                            ) : demands.map((d) => (
+                            ) : demands.map((d, i) => (
                                 // 2026-08-21, Gökay: UX incelemesi — bu satır markup'ı
                                 // CityDemandsPage.jsx'te BİREBİR AYNI şekilde elle
                                 // tekrar ediliyordu, artık paylaşılan tek bileşen
                                 // (bkz. components/demand/DemandRow.jsx). rowRef/
                                 // _removing/_bump SADECE bu sayfadaki canlı Reverb
                                 // izleme animasyonları için — DemandRow'da opsiyonel.
+                                // 2026-10-07: 6. talepten sonra (liste kısaysa sonda) sponsorlu alan — bkz. AdSlot.jsx.
+                                <Fragment key={d.id}>
                                 <DemandRow
-                                    key={d.id}
                                     demand={d}
                                     rowRef={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
                                 />
+                                {isAdAfter(i, demands.length) && <li className="list-none mb-2"><AdSlot placement="list_inline" variant="banner" il={adCity} category={selectedCategory || undefined} /></li>}
+                                </Fragment>
                             ))}
                         </ul>
                             </div>

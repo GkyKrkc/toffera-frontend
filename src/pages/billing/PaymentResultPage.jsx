@@ -17,7 +17,7 @@ export default function PaymentResultPage({ status = "success" }) {
             <Header />
 
             <main className="max-w-[560px] mx-auto w-full px-4 py-16 flex-1 flex items-center">
-                <div className="w-full bg-white border border-gray-200 rounded-sm shadow-sm p-8 text-center">
+                <div className="w-full bg-white rounded-lg shadow-sm p-8 text-center">
                     <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-5 ${
                         isSuccess ? "bg-green-50 text-green-600" : "bg-red-50 text-red-600"
                     }`}>
@@ -35,7 +35,7 @@ export default function PaymentResultPage({ status = "success" }) {
                     </p>
 
                     <Link to={isSuccess ? "/abonelik" : "/abonelik"}
-                          className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-colors shadow-sm">
+                          className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded text-xs font-semibold transition-colors shadow-sm">
                         {isSuccess ? "Abonelik & Kontör Sayfama Dön" : "Tekrar Dene"} <ArrowRight size={13} />
                     </Link>
                 </div>

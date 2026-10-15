@@ -45,17 +45,29 @@
 // şey eklenmediyse eskisi gibi hiç görünmez (kullanıcının "tüm
 // kategorilerde eklenebilir olsun" isteğiyle birebir — SABİT değil,
 // TAMAMEN admin'in tercihine bağlı).
+//
+// 2026-10-15, Gökay: "Tasarım A" — sade, ortalanmış tek kart: sol/sağ sütun
+// yok; üstte kategori + ilan hakkı + ilerleme çubuğu; adımlarda sadece
+// zorunlu alanlar açık (isteğe bağlılar "Daha fazla detay ekle" altında,
+// DynamicCategoryFields collapseOptional); başlık seçimlerden otomatik
+// (satıcı dili, "Arıyorum" yok); son adımda ilan önizlemesi + EİDS
+// açıklaması; kayıttan sonra "şu an ilanınıza uyan N talep" ekranı ve
+// "Benzerini ekle" (aynı özelliklerle yeni form).
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
-import { Package, CheckCircle, Loader2, AlertCircle, ShieldCheck, ChevronDown, ArrowLeft } from "lucide-react"
+import { useState, useEffect, useRef } from "react"
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom"
+import { Package, CheckCircle, Loader2, AlertCircle, ChevronDown, ArrowLeft, Image as ImageIcon, Sparkle, Copy, Plus } from "lucide-react"
 import api from "@/lib/axios"
 import { getCategories } from "@/lib/apiCache"
 import { useToast } from "@/components/ui/Toast"
-import DemandLayout from "@/pages/demands/_shared/DemandLayout"
+import Footer from "@/components/layout/Footer"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import { usePageTitle } from "@/hooks/usePageTitle"
 import FormWidgets from "@/components/category/FormWidgets"
-import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug, flattenCascadeFeatures } from "@/components/category/DynamicCategoryFields"
+import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug, flattenCascadeFeatures, buildSmartTitle } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
+import { useAuth } from "@/store/AuthContext"
+import ListingLocationField from "@/components/map/ListingLocationField"
 
 // EİDS (Elektronik İlan Doğrulama Sistemi) — 2026-08-19, Gökay: "hazır
 // modüller içine bunu eklememişsin". VehicleFormPage.jsx/RealEstateFormPage.jsx
@@ -66,12 +78,8 @@ import Header from "@/components/layout/Header"
 // mergedOnChange köprüsü üzerinden DynamicCategoryFields'a bağlanır — bkz.
 // aşağıdaki hasEidsField/mergedValues.
 
-function SectionHeader({ children }) {
-    return <p className="text-[9px] font-bold uppercase tracking-wider text-gray-500 mb-3 pb-2 border-b border-gray-100">{children}</p>
-}
-
 function EmptyForm(categoryId) {
-    return { category_id: categoryId, title: "", description: "", price: "", district: "", features: {} }
+    return { category_id: categoryId, title: "", description: "", price: "", district: "", features: {}, lat: null, lng: null }
 }
 
 export default function PortfolioCategoryFormPage() {
@@ -79,6 +87,13 @@ export default function PortfolioCategoryFormPage() {
     const navigate = useNavigate()
     const toast = useToast()
     const isEdit = !!id
+    const { isAgent } = useAuth()
+    const location = useLocation()
+    // "Benzerini ekle": kaydedilen ilanın özellikleri yeni forma taşınır (başlık/fiyat/EİDS/foto hariç).
+    const copyFrom = !isEdit ? location.state?.copyFrom : null
+    const [created, setCreated] = useState(null) // { item, matching }
+    const [titleTouched, setTitleTouched] = useState(isEdit)
+    const [catPathNames, setCatPathNames] = useState([])
 
     const [category, setCategory] = useState(null)
     const [categoryLoading, setCategoryLoading] = useState(true)
@@ -91,9 +106,11 @@ export default function PortfolioCategoryFormPage() {
     const [subcategories, setSubcategories] = useState([])
     const [groupNode, setGroupNode] = useState(null)
 
-    const [form, setForm] = useState(EmptyForm(null))
+    const [form, setForm] = useState(() => ({ ...EmptyForm(null), features: copyFrom ? { ...copyFrom } : {} }))
     const [errors, setErrors] = useState({})
     const [saving, setSaving] = useState(false)
+    // Hesap geneli toplam aktif ilan limiti (bkz. backend CategoryAccessService::totalPortfolioLimit).
+    const [totalQuota, setTotalQuota] = useState(null)
 
     // Fotoğraf/Belge Galerisi widget'ı için (bkz. dosya başı notu) — sadece
     // edit modunda (kayıt zaten var) anlamlı, create modunda item.id henüz
@@ -132,11 +149,20 @@ export default function PortfolioCategoryFormPage() {
             api.get("/my-portfolio/available-categories", { params: { page_context: "form" } }),
         ]).then(([tree, availRes]) => {
             const avail = availRes.data.data || []
+            setTotalQuota(availRes.data.total || null)
             const node = findCategoryBySlug(tree || [], categorySlug)
+            const pathTo = (nodes, slug, trail = []) => { for (const n of nodes || []) { const t = [...trail, n.name]; if (n.slug === slug) return t; const r = pathTo(n.children, slug, t); if (r) return r } return null }
+            setCatPathNames(pathTo(tree || [], categorySlug) || [])
             if (node?.children?.length) {
                 // Kök/grup kategori — alt kategoriyi SAYFA İÇİNDE seçtir.
-                const childIds = new Set(node.children.map(c => c.id))
-                const opts = avail.filter(c => childIds.has(c.parent_id))
+                // Tüm alt ağaç (Emlak › Satılık › Konut › Daire gibi 3+ seviye):
+                // eskiden sadece doğrudan çocukların altındakiler seçilebiliyordu.
+                // Etiket tam yol: aynı ad (ör. "Daire") hem Satılık hem Kiralık altında var.
+                const pathOf = new Map()
+                const walk = (n, trail) => (n.children || []).forEach(ch => { const t = [...trail, ch.name]; pathOf.set(ch.id, t.join(" › ")); walk(ch, t) })
+                walk(node, [])
+                const opts = avail.filter(c => pathOf.has(c.id)).map(c => ({ ...c, label: pathOf.get(c.id) }))
+                    .sort((a, b) => a.label.localeCompare(b.label, "tr"))
                 if (!opts.length) { setNotFound(true); return }
                 setGroupNode(node)
                 setSubcategories(opts)
@@ -174,6 +200,7 @@ export default function PortfolioCategoryFormPage() {
                     title: item.title || "", description: item.description || "",
                     price: item.price || "", district: item.district || "",
                     features: item.features || {},
+                    lat: item.lat ?? null, lng: item.lng ?? null,
                 })
                 setImages(item.images || [])
                 setDocuments(item.documents || [])
@@ -226,7 +253,7 @@ export default function PortfolioCategoryFormPage() {
     // root_slug alanı).
     const mergedValues = { ...form.features, title: form.title, description: form.description, price: form.price, eids_code: eidsCode, eids_verified: eidsVerified, eids_type: category?.root_slug }
     const mergedOnChange = (key, value) => {
-        if (key === "title") { setForm(f => ({ ...f, title: value })); return }
+        if (key === "title") { setTitleTouched(true); setForm(f => ({ ...f, title: value })); return }
         if (key === "description") { setForm(f => ({ ...f, description: value })); return }
         if (key === "price") { setForm(f => ({ ...f, price: value })); return }
         if (key === "eids_code") { setEidsCode(value); return }
@@ -270,10 +297,39 @@ export default function PortfolioCategoryFormPage() {
     // sayaçlarına dahil edilmemeli.
     const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, mergedValues))
     const wizardActive = isSectionWizard(schema, category?.form_uses_steps)
-    const limitReached = category && category.limit !== null && category.current >= category.limit && !isEdit
+    const totalFull = !isEdit && !!totalQuota?.full
+    const limitReached = !isEdit && !!category && (category.can_add === false || totalFull)
 
     const [wizardStepInfo, setWizardStepInfo] = useState({ isWizard: false, currentStep: 1, totalSteps: 1 })
+    const [jumpTo, setJumpTo] = useState(null)
     const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
+
+    // Adım değişince formun başına kay (uzun adımdan sonra yeni adım üstten başlasın).
+    const firstStepRender = useRef(true)
+    useEffect(() => {
+        if (firstStepRender.current) { firstStepRender.current = false; return }
+        window.scrollTo({ top: 0, behavior: "smooth" })
+    }, [wizardStepInfo.currentStep])
+
+    // Otomatik başlık (satıcı dili): kullanıcı başlığa dokunana kadar seçimlerden güncellenir.
+    useEffect(() => {
+        if (isEdit || titleTouched || !category) return
+        const t = buildSmartTitle(category.name, schema, { ...form.features, ...flattenCascadeFeatures(schema, form.features) }, catPathNames, { suffix: "" })
+        if (t && t !== form.title) setForm(f => ({ ...f, title: t }))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [JSON.stringify(form.features), category?.id, titleTouched, catPathNames.join("|")])
+
+    // "Benzerini ekle": aynı adrese yeni state ile gelindiğinde formu sıfırla, özellikleri taşı.
+    const firstLocation = useRef(location.key)
+    useEffect(() => {
+        if (firstLocation.current === location.key || isEdit || !location.state?.copyFrom) return
+        setCreated(null)
+        setForm(f => ({ ...EmptyForm(f.category_id), features: { ...location.state.copyFrom } }))
+        setTitleTouched(false)
+        setEidsCode(""); setEidsVerified(false); setErrors({})
+        window.scrollTo({ top: 0 })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.key])
 
     const setFeature = (key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))
 
@@ -340,6 +396,8 @@ export default function PortfolioCategoryFormPage() {
             if (isEdit) {
                 await api.put(`/my-portfolio/${id}`, payload)
                 toast({ message: "Güncellendi." })
+                navigate(`/portfolio/${categorySlug}`)
+                return
             } else {
                 // DİKKAT: "/portfolio" DEĞİL — kayıtlı route "/my-portfolio"
                 // (bkz. routes/api.php Route::prefix('my-portfolio'), aynı
@@ -347,10 +405,10 @@ export default function PortfolioCategoryFormPage() {
                 // categories çağrısında zaten kullanılıyordu). Düz "/portfolio"
                 // hiç tanımlı bir endpoint değildi — "The route api/portfolio
                 // could not be found" hatasının kaynağı buydu.
-                await api.post("/my-portfolio", payload)
-                toast({ message: "Portföy kalemi eklendi." })
+                const res = await api.post("/my-portfolio", payload)
+                setCreated({ item: res.data?.data, matching: res.data?.matching_demands ?? null })
+                window.scrollTo({ top: 0, behavior: "smooth" })
             }
-            navigate(`/portfolio/${categorySlug}`)
         } catch (err) {
             const msg = err.response?.data?.message ||
                 Object.values(err.response?.data?.errors || {})[0]?.[0] ||
@@ -377,12 +435,12 @@ export default function PortfolioCategoryFormPage() {
             <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex-1 flex items-center justify-center px-4">
-                    <div className="max-w-sm w-full bg-white border border-gray-200 rounded-sm shadow-sm p-6 text-center">
+                    <div className="max-w-sm w-full bg-white rounded-lg shadow-sm p-6 text-center">
                         <AlertCircle size={22} className="text-amber-500 mx-auto mb-2" />
                         <p className="text-sm font-bold text-gray-700">Kayıt bulunamadı</p>
                         <p className="text-xs text-gray-400 mt-1">Bu kategori/kayıt kaldırılmış ya da erişiminiz olmayabilir.</p>
                         <button onClick={() => navigate("/portfolio")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-xs font-semibold transition-all">
                             Portföye Dön
                         </button>
                     </div>
@@ -391,195 +449,177 @@ export default function PortfolioCategoryFormPage() {
         )
     }
 
-    const filledDynamicCount = visibleStatSchema.filter(field => dynamicFieldHasValue(field, mergedValues[field.key])).length
+    const requiredVisible = visibleStatSchema.filter(f => f.required)
+    const requiredDone = requiredVisible.filter(f => dynamicFieldHasValue(f, mergedValues[f.key])).length
+    const progress = requiredVisible.length ? Math.round(requiredDone / requiredVisible.length * 100) : 100
+    const quotaText = isEdit ? null
+        : category.root_limit != null ? `${category.root_name} hakkınız: ${category.root_used}/${category.root_limit}`
+        : category.limit != null ? `${category.name}: ${category.current}/${category.limit} ilan`
+        : null
+    // Admin'in eklediği ek widget'lar (ör. fotoğraf/belge galerisi) — sol/sağ sütun kalktığı için formun altında.
+    const extraWidgets = [...(category.left_widgets || []), ...(category.right_widgets || [])].filter(w => w.type !== "form_progress_summary")
+    const cover = form.features?.fotograflar?.[0]?.url || images?.[0]?.url
 
-    return (
-        <DemandLayout
-            breadcrumb={`${category.name} — ${isEdit ? "Düzenle" : "Yeni Ekle"}`}
-            panelLabel="Portföy"
-            panelHref="/portfolio"
-            centerSpan={category.right_widgets?.length > 0 ? 8 : 12}
-            left={
-                <>
-                    <div className="bg-white border border-gray-200 rounded-sm overflow-hidden shadow-sm">
-                        <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">{category.name}</h2>
-                            <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                                {isEdit ? "Kaydı düzenliyorsunuz" : "Portföyünüze ekliyorsunuz"}
-                            </p>
-                        </div>
-                        <div className="p-4 flex items-start gap-2.5">
-                            <ShieldCheck size={16} className="text-purple-500 flex-shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-gray-500 leading-relaxed">
-                                Bu kayıt portföyünüze eklenir; kriterlerine uyan taleplerde otomatik olarak alıcılara gösterilir.
-                            </p>
-                        </div>
-                        {category.limit !== null && (
-                            <div className="px-4 pb-4 -mt-1">
-                                <p className="text-[10px] font-bold text-gray-400">{category.current}/{category.limit} kullanıldı.</p>
+    if (created) {
+        const rootSlug = category.root_slug === "gayrimenkul" ? "emlak" : category.root_slug
+        return (
+            <div className="min-h-screen font-sans text-gray-800 flex flex-col">
+                <Header />
+                <main className={`max-w-[640px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
+                    <section className="bg-white rounded-xl shadow-sm p-6 sm:p-8 text-center">
+                        <div className="w-14 h-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center mx-auto"><CheckCircle size={28} /></div>
+                        <h1 className="text-[20px] font-bold text-gray-900 mt-4">İlanınız kaydedildi</h1>
+                        <p className="text-[13px] text-gray-600 mt-1">“{created.item?.title || form.title}”{created.item?.moderation_status === "pending" ? " — kısa bir kontrolden sonra yayına alınır." : " portföyünüzde."}</p>
+                        {created.matching != null && (
+                            <div className={`mt-6 rounded-lg p-4 text-left flex items-center gap-3 ${created.matching > 0 ? "bg-purple-50" : "bg-gray-50"}`}>
+                                <span className="w-10 h-10 rounded-lg bg-white text-purple-700 flex items-center justify-center shrink-0"><Sparkle size={18} /></span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-[14px] font-semibold text-gray-900">
+                                        {created.matching > 0 ? `Şu an ilanınıza uyan ${created.matching} talep var` : "Şu an uyan bir talep yok"}
+                                    </span>
+                                    <span className="block text-[12px] text-gray-600">
+                                        {created.matching > 0 ? "Alıcılara hemen teklif verebilirsiniz." : "Uyan bir talep açıldığında size bildirim gelir."}
+                                    </span>
+                                </span>
+                                {created.matching > 0 && (
+                                    <Link to={`/market?kategori=${rootSlug}`} className="shrink-0 h-9 inline-flex items-center px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-[12px] font-semibold">Talepleri gör</Link>
+                                )}
                             </div>
                         )}
-                    </div>
-                    <FormWidgets widgets={category.left_widgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
-                </>
-            }
-            form={
-                <>
-                    <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                        <h1 className="text-xs font-bold text-gray-800 uppercase tracking-wide flex items-center gap-1.5">
-                            <Package className="w-3.5 h-3.5 text-purple-600" /> {category.name} {isEdit ? "— Düzenle" : "— Yeni Ekle"}
-                        </h1>
-                        <p className="text-[10px] font-medium text-gray-500 mt-0.5 flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                            Portföy kaydının detaylarını girin
-                        </p>
-                    </div>
+                        <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <Link to={`/portfolio/${categorySlug}`} className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700">Portföyüme dön</Link>
+                            <button type="button" onClick={() => navigate(`/portfolio/${categorySlug}/add`, { replace: true, state: { copyFrom: form.features && Object.fromEntries(Object.entries(form.features).filter(([k]) => !/foto|eksper_raporu_dosya|plaka/i.test(k))) } })}
+                                    className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700"><Copy size={14} /> Benzerini ekle</button>
+                            <Link to="/ilan-ver" className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold"><Plus size={14} /> Yeni ilan</Link>
+                        </div>
+                    </section>
+                </main>
+                <Footer />
+            </div>
+        )
+    }
 
+    return (
+        <div className="min-h-screen font-sans text-gray-800 flex flex-col">
+            <Header />
+            <main className={`max-w-[760px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
+                {/* Üst satır: geri, başlık, ilan hakkı */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
+                    <Link to={`/portfolio/${categorySlug}`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-gray-500 hover:text-gray-900"><ArrowLeft size={14} /> Portföyüm</Link>
+                    <span className="flex-1" />
+                    {quotaText && <span className="text-[12px] font-medium text-gray-700 bg-white rounded-md shadow-sm px-2.5 py-1">{quotaText}</span>}
+                    {!isEdit && <Link to="/ilan-ver" className="text-[12px] font-semibold text-purple-700 hover:underline">Kategori değiştir</Link>}
+                </div>
+                <h1 className="text-[20px] sm:text-[22px] font-bold text-gray-900 flex items-center gap-2">
+                    <Package size={20} className="text-purple-700" aria-hidden="true" />
+                    {category.name} {isEdit ? "ilanını düzenle" : "ilanı ekle"}
+                </h1>
+                <div className="mt-3 mb-5 flex items-center gap-3" aria-label={`Zorunlu alanların %${progress}'i dolu`}>
+                    <div className="flex-1 h-1.5 rounded-full bg-gray-200 overflow-hidden">
+                        <div className="h-full bg-purple-700 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+                    </div>
+                    <span className="text-[11.5px] text-gray-500 tabular-nums shrink-0">{requiredDone}/{requiredVisible.length} zorunlu alan</span>
+                </div>
+
+                <section className="bg-white rounded-xl shadow-sm overflow-hidden">
                     <div className={wizardActive ? "px-6 pb-6 space-y-5" : "p-6 space-y-5"}>
+                        {isEdit && moderationStatus && moderationStatus !== "approved" && (
+                            <div className={`mt-4 rounded-lg p-3 text-[12.5px] ${moderationStatus === "rejected" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+                                {moderationStatus === "rejected" ? <>Bu ilan reddedildi{moderationNote ? `: ${moderationNote}` : "."} Düzenleyip tekrar kaydedebilirsiniz.</> : "Bu ilan inceleniyor; onaylanınca yayına alınır."}
+                            </div>
+                        )}
                         {limitReached && (
-                            <div className="bg-amber-50 border border-amber-200 rounded-sm p-4 flex items-start gap-2.5">
-                                <AlertCircle size={16} className="text-amber-500 flex-shrink-0 mt-0.5" />
-                                <p className="text-xs text-amber-800 font-medium leading-relaxed">
-                                    Bu kategoride portföy limitinize ({category.limit}) ulaştınız. Kaydetmek için mevcut bir kaydı silmeniz ya da üyelik planınızı yükseltmeniz gerekir.
+                            <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-2.5" role="status">
+                                <AlertCircle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                                <p className="text-[13px] text-amber-900 leading-relaxed">
+                                    {category.root_limit != null && category.root_used >= category.root_limit
+                                        ? <>Bireysel hesapla <strong>{category.root_name}</strong> kategorisinde {category.root_limit} aktif ilanınız olabilir. Yeni ilan için mevcut ilanınızı kaldırın ya da satıldı olarak işaretleyin.</>
+                                        : totalFull
+                                            ? <>Hesabınızda en fazla <strong>{totalQuota.limit}</strong> aktif ilan olabilir ({totalQuota.used}/{totalQuota.limit}).</>
+                                            : <>Bu kategoride ilan hakkınız ({category.limit}) doldu. Bir ilanınızı kaldırın, satıldı olarak işaretleyin ya da <Link to="/abonelik" className="underline font-semibold">paketinizi yükseltin</Link>.</>}
                                 </p>
                             </div>
                         )}
 
-                        {/* Faz 2 — bkz. dosya başı not: sadece :categorySlug bir
-                            kök/grup kategoriyse görünür (bugün platformda yok,
-                            Faz 3 hazırlığı). VehicleFormPage.jsx'teki "Araç
-                            Kategorisi" seçiciyle AYNI görsel desen. */}
                         {subcategories.length > 0 && (
-                            <div>
-                                <SectionHeader>{groupNode?.name?.toUpperCase() || "KATEGORİ"}</SectionHeader>
-                                <div className="mb-1">
-                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500 block mb-1.5">
-                                        Alt Kategori <span className="text-red-500">*</span>
-                                    </label>
-                                    <div className="relative w-full max-w-lg">
-                                        <select
-                                            value={category?.id || ""}
-                                            disabled={isEdit}
-                                            onChange={e => selectSubcategory(e.target.value)}
-                                            className="w-full appearance-none px-3 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 focus:border-purple-400 text-xs font-medium text-gray-700 rounded outline-none cursor-pointer transition-all focus:bg-white focus:ring-1 focus:ring-purple-400 disabled:opacity-60 disabled:cursor-not-allowed">
-                                            {subcategories.map(cat => {
-                                                const full = cat.limit !== null && cat.current >= cat.limit && category?.id !== cat.id
-                                                return (
-                                                    <option key={cat.id} value={cat.id} disabled={full}>
-                                                        {cat.name}{cat.limit !== null ? ` (${cat.current}/${cat.limit})` : ""}{full ? " — limit doldu" : ""}
-                                                    </option>
-                                                )
-                                            })}
-                                        </select>
-                                        <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                    </div>
+                            <div className="pt-5">
+                                <label htmlFor="pf-subcategory" className="text-[12px] font-medium text-gray-700 block mb-1.5">
+                                    Kategori <span className="text-red-500">*</span>
+                                </label>
+                                <div className="relative w-full">
+                                    <select id="pf-subcategory" value={category?.id || ""} disabled={isEdit} onChange={e => selectSubcategory(e.target.value)}
+                                            className="w-full appearance-none min-h-[40px] px-3 pr-8 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 text-[13px] text-gray-900 rounded-md outline-none cursor-pointer focus:ring-2 focus:ring-purple-200 disabled:bg-gray-50 disabled:text-gray-500">
+                                        {subcategories.map(cat => (
+                                            <option key={cat.id} value={cat.id} disabled={cat.can_add === false && category?.id !== cat.id}>
+                                                {cat.label || cat.name}{cat.can_add === false && category?.id !== cat.id ? " — hak dolu" : ""}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
                         )}
 
                         {schema.length > 0 && (
-                            <div>
-                                {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed />
+                            <div className={wizardActive ? "" : "pt-1"}>
+                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id}
+                                                       useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed collapseOptional stickyNav
+                                                       hideNavOnLastStep jumpToStep={jumpTo} />
                             </div>
                         )}
 
                         <FormWidgets widgets={category.middle_widgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
 
-                        {/* Başlık/Açıklama — bilerek EN SONDA (kullanıcı isteği):
-                            eskiden sihirbazın ÜSTÜNDE, hep sabit görünüyordu;
-                            bespoke VehicleFormPage.jsx'teki eski akışta bu alanlar SON
-                            adımdaydı (bkz. o dosyanın "Adım 3: Fiyat & Yayın" notu) —
-                            burada da aynı desene dönüldü: sihirbazsız (tek sayfa)
-                            kategorilerde isLastWizardStep zaten hep true olduğu için
-                            sadece EN ALTA taşınmış olur, çok adımlı sihirbazlarda ise
-                            SADECE son adımda görünür.
-                            NOT (2026-08-14): burada eskiden sabit bir "FİYAT & KONUM"
-                            (Fiyat TL + İlçe) bölümü de vardı — Gökay'ın isteğiyle
-                            kaldırıldı, çünkü bu jenerik (dinamik şemalı) kategorilerde
-                            fiyat/konum zaten kategoriye özgü dinamik alanlarla (bkz.
-                            schema, DynamicCategoryFields) karşılanıyor, sabit alan
-                            gereksiz tekrar yaratıyordu. `form.price`/`form.district`
-                            state'te ve payload'da BİLEREK bırakıldı (geriye dönük
-                            uyumluluk — eski kayıtların değeri düzenlerken kaybolmasın),
-                            sadece giriş alanları kaldırıldı. */}
                         {isLastWizardStep && (
                             <>
-                                {/* Sabit Başlık & Açıklama bloğu KALDIRILDI (2026-08-14,
-                                    Gökay'ın ikinci isteği — "kaldır demiştim, dinamik olarak
-                                    adminden eklenebilsin", eski koşullu fallback YETERSİZ
-                                    bulundu). Artık BAŞLIK/AÇIKLAMA girişi SADECE admin bu
-                                    kategori formuna "Başlık & Açıklama" hazır modülünü (bkz.
-                                    admin fieldModules.js "title_description") eklediyse
-                                    mümkün — o zaman aynı alanlar DynamicCategoryFields
-                                    içinde, admin'in belirlediği konum/genişlikte GERÇEK form
-                                    elemanı olarak render edilir (bkz. yukarıdaki
-                                    mergedValues/mergedOnChange köprüsü). Admin modülü henüz
-                                    eklemediyse form.title/form.description boş kalır ve
-                                    validateAndSubmit aşağıdaki "Başlık boş bırakılamaz"
-                                    hatasını verir — kategori sahibi admin'den modülü eklemesini
-                                    istemeli (bilerek fallback YOK, kullanıcının isteği bu). */}
+                                <FormWidgets widgets={extraWidgets} categoryId={category.id} contextValues={{ portfolioMedia: portfolioMediaContext }} />
 
-                                {/* Geri + Portföye Ekle — Gökay'ın ekran görüntüsündeki
-                                    yerleşim (2026-08-14): iki buton yan yana, Geri sol/dar/
-                                    outline, kaydet sağ/geniş/yeşil — eskiden tek başına tam
-                                    genişlikte olan kaydet butonunun yanına eklendi. "Geri"
-                                    kategori listesine döner (navigate hedefi, başarılı
-                                    kayıttaki YÖNLENDİRMEYLE AYNI: /portfolio/:categorySlug) —
-                                    kaydedilmemiş değişiklik uyarısı YOK (bilerek basit
-                                    tutuldu, diğer sayfalarda da böyle bir onay yok). */}
+                                {/* "Mağaza konumu" modu satıcı (uzman) içindir; bireyselin mağazası yok —
+                                    yanıltıcı "mağaza konumunuz işaretli değil" uyarısı gösterilmez (2026-10-15). */}
+                                {!(category?.location_mode === "store" && !isAgent) && <ListingLocationField
+                                    mode={category?.location_mode}
+                                    value={form.lat != null ? { lat: form.lat, lng: form.lng } : null}
+                                    onChange={v => setForm(f => ({ ...f, lat: v?.lat ?? null, lng: v?.lng ?? null }))}
+                                    province={form.features?.il || form.features?.konum?.il}
+                                />}
+
+                                {/* Önizleme — ilan listede böyle görünür */}
+                                <div>
+                                    <p className="text-[12px] font-semibold text-gray-500 mb-2">İlanınız böyle görünecek</p>
+                                    <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-200">
+                                        <span className="w-16 h-16 rounded-md bg-gray-100 overflow-hidden flex items-center justify-center shrink-0">
+                                            {cover ? <img src={cover} alt="" className="w-full h-full object-cover" /> : <ImageIcon size={18} className="text-gray-300" />}
+                                        </span>
+                                        <span className="flex-1 min-w-0">
+                                            <span className="block text-[14px] font-semibold text-gray-900 truncate">{form.title || "Başlık"}</span>
+                                            <span className="block text-[13px] text-purple-700 font-semibold tabular-nums mt-0.5">{form.price ? `${Number(String(form.price).replace(/\D/g, "")).toLocaleString("tr-TR")} ₺` : "Fiyat girilmedi"}</span>
+                                            <span className="block text-[11.5px] text-gray-500">{category.name}</span>
+                                        </span>
+                                    </div>
+                                </div>
+
                                 <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
-                                    <button type="button" onClick={() => navigate(`/portfolio/${categorySlug}`)}
-                                            className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 px-5 py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
-                                        <ArrowLeft size={15} /> Geri
+                                    {/* Son adımda tek düğme satırı: Geri (önceki adım) | Yayınla */}
+                                    <button type="button" onClick={() => wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 ? setJumpTo({ step: wizardStepInfo.currentStep - 1 }) : navigate(`/portfolio/${categorySlug}`)}
+                                            className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-300 hover:border-gray-400 text-gray-700 px-5 min-h-[44px] rounded-lg text-[13px] font-semibold">
+                                        <ArrowLeft size={14} /> {wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 ? "Geri" : "Vazgeç"}
                                     </button>
                                     <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached || (hasEidsField && !isEdit && !eidsVerified)}
-                                            className="flex-1 flex items-center justify-center gap-2 bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white py-3.5 rounded text-xs font-bold uppercase tracking-wider transition-all shadow-sm">
+                                            className="flex-1 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white min-h-[44px] rounded-lg text-[13px] font-semibold shadow-sm">
                                         {saving
                                             ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
-                                            : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri Kaydet" : "Portföye Ekle"}</>}
+                                            : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri kaydet" : "İlanı yayınla"}</>}
                                     </button>
                                 </div>
+                                {hasEidsField && !isEdit && !eidsVerified && (
+                                    <p className="text-[11.5px] text-gray-500 -mt-2 text-center">Yayınlamak için EİDS kodunu doğrulayın.</p>
+                                )}
                             </>
                         )}
                     </div>
-                </>
-            }
-            right={
-                category.right_widgets?.length > 0 &&
-                <FormWidgets
-                    widgets={category.right_widgets}
-                    categoryId={category.id}
-                    contextValues={{
-                        // bkz. GenericDemandPage.jsx'teki AYNI dönüşüm notu —
-                        // "Kayıt Özeti" + "Form Tamamlanma Oranı" paneli artık
-                        // form_progress_summary hazır widget'ı, contextValues
-                        // ile besleniyor.
-                        portfolioMedia: portfolioMediaContext,
-                        summaryTitle: "Kayıt Özeti",
-                        summary: (
-                            <>
-                                <p className="text-xs font-bold text-purple-950 truncate">{form.title || `${category.name} Kaydı`}</p>
-                                <p className="text-[10px] text-purple-700 font-medium">
-                                    {form.price ? `Fiyat: ${Number(form.price).toLocaleString("tr-TR")} ₺` : "Fiyat belirtilmedi"}
-                                </p>
-                                {visibleStatSchema.length > 0 && (
-                                    <p className="text-[10px] text-purple-700 font-medium">{filledDynamicCount}/{visibleStatSchema.length} özellik dolduruldu</p>
-                                )}
-                            </>
-                        ),
-                        checks: [
-                            { ok: !!form.title.trim(), label: "Başlık girildi", warn: "Başlık girilmedi" },
-                            ...visibleStatSchema.filter(sf => sf.required).map(sf => ({
-                                ok: dynamicFieldHasValue(sf, mergedValues[sf.key]),
-                                label: `${sf.label} dolduruldu`,
-                                warn: `${sf.label} dolduruldu`,
-                            })),
-                        ],
-                    }}
-                />
-            }
-        />
+                </section>
+            </main>
+            <Footer />
+        </div>
     )
 }

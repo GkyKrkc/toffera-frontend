@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from "react"
 import api from "@/lib/axios"
+import { clearDemandDraft } from "@/lib/demandDraft"
 
 const AuthContext = createContext(null)
 
@@ -61,6 +62,8 @@ export function AuthProvider({ children }) {
     try { await api.post("/logout") } catch {}
     localStorage.removeItem("token")
     localStorage.removeItem("user")
+    // Yarım kalan talep taslağı da silinir — ortak bilgisayarda sonraki kişi görmesin.
+    clearDemandDraft()
     delete api.defaults.headers.common["Authorization"]
     setUser(null)
   }
@@ -81,6 +84,12 @@ export function AuthProvider({ children }) {
   const roles           = extractRoles(user)
   const isAuthenticated = !!user
   const isAgent         = roles.includes("agent")
+  // 2026-10-01: satıcı arayüzü (portföy, teklif) ROL yerine GERÇEK yetkiye
+  // bağlı — bireysel hesaplar da admin'in grup ayarına göre portföy girip
+  // teklif verebiliyor (backend /me → capabilities, CategoryAccessService).
+  // Ticari (agent) hesaplar onay bekliyorsa yine kapalı (needsAgentApproval).
+  const canSell         = isAgent || !!user?.capabilities?.can_add_portfolio
+  const canOffer        = isAgent || !!user?.capabilities?.can_offer
   const isBuyer         = roles.includes("buyer")
   const isAdmin         = roles.includes("admin")
   const isPending       = user?.status === "pending"
@@ -101,7 +110,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user, loading, login, logout, refreshUser,
-      isAuthenticated, isAgent, isBuyer, isAdmin, isPending, isProfileComplete,
+      isAuthenticated, isAgent, isBuyer, isAdmin, isPending, isProfileComplete, canSell, canOffer,
       needsAgentApproval,
       roles,
     }}>

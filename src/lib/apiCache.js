@@ -50,3 +50,6 @@ function makeCachedFetcher(url) {
 
 export const getCategories = makeCachedFetcher("/categories")
 export const getCompanyInfo = makeCachedFetcher("/company-info")
+// 2026-10-07: genel site ayarları (tanıtım turu, sloganlar) — Header her
+// sayfada slogan şeridi için okuyor, istek başına tek çağrı.
+export const getSiteSettings = makeCachedFetcher("/site-settings")

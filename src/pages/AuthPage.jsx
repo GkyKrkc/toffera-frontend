@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from "react"
+import { PhoneInput, validatePhone, formatPersonName } from "@/components/forms/PersonFields.jsx"
 import { useNavigate, useLocation } from "react-router-dom"
 import {
     User, Phone, Lock, Mail, Eye, EyeOff, CheckCircle,
     ChevronRight, ChevronLeft, RefreshCw, AlertCircle,
+    FileText, BadgeCheck, ShieldCheck, Tag,
 } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
@@ -12,6 +14,7 @@ import Footer from "@/components/layout/Footer"
 import api from "@/lib/axios"
 import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
 import ForgotPasswordModal from "@/components/auth/ForgotPasswordModal.jsx"
+import { demandDraftPath } from "@/lib/demandDraft"
 
 const LOGIN_TABS = ["SMS ile Giriş", "Şifre ile Giriş"]
 // 2026-08-18 (Gökay): Adres/Hesap Türü/Belgeler adımları kayıt formunun
@@ -57,61 +60,8 @@ function clearRegFlow() {
     }
 }
 
-function validatePhone(val) {
-    if (!val) return "Telefon numarası zorunludur."
-    if (!val.startsWith("5")) return "Telefon numarası 5 ile başlamalıdır."
-    if (val.length !== 10) return "Telefon numarası 10 haneli olmalıdır."
-    return null
-}
-
-// ── Telefon Input (her iki taraf da kullanır) ──────────────────
-function PhoneInput({ value, onChange, error, id }) {
-    const handleChange = (e) => {
-        const digits = e.target.value.replace(/\D/g, "")
-        if (digits.startsWith("0")) return
-        if (digits.length <= 10) onChange(digits)
-    }
-
-    const isValid  = value.length === 10 && value.startsWith("5")
-    const showHint = value.length > 0 && !isValid
-
-    return (
-        <div className="flex flex-col gap-1.5">
-            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Telefon Numarası</label>
-            <div className="relative flex items-center">
-                <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
-                    <Phone size={13} className="text-gray-400" />
-                    <span className="text-xs font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
-                </div>
-                <input
-                    id={id}
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="5XX XXX XX XX"
-                    value={value}
-                    onChange={handleChange}
-                    className={`w-full pl-16 pr-10 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none transition-all focus:bg-white focus:ring-1 ${
-                        error ? "border-red-300 focus:ring-red-400 focus:border-red-400" :
-                            isValid ? "border-emerald-300 focus:ring-emerald-400 bg-emerald-50/30" :
-                                "border-gray-200 hover:border-gray-300 focus:ring-purple-400 focus:border-purple-400"
-                    }`}
-                />
-                {isValid && <CheckCircle size={14} className="absolute right-3 text-emerald-500 pointer-events-none" />}
-            </div>
-
-            {error ? (
-                <p className="text-[10px] font-bold text-red-500 flex items-center gap-1"><AlertCircle size={11} /> {error}</p>
-            ) : showHint ? (
-                <p className="text-[10px] font-bold text-amber-600 flex items-center gap-1">
-                    <AlertCircle size={11} />
-                    {!value.startsWith("5") ? "Telefon numarası 5 ile başlamalıdır" : "Telefon numarası 10 haneli olmalıdır"}
-                </p>
-            ) : (
-                <p className="text-[10px] text-gray-400 font-medium">Başındaki 0'ı yazmadan girin (örn: 532 123 45 67)</p>
-            )}
-        </div>
-    )
-}
+// Telefon alanı ve kuralı ortak bileşende (reklam formu da aynısını kullanıyor) —
+// bkz. components/forms/PersonFields.jsx.
 
 // ── Adım göstergesi (sadece kayıt tarafı) ───────────────────────
 function StepBar({ current, steps }) {
@@ -119,7 +69,7 @@ function StepBar({ current, steps }) {
         <div className="flex items-center mb-5">
             {steps.map((label, i) => (
                 <div key={i} className="flex items-center flex-1 last:flex-none">
-                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 transition-all ${
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold flex-shrink-0 transition-all ${
                         i < current ? "bg-green-100 text-green-800" :
                             i === current ? "bg-purple-600 text-white ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
@@ -148,7 +98,7 @@ function LegalConsentCheckboxes({
                 <input type="checkbox" checked={kvkkOnay}
                        onChange={e => setKvkkOnay(e.target.checked)}
                        className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                <span className="text-[12px] text-gray-600 leading-relaxed">
                     <button type="button" onClick={() => onOpenModal("user_agreement")}
                             className="text-purple-700 font-bold hover:underline">Kullanıcı Sözleşmesi</button>
                     {" "}ve{" "}
@@ -157,13 +107,13 @@ function LegalConsentCheckboxes({
                     'ni okudum, kabul ediyorum. <span className="text-red-500">*</span>
                 </span>
             </label>
-            {kvkkError && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1 pl-5"><AlertCircle size={11}/>{kvkkError}</p>}
+            {kvkkError && <p className="text-[12px] font-medium text-red-600 flex items-center gap-1 pl-5"><AlertCircle size={11}/>{kvkkError}</p>}
 
             <label className="flex items-start gap-2 cursor-pointer">
                 <input type="checkbox" checked={acikRizaOnay}
                        onChange={e => setAcikRizaOnay(e.target.checked)}
                        className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                <span className="text-[12px] text-gray-600 leading-relaxed">
                     <button type="button" onClick={() => onOpenModal("explicit_consent")}
                             className="text-purple-700 font-bold hover:underline">Açık Rıza Metni</button>
                     'ni okudum, kabul ediyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
@@ -174,7 +124,7 @@ function LegalConsentCheckboxes({
                 <input type="checkbox" checked={ticariIletiOnay}
                        onChange={e => setTicariIletiOnay(e.target.checked)}
                        className="mt-0.5 w-3.5 h-3.5 accent-purple-600 flex-shrink-0" />
-                <span className="text-[10px] text-gray-500 font-medium leading-relaxed">
+                <span className="text-[12px] text-gray-600 leading-relaxed">
                     Kampanya, indirim ve duyurulardan{" "}
                     <button type="button" onClick={() => onOpenModal("commercial_electronic_message")}
                             className="text-purple-700 font-bold hover:underline">ticari elektronik ileti</button>
@@ -188,25 +138,94 @@ function LegalConsentCheckboxes({
 // ── "veya" ayracı + Google butonunun render edileceği boş konteyner ────
 // Gerçek buton, GSI script'i yüklendikten sonra bir useEffect ile bu id'li
 // div'in içine render ediliyor (bkz. AuthPage içindeki GSI init effect'i).
-function GoogleDivider({ containerId }) {
+// ── Sosyal giriş seçenekleri (2026-10-01, Gökay: "Google, e-Devlet, Apple
+// ile giriş seçenekleri olsun, butonlar daha profesyonel görünsün").
+// Google: resmi GSI butonu (id_token akışı, bkz. GoogleAuthController) —
+// diğer butonlar onunla aynı boy/çerçevede (40 px, #dadce0, 4 px köşe).
+// Apple: VITE_APPLE_CLIENT_ID tanımlı değilse "Yakında" (Apple Developer
+// hesabı + Services ID gerekiyor). e-Devlet: Kapı kimlik doğrulama hizmeti
+// kurumsal başvuru/onay gerektiriyor — onaya kadar "Yakında".
+// Çalışmayan bir butonu çalışıyormuş gibi göstermemek için pasif + etiketli.
+const APPLE_ENABLED = !!import.meta.env.VITE_APPLE_CLIENT_ID
+
+function AppleLogo() {
     return (
-        <div className="mb-5">
-            <div id={containerId} className="w-full flex justify-center [&>div]:w-full" />
-            <div className="flex items-center gap-3 mt-4">
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+            <path d="M16.37 12.64c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.66zM14.1 5.88c.63-.77 1.06-1.83.94-2.89-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.05-.52 2.69-1.28z" />
+        </svg>
+    )
+}
+
+function EdevletLogo() {
+    return (
+        <span aria-hidden="true" className="w-[18px] h-[18px] rounded-[4px] bg-[#e30a17] text-white text-[11px] font-bold leading-none flex items-center justify-center">e</span>
+    )
+}
+
+function GoogleLogo() {
+    return (
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+    )
+}
+
+// Tek satırda üçlü sosyal giriş (Google · Apple · e-Devlet).
+function SocialButton({ icon, label, soon, onClick, disabled, ariaLabel }) {
+    const off = soon || disabled
+    return (
+        <button type="button" onClick={off ? undefined : onClick} disabled={off} aria-label={ariaLabel || label}
+                title={soon ? `${label} ile giriş yakında aktif olacak` : ariaLabel}
+                className="relative w-full h-11 flex items-center justify-center gap-1.5 sm:gap-2 px-1 sm:px-2 bg-white border border-[#dadce0] rounded-lg text-[13px] sm:text-[14px] font-medium text-[#3c4043] transition-colors hover:bg-[#f8faff] hover:border-[#c6d4f5] focus-visible:outline-2 focus-visible:outline-purple-600 disabled:hover:bg-white disabled:hover:border-[#dadce0] disabled:cursor-not-allowed">
+            <span className={`flex items-center ${off ? "opacity-50" : ""}`}>{icon}</span>
+            <span className={`truncate ${off ? "text-gray-400" : ""}`}>{label}</span>
+            {soon && <span className="absolute -top-2 right-1.5 text-[12px] font-semibold text-gray-600 bg-gray-100 border border-white rounded px-1.5 leading-4">Yakında</span>}
+        </button>
+    )
+}
+
+function GoogleDivider({ mode = "login", googleReady, onGoogle }) {
+    return (
+        <div className="mt-6">
+            <div className="flex items-center gap-3 mb-4">
                 <div className="flex-1 h-px bg-gray-200" />
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">veya</span>
+                <span className="text-[12px] text-gray-500">{mode === "register" ? "veya şununla kaydolun" : "veya şununla devam edin"}</span>
                 <div className="flex-1 h-px bg-gray-200" />
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+                <SocialButton icon={<GoogleLogo />} label="Google" onClick={onGoogle} disabled={!googleReady}
+                              ariaLabel={mode === "register" ? "Google ile kaydol" : "Google ile devam et"} />
+                <SocialButton icon={<AppleLogo />} label="Apple" soon={!APPLE_ENABLED}
+                              ariaLabel={mode === "register" ? "Apple ile kaydol" : "Apple ile devam et"} />
+                <SocialButton icon={<EdevletLogo />} label="e-Devlet" soon ariaLabel="e-Devlet ile giriş yap" />
             </div>
         </div>
     )
 }
+
+const AUTH_BENEFITS = [
+    { Icon: FileText, title: "Ücretsiz talep oluşturun", text: "Aradığınız aracı ya da evi anlatın; ilan aramakla vakit kaybetmeyin." },
+    { Icon: BadgeCheck, title: "Onaylı satıcılardan teklif", text: "Kimliği ve yetki belgesi doğrulanmış galeri ve emlakçılar size teklif gönderir." },
+    { Icon: Tag, title: "Bireysel olarak da satın", text: "Size ait vasıta, emlak, elektronik gibi ürünleri sınırlı sayıda portföye ekleyip taleplere bireysel teklif verebilirsiniz." },
+    { Icon: EyeOff, title: "İletişim bilgileriniz gizli", text: "Bir teklifi kabul edene kadar telefonunuz kimseyle paylaşılmaz." },
+]
 
 export default function AuthPage() {
     const { login } = useAuth()
     const toast      = useToast()
     const navigate    = useNavigate()
     const location    = useLocation()
-    usePageTitle(location.pathname === "/register" ? "Üye Ol" : "Giriş Yap")
+    const mode = location.pathname === "/register" ? "register" : "login"
+    const googleClientRef = useRef(null)
+    const [googleReady, setGoogleReady] = useState(false)
+    const startGoogle = () => googleClientRef.current?.requestAccessToken({ prompt: "select_account" })
+    // Token client bir kez kuruluyor; geri çağırma her zaman GÜNCEL işleyiciyi
+    // (form/onay durumunu okuyan) çağırsın diye ref üzerinden.
+    const googleHandlerRef = useRef(null)
+    usePageTitle(mode === "register" ? "Üye Ol" : "Giriş Yap")
 
     // ═══════════════════════════════════════════════════════════
     // SOL TARAF — GİRİŞ YAP
@@ -234,10 +253,13 @@ export default function AuthPage() {
     // RequireAuth ile korunan bir sayfadan buraya yönlendirildiyse
     // (bkz. components/auth/RequireAuth.jsx), girişten sonra kaldığı
     // yere geri döner; aksi halde ana sayfaya gider.
+    // 2026-10-07: geldiği bir sayfa yoksa (ör. üst menüden "Giriş") ama yarım
+    // kalan bir talep taslağı varsa (bkz. lib/demandDraft.js) o talep formuna
+    // gider — orada "devam etmek ister misiniz?" kartı çıkar.
     const goHomeAfterLogin = () => {
         toast({ message: "Giriş başarılı. Hoş geldiniz!" })
         const from = location.state?.from
-        navigate(from ? `${from.pathname}${from.search || ""}` : "/", { replace: true })
+        navigate(from ? `${from.pathname}${from.search || ""}` : (demandDraftPath() || "/"), { replace: true })
     }
 
     // Girişten (veya OTP doğrulamadan) sonra nereye gidileceğine karar
@@ -442,10 +464,11 @@ export default function AuthPage() {
     // döner: 'login' (mevcut, tamamlanmış hesap — direkt giriş), 'needs_phone'
     // (yeni/telefon eksik — reg akışına ad+email hazır şekilde gir),
     // 'needs_otp' (telefon var ama doğrulanmamış — OTP ekranına atla).
-    const handleGoogleAuth = async (credential) => {
+    // body: { credential } (GSI id_token) ya da { access_token } (OAuth2 token client)
+    const handleGoogleAuth = async (body) => {
         setRegErrors({}); setRegLoading(true)
         try {
-            const res = await api.post("/auth/google", { credential })
+            const res = await api.post("/auth/google", typeof body === "string" ? { credential: body } : body)
 
             if (res.data.status === "login") {
                 login(res.data.token, res.data.user)
@@ -481,6 +504,8 @@ export default function AuthPage() {
     // Google akışında Bilgiler adımının gönderimi — ad/email zaten
     // Google'dan geldi (regForm.name/email), burada sadece telefon +
     // yasal onay backend'e gidiyor (ad da değiştirilmişse birlikte).
+    googleHandlerRef.current = handleGoogleAuth
+
     const handleGoogleSetPhone = async () => {
         setRegErrors({})
         const phoneErr = validatePhone(regForm.phone)
@@ -548,15 +573,23 @@ export default function AuthPage() {
         const tryInit = () => {
             if (cancelled) return
             attempts++
-            if (window.google?.accounts?.id) {
-                window.google.accounts.id.initialize({
+            if (window.google?.accounts?.oauth2) {
+                // 2026-10-01: Google, Apple, e-Devlet tek satırda üçlü — GSI'nin
+                // hazır butonu en az 200 px çizildiği ve stili değiştirilemediği
+                // için kendi butonumuz + resmi OAuth2 token client (Google'ın
+                // özel buton için önerdiği akış). Backend erişim anahtarını
+                // aud = client_id kontrolüyle doğruluyor (GoogleAuthController).
+                googleClientRef.current = window.google.accounts.oauth2.initTokenClient({
                     client_id: clientId,
-                    callback: (resp) => handleGoogleAuth(resp.credential),
+                    scope: "openid email profile",
+                    callback: (resp) => {
+                        if (resp?.access_token) googleHandlerRef.current?.({ access_token: resp.access_token })
+                    },
+                    error_callback: (err) => {
+                        if (err?.type !== "popup_closed") toast({ message: "Google ile giriş başlatılamadı.", type: "error" })
+                    },
                 })
-                const loginEl = document.getElementById("google-btn-login")
-                const regEl   = document.getElementById("google-btn-register")
-                if (loginEl) window.google.accounts.id.renderButton(loginEl, { theme: "outline", size: "large", width: 280, text: "continue_with", locale: "tr" })
-                if (regEl)   window.google.accounts.id.renderButton(regEl,   { theme: "outline", size: "large", width: 280, text: "signup_with",   locale: "tr" })
+                setGoogleReady(true)
             } else if (attempts < 25) {
                 setTimeout(tryInit, 200)
             }
@@ -565,7 +598,7 @@ export default function AuthPage() {
 
         return () => { cancelled = true }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [loginStep, regStep, regGoogleFlow])
+    }, [])
 
     // ═══════════════════════════════════════════════════════════
     // RENDER — 12 kolonlu grid, 6/6 sol-sağ, tek gövde
@@ -574,36 +607,80 @@ export default function AuthPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8 lg:py-10 flex items-center justify-center">
-                <div className="w-full bg-white rounded-sm shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 border border-gray-200 relative">
+            {/* 2026-10-01, Gökay: "login ve register kısımlarını tasarıma uygun hale
+                getir" — giriş ve kayıt eskiden aynı sayfada yan yana duruyordu (/login
+                ve /register aynı görüntü; mobilde "Üye Ol"a gelen kişi önce giriş
+                formunu geçmek zorundaydı). Artık tek kart + adresle senkron sekmeler,
+                masaüstünde solda tanıtım paneli. Form mantığı aynen korunuyor. */}
+            <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8 lg:py-10">
+                <div className="w-full bg-white rounded-xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
 
-                    {/* ═══════════ SOL: GİRİŞ YAP (col-span-6) ═══════════ */}
-                    <div className="lg:col-span-6 flex flex-col bg-white z-10">
-                        <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-white">
-                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
-                                <Lock className="w-5 h-5 text-purple-600" /> Tekrar Hoş Geldiniz!
-                            </h1>
-                            <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                                TeklifMeydanı hesabınıza giriş yapın
-                            </p>
+                    {/* Arka plan: ev maketi + anahtar fotoğrafı (Unsplash Lisansı — ticari
+                        kullanım serbest, atıf gerekmiyor; public/images/auth-panel.*).
+                        Üstte marka moru koyulaştırma: yazı okunur, fotoğraf altta görünür. */}
+                    <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden flex-col justify-between text-white p-10 bg-indigo-950">
+                        <picture className="absolute inset-0">
+                            <source srcSet="/images/auth-panel.webp" type="image/webp" />
+                            <img src="/images/auth-panel.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                                 className="absolute inset-0 w-full h-full object-cover" />
+                        </picture>
+                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-indigo-950/95 via-purple-950/80 to-purple-900/35" />
+                        <div className="relative">
+                            <p className="text-[13px] font-medium text-white/80">Teklif Meydanı</p>
+                            <h2 className="text-[26px] font-semibold leading-snug mt-2">
+                                Ne aradığınızı yazın,<br />satıcılar size teklif getirsin.
+                            </h2>
+                            <ul className="mt-8 space-y-4 [text-shadow:0_1px_2px_rgba(0,0,0,0.35)]">
+                                {AUTH_BENEFITS.map(b => (
+                                    <li key={b.title} className="flex gap-3">
+                                        <span className="w-9 h-9 rounded-lg bg-white/15 backdrop-blur-sm ring-1 ring-white/20 flex items-center justify-center shrink-0"><b.Icon size={18} aria-hidden="true" /></span>
+                                        <span>
+                                            <span className="block text-[14px] font-semibold">{b.title}</span>
+                                            <span className="block text-[13px] text-white/80 leading-relaxed mt-0.5">{b.text}</span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                        <div className="p-6 sm:p-8 flex-1">
-                            <div className="max-w-sm mx-auto w-full">
+                        <p className="relative text-[12px] text-white/75 flex items-center gap-2 mt-10">
+                            <ShieldCheck size={15} aria-hidden="true" /> Bilgileriniz KVKK kapsamında korunur.
+                        </p>
+                    </aside>
 
+                    <section className="lg:col-span-7 px-5 py-8 sm:px-10 sm:py-10">
+                        {/* 400 px: Google'ın resmi butonunun en fazla genişliği — tüm alanlar aynı hizada. */}
+                        <div className="max-w-[400px] mx-auto w-full">
+                            <h1 className="text-[22px] font-semibold text-gray-900">
+                                {mode === "login" ? "Tekrar hoş geldiniz" : "Ücretsiz üye olun"}
+                            </h1>
+                            <p className="text-[13px] text-gray-500 mt-1">
+                                {mode === "login" ? "Teklif Meydanı hesabınıza giriş yapın." : "Bir dakikada hesabınızı oluşturun; talep oluşturmak ücretsiz."}
+                            </p>
+
+                            <div role="tablist" aria-label="Giriş veya kayıt" className="grid grid-cols-2 border-b border-gray-200 mt-6 mb-6">
+                                {[["login", "Giriş Yap", "/login"], ["register", "Üye Ol", "/register"]].map(([key, label, path]) => (
+                                    <button key={key} type="button" role="tab" aria-selected={mode === key}
+                                            onClick={() => navigate(path, { replace: true, state: location.state })}
+                                            className={`min-h-[44px] -mb-px border-b-2 text-[14px] font-semibold transition-colors ${mode === key ? "border-purple-700 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"}`}>
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {mode === "login" && (
+                                <div role="tabpanel" aria-label="Giriş Yap">
                             {/* Tabs */}
-                            <div className="flex bg-gray-50 border border-gray-200 rounded p-1 mb-6">
+                            <div className="flex bg-gray-100 rounded-lg p-1 mb-6">
                                 {LOGIN_TABS.map((t, i) => (
                                     <button key={i} onClick={() => { setLoginTab(i); setLoginStep(0); setLoginErrors({}) }}
-                                            className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-wider rounded transition-all ${
-                                                loginTab === i ? "bg-purple-700 text-white shadow-sm" : "text-gray-500 hover:text-gray-700"
+                                            className={`flex-1 min-h-[36px] text-[13px] font-medium rounded-md transition-colors ${
+                                                loginTab === i ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800"
                                             }`}>
                                         {t}
                                     </button>
                                 ))}
                             </div>
 
-                            {loginStep === 0 && <GoogleDivider containerId="google-btn-login" />}
 
                             {/* ── Şifre ile giriş ────────────────────────────── */}
                             {loginTab === 1 && (
@@ -611,9 +688,9 @@ export default function AuthPage() {
                                     <PhoneInput value={loginPassPhone} onChange={setLoginPassPhone} error={loginErrors.phone?.[0]} id="pass-phone" />
                                     <div className="flex flex-col gap-1.5">
                                         <div className="flex justify-between items-center">
-                                            <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre</label>
+                                            <label className="text-[12px] font-medium text-gray-700">Şifre</label>
                                             <button type="button" onClick={() => setShowForgotPassword(true)}
-                                                    className="text-[10px] font-bold text-purple-600 hover:text-purple-800 transition-colors uppercase tracking-wider">Şifremi Unuttum</button>
+                                                    className="text-[12px] font-medium text-purple-700 hover:text-purple-900 transition-colors">Şifremi Unuttum</button>
                                         </div>
                                         <div className="relative">
                                             <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -625,17 +702,17 @@ export default function AuthPage() {
                                                 value={loginPassword}
                                                 onChange={e => setLoginPassword(e.target.value)}
                                                 onKeyDown={e => e.key === "Enter" && handlePasswordLogin()}
-                                                className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                                             />
                                             <button type="button" onClick={() => setLoginShowPass(v => !v)}
                                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                                                 {loginShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                             </button>
                                         </div>
-                                        {loginErrors.password && <p className="text-[10px] font-bold text-red-500">{loginErrors.password[0]}</p>}
+                                        {loginErrors.password && <p className="text-[12px] font-medium text-red-600">{loginErrors.password[0]}</p>}
                                     </div>
                                     <button onClick={handlePasswordLogin} disabled={loginLoading}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
                                 </div>
@@ -646,7 +723,7 @@ export default function AuthPage() {
                                 <div className="flex flex-col gap-4">
                                     <PhoneInput value={loginPhone} onChange={setLoginPhone} error={loginErrors.phone?.[0]} id="sms-phone" />
                                     <button onClick={sendLoginOtp} disabled={loginLoading || loginPhone.length !== 10 || !loginPhone.startsWith("5")}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                                     </button>
                                 </div>
@@ -667,70 +744,45 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleLoginOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleLoginOtpKeyDown(i, e)}
-                                                   className="w-10 h-11 text-center text-lg font-extrabold text-gray-800 bg-gray-50 border border-gray-200 rounded focus:bg-white focus:border-purple-400 focus:ring-1 focus:ring-purple-400 outline-none transition-all"
+                                                   className="w-11 h-12 text-center text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
                                             />
                                         ))}
                                     </div>
                                     {loginDebugOtp && (
                                         <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
                                             <span className="text-amber-600 text-xs">🔧</span>
-                                            <p className="text-[10px] text-amber-700 font-medium">
+                                            <p className="text-[12px] text-amber-700">
                                                 <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{loginDebugOtp}</code>
                                             </p>
                                         </div>
                                     )}
-                                    {loginErrors.otp && <p className="text-[10px] font-bold text-red-500 text-center">{loginErrors.otp[0]}</p>}
+                                    {loginErrors.otp && <p className="text-[12px] font-medium text-red-600 text-center">{loginErrors.otp[0]}</p>}
                                     <button onClick={verifyLoginOtp} disabled={loginLoading || loginOtp.some(d => !d)}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
-                                    <div className="flex items-center justify-between text-[10px] font-bold">
-                                        <button onClick={() => setLoginStep(0)} className="text-gray-500 hover:text-gray-700 uppercase tracking-wider">← Geri</button>
+                                    <div className="flex items-center justify-between text-[12px] font-medium">
+                                        <button onClick={() => setLoginStep(0)} className="text-gray-600 hover:text-gray-900">← Geri</button>
                                         <button onClick={sendLoginOtp} disabled={loginCountdown > 0}
-                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40 uppercase tracking-wider">
+                                                className="flex items-center gap-1 text-gray-600 hover:text-purple-700 disabled:opacity-40">
                                             <RefreshCw size={12} /> {loginCountdown > 0 ? `${loginCountdown}s` : "Yeni kod gönder"}
                                         </button>
                                     </div>
                                 </div>
                             )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* ═══════════ AYIRICI ═══════════ */}
-                    <div className="hidden lg:block w-px bg-gray-200 absolute left-1/2 top-0 bottom-0 -translate-x-1/2 z-20" />
-                    <div className="lg:hidden w-full h-px bg-gray-100 flex items-center justify-center relative">
-                        <span className="bg-white px-4 text-[9px] font-bold uppercase tracking-widest text-gray-400 absolute z-10 rounded border border-gray-200 py-1">VEYA</span>
-                    </div>
-
-                    {/* ═══════════ SAĞ: HESAP OLUŞTUR (col-span-6) ═══════════ */}
-                    <div className="lg:col-span-6 flex flex-col bg-gray-50/50 z-10 relative overflow-hidden">
-                        <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-gray-50/50">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <div>
-                                    <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
-                                        <User className="w-5 h-5 text-purple-600" /> Hemen Üye Ol
-                                    </h1>
-                                    <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
-                                        Saniyeler içinde ücretsiz üye olun
-                                    </p>
+                            {/* Sosyal giriş — ana butonun ALTINDA (2026-10-01, Gökay) */}
+                            {loginStep === 0 && <GoogleDivider mode="login" googleReady={googleReady} onGoogle={startGoogle} />}
                                 </div>
-                                <span className="self-start sm:self-center text-[9px] font-bold uppercase tracking-wider px-3 py-1.5 rounded border bg-purple-50 text-purple-700 border-purple-200 flex-shrink-0">
-                                    Adım {regStep + 1}/{REG_STEPS.length}
-                                </span>
-                            </div>
-                        </div>
-                        <div className="p-6 sm:p-8 flex-1">
-                        <div className="max-w-sm mx-auto w-full relative">
+                            )}
 
+                            {mode === "register" && (
+                                <div role="tabpanel" aria-label="Üye Ol">
                             <StepBar current={regStep} steps={REG_STEPS} />
 
                             {/* ── ADIM 1: Bilgiler (manuel + Google birleşik) ── */}
                             {regStep === 0 && (
                                 <div className="flex flex-col gap-3.5">
-                                    {!regGoogleFlow && <GoogleDivider containerId="google-btn-register" />}
 
                                     {regGoogleFlow && (
                                         <div className="flex items-center gap-2 px-3 py-2.5 bg-emerald-50 border border-emerald-200 rounded">
@@ -742,7 +794,7 @@ export default function AuthPage() {
                                     )}
 
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                        <label className="text-[12px] font-medium text-gray-700">
                                             Ad Soyad <span className="text-red-500">*</span>
                                         </label>
                                         <div className="relative">
@@ -752,24 +804,22 @@ export default function AuthPage() {
                                                 placeholder="Ahmet Yılmaz"
                                                 value={regForm.name}
                                                 onChange={e => {
-                                                    const val = e.target.value
-                                                        .split(" ")
-                                                        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-                                                        .join(" ")
+                                                    // Türkçe büyük/küçük harf ("ilker" → "İlker") — bkz. PersonFields.jsx
+                                                    const val = formatPersonName(e.target.value)
                                                     setRegForm(f => ({ ...f, name: val }))
                                                 }}
-                                                className={`w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border text-xs font-medium text-gray-700 rounded outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all ${
-                                                    regErrors.name ? "border-red-300" : "border-gray-200 hover:border-gray-300"
+                                                className={`w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border text-[14px] text-gray-900 placeholder:text-gray-400 rounded-lg outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors ${
+                                                    regErrors.name ? "border-red-400" : "border-gray-300 hover:border-gray-400"
                                                 }`}
                                             />
                                         </div>
-                                        {regErrors.name && <p className="text-[10px] font-bold text-red-500 flex items-center gap-1"><AlertCircle size={11}/>{regErrors.name[0]}</p>}
+                                        {regErrors.name && <p className="text-[12px] font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11}/>{regErrors.name[0]}</p>}
                                     </div>
 
                                     <PhoneInput value={regForm.phone} onChange={v => setRegForm(f => ({ ...f, phone: v }))} error={regErrors.phone?.[0]} id="reg-phone" />
 
                                     <div className="flex flex-col gap-1.5">
-                                        <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                                        <label className="text-[12px] font-medium text-gray-700">
                                             E-posta {!regGoogleFlow && <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>}
                                         </label>
                                         <div className="relative">
@@ -782,17 +832,17 @@ export default function AuthPage() {
                                                 value={regForm.email}
                                                 disabled={regGoogleFlow}
                                                 onChange={e => setRegForm(f => ({ ...f, email: e.target.value }))}
-                                                className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all disabled:opacity-70 disabled:hover:bg-gray-50"
+                                                className="w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors disabled:opacity-70 disabled:hover:bg-gray-50"
                                             />
                                         </div>
-                                        {regGoogleFlow && <p className="text-[10px] text-gray-400 font-medium">Google hesabınızdan doğrulanmış olarak alındı.</p>}
-                                        {regErrors.email && <p className="text-[10px] font-bold text-red-500">{regErrors.email[0]}</p>}
+                                        {regGoogleFlow && <p className="text-[12px] text-gray-500">Google hesabınızdan doğrulanmış olarak alındı.</p>}
+                                        {regErrors.email && <p className="text-[12px] font-medium text-red-600">{regErrors.email[0]}</p>}
                                     </div>
 
                                     {!regGoogleFlow && (
                                         <>
                                             <div className="flex flex-col gap-1.5">
-                                                <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
+                                                <label className="text-[12px] font-medium text-gray-700">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
                                                 <div className="relative">
                                                     <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                     <input
@@ -802,20 +852,20 @@ export default function AuthPage() {
                                                         placeholder="En az 6 karakter"
                                                         value={regForm.password}
                                                         onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
-                                                        className="w-full pl-9 pr-10 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                        className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                                                     />
                                                     <button type="button" onClick={() => setRegShowPass(v => !v)}
                                                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                                                         {regShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                                     </button>
                                                 </div>
-                                                <p className="text-[10px] text-gray-400 font-medium">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
-                                                {regErrors.password && <p className="text-[10px] font-bold text-red-500">{regErrors.password[0]}</p>}
+                                                <p className="text-[12px] text-gray-500">SMS ile de giriş yapabilirsiniz, şifre zorunlu değil.</p>
+                                                {regErrors.password && <p className="text-[12px] font-medium text-red-600">{regErrors.password[0]}</p>}
                                             </div>
 
                                             {regForm.password && (
                                                 <div className="flex flex-col gap-1.5">
-                                                    <label className="text-[9px] font-bold uppercase tracking-wider text-gray-500">Şifre Tekrar</label>
+                                                    <label className="text-[12px] font-medium text-gray-700">Şifre Tekrar</label>
                                                     <div className="relative">
                                                         <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                         <input
@@ -825,7 +875,7 @@ export default function AuthPage() {
                                                             placeholder="Şifrenizi tekrarlayın"
                                                             value={regForm.password_confirmation}
                                                             onChange={e => setRegForm(f => ({ ...f, password_confirmation: e.target.value }))}
-                                                            className="w-full pl-9 pr-4 py-2.5 bg-gray-50 hover:bg-white border border-gray-200 hover:border-gray-300 rounded text-xs font-medium text-gray-700 outline-none focus:bg-white focus:ring-1 focus:ring-purple-400 focus:border-purple-400 transition-all"
+                                                            className="w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                                                         />
                                                     </div>
                                                 </div>
@@ -845,13 +895,16 @@ export default function AuthPage() {
                                     />
 
                                     <button onClick={regGoogleFlow ? handleGoogleSetPhone : handleRegister} disabled={regLoading}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
 
+                                    {/* Sosyal kayıt — Devam Et butonunun ALTINDA */}
+                                    {!regGoogleFlow && <div className="-mt-1"><GoogleDivider mode="register" googleReady={googleReady} onGoogle={startGoogle} /></div>}
+
                                     {regGoogleFlow && (
                                         <button onClick={() => { setRegGoogleFlow(false); clearRegFlow() }}
-                                                className="text-[10px] font-bold text-gray-500 hover:text-gray-700 uppercase tracking-wider text-center">
+                                                className="text-[12px] font-medium text-gray-600 hover:text-gray-900 text-center">
                                             Farklı bir yöntemle kaydol
                                         </button>
                                     )}
@@ -877,39 +930,38 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleRegOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleRegOtpKeyDown(i, e)}
-                                                   className="w-10 h-11 text-center text-lg font-extrabold text-gray-800 bg-gray-50 border border-gray-200 rounded focus:bg-white focus:border-purple-400 focus:ring-1 focus:ring-purple-400 outline-none transition-all"
+                                                   className="w-11 h-12 text-center text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
                                             />
                                         ))}
                                     </div>
                                     {regDebugOtp && (
                                         <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
                                             <span className="text-amber-600 text-xs">🔧</span>
-                                            <p className="text-[10px] text-amber-700 font-medium">
+                                            <p className="text-[12px] text-amber-700">
                                                 <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{regDebugOtp}</code>
                                             </p>
                                         </div>
                                     )}
                                     <button onClick={verifyRegisterOtp} disabled={regLoading || regOtp.some(d => !d)}
-                                            className="w-full flex items-center justify-center gap-1.5 bg-gradient-to-r from-purple-700 to-indigo-600 hover:from-purple-800 hover:to-indigo-700 disabled:opacity-40 text-white px-5 py-2.5 rounded text-xs font-bold uppercase tracking-wider transition-all">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
                                         {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={14} />} Doğrula
                                     </button>
-                                    <div className="flex justify-between text-[10px] font-bold">
-                                        <button onClick={() => setRegStep(0)} className="text-gray-500 hover:text-gray-700 uppercase tracking-wider flex items-center gap-1">
+                                    <div className="flex justify-between text-[12px] font-medium">
+                                        <button onClick={() => setRegStep(0)} className="text-gray-600 hover:text-gray-900 flex items-center gap-1">
                                             <ChevronLeft size={12} /> Geri
                                         </button>
                                         <button onClick={resendRegisterOtp} disabled={regCountdown > 0}
-                                                className="flex items-center gap-1 text-gray-500 hover:text-purple-600 disabled:opacity-40 uppercase tracking-wider">
+                                                className="flex items-center gap-1 text-gray-600 hover:text-purple-700 disabled:opacity-40">
                                             <RefreshCw size={12} /> {regCountdown > 0 ? `${regCountdown}s` : "Yeni kod gönder"}
                                         </button>
                                     </div>
                                 </div>
                             )}
-
+                                </div>
+                            )}
                         </div>
-                        </div>
-                    </div>
-
+                    </section>
                 </div>
             </main>
 

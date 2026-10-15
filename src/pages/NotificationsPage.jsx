@@ -15,6 +15,7 @@ import {
 import {
     Bell, BellRing, Inbox, CheckCircle, XCircle, ShieldCheck, Target,
     Check, Trash2, ChevronRight, ChevronLeft, Loader2, CheckCheck,
+    Radar,
 } from "lucide-react"
 
 const TABS = [
@@ -31,6 +32,7 @@ const ICONS = {
     "x-circle":     { Icon: XCircle,     cls: "bg-red-50 text-red-600 border-red-100"         },
     "shield-check": { Icon: ShieldCheck, cls: "bg-blue-50 text-blue-600 border-blue-100"       },
     "target":       { Icon: Target,      cls: "bg-amber-50 text-amber-600 border-amber-100"   },
+    "radar":        { Icon: Radar,      cls: "bg-purple-50 text-purple-700 border-purple-100"   },
     "bell":         { Icon: Bell,        cls: "bg-gray-50 text-gray-500 border-gray-200"       },
 }
 
@@ -68,7 +70,7 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
                 <p className="text-[11px] text-gray-500 font-medium leading-relaxed mt-0.5 line-clamp-2">
                     {n.data?.message}
                 </p>
-                <p className="text-[9px] text-gray-400 font-bold uppercase tracking-wider mt-1.5">
+                <p className="text-[11px] text-gray-500 font-semibold mt-1.5">
                     {timeAgo(n.created_at)}
                 </p>
             </div>
@@ -185,7 +187,7 @@ export default function NotificationsPage() {
 
                     {meta.unread_count > 0 && (
                         <button onClick={markAllRead} disabled={busy}
-                                className="self-start flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 text-gray-600 rounded text-[10px] font-bold uppercase tracking-wider transition-all disabled:opacity-50">
+                                className="self-start flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 text-gray-600 rounded text-[12px] font-semibold transition-all disabled:opacity-50">
                             {busy ? <Loader2 size={12} className="animate-spin" /> : <CheckCheck size={13} />}
                             Tümünü Okundu İşaretle
                         </button>
@@ -196,7 +198,7 @@ export default function NotificationsPage() {
 
                     {/* Sol sidebar — Bildirimler / Okunmayan Bildirimler */}
                     <div className="md:col-span-1">
-                        <div className="bg-white rounded-sm border border-gray-200 shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                             {TABS.map(t => {
                                 const Icon = t.icon
                                 return (
@@ -210,7 +212,7 @@ export default function NotificationsPage() {
                                             <span className="text-xs font-bold">{t.label}</span>
                                         </span>
                                         {t.key === "unread" && meta.unread_count > 0 && (
-                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[10px] font-bold rounded-full flex-shrink-0">
+                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[12px] font-bold rounded-full flex-shrink-0">
                                                 {meta.unread_count > 99 ? "99+" : meta.unread_count}
                                             </span>
                                         )}
@@ -222,7 +224,7 @@ export default function NotificationsPage() {
 
                     {/* Sağ içerik */}
                     <div className="md:col-span-3">
-                        <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                        <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                             {loading ? (
                                 <div className="p-4 space-y-2">
                                     {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
@@ -232,10 +234,10 @@ export default function NotificationsPage() {
                                     <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-4 text-gray-300">
                                         <Bell size={24} />
                                     </div>
-                                    <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                    <p className="text-xs font-semibold text-gray-500">
                                         {tab === "unread" ? "Okunmamış Bildirim Yok" : "Bildirim Yok"}
                                     </p>
-                                    <p className="text-[10px] text-gray-400 font-medium mt-1">
+                                    <p className="text-[12px] text-gray-500 font-medium mt-1">
                                         Yeni teklif, eşleşme ve durum güncellemeleri burada görünecek.
                                     </p>
                                 </div>
@@ -253,14 +255,14 @@ export default function NotificationsPage() {
                             {!loading && meta.last_page > 1 && (
                                 <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50">
                                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={meta.current_page <= 1}
-                                            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                            className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                                         <ChevronLeft size={13} /> Önceki
                                     </button>
-                                    <span className="text-[10px] font-bold text-gray-400">
+                                    <span className="text-[12px] font-bold text-gray-500">
                                         Sayfa {meta.current_page} / {meta.last_page}
                                     </span>
                                     <button onClick={() => setPage(p => Math.min(meta.last_page, p + 1))} disabled={meta.current_page >= meta.last_page}
-                                            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                            className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                                         Sonraki <ChevronRight size={13} />
                                     </button>
                                 </div>

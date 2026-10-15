@@ -31,14 +31,14 @@ export default function CheckoutPage() {
             <main className={`max-w-[900px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
                 <Breadcrumb items={[{ label: "Abonelik & Kontör", to: returnTo || "/abonelik" }, { label: "Ödeme" }]} />
 
-                <div className="bg-white border border-gray-200 rounded-sm shadow-sm overflow-hidden">
+                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
                         <div className="flex items-center gap-2">
                             <ShieldCheck size={14} className="text-purple-600" />
                             <p className="text-xs font-bold text-gray-700">PayTR Güvenli Ödeme</p>
                         </div>
                         <Link to={returnTo || "/abonelik"}
-                              className="flex items-center gap-1 text-[10px] font-bold text-gray-400 hover:text-purple-700 transition-colors uppercase tracking-wider">
+                              className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 transition-colors">
                             <ArrowLeft size={11} /> Vazgeç
                         </Link>
                     </div>
@@ -52,7 +52,7 @@ export default function CheckoutPage() {
                     />
                 </div>
 
-                <p className="text-[10px] text-gray-400 font-medium text-center mt-3">
+                <p className="text-[12px] text-gray-500 font-medium text-center mt-3">
                     Ödeme tamamlanana kadar bu sayfayı kapatmayın.
                 </p>
             </main>

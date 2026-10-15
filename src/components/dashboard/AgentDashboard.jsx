@@ -27,9 +27,23 @@ const OFFER_STATUS = {
 }
 
 function OfferRow({ offer, onClick }) {
-    const status = offer.status === "accepted" && offer.sale_confirmed_at
-        ? { label: "Satış Tamamlandı", cls: "bg-green-100 text-green-800" }
-        : (OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-100 text-gray-500" })
+    // 2026-10-02: opsiyon/satış akışındaki sistem durumları satıcıya açıkça söylensin.
+    const REASON = {
+        sold_elsewhere:         { label: "Ürün başka alıcıya satıldı", cls: "bg-gray-100 text-gray-600" },
+        lost_to_accepted_offer: { label: "Başka teklif kabul edildi", cls: "bg-gray-100 text-gray-600" },
+        buyer_backed_out:       { label: "Alıcı ön anlaşmadan vazgeçti", cls: "bg-amber-50 text-amber-800" },
+        option_expired:         { label: "Opsiyon süresi doldu", cls: "bg-amber-50 text-amber-800" },
+    }
+    const onHold = offer.on_hold_since && (offer.status === "pending" || offer.status === "reviewing")
+    const status = onHold
+        ? { label: "Askıda · ürün başka talepte opsiyonlu", cls: "bg-amber-50 text-amber-800" }
+        : offer.status === "rejected" && REASON[offer.rejected_reason]
+            ? REASON[offer.rejected_reason]
+            : offer.status === "accepted" && offer.sale_confirmed_at
+                ? { label: "Satış Tamamlandı", cls: "bg-green-100 text-green-800" }
+                : offer.status === "accepted"
+                    ? { label: "Ön anlaşma (opsiyon)", cls: "bg-green-50 text-green-700" }
+                    : (OFFER_STATUS[offer.status] || { label: offer.status, cls: "bg-gray-100 text-gray-500" })
     const isWon  = offer.accepted_offer?.is_mine
     const isDone = offer.demand?.status === "completed"
 
@@ -57,14 +71,14 @@ function OfferRow({ offer, onClick }) {
                     <span className={`text-[14px] font-semibold block leading-none tabular-nums ${isWon ? "text-green-700" : "text-gray-900"}`}>
                         {Number(offer.price).toLocaleString("tr-TR")} ₺
                     </span>
-                    <span className="text-[10px] text-gray-500">Teklifiniz</span>
+                    <span className="text-[12px] text-gray-500">Teklifiniz</span>
                 </div>
                 {isDone && offer.accepted_offer && !isWon && (
                     <div className="text-right border-l border-gray-200 pl-3">
                         <span className="text-[14px] font-semibold block leading-none text-gray-900 tabular-nums">
                             {Number(offer.accepted_offer.price).toLocaleString("tr-TR")} ₺
                         </span>
-                        <span className="text-[10px] text-gray-500">Kabul edilen</span>
+                        <span className="text-[12px] text-gray-500">Kabul edilen</span>
                     </div>
                 )}
                 <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${badge.cls}`}
