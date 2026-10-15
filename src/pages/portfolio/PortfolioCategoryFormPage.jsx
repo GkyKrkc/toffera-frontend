@@ -64,6 +64,7 @@ import Footer from "@/components/layout/Footer"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import FormWidgets from "@/components/category/FormWidgets"
+import SelectionSummary, { useSelectionPrefill } from "@/components/category/SelectionSummary"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVisible, findCategoryBySlug, flattenCascadeFeatures, buildSmartTitle } from "@/components/category/DynamicCategoryFields"
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
@@ -354,6 +355,8 @@ export default function PortfolioCategoryFormPage() {
         })
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [category?.id, searchParams.toString()])
+    // Seçim ekranında cevaplanan alanlar formda tekrar sorulmaz (SelectionSummary).
+    const selection = useSelectionPrefill(category?.form_schema, searchParams, !isEdit && !!category)
 
     // bkz. dosya başı "Fotoğraf/Belge Galerisi" notu — sadece
     // portfolio_media_upload widget'ı eklenmişse (contextValues üzerinden)
@@ -584,7 +587,7 @@ export default function PortfolioCategoryFormPage() {
 
                         {schema.length > 0 && (
                             <div className={wizardActive ? "" : "pt-1"}>
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id}
+                                <DynamicCategoryFields header={selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id}
                                                        useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed collapseOptional stickyNav
                                                        hideNavOnLastStep jumpToStep={jumpTo} />
                             </div>

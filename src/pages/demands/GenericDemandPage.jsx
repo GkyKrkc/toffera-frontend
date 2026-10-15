@@ -31,6 +31,7 @@ import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import DemandSuccess from "@/pages/demands/_shared/DemandSuccess"
+import SelectionSummary, { useSelectionPrefill } from "@/components/category/SelectionSummary"
 import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, buildAutoTitleDescription, buildTitleFromTemplate, isFieldVisible } from "@/components/category/DynamicCategoryFields"
 import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
@@ -309,6 +310,8 @@ function GenericDemandPageInner() {
     // görmediği bir değer belirir (bkz. DynamicCategoryFields.jsx
     // isFieldVisible dokümanı).
     const visibleStatSchema = statSchema.filter(f => isFieldVisible(f, mergedValues))
+    // Seçim ekranında cevaplanan alanlar formda tekrar sorulmaz (2026-10-15, SelectionSummary).
+    const selection = useSelectionPrefill(schema, searchParams, !!category)
 
     // Talep başlığı/açıklaması artık seçilen form elemanlarına göre OTOMATİK
     // üretilir (bkz. DynamicCategoryFields.jsx buildAutoTitleDescription) —
@@ -581,7 +584,7 @@ function GenericDemandPageInner() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields schema={schema} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
+                                <DynamicCategoryFields header={selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
                             </div>
                         )}
 

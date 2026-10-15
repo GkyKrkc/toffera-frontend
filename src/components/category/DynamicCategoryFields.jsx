@@ -1846,7 +1846,7 @@ function FieldGroup({ fields, values, onChange, errors, formId, onAiGenerate, ge
     )
 }
 
-export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false, onAiGenerate = undefined, generatingAi = false, jumpToStep = null, collapseOptional = false, stickyNav = false, hideNavOnLastStep = false }) {
+export default function DynamicCategoryFields({ schema = [], values = {}, onChange, errors = {}, formId, useSteps = false, onStepChange, stepBarFullBleed = false, onAiGenerate = undefined, generatingAi = false, jumpToStep = null, collapseOptional = false, stickyNav = false, hideNavOnLastStep = false, header = null }) {
     const [currentStep, setCurrentStep] = useState(1)
     // "Sonraki"ye basılınca o adımdaki zorunlu alanlar doluysa geçilir,
     // değilse burada tutulan hata mesajları errors prop'uyla birleştirilip
@@ -1886,19 +1886,21 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
     // başlıksız — geriye dönük uyumluluk bilerek korunuyor.
     if (!hasNamedSections) {
         return (
+            <>{header && <div className="mb-4">{header}</div>}
             <div className={`grid grid-cols-1 sm:grid-cols-12 ${FIELD_GRID_GAP}`}>
                 {schema.filter(field => isFieldVisible(field, values)).map(field => (
                     <div key={field.key} className={COL_SPAN_CLASSES[fieldWidth(field)]} style={fieldContainerStyle(field)}>
                         {renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi)}
                     </div>
                 ))}
-            </div>
+            </div></>
         )
     }
 
     if (!isWizard) {
         return (
             <div className="flex flex-col gap-5">
+                {header}
                 {groups.map(({ section, fields }) => {
                     // Bölümün arkaplan rengi — aynı section'daki alanlardan
                     // İLKİNİN section_color'ı esas alınır (bkz. admin
@@ -1966,6 +1968,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
             <div className={stepBarFullBleed ? "-mx-6" : undefined}>
                 <StepBar groups={groups} safeStep={safeStep} onStepClick={goToStep} />
             </div>
+            {header}
 
             <div className={sectionColor ? "rounded-lg p-3 -m-3" : undefined} style={sectionColor ? { backgroundColor: sectionColor } : undefined}>
                 {collapseOptional ? (
