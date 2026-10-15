@@ -55,7 +55,7 @@
 // "Benzerini ekle" (aynı özelliklerle yeni form).
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from "react"
-import { Link, useParams, useNavigate, useLocation } from "react-router-dom"
+import { Link, useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom"
 import { Package, CheckCircle, Loader2, AlertCircle, ChevronDown, ArrowLeft, Image as ImageIcon, Sparkle, Copy, Plus } from "lucide-react"
 import api from "@/lib/axios"
 import { getCategories } from "@/lib/apiCache"
@@ -332,6 +332,28 @@ export default function PortfolioCategoryFormPage() {
     }, [location.key])
 
     const setFeature = (key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))
+
+    // Seçim sayfasından gelen değerler (2026-10-15, lib/selectionSteps.js) —
+    // GenericDemandPage'deki AYNI URL ön-doldurma: alan key'i = sorgu adı,
+    // kademeli alan JSON. Sadece yeni kayıtta.
+    const [searchParams] = useSearchParams()
+    useEffect(() => {
+        if (isEdit || !category) return
+        ;(category.form_schema || []).forEach(field => {
+            if (!field.key || String(field.type || "").startsWith("system_") || !searchParams.has(field.key)) return
+            const raw = searchParams.get(field.key)
+            if (field.type === "cascade") {
+                try { const obj = JSON.parse(raw); if (obj && typeof obj === "object" && !Array.isArray(obj)) setFeature(field.key, obj) } catch { /* yok say */ }
+                return
+            }
+            if (field.type === "select" || field.type === "radio") {
+                const allowed = (field.options || []).map(o => String(o && typeof o === "object" ? (o.value ?? o.label) : o))
+                if (!allowed.includes(raw)) return
+            }
+            setFeature(field.key, raw)
+        })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [category?.id, searchParams.toString()])
 
     // bkz. dosya başı "Fotoğraf/Belge Galerisi" notu — sadece
     // portfolio_media_upload widget'ı eklenmişse (contextValues üzerinden)

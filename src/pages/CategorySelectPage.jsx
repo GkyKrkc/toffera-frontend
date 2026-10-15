@@ -19,7 +19,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import {
     Search, ChevronRight, ArrowRight, Lightbulb, X, Info, Check, ShieldCheck, BadgePercent, Lock,
-    FileCheck2, Layers, Home,
+    FileCheck2, Layers, Home, ArrowLeft,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
@@ -27,6 +27,8 @@ import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import { getCategories } from "@/lib/apiCache"
 import api from "@/lib/axios"
+import { useSelectionSteps } from "@/lib/selectionSteps"
+import useMediaQuery from "@/hooks/useMediaQuery"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useAuth } from "@/store/AuthContext"
 import CAR_DATA from "@/data/carData"
@@ -179,52 +181,27 @@ function Stepper({ steps }) {
     )
 }
 
-// ── Araç seçim sütunları (2026-10-15, Gökay: "vasıta için otomobilden sonraki
-// seçenekler gelmiyor; otomobil, sıfır/2.el/kiralık, yıl, marka, model,
-// donanım gibi devam etmeli") — talep modunda araç yaprağı seçilince formun
-// "Satış Tipi" (arac_kateg) seçenekleri ve "Marka / Model / Yıl / Donanım"
-// kademeleri (katalog: /car2/*) Miller sütunu olarak devam eder. Sıra
-// katalogla aynı: Marka → Model → Yıl → Donanım (yıl, modele göre listelenir).
-// Seçimler forma ?arac_kateg=…&marka_model_donanim={json} ile taşınır
-// (GenericDemandPage URL ön-doldurma). Her adım isteğe bağlı; Devam her an açık.
-function vehicleRefineSpec(node) {
-    const schema = node?.form_schema || []
-    const sale = schema.find(f => f.key === "arac_kateg" && (f.type === "select" || f.type === "radio"))
-    const cascade = schema.find(f => f.type === "cascade" && (f.levels || []).some(l => /car2/.test(l.source?.url || "")))
-    if (!sale && !cascade) return null
-    const optionList = f => (f.options || []).map(o => (o && typeof o === "object" ? { value: String(o.value ?? o.label), label: String(o.label ?? o.value) } : { value: String(o), label: String(o) }))
-    return {
-        sale: sale ? { key: sale.key, label: sale.label || "Satış Tipi", options: optionList(sale) } : null,
-        cascade: cascade ? {
-            key: cascade.key,
-            // Tek seçenekli statik ilk kademe (Araç Tipi = Otomobil) otomatik seçilir, sütun olarak gösterilmez.
-            fixed: Object.fromEntries((cascade.levels || []).filter(l => l.source?.type === "static" && (l.source.options || []).length === 1)
-                .map(l => [l.key, String(typeof l.source.options[0] === "object" ? (l.source.options[0].value ?? l.source.options[0].label) : l.source.options[0])])),
-            levels: (cascade.levels || []).filter(l => l.source?.type === "api"),
-            allLevels: cascade.levels || [],
-        } : null,
-    }
-}
-
-function RefineColumn({ title, options, value, onPick }) {
+// Seçim adımı sütunu (bkz. lib/selectionSteps.js) — kategori sütunlarıyla aynı görünüm.
+function StepColumn({ title, options, value, onPick, mobile = false }) {
     return (
-        <div className="md:w-[210px] md:shrink-0">
-            <p className="px-4 h-10 flex items-center text-[11px] font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200">{title}</p>
+        <div className={mobile ? "" : "md:w-[220px] md:shrink-0"}>
+            {!mobile && <p className="px-4 h-10 flex items-center text-[11px] font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
             {options == null ? (
                 <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded bg-gray-100 animate-pulse" />)}</div>
             ) : options.length === 0 ? (
-                <p className="px-4 py-3 text-[12px] text-gray-500">Seçenek bulunamadı — formda elle girebilirsiniz.</p>
+                <p className="px-4 py-3 text-[12px] text-gray-500">Seçenek bulunamadı — formda girebilirsiniz.</p>
             ) : (
-                <ul className="md:max-h-[340px] md:overflow-y-auto py-1">
+                <ul className={`${mobile ? "" : "md:max-h-[340px] md:overflow-y-auto"} py-1`}>
                     {options.map(o => {
                         const on = value === o.value
+                        const extra = o.value.startsWith("__")
                         return (
                             <li key={o.value}>
                                 <button type="button" onClick={() => onPick(o.value)} aria-pressed={on}
-                                        className={`w-full min-h-[38px] flex items-center gap-2 pl-3.5 pr-3 text-left text-[13px] border-l-[3px] transition-colors ${
-                                            on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700 hover:bg-gray-50"}`}>
+                                        className={`w-full ${mobile ? "min-h-[48px] text-[14px]" : "min-h-[38px] text-[13px]"} flex items-center gap-2 pl-3.5 pr-3 text-left border-l-[3px] transition-colors ${
+                                            on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : `border-l-transparent hover:bg-gray-50 ${extra ? "text-gray-500 italic" : "text-gray-700"}`}`}>
                                     <span className="flex-1 min-w-0 truncate">{o.label}</span>
-                                    {on && <Check size={14} className="text-purple-700" strokeWidth={2.5} />}
+                                    {on ? <Check size={14} className="text-purple-700" strokeWidth={2.5} /> : mobile && <ChevronRight size={15} className="text-gray-300" />}
                                 </button>
                             </li>
                         )
@@ -251,7 +228,17 @@ export default function CategorySelectPage({ mode = "demand" }) {
         getCategories().then(d => setTree(Array.isArray(d) ? d : [])).catch(() => { setFailed(true); setTree([]) })
     }, [])
 
-    const leaves = useMemo(() => (tree ? buildLeaves(tree) : []), [tree])
+    // Satıcıda sadece ilan ekleyebileceği kategoriler (atalarıyla birlikte).
+    const [availIds, setAvailIds] = useState(null)
+    const shownTree = useMemo(() => {
+        if (!tree || !availIds) return tree
+        const prune = ns => ns.map(n => {
+            const kids = prune(n.children || [])
+            return (availIds.has(n.id) || kids.length) ? { ...n, children: kids } : null
+        }).filter(Boolean)
+        return prune(tree)
+    }, [tree, availIds])
+    const leaves = useMemo(() => (shownTree ? buildLeaves(shownTree) : []), [shownTree])
     const results = useMemo(() => searchLeaves(leaves, q), [leaves, q])
     const selected = path[path.length - 1]
     const isLeaf = !!selected && !selected.children?.length
@@ -261,62 +248,45 @@ export default function CategorySelectPage({ mode = "demand" }) {
 
     const choose = (level, node) => setPath(p => [...p.slice(0, level), node])
 
-    // Araç sütunları — bkz. vehicleRefineSpec.
-    const spec = useMemo(() => (mode === "demand" && isLeaf ? vehicleRefineSpec(selected) : null), [mode, isLeaf, selected])
-    const [refine, setRefine] = useState({ sale: null, cascade: {} })
-    const [levelOptions, setLevelOptions] = useState({}) // { [levelKey]: [{value,label}] | null(yükleniyor) }
-    useEffect(() => { setRefine({ sale: null, cascade: {} }); setLevelOptions({}) }, [selected?.id])
-
-    // Bir sonraki kademenin seçeneklerini getir (önceki kademeler seçildikçe).
-    const nextLevel = spec?.cascade && (!spec.sale || refine.sale) ? spec.cascade.levels.find(l => !refine.cascade[l.key]) : null
+    // ── Seçim adımları (lib/selectionSteps.js) — tüm kategorilerde ortak şablon.
+    // Satıcı (ilan) modunda şema satıcı formundan (available-categories) gelir;
+    // ayrıca sadece yetkili kategoriler listelenir, hakkı dolu olanlar seçilemez.
+    const seller = mode === "portfolio"
+    const isMobile = !useMediaQuery("(min-width: 768px)")
+    const [avail, setAvail] = useState(null) // { [kategoriId]: {form_schema, can_add, root_used, root_limit, root_name} }
     useEffect(() => {
-        if (!nextLevel || levelOptions[nextLevel.key] !== undefined) return
-        const params = {}
-        for (const l of spec.cascade.allLevels) {
-            if (l.key === nextLevel.key) break
-            const v = refine.cascade[l.key] ?? spec.cascade.fixed[l.key]
-            if (v != null && v !== "") params[l.query_param || l.key] = v
-        }
-        setLevelOptions(o => ({ ...o, [nextLevel.key]: null }))
-        api.get(nextLevel.source.url.replace(/^\/api/, ""), { params })
+        if (!seller || !user || !canSell) { setAvail(null); return }
+        api.get("/my-portfolio/available-categories", { params: { page_context: "form" } })
             .then(r => {
-                const list = Array.isArray(r.data) ? r.data : (r.data?.data || [])
-                const vk = nextLevel.source.value_key || "id", lk = nextLevel.source.label_key || "name"
-                setLevelOptions(o => ({ ...o, [nextLevel.key]: list.map(x => (typeof x === "object" ? { value: String(x[vk] ?? x[lk]), label: String(x[lk] ?? x[vk]) } : { value: String(x), label: String(x) })) }))
+                const list = r.data?.data || []
+                setAvail(Object.fromEntries(list.map(c => [c.id, c])))
+                setAvailIds(new Set(list.map(c => c.id)))
             })
-            .catch(() => setLevelOptions(o => ({ ...o, [nextLevel.key]: [] })))
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [nextLevel?.key, JSON.stringify(refine)])
-
-    const pickSale = v => { setRefine({ sale: v, cascade: {} }); setLevelOptions({}) }
-    const pickLevel = (level, v) => {
-        // Bu kademeden sonrakiler sıfırlanır.
-        const keys = spec.cascade.levels.map(l => l.key)
-        const idx = keys.indexOf(level.key)
-        setRefine(r => ({ ...r, cascade: { ...Object.fromEntries(keys.slice(0, idx).filter(k => r.cascade[k]).map(k => [k, r.cascade[k]])), [level.key]: v } }))
-        setLevelOptions(o => Object.fromEntries(Object.entries(o).filter(([k]) => keys.indexOf(k) <= idx)))
-    }
-    const refineLabels = [
-        refine.sale && spec?.sale?.options.find(o => o.value === refine.sale)?.label,
-        ...(spec?.cascade?.levels || []).map(l => refine.cascade[l.key]),
-    ].filter(Boolean)
+            .catch(() => setAvail({}))
+    }, [seller, user?.id, canSell])
+    const leafAvail = isLeaf && avail ? avail[selected.id] : null
+    const leafFull = !!leafAvail && leafAvail.can_add === false
+    const stepSchema = isLeaf ? (seller ? leafAvail?.form_schema : selected.form_schema) : null
+    const steps = useSelectionSteps(stepSchema || null, { seller })
+    const canContinue = isLeaf && !leafFull && (!seller || !avail || steps.complete)
 
     const goToLeaf = leaf => {
         let url = copy.to(leaf.slug)
-        if (spec && leaf.id === selected?.id) {
-            const q = new URLSearchParams()
-            if (refine.sale) q.set(spec.sale.key, refine.sale)
-            if (spec.cascade && Object.keys(refine.cascade).length) q.set(spec.cascade.key, JSON.stringify({ ...spec.cascade.fixed, ...refine.cascade }))
+        if (leaf.id === selected?.id) {
+            const q = steps.toQuery()
             if (q.toString()) url += `?${q}`
         }
         navigate(url)
     }
 
+    // Mobil "Geri": önce son adım cevabı, yoksa kategori yolu geri alınır.
+    const mobileBack = () => { if (!steps.back()) setPath(p => p.slice(0, -1)) }
+
     // Yeni sütun açılınca yatayda görünür kıl (çok kademeli ağaçlarda).
     useEffect(() => {
         const el = columnsRef.current
         if (el) el.scrollTo({ left: el.scrollWidth, behavior: "smooth" })
-    }, [path.length, refineLabels.length, nextLevel?.key])
+    }, [path.length, steps.panels.length])
 
     return (
         <div className="min-h-screen flex flex-col bg-gray-50">
@@ -362,7 +332,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                     <ul className="mt-2 border border-gray-200 rounded-lg divide-y divide-gray-100 overflow-hidden" aria-label="Arama sonuçları">
                                         {results.map(r => (
                                             <li key={r.node.id}>
-                                                <button type="button" onClick={() => goToLeaf(r.node)}
+                                                <button type="button" onClick={() => { setPath(r.path); setQ("") }}
                                                         className="w-full min-h-[50px] flex items-center gap-3 px-3.5 text-left hover:bg-purple-50/60 transition-colors group">
                                                     <span className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
                                                         <CategoryIcon slug={r.node.slug} icon={r.node.icon} size={15} />
@@ -388,15 +358,15 @@ export default function CategorySelectPage({ mode = "demand" }) {
                         <div className="p-5 sm:p-6">
                             <p className="text-[13px] font-semibold text-gray-900 mb-3">veya listeden seçin</p>
 
-                            {tree === null ? (
+                            {shownTree === null ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" aria-hidden="true">
                                     {[0, 1].map(i => <div key={i} className="h-[76px] rounded-lg bg-gray-100 animate-pulse" />)}
                                 </div>
-                            ) : failed || !tree.length ? (
+                            ) : failed || !shownTree.length ? (
                                 <p className="text-[13px] text-gray-500">Kategoriler şu an yüklenemedi, lütfen sayfayı yenileyin.</p>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                                    {tree.map(root => {
+                                    {shownTree.map(root => {
                                         const active = path[0]?.id === root.id
                                         const subs = root.children?.length || 0
                                         return (
@@ -420,7 +390,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                             )}
 
                             {/* Alt kategoriler — tek çerçevede bölmeli sütunlar */}
-                            {columns.length > 0 && (
+                            {!isMobile && columns.length > 0 && (
                                 <div className="mt-5">
                                     <nav aria-label="Seçim yolu" className="flex flex-wrap items-center gap-1 text-[12.5px] mb-2.5">
                                         <button type="button" onClick={() => setPath([])} className="inline-flex items-center gap-1 text-gray-500 hover:text-purple-700">
@@ -449,6 +419,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                                                 on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700 hover:bg-gray-50"}`}>
                                                                         <CategoryIcon slug={ch.slug} icon={ch.icon} size={15} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                         <span className="flex-1 min-w-0 truncate">{ch.name}</span>
+                                                                        {avail && avail[ch.id]?.can_add === false && <span className="text-[10.5px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-normal">hak dolu</span>}
                                                                         {countOf(ch) && <span className="text-[11px] text-gray-400 tabular-nums font-normal">{countOf(ch)}</span>}
                                                                         {ch.children?.length > 0
                                                                             ? <ChevronRight size={14} className={on ? "text-purple-700" : "text-gray-300"} />
@@ -460,14 +431,9 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                     </ul>
                                                 </div>
                                             ))}
-                                            {spec?.sale && (
-                                                <RefineColumn title={spec.sale.label} options={spec.sale.options} value={refine.sale} onPick={pickSale} />
-                                            )}
-                                            {spec?.cascade && (!spec.sale || refine.sale) && spec.cascade.levels.map((l, i) => {
-                                                const prevDone = spec.cascade.levels.slice(0, i).every(p => refine.cascade[p.key])
-                                                if (!prevDone) return null
-                                                return <RefineColumn key={l.key} title={l.label} options={levelOptions[l.key]} value={refine.cascade[l.key]} onPick={v => pickLevel(l, v)} />
-                                            })}
+                                            {steps.panels.map(pn => (
+                                                <StepColumn key={pn.id} title={pn.title} options={pn.options} value={pn.value} onPick={v => steps.pick(pn, v)} />
+                                            ))}
                                             <div className="hidden md:block flex-1 min-w-[40px] bg-gray-50/50" aria-hidden="true" />
                                         </div>
                                     </div>
@@ -475,16 +441,65 @@ export default function CategorySelectPage({ mode = "demand" }) {
                             )}
                         </div>
 
+                            {/* Telefon: yan yana sütun yerine tek liste — seçince sıradaki liste açılır,
+                                üstte Geri ve seçim yolu (2026-10-15, Gökay: "mobil uyumu da güzel olur"). */}
+                            {isMobile && path.length > 0 && (() => {
+                                const stepPanel = isLeaf ? steps.panels[steps.panels.length - 1] : null
+                                const catNode = !stepPanel ? (isLeaf ? path[path.length - 2] : selected) : null
+                                const title = stepPanel ? stepPanel.title : catNode?.name
+                                return (
+                                    <div className="mt-5 border border-gray-200 rounded-lg overflow-hidden">
+                                        <div className="flex items-center gap-2 px-2 h-12 bg-gray-50 border-b border-gray-200">
+                                            <button type="button" onClick={mobileBack} aria-label="Geri"
+                                                    className="w-9 h-9 flex items-center justify-center rounded-md text-gray-600 hover:bg-white"><ArrowLeft size={17} /></button>
+                                            <span className="flex-1 min-w-0">
+                                                <span className="block text-[13.5px] font-semibold text-gray-900 truncate">{title}</span>
+                                                <span className="block text-[11px] text-gray-500 truncate">{[...path.map(n => n.name), ...steps.labels].join(" › ")}</span>
+                                            </span>
+                                        </div>
+                                        {stepPanel ? (
+                                            <StepColumn mobile options={stepPanel.options} value={stepPanel.value} onPick={v => steps.pick(stepPanel, v)} />
+                                        ) : catNode?.children?.length ? (
+                                            <ul className="py-1">
+                                                {catNode.children.map(ch => {
+                                                    const on = selected?.id === ch.id
+                                                    const full = avail && avail[ch.id]?.can_add === false
+                                                    return (
+                                                        <li key={ch.id}>
+                                                            <button type="button" onClick={() => choose(path.indexOf(catNode) + 1, ch)} aria-pressed={on}
+                                                                    className={`w-full min-h-[48px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-[14px] border-l-[3px] ${on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700"}`}>
+                                                                <CategoryIcon slug={ch.slug} icon={ch.icon} size={16} className={on ? "text-purple-700" : "text-gray-400"} />
+                                                                <span className="flex-1 min-w-0 truncate">{ch.name}</span>
+                                                                {full && <span className="text-[10.5px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">hak dolu</span>}
+                                                                {countOf(ch) && <span className="text-[11px] text-gray-400 tabular-nums">{countOf(ch)}</span>}
+                                                                {on ? <Check size={15} className="text-purple-700" /> : <ChevronRight size={15} className="text-gray-300" />}
+                                                            </button>
+                                                        </li>
+                                                    )
+                                                })}
+                                            </ul>
+                                        ) : null}
+                                        {isLeaf && !stepPanel && steps.hasSteps === false && (
+                                            <p className="px-4 py-3 text-[12.5px] text-gray-600">Kategori seçildi. Aşağıdan devam edin.</p>
+                                        )}
+                                    </div>
+                                )
+                            })()}
                         {/* 3) Devam çubuğu — telefonda ekrana sabit */}
                         <div className={`${isLeaf ? "fixed lg:static inset-x-0 bottom-0 z-40 lg:z-auto shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:shadow-none" : ""} bg-white lg:bg-gray-50/70 border-t border-gray-200 lg:rounded-b-xl px-4 sm:px-6 py-3.5 flex items-center gap-3`}
                              style={isLeaf ? { paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" } : undefined}>
                             <div className="flex-1 min-w-0">
-                                <p className="text-[11px] text-gray-500">{isLeaf ? "Seçilen kategori" : "Henüz kategori seçilmedi"}</p>
+                                <p className={`text-[11px] ${leafFull ? "text-amber-700 font-medium" : "text-gray-500"}`}>
+                                    {!isLeaf ? "Henüz kategori seçilmedi"
+                                        : leafFull ? (leafAvail.root_limit != null ? `${leafAvail.root_name} ilan hakkınız dolu` : "Bu kategoride ilan hakkınız dolu")
+                                        : seller && avail && !steps.complete ? "Seçimleri tamamlayın"
+                                        : "Seçiminiz"}
+                                </p>
                                 <p className={`text-[13px] truncate ${isLeaf ? "font-semibold text-gray-900" : "text-gray-400"}`}>
-                                    {path.length ? [...path.map(n => n.name), ...refineLabels].join(" › ") : "Arayın ya da listeden seçin"}
+                                    {path.length ? [...path.map(n => n.name), ...steps.labels].join(" › ") : "Arayın ya da listeden seçin"}
                                 </p>
                             </div>
-                            <button type="button" disabled={!isLeaf} onClick={() => goToLeaf(selected)}
+                            <button type="button" disabled={!canContinue} onClick={() => goToLeaf(selected)}
                                     className="shrink-0 inline-flex items-center gap-1.5 h-11 px-4 sm:px-5 rounded-lg bg-purple-700 hover:bg-purple-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white text-[13.5px] font-semibold transition-colors">
                                 <span className="hidden sm:inline">{copy.next}</span><span className="sm:hidden">Devam et</span> <ArrowRight size={15} />
                             </button>
