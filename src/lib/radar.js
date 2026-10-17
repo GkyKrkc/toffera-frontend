@@ -10,6 +10,7 @@ const PENDING_KEY = "tm_pending_radar"
 // Kriterleri karşılaştırılabilir hale getir (boş değerler atılır).
 export function normalizeCriteria(c = {}) {
     const out = {}
+    if (c.target === "listings") out.target = "listings" // Radar 2. aşama: satıcı ilanları
     if (c.il) out.il = c.il
     if (c.il && c.ilce) out.ilce = c.ilce
     if (c.category_slug) out.category_slug = c.category_slug
@@ -19,7 +20,8 @@ export function normalizeCriteria(c = {}) {
     return out
 }
 
-export const sameCriteria = (a, b) => JSON.stringify(sortKeys(normalizeCriteria(a))) === JSON.stringify(sortKeys(normalizeCriteria(b)))
+const withTarget = c => ({ ...c, target: c?.target || "demands" })
+export const sameCriteria = (a, b) => JSON.stringify(sortKeys({ ...normalizeCriteria(a), target: withTarget(a).target })) === JSON.stringify(sortKeys({ ...normalizeCriteria(b), target: withTarget(b).target }))
 function sortKeys(o) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return o
     return Object.fromEntries(Object.keys(o).sort().map(k => [k, sortKeys(o[k])]))
@@ -53,6 +55,7 @@ export function takePendingRadar() {
 
 // Radar kriterlerinden liste adresi — "Listeyi aç".
 export function radarListUrl(r) {
+    if (r.target === "listings") return "/vitrin" // Vitrin filtreleri adresten okunmuyor — sayfada seçilir
     const q = new URLSearchParams()
     if (r.category_slug) q.set("kategori", r.category_slug)
     if (r.il && r.ilce) q.set("ilce", r.ilce)

@@ -933,12 +933,17 @@ function CascadeField({ field, val, onChange, err }) {
         <div key={field.key} className="sm:col-span-2 flex flex-col gap-2 text-left">
             <div className="flex items-center gap-1.5">
                 <Link2 size={12} className="text-gray-400 flex-shrink-0" />
-                <span className="text-[11.5px] font-semibold text-gray-700">{field.label}</span>
+                <span className="text-[11.5px] font-semibold text-gray-700">
+                    {field.hidden_levels?.length ? levels.filter(l => !field.hidden_levels.includes(l.key)).map(l => l.label).join(" / ") : field.label}
+                </span>
                 {field.required && <span className="text-red-500 text-[11.5px]">*</span>}
                 <HelpIcon text={field.help_text} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                 {levels.map((level, index) => {
+                    // Seçim ekranında seçilmiş kademe (2026-10-15, SelectionSummary) — değeri
+                    // korunur (alt kademelerin listesi buna göre gelir), sadece gösterilmez.
+                    if ((field.hidden_levels || []).includes(level.key)) return null
                     const type = level.source?.type || "static"
                     const parentValue = parentValueFor(index)
                     const disabled = index > 0 && (parentValue === undefined || parentValue === "")

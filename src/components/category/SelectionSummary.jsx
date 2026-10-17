@@ -21,7 +21,7 @@ export function useSelectionPrefill(schema, searchParams, enabled = true) {
     const ready = enabled && schema && schema.length > 0
     useEffect(() => {
         if (!ready || state) return
-        const hidden = new Set(), items = []
+        const hidden = new Set(), items = [], partial = {}
         schema.forEach(f => {
             if (!f.key || !searchParams.has(f.key)) return
             const raw = searchParams.get(f.key)
@@ -34,27 +34,29 @@ export function useSelectionPrefill(schema, searchParams, enabled = true) {
                 let obj
                 try { obj = JSON.parse(raw) } catch { return }
                 if (!obj || typeof obj !== "object") return
-                // Çoklu seçimli kademe (alıcının mahalleleri) seçim ekranında sorulmaz —
-                // formda seçilebilsin diye bu alan gizlenmez (dolu gelir).
-                if ((f.levels || []).some(l => l.multiple)) return
-                const needed = (f.levels || []).filter(l => !l.multiple && !l.optional)
-                const complete = needed.every(l => obj[l.key] !== undefined && obj[l.key] !== "")
-                if (!complete) return
-                hidden.add(f.key)
-                const parts = (f.levels || []).map(l => obj[l.key]).filter(v => v !== undefined && v !== "" && !Array.isArray(v))
-                // Tek seçenekli otomatik kademe (Araç Tipi = Otomobil) özette gereksiz.
-                const shown = (f.levels || []).filter(l => !(l.source?.type !== "api" && Array.isArray(l.source?.options) && l.source.options.length === 1))
-                    .map(l => obj[l.key]).filter(v => v !== undefined && v !== "" && !Array.isArray(v))
-                items.push({ key: f.key, label: f.label, parts: (shown.length ? shown : parts).map(String) })
+                const levels = f.levels || []
+                const isAuto = l => l.source?.type !== "api" && Array.isArray(l.source?.options) && l.source.options.length === 1
+                const chosen = levels.filter(l => !l.multiple && obj[l.key] !== undefined && obj[l.key] !== "")
+                if (!chosen.length) return
+                const parts = chosen.filter(l => !isAuto(l)).map(l => String(obj[l.key]))
+                const remaining = levels.filter(l => !chosen.includes(l) && !l.optional)
+                // Tamamı seçildiyse alan hiç gösterilmez; kısmi seçimde (ör. sadece marka/
+                // model ya da il/ilçe + çoklu mahalle) seçilen kademeler gizlenir, kalanlar formda.
+                if (!remaining.length && !levels.some(l => l.multiple)) hidden.add(f.key)
+                else partial[f.key] = chosen.map(l => l.key)
+                if (parts.length) items.push({ key: f.key, label: f.label, parts })
             }
         })
-        setState({ hidden, items })
+        setState({ hidden, items, partial })
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ready])
     const hidden = showAll || !state ? new Set() : state.hidden
+    const partial = showAll || !state ? {} : state.partial
     return {
         items: showAll ? [] : (state?.items || []),
-        filterSchema: s => (hidden.size ? (s || []).filter(f => !hidden.has(f.key)) : s),
+        filterSchema: s => (hidden.size || Object.keys(partial).length
+            ? (s || []).filter(f => !hidden.has(f.key)).map(f => (partial[f.key] ? { ...f, hidden_levels: partial[f.key] } : f))
+            : s),
         showAll: () => setShowAll(true),
     }
 }

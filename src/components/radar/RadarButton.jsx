@@ -40,7 +40,7 @@ export default function RadarButton({ criteria, compact = false, className = "" 
         try {
             const res = await createRadar(criteria)
             setRadars(prev => [res.data, ...(prev || []).filter(r => r.id !== res.data.id)])
-            toast({ message: "Radara eklendi — uyan yeni talepler size bildirilecek." })
+            toast({ message: criteria?.target === "listings" ? "Radara eklendi — uyan yeni ilanlar size bildirilecek." : "Radara eklendi — uyan yeni talepler size bildirilecek." })
         } catch (e) {
             toast({ type: "error", message: e?.response?.data?.message || "Radar kaydedilemedi." })
         } finally {
@@ -59,7 +59,7 @@ export default function RadarButton({ criteria, compact = false, className = "" 
     }
     return (
         <button type="button" onClick={onClick} disabled={saving} key={key}
-                title="Bu seçime uyan yeni talepler gelince haber verelim"
+                title={criteria?.target === "listings" ? "Bu seçime uyan yeni ilanlar gelince haber verelim" : "Bu seçime uyan yeni talepler gelince haber verelim"}
                 aria-label="Radara ekle"
                 className={`${base} bg-purple-700 hover:bg-purple-800 text-white shadow-sm disabled:opacity-60`}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Radar size={14} aria-hidden="true" />}

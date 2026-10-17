@@ -35,7 +35,7 @@ const NOTIFICATION_ROWS = [
     { key: "offer_status",    label: "Teklif Durumu Güncellendi",      desc: "Verdiğiniz ya da aldığınız teklif kabul, red veya güncelleme aldığında" },
     { key: "demand_status",   label: "Talep Durumu Değişti",           desc: "Talebiniz onaylandığında, reddedildiğinde veya süresi yaklaştığında" },
     { key: "region_activity", label: "Portföyümle Eşleşen Yeni Talep", desc: "Portföyünüzdeki bir ilana uyan yeni talep girildiğinde" },
-    { key: "radar",           label: "Radar",                          desc: "Radarınıza uyan yeni talepler — e-posta günde bir özet olarak gelir", noSms: true },
+    { key: "radar",           label: "Radar",                          desc: "Radarınıza uyan yeni talepler ve ilanlar — e-posta günde bir özet olarak gelir", noSms: true },
     { key: "messages",        label: "Yeni Mesaj",                     desc: "Bir görüşmede karşı taraftan mesaj geldiğinde" },
     { key: "billing",         label: "Ödeme & Abonelik",                desc: "Ödeme, abonelik süresi veya kontör bakiyenizle ilgili" },
 ]

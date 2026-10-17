@@ -8,6 +8,7 @@
 // bileşenleriyle birebir aynı (kullanıcı bu tasarımı onaylamıştı).
 // ─────────────────────────────────────────────────────────────
 import { useAuth } from "@/store/AuthContext"
+import RadarButton from "@/components/radar/RadarButton.jsx"
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
@@ -170,6 +171,8 @@ export default function VitrinPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Radar (2. aşama, 2026-10-16): "Filtrele" ile UYGULANAN seçim takip edilir.
+    const [appliedFilter, setAppliedFilter] = useState({});
     const handleFilterClick = () => {
         const params = {};
         if (selectedType) params.type = selectedType;
@@ -177,6 +180,7 @@ export default function VitrinPage() {
         if (loc.selectedDistrict?.name) params.ilce = loc.selectedDistrict.name;
         if (selectedLeafSlug) params.category = selectedLeafSlug;
         if (Object.keys(filterValues).length > 0) params.filters = filterValues;
+        setAppliedFilter(params);
         fetchPortfolio(params);
     };
 
@@ -320,6 +324,10 @@ export default function VitrinPage() {
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2">
+                                            {/* Alıcı: bu seçime uyan yeni ilan çıkınca haber al (uzmana gösterilmez). */}
+                                            {!isAgent && (
+                                                <RadarButton compact criteria={{ target: "listings", il: appliedFilter.il, ilce: appliedFilter.ilce, category_slug: appliedFilter.category || appliedFilter.type, filters: appliedFilter.filters }} />
+                                            )}
                                             <button type="button" onClick={() => navigate("/harita?mod=ilan")}
                                                     className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-md border border-gray-300 hover:border-gray-400 text-[13px] font-medium text-gray-700 hover:text-gray-900 transition-colors">
                                                 <MapIcon size={14} aria-hidden="true" /> Haritada gör
