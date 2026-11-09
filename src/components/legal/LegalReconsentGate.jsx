@@ -42,7 +42,7 @@ export default function LegalReconsentGate() {
                 <div className="px-5 py-4 bg-amber-50 border-b border-amber-100 flex items-center gap-2.5">
                     <ShieldAlert size={18} className="text-amber-600 flex-shrink-0" />
                     <div>
-                        <h3 className="font-bold text-gray-800 text-sm">Güncellenen Metinleri Onaylayın</h3>
+                        <h3 className="font-bold text-gray-800 text-emph">Güncellenen Metinleri Onaylayın</h3>
                         <p className="text-meta text-gray-500 font-medium mt-0.5">Devam edebilmeniz için aşağıdaki metinleri tekrar onaylamanız gerekiyor.</p>
                     </div>
                 </div>
@@ -52,7 +52,7 @@ export default function LegalReconsentGate() {
                         <button key={doc.type} type="button" onClick={() => setViewingType(doc.type)}
                                 className="w-full flex items-center gap-2.5 p-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-200 rounded-lg transition-colors text-left">
                             <FileText size={14} className="text-purple-600 flex-shrink-0" />
-                            <span className="text-xs font-bold text-gray-700 flex-1">{doc.title}</span>
+                            <span className="text-meta font-bold text-gray-700 flex-1">{doc.title}</span>
                             <span className="text-label font-semibold text-gray-500">Oku</span>
                         </button>
                     ))}
@@ -60,7 +60,7 @@ export default function LegalReconsentGate() {
 
                 <div className="px-5 pb-5">
                     <button onClick={handleAccept} disabled={submitting}
-                            className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white py-2.5 rounded text-xs font-semibold transition-all">
+                            className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white py-2.5 rounded-lg text-meta font-semibold transition-all">
                         {submitting && <Loader2 size={14} className="animate-spin" />}
                         {submitting ? "İşleniyor..." : "Okudum, Kabul Ediyorum"}
                     </button>

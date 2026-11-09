@@ -42,8 +42,8 @@ export default function ContactPage() {
                 <main className="max-w-[700px] mx-auto w-full px-4 py-10 flex-1">
                     <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "İletişim" }]} />
 
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 tracking-tight">İletişim</h1>
-                    <p className="text-sm text-gray-500 mt-2">
+                    <h1 className="text-page font-bold text-gray-900">İletişim</h1>
+                    <p className="text-body text-gray-500 mt-2">
                         Sorularınız için aşağıdaki kanallardan bize ulaşabilirsiniz.
                     </p>
 
@@ -52,16 +52,16 @@ export default function ContactPage() {
                             <Loader2 size={20} className="animate-spin" />
                         </div>
                     ) : (
-                        <div className="mt-6 border border-gray-200 rounded-xl divide-y divide-gray-100 overflow-hidden">
+                        <div className="mt-6 bg-white rounded-lg shadow-sm divide-y divide-gray-100 overflow-hidden">
                             {rows.map(({ icon: Icon, label, value }) => (
                                 <div key={label} className="flex items-center gap-3 px-5 py-4">
                                     <div className="w-9 h-9 bg-purple-50 rounded-full flex items-center justify-center flex-shrink-0">
                                         <Icon size={16} className="text-purple-600" />
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-label text-gray-400 font-medium">{label}</p>
+                                        <p className="text-meta text-gray-500 font-medium">{label}</p>
                                         {value ? (
-                                            <p className="text-sm font-bold text-gray-700 truncate">{value}</p>
+                                            <p className="text-emph font-bold text-gray-700 truncate">{value}</p>
                                         ) : (
                                             <span className="inline-block mt-0.5 text-meta font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-2 py-0.5">
                                                 Yakında

@@ -25,12 +25,12 @@ export default function ComingSoonPage({ title, description, icon: Icon = Clock 
                 <main className="max-w-[800px] mx-auto w-full px-4 py-10 flex-1">
                     <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: title }]} />
 
-                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-10 text-center">
+                    <div className="bg-white rounded-lg shadow-sm p-10 text-center">
                         <div className="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Icon size={24} className="text-purple-600" />
                         </div>
-                        <h1 className="text-lg font-bold text-gray-800">{title}</h1>
-                        <p className="text-sm text-gray-500 mt-2 max-w-md mx-auto">{description}</p>
+                        <h1 className="text-title font-bold text-gray-800">{title}</h1>
+                        <p className="text-body text-gray-500 mt-2 max-w-md mx-auto">{description}</p>
                         <span className="inline-block mt-5 text-label font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
                             Yakında
                         </span>

@@ -22,8 +22,8 @@ export default function AboutPage() {
                 <main className="max-w-[800px] mx-auto w-full px-4 py-10 flex-1">
                     <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "Hakkımızda" }]} />
 
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 tracking-tight">Hakkımızda</h1>
-                    <p className="text-sm text-gray-500 mt-3 leading-relaxed">
+                    <h1 className="text-page font-bold text-gray-900">Hakkımızda</h1>
+                    <p className="text-body text-gray-500 mt-3 leading-relaxed">
                         Teklif Meydanı, alıcı ile satıcıyı doğrudan karşı karşıya getiren iki yönlü bir
                         teklif platformudur. Bir şey almak isteyen kullanıcılar aradıklarını (araç,
                         gayrimenkul ve daha fazlası) birkaç adımda talep olarak oluşturur; uzmanlar ve
@@ -33,26 +33,26 @@ export default function AboutPage() {
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
-                        <div className="border border-gray-200 rounded-lg p-4 text-center">
+                        <div className="bg-white rounded-lg shadow-sm p-4 text-center">
                             <Search size={20} className="text-purple-600 mx-auto mb-2" />
-                            <p className="text-xs font-bold text-gray-700">Talep Odaklı</p>
-                            <p className="text-label text-gray-400 mt-1">Aradığınızı siz tarif edersiniz, teklifler size gelir.</p>
+                            <p className="text-meta font-bold text-gray-700">Talep Odaklı</p>
+                            <p className="text-meta text-gray-500 mt-1">Aradığınızı siz tarif edersiniz, teklifler size gelir.</p>
                         </div>
-                        <div className="border border-gray-200 rounded-lg p-4 text-center">
+                        <div className="bg-white rounded-lg shadow-sm p-4 text-center">
                             <Store size={20} className="text-purple-600 mx-auto mb-2" />
-                            <p className="text-xs font-bold text-gray-700">Uzman & Bayi Ağı</p>
-                            <p className="text-label text-gray-400 mt-1">İlgili kategorideki uzmanlar taleplere teklif verir.</p>
+                            <p className="text-meta font-bold text-gray-700">Uzman & Bayi Ağı</p>
+                            <p className="text-meta text-gray-500 mt-1">İlgili kategorideki uzmanlar taleplere teklif verir.</p>
                         </div>
-                        <div className="border border-gray-200 rounded-lg p-4 text-center">
+                        <div className="bg-white rounded-lg shadow-sm p-4 text-center">
                             <ShieldCheck size={20} className="text-purple-600 mx-auto mb-2" />
-                            <p className="text-xs font-bold text-gray-700">Şeffaf Süreç</p>
-                            <p className="text-label text-gray-400 mt-1">Teklifleri karşılaştırın, kararı siz verin.</p>
+                            <p className="text-meta font-bold text-gray-700">Şeffaf Süreç</p>
+                            <p className="text-meta text-gray-500 mt-1">Teklifleri karşılaştırın, kararı siz verin.</p>
                         </div>
                     </div>
 
-                    <div className="mt-8 bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
+                    <div className="mt-8 bg-white rounded-lg shadow-sm p-6 text-center">
                         <Users size={20} className="text-gray-400 mx-auto mb-2" />
-                        <p className="text-xs font-bold text-gray-600">Kurumsal hikayemiz ve ekibimiz</p>
+                        <p className="text-meta font-bold text-gray-600">Kurumsal hikayemiz ve ekibimiz</p>
                         <span className="inline-block mt-2 text-label font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
                             Yakında
                         </span>

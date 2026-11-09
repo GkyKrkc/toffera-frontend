@@ -47,7 +47,7 @@ export default function LegalDocumentModal({ type, onClose }) {
                 <div className="px-5 py-4 border-b border-gray-100 bg-gray-50 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                         <FileText size={15} className="text-purple-600 flex-shrink-0" />
-                        <h3 className="font-bold text-gray-800 text-sm truncate">{doc?.title || "Yasal Metin"}</h3>
+                        <h3 className="font-bold text-gray-800 text-emph truncate">{doc?.title || "Yasal Metin"}</h3>
                         {doc?.version && (
                             <span className="text-label font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                                 v{doc.version}
@@ -65,9 +65,9 @@ export default function LegalDocumentModal({ type, onClose }) {
                             <Loader2 size={20} className="animate-spin" />
                         </div>
                     ) : error ? (
-                        <p className="text-xs text-red-500 text-center py-10">Metin yüklenemedi, lütfen tekrar deneyin.</p>
+                        <p className="text-meta text-red-500 text-center py-10">Metin yüklenemedi, lütfen tekrar deneyin.</p>
                     ) : (
-                        <pre className="whitespace-pre-wrap break-words font-sans text-xs text-gray-700 leading-relaxed">
+                        <pre className="whitespace-pre-wrap break-words font-sans text-body text-gray-700 leading-relaxed">
                             {doc?.body}
                         </pre>
                     )}
@@ -75,7 +75,7 @@ export default function LegalDocumentModal({ type, onClose }) {
 
                 <div className="px-5 py-3 border-t border-gray-100 bg-gray-50 text-right">
                     <button onClick={onClose}
-                            className="text-xs font-semibold text-purple-700 hover:text-purple-800 px-3 py-1.5">
+                            className="text-meta font-semibold text-purple-700 hover:text-purple-800 px-3 py-1.5">
                         Kapat
                     </button>
                 </div>

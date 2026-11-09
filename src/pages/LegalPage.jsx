@@ -41,14 +41,14 @@ export default function LegalPage() {
                 <main className="max-w-[900px] mx-auto w-full px-4 py-10 flex-1">
                     <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "Yasal Metinler" }]} />
 
-                    <h1 className="text-xl sm:text-2xl font-extrabold text-gray-800 tracking-tight mb-6">Yasal Metinler</h1>
+                    <h1 className="text-page font-bold text-gray-900 mb-6">Yasal Metinler</h1>
 
                     {loading ? (
                         <div className="flex items-center justify-center py-16 text-gray-400">
                             <Loader2 size={20} className="animate-spin" />
                         </div>
                     ) : docs.length === 0 ? (
-                        <p className="text-sm text-gray-400 text-center py-10">Şu anda görüntülenecek bir yasal metin yok.</p>
+                        <p className="text-body text-gray-400 text-center py-10">Şu anda görüntülenecek bir yasal metin yok.</p>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-6">
                             {/* SEKME LİSTESİ */}
@@ -57,7 +57,7 @@ export default function LegalPage() {
                                     <button
                                         key={d.type}
                                         onClick={() => setActiveType(d.type)}
-                                        className={`flex-shrink-0 flex items-center gap-2 text-left text-xs font-bold px-3 py-2.5 rounded-lg whitespace-nowrap transition-colors ${
+                                        className={`flex-shrink-0 flex items-center gap-2 text-left text-meta font-bold px-3 py-2.5 rounded-lg whitespace-nowrap transition-colors ${
                                             activeType === d.type
                                                 ? "bg-purple-50 text-purple-700 border border-purple-200"
                                                 : "text-gray-500 hover:bg-gray-50 border border-transparent"
@@ -70,18 +70,18 @@ export default function LegalPage() {
                             </nav>
 
                             {/* İÇERİK */}
-                            <div className="border border-gray-200 rounded-xl p-5 min-w-0">
+                            <div className="bg-white rounded-lg shadow-sm p-5 min-w-0">
                                 {activeDoc && (
                                     <>
                                         <div className="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-gray-100">
-                                            <h2 className="text-sm font-bold text-gray-800">{activeDoc.title}</h2>
+                                            <h2 className="text-emph font-bold text-gray-800">{activeDoc.title}</h2>
                                             {activeDoc.version && (
                                                 <span className="text-label font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                                                     v{activeDoc.version}
                                                 </span>
                                             )}
                                         </div>
-                                        <pre className="whitespace-pre-wrap break-words font-sans text-xs text-gray-700 leading-relaxed">
+                                        <pre className="whitespace-pre-wrap break-words font-sans text-body text-gray-700 leading-relaxed">
                                             {activeDoc.body}
                                         </pre>
                                     </>
