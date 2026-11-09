@@ -145,8 +145,8 @@ export default function PortfolioPage() {
         <div className="grid grid-cols-4 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="İlan durumu">
             {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Rezerve", sc.reserved], ["sold", "Satıldı", sc.sold]].map(([v, label, n]) => (
                 <button key={label} type="button" role="tab" aria-selected={status === v} onClick={() => setStatus(v)}
-                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
-                    {label}{typeof n === "number" && <span className={`text-[10px] tabular-nums ${status === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
+                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded-lg transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
+                    {label}{typeof n === "number" && <span className={`text-label tabular-nums ${status === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
                 </button>
             ))}
         </div>
@@ -349,8 +349,8 @@ function QuotaCard({ summary }) {
                             <li key={r.slug} className="px-4 py-2.5 flex items-center gap-2 text-body">
                                 <span className="flex-1 font-medium text-gray-800">{r.name}</span>
                                 <span className={`tabular-nums font-semibold ${full ? "text-amber-700" : "text-gray-700"}`}>{r.used}/{r.limit ?? "∞"}</span>
-                                {full ? <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">dolu</span>
-                                      : <span className="text-label text-green-800 bg-green-50 px-1.5 py-0.5 rounded">boş</span>}
+                                {full ? <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-lg">dolu</span>
+                                      : <span className="text-label text-green-800 bg-green-50 px-1.5 py-0.5 rounded-lg">boş</span>}
                             </li>
                         )
                     })}

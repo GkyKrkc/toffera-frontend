@@ -29,10 +29,6 @@ const UpgradeToAgentPage = lazy(() => import("./pages/UpgradeToAgentPage.jsx"))
 // PortfolioRedirect / PortfolioCategoryPage dosyaları artık bağlı değil.
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage.jsx"))
 const PortfolioCategoryFormPage = lazy(() => import("./pages/portfolio/PortfolioCategoryFormPage.jsx"))
-const VehicleListPage = lazy(() => import("./pages/portfolio/vehicle/VehicleListPage.jsx"))
-const VehicleFormPage = lazy(() => import("./pages/portfolio/vehicle/VehicleFormPage.jsx"))
-const RealEstateListPage = lazy(() => import("./pages/portfolio/realestate/RealEstateListPage.jsx"))
-const RealEstateFormPage = lazy(() => import("./pages/portfolio/realestate/RealEstateFormPage.jsx"))
 const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.jsx"))
 const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
 const OfferDetailPage = lazy(() => import("./pages/OfferDetailPage.jsx"))
@@ -175,12 +171,12 @@ export default function App() {
                         <Route path="/uzman-ol" element={<UpgradeToAgentPage />} />
                         <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
                         <Route path="/portfolio" element={<PortfolioPage />} />
-                        <Route path="/portfolio/vehicle" element={<VehicleListPage />} />
-                        <Route path="/portfolio/vehicle/add" element={<VehicleFormPage />} />
-                        <Route path="/portfolio/vehicle/:id/edit" element={<VehicleFormPage />} />
-                        <Route path="/portfolio/realestate" element={<RealEstateListPage />} />
-                        <Route path="/portfolio/realestate/add" element={<RealEstateFormPage />} />
-                        <Route path="/portfolio/realestate/:id/edit" element={<RealEstateFormPage />} />
+                        {/* 2026-11-09: eski araç/gayrimenkul portföy sayfaları silindi —
+                            yer imleri genel portföy sayfasına yönlenir. */}
+                        <Route path="/portfolio/vehicle" element={<Navigate to="/portfolio/vasita" replace />} />
+                        <Route path="/portfolio/vehicle/*" element={<Navigate to="/ilan-ver" replace />} />
+                        <Route path="/portfolio/realestate" element={<Navigate to="/portfolio/gayrimenkul" replace />} />
+                        <Route path="/portfolio/realestate/*" element={<Navigate to="/ilan-ver" replace />} />
                         {/* Jenerik (dinamik şemalı) kategorilerde "Yeni Ekle"/"Düzenle" —
                             eskiden PortfolioCategoryPage içinde bir modaldı, artık talep
                             formuyla (demands/create/:slug) aynı tam-sayfa yapı (bkz.

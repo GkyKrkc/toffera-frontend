@@ -191,10 +191,10 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                     <div>
                         <p className="text-label font-semibold text-purple-700 mb-0.5">Fotoğraf Galerisi</p>
-                        <h3 className="text-sm font-bold text-gray-800">{item?.title || "İlan Fotoğrafları"}</h3>
+                        <h3 className="text-emph font-bold text-gray-800">{item?.title || "İlan Fotoğrafları"}</h3>
                     </div>
                     <button onClick={onClose}
-                            className="w-8 h-8 rounded flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                            className="w-8 h-8 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                         <X size={16} />
                     </button>
                 </div>
@@ -211,7 +211,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         ) : (
                             <ImagePlus size={20} className="text-gray-400" />
                         )}
-                        <p className="text-xs font-bold text-gray-600">
+                        <p className="text-meta font-bold text-gray-600">
                             {uploading ? "Yükleniyor..." : "Fotoğraf eklemek için tıklayın"}
                         </p>
                         <p className="text-meta text-gray-500 font-medium">PNG, JPG — birden fazla seçebilirsiniz, kare (1:1) kırpılır</p>
@@ -238,11 +238,11 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
 
                     {fetchingImages ? (
                         <div className="grid grid-cols-3 gap-2">
-                            {[1, 2, 3].map(i => <div key={i} className="aspect-square rounded bg-gray-100 animate-pulse" />)}
+                            {[1, 2, 3].map(i => <div key={i} className="aspect-square rounded-lg bg-gray-100 animate-pulse" />)}
                         </div>
                     ) : images.length === 0 ? (
                         <div className="text-center py-10">
-                            <p className="text-xs font-semibold text-gray-400">Henüz fotoğraf yok</p>
+                            <p className="text-meta font-semibold text-gray-400">Henüz fotoğraf yok</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-3 gap-2">
@@ -250,7 +250,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                                 const checked = selectedIds.includes(img.id)
                                 return (
                                     <div key={img.id || i}
-                                         className={`relative aspect-square rounded overflow-hidden border bg-gray-50 group transition-all ${
+                                         className={`relative aspect-square rounded-lg overflow-hidden border bg-gray-50 group transition-all ${
                                              checked ? "border-purple-500 ring-2 ring-purple-200" : "border-gray-200 hover:border-gray-300"
                                          }`}>
                                         <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`}
@@ -260,13 +260,13 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
 
                                         <button onClick={e => { e.stopPropagation(); toggleSelect(img.id) }}
                                                 className={`absolute top-1.5 left-1.5 w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                                                    checked ? "bg-purple-600 border-purple-600" : "bg-white/80 border-gray-300 hover:bg-white"
+                                                    checked ? "bg-purple-700 border-purple-700" : "bg-white/80 border-gray-300 hover:bg-white"
                                                 }`}>
                                             {checked && <CheckSquare size={12} className="text-white" />}
                                         </button>
 
                                         <button onClick={e => { e.stopPropagation(); handleDeleteSingle(img.id) }}
-                                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded bg-black/50 hover:bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/50 hover:bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
                                             <Trash2 size={12} />
                                         </button>
                                     </div>
@@ -279,7 +279,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                 {/* Footer */}
                 <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end flex-shrink-0">
                     <button onClick={onClose}
-                            className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded transition-colors">
+                            className="px-4 py-2 text-meta font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded-lg transition-colors">
                         Kapat
                     </button>
                 </div>
@@ -313,10 +313,10 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                          className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl" />
 
                     <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3">
-                        <span className="text-white/70 text-xs font-bold">{lightboxIndex + 1} / {images.length}</span>
+                        <span className="text-white/70 text-meta font-bold">{lightboxIndex + 1} / {images.length}</span>
                         <button onClick={e => { e.stopPropagation(); handleDeleteSingle(images[lightboxIndex].id) }}
                                 disabled={deleting}
-                                className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded text-meta font-semibold transition-colors">
+                                className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-md text-meta font-semibold transition-colors">
                             {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />} Sil
                         </button>
                     </div>

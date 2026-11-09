@@ -21,7 +21,7 @@ import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 // — çağıran sayfanın showGallery/showDocs state'i tutmasına gerek yok,
 // sadece images/documents verisini ve onChange callback'lerini veriyor.
 const ACCENT = {
-    purple: { bar: "bg-purple-600", text: "text-purple-700 hover:text-purple-800", dashedHover: "hover:border-purple-300 hover:bg-purple-50/30" },
+    purple: { bar: "bg-purple-700", text: "text-purple-700 hover:text-purple-800", dashedHover: "hover:border-purple-300 hover:bg-purple-50/30" },
     amber:  { bar: "bg-amber-500",  text: "text-amber-700 hover:text-amber-800",   dashedHover: "hover:border-amber-300 hover:bg-amber-50/30" },
     indigo: { bar: "bg-indigo-600", text: "text-indigo-700 hover:text-indigo-800", dashedHover: "hover:border-indigo-300 hover:bg-indigo-50/30" },
 }
@@ -68,7 +68,7 @@ export default function PortfolioMediaWidget({
                 {moderationStatus && (
                     <div className="flex items-center justify-between text-label">
                         <span className="text-gray-500 font-bold">Onay Durumu</span>
-                        <span className={`font-bold px-2 py-0.5 rounded text-meta ${
+                        <span className={`font-bold px-2 py-0.5 rounded-lg text-meta ${
                             moderationStatus === "approved" ? "bg-green-50 text-green-700" :
                                 moderationStatus === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"
                         }`} title={moderationStatus === "rejected" ? moderationNote : undefined}>
@@ -77,12 +77,12 @@ export default function PortfolioMediaWidget({
                     </div>
                 )}
                 {moderationStatus === "rejected" && moderationNote && (
-                    <p className="mt-1.5 text-meta text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
+                    <p className="mt-1.5 text-meta text-red-600 font-medium bg-red-50 border border-red-100 rounded-md px-2.5 py-1.5">
                         Sebep: {moderationNote}
                     </p>
                 )}
                 {!ownershipVerifiedAt && (
-                    <div className={`${moderationStatus ? "mt-3" : ""} flex items-center justify-between text-label bg-amber-50 border border-amber-100 rounded px-2.5 py-2`}>
+                    <div className={`${moderationStatus ? "mt-3" : ""} flex items-center justify-between text-label bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-2`}>
                         <span className="text-amber-700 font-bold text-meta leading-relaxed">
                             Sahiplik belgesi{ownershipDocLabel ? ` (${ownershipDocLabel})` : ""} yüklenip onaylanmadan bu öğeyle teklif verilemez.
                         </span>
@@ -102,14 +102,14 @@ export default function PortfolioMediaWidget({
                             <div className="grid grid-cols-3 gap-2">
                                 {images.slice(0, 6).map((img, i) => (
                                     <div key={img.id || i} onClick={() => setShowGallery(true)}
-                                         className="aspect-square rounded overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
+                                         className="aspect-square rounded-lg overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
                                         <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
                                     </div>
                                 ))}
                             </div>
                         ) : (
                             <button onClick={() => setShowGallery(true)}
-                                    className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded py-5 transition-all ${a.dashedHover}`}>
+                                    className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded-lg py-5 transition-all ${a.dashedHover}`}>
                                 <Image size={18} className="text-gray-400" />
                                 <p className="text-meta font-semibold text-gray-500">Fotoğraf Ekle</p>
                             </button>
@@ -129,7 +129,7 @@ export default function PortfolioMediaWidget({
                         {documents.length > 0 ? (
                             <div className="flex flex-col gap-1.5">
                                 {documents.slice(0, 4).map(doc => (
-                                    <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded">
+                                    <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded-lg">
                                         <FileText size={12} className="text-gray-400 flex-shrink-0" />
                                         <p className="text-meta font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
                                     </div>
@@ -140,7 +140,7 @@ export default function PortfolioMediaWidget({
                             </div>
                         ) : (
                             <button onClick={() => setShowDocs(true)}
-                                    className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded py-5 transition-all ${a.dashedHover}`}>
+                                    className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded-lg py-5 transition-all ${a.dashedHover}`}>
                                 <FileText size={18} className="text-gray-400" />
                                 <p className="text-meta font-semibold text-gray-500">Belge Ekle</p>
                             </button>

@@ -462,10 +462,10 @@ export default function PortfolioCategoryFormPage() {
                 <div className="flex-1 flex items-center justify-center px-4">
                     <div className="max-w-sm w-full bg-white rounded-lg shadow-sm p-6 text-center">
                         <AlertCircle size={22} className="text-amber-500 mx-auto mb-2" />
-                        <p className="text-sm font-bold text-gray-700">Kayıt bulunamadı</p>
-                        <p className="text-xs text-gray-400 mt-1">Bu kategori/kayıt kaldırılmış ya da erişiminiz olmayabilir.</p>
+                        <p className="text-emph font-bold text-gray-700">Kayıt bulunamadı</p>
+                        <p className="text-meta text-gray-400 mt-1">Bu kategori/kayıt kaldırılmış ya da erişiminiz olmayabilir.</p>
                         <button onClick={() => navigate("/portfolio")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded text-xs font-semibold transition-all">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-meta font-semibold transition-all">
                             Portföye Dön
                         </button>
                     </div>
@@ -491,7 +491,7 @@ export default function PortfolioCategoryFormPage() {
             <div className="min-h-screen font-sans text-gray-800 flex flex-col">
                 <Header />
                 <main className={`max-w-[640px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
-                    <section className="bg-white rounded-xl shadow-sm p-6 sm:p-8 text-center">
+                    <section className="bg-white rounded-lg shadow-sm p-6 sm:p-8 text-center">
                         <div className="w-14 h-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center mx-auto"><CheckCircle size={28} /></div>
                         <h1 className="text-[20px] font-bold text-gray-900 mt-4">İlanınız kaydedildi</h1>
                         <p className="text-body text-gray-600 mt-1">“{created.item?.title || form.title}”{created.item?.moderation_status === "pending" ? " — kısa bir kontrolden sonra yayına alınır." : " portföyünüzde."}</p>
@@ -546,7 +546,7 @@ export default function PortfolioCategoryFormPage() {
                     <span className="text-meta text-gray-500 tabular-nums shrink-0">{requiredDone}/{requiredVisible.length} zorunlu alan</span>
                 </div>
 
-                <section className="bg-white rounded-xl shadow-sm overflow-hidden">
+                <section className="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className={wizardActive ? "px-6 pb-6 space-y-5" : "p-6 space-y-5"}>
                         {isEdit && moderationStatus && moderationStatus !== "approved" && (
                             <div className={`mt-4 rounded-lg p-3 text-body ${moderationStatus === "rejected" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>

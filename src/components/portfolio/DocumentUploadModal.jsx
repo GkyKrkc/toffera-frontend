@@ -59,24 +59,24 @@ function DocumentRow({ doc, checked, onToggle, onDelete, onPreview, deleting }) 
     const Icon = meta.icon
 
     return (
-        <div className={`flex items-center gap-3 px-3 py-2.5 rounded border transition-all group ${
+        <div className={`flex items-center gap-3 px-3 py-2.5 rounded-md border transition-all group ${
             checked ? "border-purple-400 bg-purple-50/50" : "border-gray-200 hover:border-gray-300"
         }`}>
             <button type="button" onClick={() => onToggle(doc.id)}
                     className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 border transition-colors ${
-                        checked ? "bg-purple-600 border-purple-600" : "bg-white border-gray-300 hover:border-gray-400"
+                        checked ? "bg-purple-700 border-purple-700" : "bg-white border-gray-300 hover:border-gray-400"
                     }`}>
                 {checked && <CheckSquare size={12} className="text-white" />}
             </button>
 
-            <div className={`w-9 h-9 rounded border flex items-center justify-center flex-shrink-0 ${meta.bg}`}>
+            <div className={`w-9 h-9 rounded-md border flex items-center justify-center flex-shrink-0 ${meta.bg}`}>
                 <Icon size={16} className={meta.color} />
             </div>
 
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-gray-800 truncate">{doc.name || doc.file_name || "Belge"}</p>
+                <p className="text-meta font-bold text-gray-800 truncate">{doc.name || doc.file_name || "Belge"}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-          <span className={`text-label font-bold px-1.5 py-0.5 rounded border ${meta.bg} ${meta.color}`}>
+          <span className={`text-label font-bold px-1.5 py-0.5 rounded-lg border ${meta.bg} ${meta.color}`}>
             {meta.ext}
           </span>
                     {doc.size && <span className="text-meta text-gray-500">{formatBytes(doc.size)}</span>}
@@ -91,17 +91,17 @@ function DocumentRow({ doc, checked, onToggle, onDelete, onPreview, deleting }) 
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 {(isImage(doc.mime_type || doc.type) || (doc.mime_type || doc.type) === "application/pdf") && (
                     <button onClick={() => onPreview(doc)}
-                            className="w-7 h-7 rounded bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors">
+                            className="w-7 h-7 rounded-md bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors">
                         <Eye size={13} />
                     </button>
                 )}
                 <a href={doc.url || doc.path} target="_blank" rel="noopener noreferrer"
-                   className="w-7 h-7 rounded bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors"
+                   className="w-7 h-7 rounded-md bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors"
                    onClick={e => e.stopPropagation()}>
                     <Download size={13} />
                 </a>
                 <button onClick={() => onDelete(doc.id)} disabled={deleting}
-                        className="w-7 h-7 rounded bg-gray-100 hover:bg-red-100 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors disabled:opacity-40">
+                        className="w-7 h-7 rounded-md bg-gray-100 hover:bg-red-100 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors disabled:opacity-40">
                     <Trash2 size={13} />
                 </button>
             </div>
@@ -214,10 +214,10 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                     <div>
                         <p className="text-label font-semibold text-purple-700 mb-0.5">Eksper Dökümanları</p>
-                        <h3 className="text-sm font-bold text-gray-800">{item?.title || "Belge Yönetimi"}</h3>
+                        <h3 className="text-emph font-bold text-gray-800">{item?.title || "Belge Yönetimi"}</h3>
                     </div>
                     <button onClick={onClose}
-                            className="w-8 h-8 rounded flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+                            className="w-8 h-8 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                         <X size={16} />
                     </button>
                 </div>
@@ -238,12 +238,12 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                         ) : (
                             <Upload size={22} className={dragOver ? "text-purple-500" : "text-gray-400"} />
                         )}
-                        <p className="text-xs font-bold text-gray-600">
+                        <p className="text-meta font-bold text-gray-600">
                             {uploading ? "Yükleniyor..." : dragOver ? "Bırakın..." : "Dosya yüklemek için tıklayın veya sürükleyin"}
                         </p>
                         <div className="flex items-center gap-2 flex-wrap justify-center">
                             {["PDF", "JPG", "PNG", "WEBP", "DOC", "DOCX", "XLS"].map(t => (
-                                <span key={t} className="text-label font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{t}</span>
+                                <span key={t} className="text-label font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded-lg">{t}</span>
                             ))}
                         </div>
                         <p className="text-meta text-gray-500">Görsel max 5 MB · PDF/Belge max 10 MB</p>
@@ -270,10 +270,10 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
 
                     {documents.length === 0 ? (
                         <div className="text-center py-10">
-                            <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded flex items-center justify-center mx-auto mb-3">
+                            <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center mx-auto mb-3">
                                 <FileText size={20} className="text-gray-300" />
                             </div>
-                            <p className="text-xs font-semibold text-gray-400">Henüz belge yok</p>
+                            <p className="text-meta font-semibold text-gray-400">Henüz belge yok</p>
                             <p className="text-label text-gray-400 mt-1">Ekspertiz raporları, tapu, sigorta belgelerini yükleyin.</p>
                         </div>
                     ) : (
@@ -292,7 +292,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
 
                 <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end flex-shrink-0">
                     <button onClick={onClose}
-                            className="px-4 py-2 text-xs font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded transition-colors">
+                            className="px-4 py-2 text-meta font-bold text-gray-600 hover:text-gray-900 border border-gray-200 hover:bg-gray-100 rounded-lg transition-colors">
                         Kapat
                     </button>
                 </div>
@@ -308,17 +308,17 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
 
                     <div onClick={e => e.stopPropagation()} className="w-full max-w-3xl max-h-[85vh] flex flex-col">
                         <div className="flex items-center justify-between mb-3">
-                            <p className="text-white text-xs font-bold truncate">{previewDoc.name || previewDoc.file_name}</p>
+                            <p className="text-white text-meta font-bold truncate">{previewDoc.name || previewDoc.file_name}</p>
                             <a href={previewDoc.url || previewDoc.path} target="_blank" rel="noopener noreferrer"
-                               className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-meta font-bold px-3 py-1.5 rounded transition-colors ml-4 flex-shrink-0">
+                               className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white text-meta font-bold px-3 py-1.5 rounded-md transition-colors ml-4 flex-shrink-0">
                                 <Download size={12} /> İndir
                             </a>
                         </div>
 
                         {isImage(previewDoc.mime_type || previewDoc.type) ? (
-                            <img src={previewDoc.url || previewDoc.path} alt={previewDoc.name} className="max-h-[78vh] object-contain rounded" />
+                            <img src={previewDoc.url || previewDoc.path} alt={previewDoc.name} className="max-h-[78vh] object-contain rounded-lg" />
                         ) : (
-                            <iframe src={previewDoc.url || previewDoc.path} title={previewDoc.name} className="w-full h-[78vh] rounded bg-white" />
+                            <iframe src={previewDoc.url || previewDoc.path} title={previewDoc.name} className="w-full h-[78vh] rounded-lg bg-white" />
                         )}
                     </div>
                 </div>

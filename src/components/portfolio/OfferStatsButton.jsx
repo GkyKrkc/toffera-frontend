@@ -31,11 +31,11 @@ export default function OfferStatsButton({ item, accent = "purple" }) {
     // parça parça birleştirilen (`hover:${x}`) class isimlerini bulamaz. Bu
     // yüzden her renk için TAM, literal class string'i ayrı ayrı yazılıyor.
     const buttonCls = accent === "amber"
-        ? "relative w-7 h-7 rounded bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-700 transition-colors"
-        : "relative w-7 h-7 rounded bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition-colors"
+        ? "relative w-7 h-7 rounded-md bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-amber-50 hover:border-amber-200 hover:text-amber-700 transition-colors"
+        : "relative w-7 h-7 rounded-md bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition-colors"
     const badgeCls = accent === "amber"
-        ? "absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-600 text-white text-[7px] font-bold rounded-full flex items-center justify-center"
-        : "absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-600 text-white text-[7px] font-bold rounded-full flex items-center justify-center"
+        ? "absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center"
+        : "absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-700 text-white text-[8px] font-bold rounded-full flex items-center justify-center"
 
     return (
         <div className="relative flex-shrink-0" ref={ref}>
@@ -51,7 +51,7 @@ export default function OfferStatsButton({ item, accent = "purple" }) {
             </button>
 
             {open && (
-                <div className="absolute right-0 top-full mt-1.5 bg-white border border-gray-200 rounded shadow-lg z-20 overflow-hidden w-48">
+                <div className="absolute right-0 top-full mt-1.5 bg-white border border-gray-200 rounded-lg shadow-lg z-20 overflow-hidden w-48">
                     <div className="px-3 py-2 border-b border-gray-100 bg-gray-50">
                         <p className="text-meta font-medium text-gray-700">Teklif İstatistiği</p>
                     </div>

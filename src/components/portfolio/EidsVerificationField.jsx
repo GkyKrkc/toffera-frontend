@@ -76,17 +76,17 @@ export default function EidsVerificationField({ type, code, onCodeChange, verifi
                        onChange={e => { onCodeChange(e.target.value); if (verified) onVerifiedChange(false) }}
                        placeholder="EİDS yetki kodu"
                        disabled={verified}
-                       className={`flex-1 px-3 py-2 border text-xs font-medium text-gray-700 rounded outline-none transition-all ${
+                       className={`flex-1 px-3 py-2 border text-meta font-medium text-gray-700 rounded-md outline-none transition-all ${
                            verified ? "bg-emerald-100/50 border-emerald-200 text-emerald-800" : "bg-white border-gray-200 hover:border-gray-300 focus:border-purple-400"
                        }`} />
                 {verified ? (
                     <button type="button" onClick={() => { onVerifiedChange(false); setMessage(null) }}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded text-meta font-semibold">
+                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded-lg text-meta font-semibold">
                         <CheckCircle2 size={13} /> Doğrulandı
                     </button>
                 ) : (
                     <button type="button" onClick={handleVerify} disabled={loading}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded text-meta font-semibold transition-all">
+                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-lg text-meta font-semibold transition-all">
                         {loading ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Doğrula
                     </button>
                 )}
