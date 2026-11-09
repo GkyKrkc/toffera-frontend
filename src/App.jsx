@@ -174,9 +174,11 @@ export default function App() {
                         {/* 2026-11-09: eski araç/gayrimenkul portföy sayfaları silindi —
                             yer imleri genel portföy sayfasına yönlenir. */}
                         <Route path="/portfolio/vehicle" element={<Navigate to="/portfolio/vasita" replace />} />
-                        <Route path="/portfolio/vehicle/*" element={<Navigate to="/ilan-ver" replace />} />
+                        <Route path="/portfolio/vehicle/add" element={<Navigate to="/ilan-ver" replace />} />
+                        <Route path="/portfolio/vehicle/:id/edit" element={<Navigate to="/portfolio" replace />} />
                         <Route path="/portfolio/realestate" element={<Navigate to="/portfolio/gayrimenkul" replace />} />
-                        <Route path="/portfolio/realestate/*" element={<Navigate to="/ilan-ver" replace />} />
+                        <Route path="/portfolio/realestate/add" element={<Navigate to="/ilan-ver" replace />} />
+                        <Route path="/portfolio/realestate/:id/edit" element={<Navigate to="/portfolio" replace />} />
                         {/* Jenerik (dinamik şemalı) kategorilerde "Yeni Ekle"/"Düzenle" —
                             eskiden PortfolioCategoryPage içinde bir modaldı, artık talep
                             formuyla (demands/create/:slug) aynı tam-sayfa yapı (bkz.
