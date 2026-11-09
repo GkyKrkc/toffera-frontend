@@ -318,12 +318,12 @@ export default function Header({
                   value={headerSearch}
                   onChange={e => setHeaderSearch(e.target.value)}
                   placeholder="Talep ara: marka, model, kategori, şehir veya talep no"
-                  className="w-full pl-4 pr-12 py-2.5 rounded shadow-inner outline-none text-sm border border-transparent focus:border-purple-400 focus:ring-2 focus:ring-purple-400 transition-all bg-white"
+                  className="w-full pl-4 pr-12 h-10 rounded-lg shadow-inner outline-none text-emph border border-transparent focus:border-purple-400 focus:ring-2 focus:ring-purple-400 transition-all bg-white"
               />
               <button
                   type="submit"
                   aria-label="Ara"
-                  className="absolute right-0 top-0 h-full px-3 text-gray-500 hover:text-purple-600 bg-gray-100 border-l rounded-r flex items-center justify-center transition-colors"
+                  className="absolute right-0 top-0 h-full px-3 text-gray-500 hover:text-purple-600 bg-gray-100 border-l rounded-r-lg flex items-center justify-center transition-colors"
               >
                 <Search size={18} />
               </button>
@@ -351,7 +351,7 @@ export default function Header({
                         (sadece kategori panelini açıyor, bkz. HomePage.jsx).
                         Eşik artık "sm" (640px) — telefonlarda metin yerine
                         aşağıdaki tek ikon her zaman görünür kalıyor. */}
-                    <div data-tour="header-account" className="hidden lg:flex items-center gap-4 text-sm font-medium text-white whitespace-nowrap">
+                    <div data-tour="header-account" className="hidden lg:flex items-center gap-4 text-emph font-medium text-white whitespace-nowrap">
                       <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
                       <span className="text-purple-400">|</span>
                       <Link to="/register" className="hover:text-purple-200 transition-colors">Üye Ol</Link>
@@ -390,27 +390,27 @@ export default function Header({
                       >
                         <MessageSquare size={20} />
                         {unreadMessages > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm">
+                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-label font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm">
                               {unreadMessages > 9 ? "9+" : unreadMessages}
                             </span>
                         )}
                       </button>
 
                       {isMessagesOpen && (
-                          <div className="absolute top-12 right-0 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200">
+                          <div className="absolute top-12 right-0 w-80 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200">
                             <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
-                              <span className="font-bold text-gray-800 text-sm">
+                              <span className="font-bold text-gray-800 text-emph">
                                 Mesajlar {unreadMessages > 0 ? `(${unreadMessages} Yeni)` : ""}
                               </span>
                             </div>
                             <div className="max-h-[350px] overflow-y-auto">
                               {conversations.length === 0 ? (
                                   <div className="flex flex-col items-center justify-center py-10 text-center">
-                                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center mb-3 text-gray-300">
+                                    <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mb-3 text-gray-400">
                                       <MessageSquare size={20} />
                                     </div>
-                                    <p className="text-xs font-bold text-gray-400">Henüz konuşma yok</p>
-                                    <p className="text-[10px] text-gray-300 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
+                                    <p className="text-body font-semibold text-gray-500">Henüz konuşma yok</p>
+                                    <p className="text-label text-gray-400 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
                                   </div>
                               ) : conversations.map(conv => (
                                   <button
@@ -424,15 +424,15 @@ export default function Header({
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <div className="flex justify-between items-start mb-0.5">
-                                        <h4 className="font-bold text-gray-800 text-sm truncate pr-2">{conv.other_party?.name}</h4>
+                                        <h4 className="font-bold text-gray-800 text-emph truncate pr-2">{conv.other_party?.name}</h4>
                                         {conv.last_message_at && (
-                                            <span className="text-[10px] text-gray-400 whitespace-nowrap">
+                                            <span className="text-label text-gray-400 whitespace-nowrap">
                                               {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
                                             </span>
                                         )}
                                       </div>
-                                      <p className="text-xs text-indigo-600 font-medium truncate">{conv.demand_title}</p>
-                                      <p className="text-xs text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
+                                      <p className="text-meta text-indigo-600 font-medium truncate">{conv.demand_title}</p>
+                                      <p className="text-meta text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
                                     </div>
                                     {conv.unread_count > 0 && <Circle size={8} className="fill-purple-600 text-purple-600 mt-2" />}
                                   </button>
@@ -441,7 +441,7 @@ export default function Header({
                             {conversations.length > 0 && (
                                 <button type="button" className="w-full p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
                                      onClick={() => { navigate("/dashboard?tab=messages"); setIsMessagesOpen(false) }}>
-                                  <span className="text-sm font-semibold text-purple-700">Tüm Mesajları Gör</span>
+                                  <span className="text-emph font-semibold text-purple-700">Tüm Mesajları Gör</span>
                                 </button>
                             )}
                           </div>
@@ -460,19 +460,19 @@ export default function Header({
                         {unread > 0 && <span className="absolute inset-1.5 rounded-full bg-purple-300 opacity-75 animate-ping z-0"></span>}
                         <Bell size={20} className="relative z-10" />
                         {unread > 0 && (
-                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-[10px] font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm z-20">
+                            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-label font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm z-20">
                           {unread > 9 ? "9+" : unread}
                         </span>
                         )}
                       </button>
 
                       {isNotificationsOpen && (
-                          <div className="absolute top-12 -right-10 sm:right-0 w-80 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200">
+                          <div className="absolute top-12 -right-10 sm:right-0 w-80 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200">
                             <div className="bg-gray-50 px-4 py-3 border-b border-gray-100 flex justify-between items-center">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-gray-800 text-sm">Bildirimler</span>
+                                <span className="font-bold text-gray-800 text-emph">Bildirimler</span>
                                 {unread > 0 && (
-                                    <span className="bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">{unread}</span>
+                                    <span className="bg-red-500 text-white text-label font-bold px-1.5 py-0.5 rounded-full">{unread}</span>
                                 )}
                               </div>
                               <div className="flex items-center gap-1.5">
@@ -484,7 +484,7 @@ export default function Header({
                                   {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
                                 </button>
                                 {notifs.length > 0 && (
-                                    <button onClick={markAllRead} className="text-[10px] font-bold text-gray-400 hover:text-purple-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-purple-50 transition-colors">
+                                    <button onClick={markAllRead} className="text-label font-bold text-gray-400 hover:text-purple-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-purple-50 transition-colors">
                                       <CheckCheck size={11} /> Tümünü oku
                                     </button>
                                 )}
@@ -493,11 +493,11 @@ export default function Header({
                             <div className="max-h-[350px] overflow-y-auto">
                               {notifs.length === 0 ? (
                                   <div className="flex flex-col items-center justify-center py-10 text-center">
-                                    <div className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center mb-3 text-gray-300">
+                                    <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mb-3 text-gray-400">
                                       <Bell size={20} />
                                     </div>
-                                    <p className="text-xs font-bold text-gray-400">Bildirim yok</p>
-                                    <p className="text-[10px] text-gray-300 mt-0.5">Yeni teklif ve onaylar burada görünür</p>
+                                    <p className="text-body font-semibold text-gray-500">Bildirim yok</p>
+                                    <p className="text-label text-gray-400 mt-0.5">Yeni teklif ve onaylar burada görünür</p>
                                   </div>
                               ) : notifs.slice(0, 10).map(notif => {
                                 const isUnread = !notif.read_at
@@ -508,11 +508,11 @@ export default function Header({
                                          onClick={() => { if (isUnread) markRead(notif.id); if (notif.data?.url) navigate(notif.data.url); setIsNotificationsOpen(false) }}
                                          className={`w-full text-left flex items-center gap-3 p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer ${isUnread ? "bg-purple-50/40" : ""}`}>
                                       <div className="flex-1 min-w-0">
-                                        <p className="text-sm font-bold text-gray-800 leading-snug truncate">{title}</p>
+                                        <p className="text-emph font-bold text-gray-800 leading-snug truncate">{title}</p>
                                         {notif.data?.message && (
-                                            <p className="text-xs text-gray-500 truncate mt-0.5">{notif.data.message}</p>
+                                            <p className="text-meta text-gray-500 truncate mt-0.5">{notif.data.message}</p>
                                         )}
-                                        <span className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+                                        <span className="text-label text-gray-400 mt-1 flex items-center gap-1">
                                           <Clock size={9} />
                                           {new Date(notif.created_at).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                                         </span>
@@ -523,7 +523,7 @@ export default function Header({
                               })}
                             </div>
                             <button type="button" className="w-full p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer" onClick={() => { navigate("/dashboard?tab=notifications"); setIsNotificationsOpen(false) }}>
-                              <span className="text-sm font-semibold text-purple-700">Tüm Bildirimleri Gör</span>
+                              <span className="text-emph font-semibold text-purple-700">Tüm Bildirimleri Gör</span>
                             </button>
                           </div>
                       )}
@@ -542,18 +542,18 @@ export default function Header({
                         <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-label uppercase shadow-sm">
                           {avatarInitials || <User size={13} />}
                         </div>
-                        <span className="text-sm font-semibold hidden lg:block whitespace-nowrap">
+                        <span className="text-emph font-semibold hidden lg:block whitespace-nowrap">
                       {avatarInitials} - {roleInfo.label}
                     </span>
                         <ChevronDown size={14} className={`hidden sm:block transition-transform duration-200 ${isAccountOpen ? "rotate-180" : ""}`} />
                       </button>
 
                       {isAccountOpen && (
-                          <div className="absolute top-12 right-0 w-56 bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200 text-gray-800">
+                          <div className="absolute top-12 right-0 w-56 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden z-[60] animate-in slide-in-from-top-2 duration-200 text-gray-800">
                             <div className="p-4 border-b border-gray-100 bg-gray-50">
-                              <p className="font-bold text-sm truncate">{user?.name}</p>
-                              <p className="text-xs text-gray-500 mt-0.5 truncate">{user?.email || user?.phone}</p>
-                              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 border border-purple-100 px-2 py-1 rounded-full mt-2">
+                              <p className="font-bold text-emph truncate">{user?.name}</p>
+                              <p className="text-meta text-gray-500 mt-0.5 truncate">{user?.email || user?.phone}</p>
+                              <div className="inline-flex items-center gap-1.5 text-label font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-1 rounded-full mt-2">
                                 <roleInfo.icon size={11} /> {roleInfo.label}
                               </div>
                             </div>
@@ -561,49 +561,49 @@ export default function Header({
                               <Link
                                   to="/dashboard"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <LayoutDashboard size={16} className="text-gray-400" /> Panelim
                               </Link>
                               <Link
                                   to="/portfolio"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <Package size={16} className="text-gray-400" /> Portföyüm
                               </Link>
                               <Link
                                   to="/abonelik"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <CreditCard size={16} className="text-gray-400" /> Abonelik & Kontör
                               </Link>
                               <Link
                                   to="/account"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <User size={16} className="text-gray-400" /> Profilim
                               </Link>
                               <Link
                                   to="/radarim"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <Radar size={16} className="text-gray-400" /> Radarım
                               </Link>
                               <Link
                                   to="/account?tab=dealer"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <Landmark size={16} className="text-gray-400" /> Bayilik Başvurusu
                               </Link>
                               <Link
                                   to="/settings"
                                   onClick={() => setIsAccountOpen(false)}
-                                  className="w-full text-left px-4 py-2.5 text-sm hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <Settings size={16} className="text-gray-400" /> Ayarlar
                               </Link>
@@ -612,13 +612,13 @@ export default function Header({
                               <button
                                   onClick={handleCloseSite}
                                   title="Yapım aşaması erişim kodu ekranını yeniden göster"
-                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emph font-semibold text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors"
                               >
                                 <Lock size={15} /> Siteyi Kapat
                               </button>
                               <button
                                   onClick={handleLogout}
-                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors"
+                                  className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-emph font-semibold text-red-600 hover:bg-red-50 transition-colors"
                               >
                                 <LogOut size={15} /> Çıkış Yap
                               </button>
@@ -632,7 +632,7 @@ export default function Header({
 
               {!isAuthenticated && (
                   <>
-                    <button onClick={() => navigate("/ilan-ver")} className="hidden lg:flex whitespace-nowrap items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-sm transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <button onClick={() => navigate("/ilan-ver")} className="hidden lg:flex whitespace-nowrap items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-emph transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                       <PlusCircle size={18} />
                       <span>Ücretsiz İlan Ver</span>
                     </button>
@@ -665,7 +665,7 @@ export default function Header({
                   value={headerSearch}
                   onChange={e => setHeaderSearch(e.target.value)}
                   placeholder="Talep ara..."
-                  className="w-full pl-3 pr-10 py-2 rounded-lg outline-none text-sm bg-white text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-purple-400"
+                  className="w-full pl-3 pr-10 py-2 rounded-lg outline-none text-emph bg-white text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-purple-400"
               />
               <button type="submit" aria-label="Ara" className="absolute right-0 top-0 h-full px-3 text-gray-400 hover:text-purple-600">
                 <Search size={18} />
@@ -682,7 +682,7 @@ export default function Header({
         {isAuthenticated && needsAgentApproval && (
             <button
                 onClick={() => navigate("/hesap-onay-bekliyor")}
-                className="w-full flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-950 px-4 py-2 text-xs font-bold transition-colors"
+                className="w-full flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-amber-950 px-4 py-2 text-meta font-bold transition-colors"
             >
               <ShieldAlert size={14} className="flex-shrink-0" />
               <span className="truncate">

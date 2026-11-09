@@ -31,12 +31,14 @@ Altı basamak — arada değer (12.5px, 15px…) kullanma:
 
 | Sınıf | Boyut | Kullanım |
 |---|---|---|
-| `text-label` | 11px | rozet, etiket, küçük üst başlık (BÜYÜK HARF + `tracking-wide`) |
+| `text-label` | 11px | rozet, etiket, sayaç |
 | `text-meta` | 12px | yardımcı bilgi, tarih, ipucu |
 | `text-body` | 13px | gövde metni, liste satırı, form alanı |
 | `text-emph` | 14px | vurgulu gövde, buton yazısı |
 | `text-title` | 17px | kart / bölüm başlığı |
 | `text-page` | 22px | sayfa başlığı (`<PageHeader>`) |
+
+Küçük başlıklar BÜYÜK HARF ve aralıklı (`uppercase tracking-*`) yazılmaz — normal yazım, `font-semibold` (2026-11-09, Gökay: footer B). İstisna: logo alt yazısı, avatar baş harfleri.
 
 Kalınlık: `font-normal` / `font-medium` / `font-semibold` / `font-bold`. `extrabold`/`black` sadece logo, slogan, reklam ve vitrin başlıkları gibi pazarlama alanlarında.
 

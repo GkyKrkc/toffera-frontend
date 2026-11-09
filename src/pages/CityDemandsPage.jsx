@@ -854,7 +854,7 @@ export default function CityDemandsPage() {
                 tıklayınca ilçe filtresi uygulanır (yeniden tıklayınca kalkar). */}
             {districtOptions.length > 0 && durum === "" && (
                 <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-labelledby="popular-districts">
-                    <h2 id="popular-districts" className="px-4 pt-3 pb-1.5 text-meta font-semibold text-gray-500 uppercase tracking-wide">{isNational ? "Talep olan iller" : "Talep olan ilçeler"}</h2>
+                    <h2 id="popular-districts" className="px-4 pt-3 pb-1.5 text-meta font-semibold text-gray-500">{isNational ? "Talep olan iller" : "Talep olan ilçeler"}</h2>
                     <ul className="pb-1.5">
                         {districtOptions.slice(0, 8).map(([name, n]) => (
                             <li key={name}>

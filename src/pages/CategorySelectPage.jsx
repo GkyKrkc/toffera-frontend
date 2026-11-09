@@ -185,7 +185,7 @@ function Stepper({ steps }) {
 function StepColumn({ title, options, value, onPick, mobile = false }) {
     return (
         <div className={mobile ? "" : "md:w-[220px] md:shrink-0"}>
-            {!mobile && <p className="px-4 h-10 flex items-center text-label font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
+            {!mobile && <p className="px-4 h-10 flex items-center text-meta font-semibold text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
             {options == null ? (
                 <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded bg-gray-100 animate-pulse" />)}</div>
             ) : options.length === 0 ? (
@@ -408,7 +408,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                         <div className="flex flex-col md:flex-row md:min-w-full divide-y md:divide-y-0 md:divide-x divide-gray-200">
                                             {columns.map((node, level) => (
                                                 <div key={node.id} className="md:w-[250px] md:shrink-0">
-                                                    <p className="px-4 h-10 flex items-center text-label font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200">{node.name}</p>
+                                                    <p className="px-4 h-10 flex items-center text-meta font-semibold text-gray-500 bg-gray-50 border-b border-gray-200">{node.name}</p>
                                                     <ul className="md:max-h-[340px] md:overflow-y-auto py-1">
                                                         {node.children.map(ch => {
                                                             const on = path[level + 1]?.id === ch.id

@@ -108,7 +108,7 @@ export default function AdvertisePage() {
                     <section className="lg:col-span-5 space-y-4">
                         <div className="rounded-lg p-6 bg-gradient-to-br from-indigo-950 via-purple-900 to-purple-700 text-white shadow-sm relative overflow-hidden">
                             <span aria-hidden="true" className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-yellow-300/15" />
-                            <p className="text-label font-semibold tracking-[0.12em] text-yellow-300 uppercase">Reklam ver</p>
+                            <p className="text-meta font-semibold text-yellow-300">Reklam ver</p>
                             <h1 className="text-[24px] font-extrabold leading-tight mt-2">İşletmenizi, alıcılar tam ararken gösterin</h1>
                             <p className="text-body text-purple-100 mt-3 leading-relaxed">
                                 Teklif Meydanı'nda alıcılar ne almak istediklerini yazar, satıcılar teklif verir. Reklamınız bu sayfalarda,
