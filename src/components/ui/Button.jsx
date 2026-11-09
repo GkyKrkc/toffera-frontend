@@ -15,7 +15,7 @@ const STYLES = {
         outline:   "bg-white border border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-700",
         soft:      "bg-purple-50 text-purple-700 hover:bg-purple-100",
         ghost:     "text-gray-600 hover:bg-gray-100",
-        seller:    "bg-orange-500 text-white hover:bg-orange-600 shadow-sm",
+        seller:    "bg-orange-600 text-white hover:bg-orange-700 shadow-sm",
         danger:    "bg-white border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-400",
         link:      "text-purple-700 underline-offset-4 hover:underline p-0 h-auto",
     },

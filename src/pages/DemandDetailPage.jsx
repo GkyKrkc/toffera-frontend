@@ -715,7 +715,7 @@ export default function DemandDetailPage() {
                                         {(myOffer.status === "pending" || myOffer.status === "withdrawn") && (
                                             <button onClick={() => setEditingMyOffer(true)}
                                                     title={myOffer.status === "withdrawn" ? "Teklifi Düzenle ve Yeniden Gönder" : "Teklifi Düzenle"}
-                                                    className="w-6 h-6 flex items-center justify-center rounded bg-purple-600 hover:bg-purple-700 text-white transition-colors">
+                                                    className="w-6 h-6 flex items-center justify-center rounded bg-purple-700 hover:bg-purple-800 text-white transition-colors">
                                                 <Pencil size={11} />
                                             </button>
                                         )}
@@ -886,7 +886,7 @@ export default function DemandDetailPage() {
                                                                                       onChange={e => setOfferDraft(d => ({ ...d, message: e.target.value }))}
                                                                                       className="w-full px-3 py-2 border border-gray-300 rounded text-xs resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400" />
                                                                             <button onClick={() => submitInlineOffer(item)} disabled={submittingOffer}
-                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-meta py-2 rounded transition-all">
+                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white font-semibold text-meta py-2 rounded transition-all">
                                                                                 {submittingOffer ? <div className="w-3 h-3 border-2 border-white/60 border-t-transparent rounded-full animate-spin" /> : <Send size={11} />}
                                                                                 Teklifimi Gönder
                                                                             </button>

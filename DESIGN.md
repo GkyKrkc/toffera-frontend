@@ -17,7 +17,7 @@ Ortak bileşenler: `src/components/ui/` (Button, Card, PageHeader, EmptyState, f
 | Rol | Sınıf |
 |---|---|
 | Ana (buton, bağlantı, seçili) | `purple-700`, hover `purple-800`; yumuşak zemin `purple-50`, yazı `purple-700` |
-| Satıcı tarafı çağrıları | `orange-500`, hover `orange-600`; yumuşak `orange-50` |
+| Satıcı tarafı çağrıları | `orange-600`, hover `orange-700`; yumuşak `orange-50` |
 | Başarı / onay | `green-600` (yumuşak `green-50`) — "kaydet" butonu yeşil OLMAZ, ana renktir |
 | Hata / sil | `red-600` (yumuşak `red-50`) |
 | Uyarı | `amber-500` (yumuşak `amber-50`) |
@@ -43,18 +43,21 @@ Küçük başlıklar BÜYÜK HARF ve aralıklı (`uppercase tracking-*`) yazılm
 Kalınlık: `font-normal` / `font-medium` / `font-semibold` / `font-bold`. `extrabold`/`black` sadece logo, slogan, reklam ve vitrin başlıkları gibi pazarlama alanlarında.
 
 ## Köşe
-- Kart, buton, form alanı, modal: `rounded-lg`.
-- Rozet, etiket (chip), avatar, sayaç: `rounded-full`.
-- Başka köşe değeri yok (`rounded`, `rounded-md`, `rounded-xl`, `rounded-2xl` eski sayfalarda kalıntı; dokunulan sayfada `rounded-lg`'ye çevir).
+İki basamak; içteki öğe dıştakinden daha az yuvarlak olur (il sayfası örneği):
+- Kart, panel, modal, büyük buton (h-10 ve üstü): `rounded-lg`.
+- Kart içindeki küçük kontroller (h-8/h-9 buton, select, sayfalama, ikon kutusu), liste satırı (DemandRow — Gökay'ın seçimi), uyarı şeridi: `rounded-md`.
+- Segmentli seçicinin iç sekmeleri, iskelet çubukları: `rounded`.
+- Rozet, chip, avatar, sayaç, yuvarlak ikon butonu: `rounded-full`.
+- `rounded-xl` / `rounded-2xl` / `rounded-3xl` kullanılmaz (pazarlama görselleri hariç); dokunulan sayfada `rounded-lg`'ye çevir.
 
 ## Buton — `<Button variant size>`
-- Boy: `sm` 32px · `md` 40px (varsayılan) · `lg` 48px.
+- Boy: `sm` 32px · `md` 40px (varsayılan) · `lg` 48px. Kart içi küçük kontroller 36px (`h-9`, `rounded-md`).
 - Tür: `primary` (ana mor) · `secondary` (beyaz, gri kenarlık) · `soft` (açık mor) · `ghost` (zeminsiz) · `seller` (turuncu) · `danger` (kırmızı) · `link`.
 - Bir ekranda tek `primary` (ana işlem); diğerleri `secondary`/`ghost`.
 - Bağlantı olarak buton: `<Link className={buttonVariants({ variant, size })}>`.
 
 ## Form alanı — `field.js`
-- `inputClass`: 40px yükseklik, `rounded-lg`, `border-gray-300`, odakta mor halka. Input, select, textarea aynı.
+- `inputClass`: 40px yükseklik (sayfa formları), `rounded-lg`; filtre/araç çubuğundaki alanlar `h-9 rounded-md`, `border-gray-300`, odakta mor halka. Input, select, textarea aynı.
 - `labelClass`: `text-meta font-medium text-gray-700 mb-1`.
 - Hata metni: `text-meta text-red-600 mt-1`.
 

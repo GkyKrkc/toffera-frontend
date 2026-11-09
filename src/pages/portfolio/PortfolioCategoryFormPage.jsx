@@ -465,7 +465,7 @@ export default function PortfolioCategoryFormPage() {
                         <p className="text-sm font-bold text-gray-700">Kayıt bulunamadı</p>
                         <p className="text-xs text-gray-400 mt-1">Bu kategori/kayıt kaldırılmış ya da erişiminiz olmayabilir.</p>
                         <button onClick={() => navigate("/portfolio")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-xs font-semibold transition-all">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded text-xs font-semibold transition-all">
                             Portföye Dön
                         </button>
                     </div>

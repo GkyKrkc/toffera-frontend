@@ -1320,7 +1320,7 @@ function Pagination({ page, totalPages, totalCount, onChange }) {
                 </li>
                 {pageNumbers.map((p, i) =>
                     p === "..." ? (
-                        <li key={`dots-${i}`} className="w-8 h-8 flex items-center justify-center text-gray-300 text-xs select-none">
+                        <li key={`dots-${i}`} className="w-8 h-8 flex items-center justify-center text-gray-300 text-meta select-none">
                             …
                         </li>
                     ) : (

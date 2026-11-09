@@ -192,7 +192,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                   <button
                       onClick={() => handleSend()}
                       disabled={sending || !body.trim()}
-                      className="p-2.5 rounded-full bg-purple-600 hover:bg-purple-700 disabled:opacity-40 text-white transition-colors flex-shrink-0"
+                      className="p-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white transition-colors flex-shrink-0"
                   >
                     <Send size={16} />
                   </button>
