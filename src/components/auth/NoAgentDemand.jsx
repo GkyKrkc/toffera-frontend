@@ -23,12 +23,12 @@ export default function NoAgentDemand({ children }) {
                 <section className="bg-white rounded-xl shadow-sm p-6 sm:p-8 text-center">
                     <div className="w-12 h-12 rounded-lg bg-orange-50 text-orange-700 flex items-center justify-center mx-auto"><Store size={22} /></div>
                     <h1 className="text-[18px] font-bold text-gray-900 mt-4">Uzman hesabıyla talep oluşturulmaz</h1>
-                    <p className="text-[13px] text-gray-600 mt-2 leading-relaxed">
+                    <p className="text-body text-gray-600 mt-2 leading-relaxed">
                         Talepler bireysel alıcılar içindir. Uzman hesabınızla alıcıların taleplerine teklif verebilir, portföyünüze ilan ekleyebilirsiniz.
                     </p>
                     <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <Link to="/market" className="h-10 inline-flex items-center justify-center rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold">Talepleri gör</Link>
-                        <Link to="/portfolio" className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700">Portföyüme git</Link>
+                        <Link to="/market" className="h-10 inline-flex items-center justify-center rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">Talepleri gör</Link>
+                        <Link to="/portfolio" className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">Portföyüme git</Link>
                     </div>
                 </section>
             </main>

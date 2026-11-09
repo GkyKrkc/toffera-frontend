@@ -19,6 +19,19 @@
   --color-purple-800: #4c1d95;
   --color-purple-900: #3b1a7a;
   --color-purple-950: #24104f;
+
+  /* Yazı basamakları (2026-11-09, bkz. frontend/DESIGN.md) — text-label …
+     text-page. Arada değer (12.5px, 15px) kullanılmaz. Küçük basamaklarda
+     satır yüksekliği bilerek tanımsız: üst öğeden miras alınır (eski
+     text-[12px] gibi sınıflarla birebir aynı davranış). */
+  --text-label: 11px;
+  --text-meta: 12px;
+  --text-body: 13px;
+  --text-emph: 14px;
+  --text-title: 17px;
+  --text-title--line-height: 1.35;
+  --text-page: 22px;
+  --text-page--line-height: 1.3;
 }
 
 * {

@@ -82,14 +82,14 @@ export function CountdownBadge({ expiresAt, className = "" }) {
 
     if (r.unlimited) {
         return (
-            <span className={`text-[12px] font-bold text-gray-500 bg-white border border-gray-200 px-2.5 py-1.5 rounded flex items-center gap-1.5 ${className}`}>
+            <span className={`text-meta font-bold text-gray-500 bg-white border border-gray-200 px-2.5 py-1.5 rounded flex items-center gap-1.5 ${className}`}>
                 <Clock size={10} /> Süresiz
             </span>
         )
     }
     if (r.expired) {
         return (
-            <span className={`text-[12px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded flex items-center gap-1.5 ${className}`}>
+            <span className={`text-meta font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded flex items-center gap-1.5 ${className}`}>
                 <AlertTriangle size={10} /> Süresi Doldu
             </span>
         )
@@ -103,7 +103,7 @@ export function CountdownBadge({ expiresAt, className = "" }) {
             : "text-gray-600 bg-white border-gray-200"
 
     return (
-        <span className={`text-[12px] font-bold px-2.5 py-1.5 rounded border flex items-center gap-1.5 ${cls} ${className}`}>
+        <span className={`text-meta font-bold px-2.5 py-1.5 rounded border flex items-center gap-1.5 ${cls} ${className}`}>
             <Timer size={10} />{formatRemaining(r)}
         </span>
     )

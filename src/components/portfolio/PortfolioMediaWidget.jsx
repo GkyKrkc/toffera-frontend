@@ -66,9 +66,9 @@ export default function PortfolioMediaWidget({
             <div className={`h-[3px] ${a.bar}`} />
             <div className="p-4">
                 {moderationStatus && (
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-label">
                         <span className="text-gray-500 font-bold">Onay Durumu</span>
-                        <span className={`font-bold px-2 py-0.5 rounded text-[12px] ${
+                        <span className={`font-bold px-2 py-0.5 rounded text-meta ${
                             moderationStatus === "approved" ? "bg-green-50 text-green-700" :
                                 moderationStatus === "rejected" ? "bg-red-50 text-red-600" : "bg-amber-50 text-amber-700"
                         }`} title={moderationStatus === "rejected" ? moderationNote : undefined}>
@@ -77,13 +77,13 @@ export default function PortfolioMediaWidget({
                     </div>
                 )}
                 {moderationStatus === "rejected" && moderationNote && (
-                    <p className="mt-1.5 text-[12px] text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
+                    <p className="mt-1.5 text-meta text-red-600 font-medium bg-red-50 border border-red-100 rounded px-2.5 py-1.5">
                         Sebep: {moderationNote}
                     </p>
                 )}
                 {!ownershipVerifiedAt && (
-                    <div className={`${moderationStatus ? "mt-3" : ""} flex items-center justify-between text-[11px] bg-amber-50 border border-amber-100 rounded px-2.5 py-2`}>
-                        <span className="text-amber-700 font-bold text-[12px] leading-relaxed">
+                    <div className={`${moderationStatus ? "mt-3" : ""} flex items-center justify-between text-label bg-amber-50 border border-amber-100 rounded px-2.5 py-2`}>
+                        <span className="text-amber-700 font-bold text-meta leading-relaxed">
                             Sahiplik belgesi{ownershipDocLabel ? ` (${ownershipDocLabel})` : ""} yüklenip onaylanmadan bu öğeyle teklif verilemez.
                         </span>
                     </div>
@@ -92,9 +92,9 @@ export default function PortfolioMediaWidget({
                 {showImages && (
                     <div className={moderationStatus || !ownershipVerifiedAt ? "mt-4 pt-4 border-t border-gray-100" : ""}>
                         <div className="flex items-center justify-between mb-2">
-                            <p className="text-[11px] font-semibold text-gray-500">{imagesLabel} ({images.length})</p>
+                            <p className="text-label font-semibold text-gray-500">{imagesLabel} ({images.length})</p>
                             <button onClick={() => setShowGallery(true)}
-                                    className={`flex items-center gap-1 text-[11px] font-semibold transition-colors ${a.text}`}>
+                                    className={`flex items-center gap-1 text-label font-semibold transition-colors ${a.text}`}>
                                 <ImagePlus size={11} /> Galeriyi Yönet
                             </button>
                         </div>
@@ -111,7 +111,7 @@ export default function PortfolioMediaWidget({
                             <button onClick={() => setShowGallery(true)}
                                     className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded py-5 transition-all ${a.dashedHover}`}>
                                 <Image size={18} className="text-gray-400" />
-                                <p className="text-[12px] font-semibold text-gray-500">Fotoğraf Ekle</p>
+                                <p className="text-meta font-semibold text-gray-500">Fotoğraf Ekle</p>
                             </button>
                         )}
                     </div>
@@ -120,9 +120,9 @@ export default function PortfolioMediaWidget({
                 {showDocuments && (
                     <div className="mt-4 pt-4 border-t border-gray-100">
                         <div className="flex items-center justify-between mb-2">
-                            <p className="text-[11px] font-semibold text-gray-500">{documentsLabel} ({documents.length})</p>
+                            <p className="text-label font-semibold text-gray-500">{documentsLabel} ({documents.length})</p>
                             <button onClick={() => setShowDocs(true)}
-                                    className={`flex items-center gap-1 text-[11px] font-semibold transition-colors ${a.text}`}>
+                                    className={`flex items-center gap-1 text-label font-semibold transition-colors ${a.text}`}>
                                 <FileText size={11} /> Belgeleri Yönet
                             </button>
                         </div>
@@ -131,18 +131,18 @@ export default function PortfolioMediaWidget({
                                 {documents.slice(0, 4).map(doc => (
                                     <div key={doc.id} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-100 rounded">
                                         <FileText size={12} className="text-gray-400 flex-shrink-0" />
-                                        <p className="text-[12px] font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
+                                        <p className="text-meta font-bold text-gray-700 truncate">{doc.name || doc.file_name}</p>
                                     </div>
                                 ))}
                                 {documents.length > 4 && (
-                                    <p className="text-[11px] text-gray-500 font-bold text-center">+{documents.length - 4} belge daha</p>
+                                    <p className="text-label text-gray-500 font-bold text-center">+{documents.length - 4} belge daha</p>
                                 )}
                             </div>
                         ) : (
                             <button onClick={() => setShowDocs(true)}
                                     className={`w-full flex flex-col items-center justify-center gap-1.5 border-2 border-dashed border-gray-200 rounded py-5 transition-all ${a.dashedHover}`}>
                                 <FileText size={18} className="text-gray-400" />
-                                <p className="text-[12px] font-semibold text-gray-500">Belge Ekle</p>
+                                <p className="text-meta font-semibold text-gray-500">Belge Ekle</p>
                             </button>
                         )}
                     </div>

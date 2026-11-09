@@ -253,8 +253,8 @@ export function AddPortfolioButton() {
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-[14px] font-semibold leading-tight truncate">Portföye İlan Ekle</span>
-        <span className="block text-[11px] text-white/75 leading-snug mt-0.5 truncate">Eşleşen talepleri yakalayın</span>
+        <span className="block text-emph font-semibold leading-tight truncate">Portföye İlan Ekle</span>
+        <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Eşleşen talepleri yakalayın</span>
       </span>
       <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
     </Link>
@@ -325,8 +325,8 @@ function CreateDemandButtonInner() {
         </span>
         <span className="flex-1 min-w-0">
           {/* 2026-09-29, Gökay: "Ücretsiz Talep Oluştur yazsın" */}
-          <span className="block text-[14px] font-semibold leading-tight truncate">Ücretsiz Talep Oluştur</span>
-          <span className="block text-[11px] text-white/75 leading-snug mt-0.5 truncate">Ne aradığınızı yazın, teklifler gelsin</span>
+          <span className="block text-emph font-semibold leading-tight truncate">Ücretsiz Talep Oluştur</span>
+          <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Ne aradığınızı yazın, teklifler gelsin</span>
         </span>
         <ChevronDown
           size={16}
@@ -343,14 +343,14 @@ function CreateDemandButtonInner() {
           open ? "opacity-100 scale-100 visible" : "opacity-0 scale-95 invisible pointer-events-none"
         }`}
       >
-        <p className="px-4 pt-2.5 pb-1.5 text-[11px] font-medium text-gray-500">Hangi kategoride arıyorsunuz?</p>
+        <p className="px-4 pt-2.5 pb-1.5 text-label font-medium text-gray-500">Hangi kategoride arıyorsunuz?</p>
         {roots === null ? (
           <div className="px-4 pb-3 space-y-2" aria-hidden="true">
             <div className="h-8 bg-gray-100 rounded animate-pulse" />
             <div className="h-8 bg-gray-100 rounded animate-pulse" />
           </div>
         ) : failed || roots.length === 0 ? (
-          <p className="px-4 pb-3 text-[12px] text-gray-500">Kategoriler şu an yüklenemedi, lütfen tekrar deneyin.</p>
+          <p className="px-4 pb-3 text-meta text-gray-500">Kategoriler şu an yüklenemedi, lütfen tekrar deneyin.</p>
         ) : (
           <ul className="pb-1.5">
             {roots.map(cat => (
@@ -365,7 +365,7 @@ function CreateDemandButtonInner() {
                   <span className="w-7 h-7 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center transition-colors shrink-0">
                     <CategoryIcon slug={cat.slug} icon={cat.icon} size={13} fallback={Tag} />
                   </span>
-                  <span className="flex-1 min-w-0 text-[13px] font-medium text-gray-800 truncate">{cat.name}</span>
+                  <span className="flex-1 min-w-0 text-body font-medium text-gray-800 truncate">{cat.name}</span>
                   <ChevronRight size={14} className="text-gray-300 group-hover:text-gray-700 transition-colors shrink-0" aria-hidden="true" />
                 </button>
               </li>
@@ -374,7 +374,7 @@ function CreateDemandButtonInner() {
         )}
         {/* 2026-10-09: tüm kategoriler — adım adım seçim sayfası (CategorySelectPage) */}
         <button type="button" role="menuitem" onClick={() => { setOpen(false); navigate("/talep-olustur") }}
-                className="w-full flex items-center justify-between gap-2 px-4 min-h-[42px] border-t border-gray-100 text-[12.5px] font-semibold text-purple-700 hover:bg-purple-50 transition-colors">
+                className="w-full flex items-center justify-between gap-2 px-4 min-h-[42px] border-t border-gray-100 text-body font-semibold text-purple-700 hover:bg-purple-50 transition-colors">
           Tüm kategoriler · adım adım seç <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
@@ -472,8 +472,8 @@ function BuyIntentMenuInner() {
                     <CategoryIcon slug={item.iconSlug} size={15} />
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[13px] font-semibold text-gray-900 leading-tight">{item.title}</span>
-                    <span className="block text-[11px] text-gray-600 leading-snug mt-0.5 truncate">{item.subtitle}</span>
+                    <span className="block text-body font-semibold text-gray-900 leading-tight">{item.title}</span>
+                    <span className="block text-label text-gray-600 leading-snug mt-0.5 truncate">{item.subtitle}</span>
                   </span>
                   <ChevronRight
                     size={16}
@@ -498,9 +498,9 @@ function BuyIntentMenuInner() {
                             className="w-full flex items-center gap-2.5 pl-[64px] pr-4 py-2 text-left hover:bg-gray-300/40 transition-colors group/opt outline-none focus-visible:bg-gray-300/40"
                           >
                             <OptionIcon icon={opt.icon} />
-                            <span className="flex-1 min-w-0 truncate text-[12px] font-medium text-gray-700 group-hover/opt:text-gray-900 transition-colors">{opt.label}</span>
+                            <span className="flex-1 min-w-0 truncate text-meta font-medium text-gray-700 group-hover/opt:text-gray-900 transition-colors">{opt.label}</span>
                             {opt.count != null && (
-                              <span className="text-[11px] font-medium text-gray-500 tabular-nums shrink-0" aria-label={`${opt.count} talep`}>({opt.count})</span>
+                              <span className="text-label font-medium text-gray-500 tabular-nums shrink-0" aria-label={`${opt.count} talep`}>({opt.count})</span>
                             )}
                           </button>
                         </li>

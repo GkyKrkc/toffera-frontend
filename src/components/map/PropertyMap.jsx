@@ -110,16 +110,16 @@ function StorePopupCard({ store, getHref }) {
     return (
         <div className="font-sans w-[260px]">
             <div className="px-3 py-2.5 bg-[#1e2a5a] text-white">
-                <p className="text-[13px] font-semibold truncate pr-6">{store.name || "Mağaza"}</p>
-                <p className="text-[11px] text-white/75">{store.count} ilan · mağaza konumu</p>
+                <p className="text-body font-semibold truncate pr-6">{store.name || "Mağaza"}</p>
+                <p className="text-label text-white/75">{store.count} ilan · mağaza konumu</p>
             </div>
             <ul className="max-h-[240px] overflow-y-auto divide-y divide-gray-100">
                 {store.items.map(l => {
                     const href = getHref?.(l)
                     const body = (
                         <>
-                            <span className="text-[12px] text-gray-900 line-clamp-1">{l.title}</span>
-                            <span className="text-[12px] font-semibold text-green-700 tabular-nums shrink-0">{formatShortPrice(l.price) || "—"}</span>
+                            <span className="text-meta text-gray-900 line-clamp-1">{l.title}</span>
+                            <span className="text-meta font-semibold text-green-700 tabular-nums shrink-0">{formatShortPrice(l.price) || "—"}</span>
                         </>
                     )
                     return (
@@ -152,15 +152,15 @@ function ListingPopupCard({ listing, href }) {
             </div>
             <div className="p-3">
                 <p className="text-[15px] font-semibold text-green-700 tabular-nums">{formatFullPrice(listing.price)}</p>
-                <p className="text-[13px] font-medium text-gray-900 leading-snug mt-0.5 line-clamp-2">{listing.title}</p>
+                <p className="text-body font-medium text-gray-900 leading-snug mt-0.5 line-clamp-2">{listing.title}</p>
                 {location && (
-                    <p className="text-[12px] text-gray-500 mt-1 flex items-center gap-1">
+                    <p className="text-meta text-gray-500 mt-1 flex items-center gap-1">
                         <MapPin size={12} aria-hidden="true" /> {location}
                     </p>
                 )}
-                {listing.approx && <p className="text-[11px] text-gray-400 mt-1">Yaklaşık konum (satıcının adresi)</p>}
+                {listing.approx && <p className="text-label text-gray-400 mt-1">Yaklaşık konum (satıcının adresi)</p>}
                 {href && (
-                    <Link to={href} className="mt-2.5 flex items-center justify-center min-h-[36px] rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-[12px] font-semibold transition-colors">
+                    <Link to={href} className="mt-2.5 flex items-center justify-center min-h-[36px] rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold transition-colors">
                         İlanı incele
                     </Link>
                 )}
@@ -623,7 +623,7 @@ export default function PropertyMap({
     if (failed) {
         return (
             <div className={`w-full h-full flex items-center justify-center bg-gray-100 text-center p-6 ${className}`}>
-                <p className="text-[13px] text-gray-600 max-w-sm">
+                <p className="text-body text-gray-600 max-w-sm">
                     Harita bu tarayıcıda gösterilemiyor (WebGL desteği gerekiyor). Güncel bir tarayıcıyla tekrar deneyin.
                 </p>
             </div>

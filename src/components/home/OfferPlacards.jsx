@@ -162,7 +162,7 @@ export default function OfferPlacards({ baseDelay = BASE_DELAY, once = false }) 
                         className="flex flex-col items-center"
                         style={{ transform: `rotate(${p.tilt}deg)`, transformOrigin: "bottom center" }}
                     >
-                        <div className={`${p.bg} text-white text-[11px] font-extrabold px-3 py-1.5 rounded-md shadow-lg whitespace-nowrap`}>
+                        <div className={`${p.bg} text-white text-label font-extrabold px-3 py-1.5 rounded-md shadow-lg whitespace-nowrap`}>
                             {p.text}
                         </div>
                         <div className="w-[3px] h-10 bg-black/40 rounded-full" />

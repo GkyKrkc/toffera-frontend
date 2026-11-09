@@ -37,7 +37,7 @@ const TABS_AGENT = [
 function FieldInput({ label, value, onChange, placeholder, type = "text", required = false }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-gray-700">
+            <label className="text-meta font-medium text-gray-700">
                 {label} {required && <span className="text-red-500">*</span>}
             </label>
             <input
@@ -101,17 +101,17 @@ function ProfileTab({ user, onUpdate }) {
                 <div>
                     <h3 className="font-bold text-gray-800 text-sm">{user?.name}</h3>
                     <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
+            <span className="text-label font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
               {isAgentUser ? "Uzman" : "Müşteri"}
             </span>
                         {agentTypeLabel && (
-                            <span className="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="text-label font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                 {(user?.agent_type || user?.account_type) === "emlakci"   ? <Building2 size={9} /> :
                     (user?.agent_type || user?.account_type) === "galerici" ? <Car size={9} />       : <Layers size={9} />}
                                 {agentTypeLabel}
               </span>
                         )}
-                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                        <span className={`text-label font-semibold px-2 py-0.5 rounded-full border ${
                             user?.status === "active"
                                 ? "bg-green-50 text-green-700 border-green-100"
                                 : "bg-amber-50 text-amber-700 border-amber-100"
@@ -133,15 +133,15 @@ function ProfileTab({ user, onUpdate }) {
 
                 {/* Telefon — salt okunur */}
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] font-medium text-gray-700">Telefon Numarası</label>
+                    <label className="text-meta font-medium text-gray-700">Telefon Numarası</label>
                     <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded">
                         <Phone size={13} className="text-gray-400 flex-shrink-0" />
                         <span className="text-xs font-bold text-gray-600">{user?.phone || "—"}</span>
-                        <span className="ml-auto text-[11px] font-bold text-green-700 bg-green-50 border border-green-100 px-2 py-0.5 rounded-full">
+                        <span className="ml-auto text-label font-bold text-green-700 bg-green-50 border border-green-100 px-2 py-0.5 rounded-full">
               Doğrulandı
             </span>
                     </div>
-                    <p className="text-[12px] text-gray-500 font-medium">Telefon numarası değiştirilemez.</p>
+                    <p className="text-meta text-gray-500 font-medium">Telefon numarası değiştirilemez.</p>
                 </div>
             </div>
 
@@ -165,7 +165,7 @@ function WalletTab({ user }) {
             <div className="relative overflow-hidden bg-gray-900 border border-gray-800 rounded-lg p-5 text-white">
                 {hasSubscription ? (
                     <div className="relative z-10">
-                        <p className="text-[11px] font-semibold text-purple-400 mb-1.5">Aktif Abonelik</p>
+                        <p className="text-label font-semibold text-purple-400 mb-1.5">Aktif Abonelik</p>
                         <h3 className="font-bold text-lg text-white mb-1">{user.active_subscription.product_name}</h3>
                         <p className="text-gray-400 text-xs font-medium mb-4">
                             {user.active_subscription.ends_at} tarihine kadar geçerli
@@ -183,7 +183,7 @@ function WalletTab({ user }) {
                     </div>
                 ) : (
                     <div className="relative z-10">
-                        <p className="text-[11px] font-semibold text-amber-400 mb-1.5">Kontör Bakiyesi</p>
+                        <p className="text-label font-semibold text-amber-400 mb-1.5">Kontör Bakiyesi</p>
                         <div className="flex items-baseline gap-2">
                             <span className="text-3xl font-bold text-white">{user?.credit_balance ?? 0}</span>
                             <span className="text-gray-400 text-xs font-bold">kontör</span>
@@ -199,7 +199,7 @@ function WalletTab({ user }) {
                     <Sparkles size={13} className="text-purple-500" />
                     <p className="text-xs font-bold text-gray-700">Kontör Yükle / Abone Ol</p>
                 </div>
-                <p className="text-[11px] text-gray-400 font-medium mb-3 leading-relaxed">
+                <p className="text-label text-gray-400 font-medium mb-3 leading-relaxed">
                     Ödeme altyapımız yakında aktif olacak. Hazır olduğunda buradan kontör satın alabilir
                     veya abonelik planınızı yükseltebileceksiniz.
                 </p>
@@ -258,7 +258,7 @@ function SecurityTab() {
                 { key: "confirm",  label: "Şifre Tekrarı", placeholder: "Yeni şifreyi tekrar girin" },
             ].map(({ key, label, placeholder }) => (
                 <div key={key} className="flex flex-col gap-1.5">
-                    <label className="text-[12px] font-medium text-gray-700">{label}</label>
+                    <label className="text-meta font-medium text-gray-700">{label}</label>
                     <div className="relative">
                         <input
                             type={show[key] ? "text" : "password"}
@@ -340,11 +340,11 @@ function DealerApplicationTab() {
                             {isApproved ? "Bayilik başvurunuz onaylandı" : "Başvurunuz inceleniyor"}
                         </p>
                     </div>
-                    <p className="text-[11px] text-gray-500 font-medium">
+                    <p className="text-label text-gray-500 font-medium">
                         {application.ilce ? `${application.ilce}, ${application.il}` : `${application.il} (İl Bayiliği)`}
                     </p>
                     {isApproved && (
-                        <p className="text-[11px] text-gray-500 font-medium mt-2 leading-relaxed">
+                        <p className="text-label text-gray-500 font-medium mt-2 leading-relaxed">
                             Admin panele giriş yaparak kendi bölgenizdeki talep/teklif onaylarını ve gelir payınızı görebilirsiniz.
                         </p>
                     )}
@@ -363,7 +363,7 @@ function DealerApplicationTab() {
                         <p className="text-xs font-bold text-red-700">Önceki başvurunuz reddedildi</p>
                     </div>
                     {application.admin_note && (
-                        <p className="text-[11px] text-red-600 font-medium">{application.admin_note}</p>
+                        <p className="text-label text-red-600 font-medium">{application.admin_note}</p>
                     )}
                 </div>
             )}
@@ -377,7 +377,7 @@ function DealerApplicationTab() {
 
             <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] font-medium text-gray-700">İl *</label>
+                    <label className="text-meta font-medium text-gray-700">İl *</label>
                     <select
                         value={loc.selectedProvince?.id || ""}
                         onChange={e => {
@@ -393,7 +393,7 @@ function DealerApplicationTab() {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] font-medium text-gray-700">İlçe (opsiyonel)</label>
+                    <label className="text-meta font-medium text-gray-700">İlçe (opsiyonel)</label>
                     <select
                         value={loc.selectedDistrict?.id || ""}
                         disabled={!loc.selectedProvince}
@@ -408,12 +408,12 @@ function DealerApplicationTab() {
                     </select>
                 </div>
             </div>
-            <p className="text-[12px] text-gray-500 font-medium -mt-2">
+            <p className="text-meta text-gray-500 font-medium -mt-2">
                 İlçe seçerseniz sadece o ilçe için, boş bırakırsanız tüm il için bayilik başvurusu yapmış olursunuz.
             </p>
 
             <div className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-medium text-gray-700">Neden bayi olmak istiyorsunuz? *</label>
+                <label className="text-meta font-medium text-gray-700">Neden bayi olmak istiyorsunuz? *</label>
                 <textarea
                     value={motivation}
                     onChange={e => setMotivation(e.target.value)}
@@ -502,7 +502,7 @@ export default function AccountPage() {
                                 </div>
                                 <div>
                                     <p className="font-bold text-gray-800 text-xs leading-tight">{userData?.name}</p>
-                                    <p className="text-[12px] text-gray-500 font-medium mt-0.5">{userData?.phone}</p>
+                                    <p className="text-meta text-gray-500 font-medium mt-0.5">{userData?.phone}</p>
                                 </div>
                             </div>
                         </div>
@@ -518,8 +518,8 @@ export default function AccountPage() {
                                 // 2026-10-13: Bölge Takibi Radar'a taşındı (kayıtlar aktarıldı) — bkz. RadarPage.jsx.
                                 <div className="py-4">
                                     <h2 className="text-[15px] font-semibold text-gray-900">Bölge Takibi artık Radar</h2>
-                                    <p className="text-[13px] text-gray-600 mt-1 max-w-lg">Takip ettiğiniz bölgeler Radar'a aktarıldı. Radar ile il ve ilçenin yanında kategori, filtre ve arama da takip edebilir, günlük e-posta özeti alabilirsiniz.</p>
-                                    <Link to="/radarim" className="mt-4 inline-flex items-center h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold">Radarıma git</Link>
+                                    <p className="text-body text-gray-600 mt-1 max-w-lg">Takip ettiğiniz bölgeler Radar'a aktarıldı. Radar ile il ve ilçenin yanında kategori, filtre ve arama da takip edebilir, günlük e-posta özeti alabilirsiniz.</p>
+                                    <Link to="/radarim" className="mt-4 inline-flex items-center h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">Radarıma git</Link>
                                 </div>
                             )}
                             {activeTab === "dealer"    && <DealerApplicationTab />}

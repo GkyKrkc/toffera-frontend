@@ -47,17 +47,17 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
 
     return (
         <div>
-            <p className="text-[12px] font-semibold text-gray-500 mb-3 pb-2 border-b border-gray-100">
+            <p className="text-meta font-semibold text-gray-500 mb-3 pb-2 border-b border-gray-100">
                 HASAR & BOYA DURUMU
             </p>
 
             {/* Başlık satırı */}
             <div className="grid gap-0 mb-1" style={{ gridTemplateColumns: "1fr repeat(4, 52px)" }}>
-                <div className="text-[12px] font-medium text-gray-500 pl-2 pb-1">Parça</div>
+                <div className="text-meta font-medium text-gray-500 pl-2 pb-1">Parça</div>
                 {DURUMLAR.map(d => (
                     <div key={d.value} className="flex flex-col items-center gap-1 pb-1">
                         <div className={`w-2.5 h-2.5 rounded-full ${d.dot}`} />
-                        <span className={`text-[11px] font-semibold ${d.color}`}>{d.label}</span>
+                        <span className={`text-label font-semibold ${d.color}`}>{d.label}</span>
                     </div>
                 ))}
             </div>
@@ -73,7 +73,7 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
                                  current !== "orijinal" ? aktifDurum.bg : i % 2 === 0 ? "bg-gray-50" : "bg-white"
                              }`}
                              style={{ gridTemplateColumns: "1fr repeat(4, 52px)" }}>
-              <span className={`text-[11px] font-bold pl-2 leading-tight ${
+              <span className={`text-label font-bold pl-2 leading-tight ${
                   current !== "orijinal" ? aktifDurum.color : "text-gray-700"
               }`}>
                 {p.label}
@@ -106,19 +106,19 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
                     {boyaliSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-purple-50 border border-purple-100 px-3 py-1.5 rounded">
                             <div className="w-2 h-2 rounded-full bg-purple-600" />
-                            <span className="text-[11px] font-bold text-purple-800">1. Boya: {boyaliSayisi} parça</span>
+                            <span className="text-label font-bold text-purple-800">1. Boya: {boyaliSayisi} parça</span>
                         </div>
                     )}
                     {lokalSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded">
                             <div className="w-2 h-2 rounded-full bg-amber-500" />
-                            <span className="text-[11px] font-bold text-amber-800">2. Lokal Boya: {lokalSayisi} parça</span>
+                            <span className="text-label font-bold text-amber-800">2. Lokal Boya: {lokalSayisi} parça</span>
                         </div>
                     )}
                     {degisenSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-red-50 border border-red-100 px-3 py-1.5 rounded">
                             <div className="w-2 h-2 rounded-full bg-red-600" />
-                            <span className="text-[11px] font-bold text-red-800">3. Değişen: {degisenSayisi} parça</span>
+                            <span className="text-label font-bold text-red-800">3. Değişen: {degisenSayisi} parça</span>
                         </div>
                     )}
                 </div>

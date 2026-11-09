@@ -26,7 +26,7 @@ export default function Breadcrumb({ items = [], className = "" }) {
 
     return (
         <nav
-            className={`flex items-center gap-2 text-[12px] font-medium text-gray-500 mb-6 flex-wrap ${className}`}
+            className={`flex items-center gap-2 text-meta font-medium text-gray-500 mb-6 flex-wrap ${className}`}
             aria-label="Breadcrumb"
         >
             {items.map((item, i) => {

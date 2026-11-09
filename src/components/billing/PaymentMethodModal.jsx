@@ -89,7 +89,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-gray-800">Kredi/Banka Kartı</p>
-                                    <p className="text-[12px] text-gray-500 font-medium">PayTR güvenli ödeme, anında aktivasyon</p>
+                                    <p className="text-meta text-gray-500 font-medium">PayTR güvenli ödeme, anında aktivasyon</p>
                                 </div>
                             </button>
                             <button
@@ -101,7 +101,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-gray-800">Havale / EFT</p>
-                                    <p className="text-[12px] text-gray-500 font-medium">Banka hesabına transfer, onay sonrası aktivasyon</p>
+                                    <p className="text-meta text-gray-500 font-medium">Banka hesabına transfer, onay sonrası aktivasyon</p>
                                 </div>
                             </button>
                         </div>
@@ -123,15 +123,15 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                                    onChange={() => setSelectedBankId(acc.id)} />
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-xs font-bold text-gray-800">{acc.banka_adi}</p>
-                                                <p className="text-[11px] text-gray-500 font-medium">{acc.hesap_sahibi}</p>
-                                                <p className="text-[11px] text-gray-600 font-mono mt-0.5 break-all">{acc.iban}</p>
-                                                {acc.aciklama && <p className="text-[12px] text-gray-500 font-medium mt-0.5">{acc.aciklama}</p>}
+                                                <p className="text-label text-gray-500 font-medium">{acc.hesap_sahibi}</p>
+                                                <p className="text-label text-gray-600 font-mono mt-0.5 break-all">{acc.iban}</p>
+                                                {acc.aciklama && <p className="text-meta text-gray-500 font-medium mt-0.5">{acc.aciklama}</p>}
                                             </div>
                                         </label>
                                     ))}
                                 </div>
                                 <div>
-                                    <label className="text-[12px] font-semibold text-gray-500">Not (opsiyonel)</label>
+                                    <label className="text-meta font-semibold text-gray-500">Not (opsiyonel)</label>
                                     <input value={note} onChange={e => setNote(e.target.value)} maxLength={255}
                                            placeholder="Gönderen adı vb."
                                            className="w-full mt-1 border border-gray-200 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:border-purple-400" />
@@ -148,20 +148,20 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                         <div className="space-y-3">
                             <div className="flex items-center gap-2 text-green-700 bg-green-50 border border-green-100 rounded-lg px-3 py-2">
                                 <ShieldCheck size={14} className="flex-shrink-0" />
-                                <p className="text-[11px] font-bold">Talebiniz alındı, ödeme onaylandığında hesabınız otomatik aktif edilecek.</p>
+                                <p className="text-label font-bold">Talebiniz alındı, ödeme onaylandığında hesabınız otomatik aktif edilecek.</p>
                             </div>
                             <div className="border border-gray-200 rounded-lg p-3 space-y-1">
-                                <p className="text-[12px] font-semibold text-gray-500">Aşağıdaki hesaba transfer yapın</p>
+                                <p className="text-meta font-semibold text-gray-500">Aşağıdaki hesaba transfer yapın</p>
                                 <p className="text-xs font-bold text-gray-800">{result.bank_account.banka_adi}</p>
-                                <p className="text-[11px] text-gray-500 font-medium">{result.bank_account.hesap_sahibi}</p>
+                                <p className="text-label text-gray-500 font-medium">{result.bank_account.hesap_sahibi}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                     <p className="text-xs font-mono text-gray-700">{result.bank_account.iban}</p>
                                     <button onClick={() => handleCopyIban(result.bank_account.iban)} className="text-purple-600 hover:text-purple-800">
                                         {copied ? <Check size={12} /> : <Copy size={12} />}
                                     </button>
                                 </div>
-                                <p className="text-[11px] text-gray-600 font-semibold mt-2">Tutar: {Number(result.amount).toLocaleString("tr-TR")} ₺</p>
-                                <p className="text-[12px] text-gray-500 font-medium">Referans: Ödeme #{result.payment_id}</p>
+                                <p className="text-label text-gray-600 font-semibold mt-2">Tutar: {Number(result.amount).toLocaleString("tr-TR")} ₺</p>
+                                <p className="text-meta text-gray-500 font-medium">Referans: Ödeme #{result.payment_id}</p>
                             </div>
                             <button onClick={onClose} className="w-full py-2.5 rounded text-xs font-semibold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors">
                                 Anladım

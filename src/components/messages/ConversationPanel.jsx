@@ -107,13 +107,13 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
               <div className="flex items-center gap-1.5">
                 <h3 className="font-bold text-gray-800 text-sm truncate">{otherName}</h3>
                 {isClosed && (
-                    <span className="text-[12px] font-medium text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
+                    <span className="text-meta font-medium text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                       Kapandı
                     </span>
                 )}
               </div>
               {conversationMeta?.demand_title && (
-                  <p className="flex items-center gap-1 text-[11px] text-gray-500 truncate mt-0.5">
+                  <p className="flex items-center gap-1 text-label text-gray-500 truncate mt-0.5">
                     <MapPin size={10} className="text-purple-400 flex-shrink-0" />
                     {conversationMeta.demand_title}
                   </p>
@@ -142,7 +142,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                         mine ? "bg-purple-600 text-white rounded-br-sm" : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm"
                     } ${msg._optimistic ? "opacity-60" : ""}`}>
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                      <span className={`block text-[12px] mt-1 ${mine ? "text-purple-200" : "text-gray-400"}`}>
+                      <span className={`block text-meta mt-1 ${mine ? "text-purple-200" : "text-gray-400"}`}>
                     {new Date(msg.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                     </div>
@@ -171,7 +171,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                               key={qm.id}
                               onClick={() => handleSend(qm.body, qm.id)}
                               disabled={sending}
-                              className="flex-shrink-0 text-[11px] font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded-full px-3 py-1.5 transition-colors disabled:opacity-50"
+                              className="flex-shrink-0 text-label font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded-full px-3 py-1.5 transition-colors disabled:opacity-50"
                           >
                             {qm.label}
                           </button>

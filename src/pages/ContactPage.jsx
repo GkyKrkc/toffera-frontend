@@ -59,11 +59,11 @@ export default function ContactPage() {
                                         <Icon size={16} className="text-purple-600" />
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="text-[11px] text-gray-400 font-medium">{label}</p>
+                                        <p className="text-label text-gray-400 font-medium">{label}</p>
                                         {value ? (
                                             <p className="text-sm font-bold text-gray-700 truncate">{value}</p>
                                         ) : (
-                                            <span className="inline-block mt-0.5 text-[12px] font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-2 py-0.5">
+                                            <span className="inline-block mt-0.5 text-meta font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-2 py-0.5">
                                                 Yakında
                                             </span>
                                         )}

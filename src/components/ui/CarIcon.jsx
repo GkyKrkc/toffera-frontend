@@ -6,7 +6,7 @@
 // her sayfada yükleniyordu. Aynı glyph burada satır içi SVG — görünüm
 // birebir aynı, paket kaldırıldı.
 //
-// Boyut ve renk eski <i className="fa-solid fa-car text-[14px] text-..."> ile
+// Boyut ve renk eski <i className="fa-solid fa-car text-emph text-..."> ile
 // AYNI şekilde verilir: yükseklik 1em (font-size'ı takip eder), renk
 // currentColor (text-* class'ını takip eder). Sayısal `size` verilirse
 // px olarak uygulanır.

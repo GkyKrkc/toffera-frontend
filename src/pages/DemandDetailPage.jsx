@@ -75,15 +75,15 @@ function SimilarDemands({ demand, showBudget }) {
     if (!items || items.length === 0) return null
     return (
         <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-labelledby="similar-demands">
-            <h2 id="similar-demands" className="px-4 pt-4 pb-2 text-[13px] font-semibold text-gray-900">Benzer talepler</h2>
+            <h2 id="similar-demands" className="px-4 pt-4 pb-2 text-body font-semibold text-gray-900">Benzer talepler</h2>
             <ul className="divide-y divide-gray-100">
                 {items.map(d => {
                     const place = [d.features?.ilce, d.features?.il].filter(Boolean).join(", ")
                     return (
                         <li key={d.id}>
                             <Link to={`/market/${d.id}`} className="block px-4 py-3 hover:bg-gray-50 transition-colors">
-                                <p className="text-[13px] font-medium text-gray-900 leading-snug line-clamp-2">{d.title}</p>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[12px] text-gray-500">
+                                <p className="text-body font-medium text-gray-900 leading-snug line-clamp-2">{d.title}</p>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-meta text-gray-500">
                                     {place && <span className="inline-flex items-center gap-1"><MapPin size={12} aria-hidden="true" />{place}</span>}
                                     {showBudget && d.max_budget && <span className="tabular-nums">En fazla {Number(d.max_budget).toLocaleString("tr-TR")} ₺</span>}
                                 </div>
@@ -92,7 +92,7 @@ function SimilarDemands({ demand, showBudget }) {
                     )
                 })}
             </ul>
-            <Link to={`/market?kategori=${encodeURIComponent(slug)}`} className="flex items-center justify-center min-h-[40px] border-t border-gray-100 text-[12px] font-medium text-purple-700 hover:bg-gray-50 transition-colors">
+            <Link to={`/market?kategori=${encodeURIComponent(slug)}`} className="flex items-center justify-center min-h-[40px] border-t border-gray-100 text-meta font-medium text-purple-700 hover:bg-gray-50 transition-colors">
                 Tüm {demand.category?.name} taleplerini gör
             </Link>
         </section>
@@ -140,22 +140,22 @@ function OfferRow({ offer, demand }) {
                         : "border-gray-200 hover:border-gray-300"
         }`}>
             <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-gray-900 text-[13px] truncate">
+                <span className="font-semibold text-gray-900 text-body truncate">
                     {offer.user?.company_name || offer.user?.name}
                 </span>
-                <span className="text-[11px] font-medium text-green-700 bg-green-50 rounded px-1.5 py-0.5 flex items-center gap-1 shrink-0" title="Güven puanı">
+                <span className="text-label font-medium text-green-700 bg-green-50 rounded px-1.5 py-0.5 flex items-center gap-1 shrink-0" title="Güven puanı">
                     <ShieldCheck size={11} /> %{trust}
                 </span>
             </div>
-            <p className="text-[12px] text-gray-500 mt-0.5">{offer.user?.agent_type ? "Kurumsal satıcı" : "Bireysel satıcı"}</p>
+            <p className="text-meta text-gray-500 mt-0.5">{offer.user?.agent_type ? "Kurumsal satıcı" : "Bireysel satıcı"}</p>
 
             {isSold && !isAccepted && (
-                <p className="mt-2 flex items-center gap-1.5 bg-red-50 text-red-700 rounded-md px-2 py-1.5 text-[12px] font-medium">
+                <p className="mt-2 flex items-center gap-1.5 bg-red-50 text-red-700 rounded-md px-2 py-1.5 text-meta font-medium">
                     <AlertTriangle size={13} className="shrink-0" /> Ürün başka bir alıcıya satıldı
                 </p>
             )}
             {isOnHold && !isSold && (
-                <p className="mt-2 flex items-center gap-1.5 bg-amber-50 text-amber-800 rounded-md px-2 py-1.5 text-[12px] font-medium">
+                <p className="mt-2 flex items-center gap-1.5 bg-amber-50 text-amber-800 rounded-md px-2 py-1.5 text-meta font-medium">
                     <Clock size={13} className="shrink-0" /> Başka bir alıcı opsiyonladı
                 </p>
             )}
@@ -165,7 +165,7 @@ function OfferRow({ offer, demand }) {
                     {formatPrice(offer.price)}
                 </p>
                 <button onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
-                        className="min-h-[32px] px-3 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-[12px] font-medium rounded-md flex items-center gap-1.5 transition-colors shrink-0">
+                        className="min-h-[32px] px-3 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-meta font-medium rounded-md flex items-center gap-1.5 transition-colors shrink-0">
                     <Eye size={13} /> Detay
                 </button>
             </div>
@@ -206,8 +206,8 @@ function OutcomeBox({ o, budget }) {
     const closed = o.closed_at ? new Date(o.closed_at).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : null
     const Item = ({ label, children }) => (
         <div className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
-            <dt className="text-[12px] text-gray-500">{label}</dt>
-            <dd className="text-[12.5px] font-medium text-gray-900 text-right tabular-nums">{children}</dd>
+            <dt className="text-meta text-gray-500">{label}</dt>
+            <dd className="text-body font-medium text-gray-900 text-right tabular-nums">{children}</dd>
         </div>
     )
 
@@ -221,18 +221,18 @@ function OutcomeBox({ o, budget }) {
                         { label: "Anlaşma", value: o.close_price ? shortTl(o.close_price) : "—" },
                     ].filter(Boolean).map(x => (
                         <div key={x.label} className="px-1 py-3 flex flex-col-reverse items-center justify-center text-center gap-1">
-                            <dt className="text-[11px] leading-tight text-gray-500">{x.label}</dt>
+                            <dt className="text-label leading-tight text-gray-500">{x.label}</dt>
                             <dd className="text-[16px] font-semibold text-gray-900 tabular-nums leading-none">{x.value}</dd>
                         </div>
                     ))}
                 </dl>
-                <p className={`flex items-center justify-center gap-1.5 min-h-[36px] px-2 border-t border-gray-100 text-[12px] font-semibold text-center ${head.cls}`}>
+                <p className={`flex items-center justify-center gap-1.5 min-h-[36px] px-2 border-t border-gray-100 text-meta font-semibold text-center ${head.cls}`}>
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${head.dot}`} aria-hidden="true" /> {head.t}
                 </p>
             </section>
 
             <section className="bg-white rounded-lg shadow-sm p-4" aria-labelledby="outcome-detail-title">
-                <h2 id="outcome-detail-title" className="text-[13px] font-semibold text-gray-900 flex items-center gap-1.5 mb-1">
+                <h2 id="outcome-detail-title" className="text-body font-semibold text-gray-900 flex items-center gap-1.5 mb-1">
                     <Award size={15} className="text-gray-400" aria-hidden="true" /> Sonuç özeti
                 </h2>
                 <dl>
@@ -252,10 +252,10 @@ function OutcomeBox({ o, budget }) {
                     {o.kind === "sold" && o.days_to_close !== null && <Item label="Sonuçlanma süresi">{o.days_to_close === 0 ? "Aynı gün" : `${o.days_to_close} gün`}</Item>}
                     {closed && <Item label="Kapanış">{closed}</Item>}
                 </dl>
-                {o.kind === "pre_agreement" && <p className="text-[12px] text-gray-600 mt-2">Talep sahibi bir teklifi kabul etti; satış onayı bekleniyor. Fiyat, satış kesinleşince görünür.</p>}
-                {o.kind === "expired_no_offers" && <p className="text-[12px] text-gray-600 mt-2">Bu talebe süresi içinde teklif verilmedi.</p>}
+                {o.kind === "pre_agreement" && <p className="text-meta text-gray-600 mt-2">Talep sahibi bir teklifi kabul etti; satış onayı bekleniyor. Fiyat, satış kesinleşince görünür.</p>}
+                {o.kind === "expired_no_offers" && <p className="text-meta text-gray-600 mt-2">Bu talebe süresi içinde teklif verilmedi.</p>}
                 {!o.stats && o.offer_count > 0 && (
-                    <p className="text-[11.5px] text-gray-500 mt-2 leading-relaxed">Teklif fiyat aralığı, satıcıların gizliliği için yalnızca 3 ve daha fazla teklif alan taleplerde gösterilir.</p>
+                    <p className="text-meta text-gray-500 mt-2 leading-relaxed">Teklif fiyat aralığı, satıcıların gizliliği için yalnızca 3 ve daha fazla teklif alan taleplerde gösterilir.</p>
                 )}
             </section>
         </>
@@ -488,7 +488,7 @@ export default function DemandDetailPage() {
             <Header />
             <div className="flex flex-col items-center justify-center flex-1 gap-3">
                 <div className="w-7 h-7 border-2 border-purple-700 border-t-transparent rounded-full animate-spin" role="status" aria-label="Yükleniyor" />
-                <p className="text-[13px] text-gray-500">Talep bilgileri yükleniyor…</p>
+                <p className="text-body text-gray-500">Talep bilgileri yükleniyor…</p>
             </div>
         </div>
     )
@@ -507,7 +507,7 @@ export default function DemandDetailPage() {
                     sayfa arka planı anasayfayla AYNI (bg-white) yapıldı (önceden
                     bg-gray-200'dü). "Talep Pazaryerine Dön" linki tek başına kaldı. */}
                 <button onClick={() => navigate(-1)}
-                        className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900 transition-colors">
+                        className="mb-4 inline-flex items-center gap-1.5 text-meta font-medium text-gray-500 hover:text-gray-900 transition-colors">
                     <ArrowLeft size={14} /> Geri dön
                 </button>
 
@@ -527,16 +527,16 @@ export default function DemandDetailPage() {
                                     (CityDemandsPage) gibi tek "Paylaş" butonu + açılır liste. */}
                                 <div className="flex items-start justify-between gap-3 mb-2.5">
                                 <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">
+                                    <span className="inline-flex items-center gap-1.5 text-meta font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">
                                         <CategoryIcon slug={demand.category?.slug} icon={demand.category?.icon} size={13} fallback={Tag} className="text-gray-500" />
                                         {demand.category?.name || "Talep"}
                                     </span>
                                     {locationFull && (
-                                        <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5" title={locationFull}>
+                                        <span className="inline-flex items-center gap-1.5 text-meta font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5" title={locationFull}>
                                             <MapPin size={13} className="text-gray-500" /> {locationShort}
                                         </span>
                                     )}
-                                    <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium rounded-md px-2 py-0.5 ${demand.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
+                                    <span className={`inline-flex items-center gap-1.5 text-meta font-medium rounded-md px-2 py-0.5 ${demand.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
                                         <span className={`w-1.5 h-1.5 rounded-full ${demand.status === "active" ? "bg-green-500" : "bg-gray-400"}`} />
                                         {demand.status === "active" ? "Aktif" : demand.status === "matched" ? "Ön anlaşma" : demand.status === "completed" ? "Tamamlandı" : demand.status === "expired" ? "Süresi doldu" : "Kapalı"}
                                     </span>
@@ -547,17 +547,17 @@ export default function DemandDetailPage() {
                                         title={`${searchTitle(demand.title)} — sizde varsa Teklif Meydanı'nda teklif verin`} />
                                 </div>
                                 <h1 className="text-[20px] font-semibold text-gray-900 leading-snug">{demand.title}</h1>
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-[12px] text-gray-500">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-meta text-gray-500">
                                     <span className="inline-flex items-center gap-1.5 tabular-nums"><Hash size={13} className="text-gray-400" />Talep {demand.id}</span>
                                     {demand.created_at && <span className="inline-flex items-center gap-1.5"><Calendar size={13} className="text-gray-400" />{formatDateTime(demand.created_at)}</span>}
-                                    {demand.expires_at && <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" /><CountdownInline expiresAt={demand.expires_at} className="text-[12px]" /></span>}
+                                    {demand.expires_at && <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" /><CountdownInline expiresAt={demand.expires_at} className="text-meta" /></span>}
                                     <span className="inline-flex items-center gap-1.5 tabular-nums"><MessageSquare size={13} className="text-gray-400" />{demand.offers_count || 0} teklif</span>
                                 </div>
                                 {budgetText && (
                                     <div className="mt-4 inline-flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5">
                                         <Wallet size={18} className="text-gray-500" />
                                         <div>
-                                            <p className="text-[11px] text-gray-500">Alıcının bütçesi</p>
+                                            <p className="text-label text-gray-500">Alıcının bütçesi</p>
                                             <p className="text-[16px] font-semibold text-gray-900 tabular-nums">{budgetText}</p>
                                         </div>
                                     </div>
@@ -566,19 +566,19 @@ export default function DemandDetailPage() {
                             <div className="p-5">
                                 {demand.description && (
                                     <div className="mb-4">
-                                        <h2 className="text-[13px] font-semibold text-gray-900 mb-1.5">Açıklama</h2>
-                                        <p className="text-[13px] text-gray-700 leading-relaxed bg-gray-50 border border-gray-100 rounded-md p-3 whitespace-pre-line">{demand.description}</p>
+                                        <h2 className="text-body font-semibold text-gray-900 mb-1.5">Açıklama</h2>
+                                        <p className="text-body text-gray-700 leading-relaxed bg-gray-50 border border-gray-100 rounded-md p-3 whitespace-pre-line">{demand.description}</p>
                                     </div>
                                 )}
 
                                 {specs.length > 0 && (
                                     <div className="mb-4">
-                                        <h2 className="text-[13px] font-semibold text-gray-900 mb-2">Aranan özellikler</h2>
+                                        <h2 className="text-body font-semibold text-gray-900 mb-2">Aranan özellikler</h2>
                                         <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                             {specs.map(sp => (
                                                 <div key={sp.label} className={`bg-gray-50 rounded-md px-3 py-2.5 ${sp.wide ? "col-span-2 sm:col-span-3" : ""}`}>
-                                                    <dt className="text-[11px] text-gray-500">{sp.label}</dt>
-                                                    <dd className={`text-[13px] font-semibold mt-0.5 ${sp.isRed ? "text-red-600" : "text-gray-900"}`}>{sp.value}</dd>
+                                                    <dt className="text-label text-gray-500">{sp.label}</dt>
+                                                    <dd className={`text-body font-semibold mt-0.5 ${sp.isRed ? "text-red-600" : "text-gray-900"}`}>{sp.value}</dd>
                                                 </div>
                                             ))}
                                         </dl>
@@ -592,7 +592,7 @@ export default function DemandDetailPage() {
                                     (eski sırasına) alındı. */}
                                 {isOwner && (
                                     <div className="border-t border-gray-100 pt-4">
-                                        <p className="text-[14px] font-semibold text-gray-900 flex items-center gap-1.5 mb-2.5">
+                                        <p className="text-emph font-semibold text-gray-900 flex items-center gap-1.5 mb-2.5">
                                             <Send size={14} className="text-gray-400" /> Gelen Teklifler
                                             <span className="text-gray-400 font-medium">({offers.length})</span>
                                         </p>
@@ -606,7 +606,7 @@ export default function DemandDetailPage() {
                                                     { key: "withdrawn", label: "Geri Çekilen" },
                                                 ].map(f => (
                                                     <button key={f.key} onClick={() => setOfferFilter(f.key)}
-                                                            className={`text-[12px] pb-2 border-b-2 transition-colors ${
+                                                            className={`text-meta pb-2 border-b-2 transition-colors ${
                                                                 offerFilter === f.key ? "text-gray-900 font-semibold border-purple-700" : "text-gray-500 font-medium border-transparent hover:text-gray-800"
                                                             }`}>
                                                         {f.label}
@@ -615,7 +615,7 @@ export default function DemandDetailPage() {
                                             </div>
                                             <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
                                                     aria-label="Teklif sıralaması"
-                                                    className="text-[12px] text-gray-700 bg-white border border-gray-300 rounded-md px-2 py-1.5 outline-none cursor-pointer mb-2">
+                                                    className="text-meta text-gray-700 bg-white border border-gray-300 rounded-md px-2 py-1.5 outline-none cursor-pointer mb-2">
                                                 <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
                                                 <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
                                                 <option value="trust_desc">Firma Güvenilirliği</option>
@@ -629,7 +629,7 @@ export default function DemandDetailPage() {
                                                     <Inbox className="text-gray-400" size={18} />
                                                 </div>
                                                 <p className="text-xs font-bold text-gray-700">Henüz teklif iletilmemiş</p>
-                                                <p className="text-[12px] text-gray-500 font-medium mt-1">
+                                                <p className="text-meta text-gray-500 font-medium mt-1">
                                                     Bu talep için şu an herhangi bir teklif bulunmuyor.<br />Yeni teklifler geldiğinde burada listeleyeceğiz.
                                                 </p>
                                             </div>
@@ -671,9 +671,9 @@ export default function DemandDetailPage() {
                                                     : myOffer.status === "withdrawn" ? "text-orange-500"
                                                         : "text-amber-600"
                                         } />
-                                        <span className="text-[12px] font-medium text-gray-700">Verdiğiniz Teklif</span>
+                                        <span className="text-meta font-medium text-gray-700">Verdiğiniz Teklif</span>
                                     </div>
-                                    <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${
+                                    <span className={`text-label font-bold px-1.5 py-0.5 rounded border ${
                                         myOffer.status === "accepted" ? (myOffer.sale_confirmed_at ? "bg-green-200 text-green-900 border-green-400" : "bg-green-100 text-green-700 border-green-200")
                                             : myOffer.status === "rejected" ? "bg-gray-100 text-gray-400 border-gray-200"
                                                 : myOffer.status === "withdrawn" ? "bg-orange-100 text-orange-700 border-orange-200"
@@ -691,7 +691,7 @@ export default function DemandDetailPage() {
                                         <p className={`text-xs font-bold tracking-tight ${myOffer.status === "accepted" ? "text-green-700" : myOffer.status === "rejected" ? "text-gray-400" : "text-gray-900"}`}>
                                             {Number(myOffer.price).toLocaleString("tr-TR")} ₺
                                         </p>
-                                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
+                                        <p className="text-label text-gray-500 font-medium mt-0.5">{timeAgo(myOffer.created_at)}</p>
                                     </div>
                                     {(() => {
                                         const pf = myOffer.portfolio_item?.features || {}
@@ -699,7 +699,7 @@ export default function DemandDetailPage() {
                                         return summary ? (
                                             <div className="flex items-center gap-1 bg-white border border-amber-200 px-2 py-1 rounded flex-1 min-w-0">
                                                 <Car size={9} className="text-amber-500 flex-shrink-0" />
-                                                <span className="text-[11px] font-bold text-gray-600 truncate">{summary}</span>
+                                                <span className="text-label font-bold text-gray-600 truncate">{summary}</span>
                                             </div>
                                         ) : null
                                     })()}
@@ -733,7 +733,7 @@ export default function DemandDetailPage() {
 
                         {!isAuthenticated && demand.status === "active" && (
                             <button onClick={() => navigate("/login")}
-                                    className="w-full min-h-[48px] bg-purple-700 hover:bg-purple-800 text-white font-semibold text-[14px] px-4 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
+                                    className="w-full min-h-[48px] bg-purple-700 hover:bg-purple-800 text-white font-semibold text-emph px-4 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
                                 <Plus size={16} /> Giriş yapın ve teklif verin
                             </button>
                         )}
@@ -743,7 +743,7 @@ export default function DemandDetailPage() {
                                 <CheckCircle size={14} className="text-green-600 flex-shrink-0" />
                                 <div>
                                     <p className="font-bold text-xs text-green-800">Süreç Kapandı</p>
-                                    <p className="text-[12px] text-green-700 mt-0.5">Satış onaylandı.</p>
+                                    <p className="text-meta text-green-700 mt-0.5">Satış onaylandı.</p>
                                 </div>
                             </div>
                         )}
@@ -753,7 +753,7 @@ export default function DemandDetailPage() {
                                 <Clock size={14} className="text-amber-600 flex-shrink-0" />
                                 <div>
                                     <p className="font-bold text-xs text-amber-800">Ön Anlaşma Sağlandı</p>
-                                    <p className="text-[12px] text-amber-700 mt-0.5">Bir teklif kabul edildi, satış onayı bekleniyor.</p>
+                                    <p className="text-meta text-amber-700 mt-0.5">Bir teklif kabul edildi, satış onayı bekleniyor.</p>
                                 </div>
                             </div>
                         )}
@@ -761,8 +761,8 @@ export default function DemandDetailPage() {
                         <div className="bg-gray-200 rounded-lg p-4 flex items-start gap-3">
                             <ShieldCheck size={18} className="text-gray-600 shrink-0 mt-0.5" />
                             <div>
-                                <p className="text-[13px] font-semibold text-gray-900">Yalnızca onaylı satıcılar teklif verebilir</p>
-                                <p className="text-[12px] text-gray-700 leading-relaxed mt-0.5">Teklifler, kimliği ve yetki belgesi doğrulanmış satıcılar tarafından verilir; iletişim bilgileriniz teklif kabul edilene kadar paylaşılmaz.</p>
+                                <p className="text-body font-semibold text-gray-900">Yalnızca onaylı satıcılar teklif verebilir</p>
+                                <p className="text-meta text-gray-700 leading-relaxed mt-0.5">Teklifler, kimliği ve yetki belgesi doğrulanmış satıcılar tarafından verilir; iletişim bilgileriniz teklif kabul edilene kadar paylaşılmaz.</p>
                             </div>
                         </div>
 
@@ -770,8 +770,8 @@ export default function DemandDetailPage() {
                             <div className="bg-white rounded-lg shadow-sm p-4 flex gap-3">
                                 <HelpCircle size={16} className="text-gray-400 flex-shrink-0 mt-0.5" />
                                 <div>
-                                    <h4 className="text-[13px] font-semibold text-gray-900">Nasıl kazanırım?</h4>
-                                    <p className="text-[12px] text-gray-600 leading-relaxed mt-0.5">Rekabetçi fiyatlı, dürüst portföy teklifleri tercih edilir.</p>
+                                    <h4 className="text-body font-semibold text-gray-900">Nasıl kazanırım?</h4>
+                                    <p className="text-meta text-gray-600 leading-relaxed mt-0.5">Rekabetçi fiyatlı, dürüst portföy teklifleri tercih edilir.</p>
                                 </div>
                             </div>
                         )}
@@ -794,13 +794,13 @@ export default function DemandDetailPage() {
                                             maskeleniyor) — gizlilik için "Alıcı:" ibaresinin
                                             yanında sadece maskelenmiş hâli (ör. "G**** K********")
                                             gösteriliyor. */}
-                                        <p className="font-semibold text-gray-900 text-[13px] truncate">
+                                        <p className="font-semibold text-gray-900 text-body truncate">
                                             Alıcı:{demand.owner_masked_name ? ` ${demand.owner_masked_name}` : ""}
                                         </p>
-                                        <p className="text-[12px] text-gray-500">Doğrulanmış üye</p>
+                                        <p className="text-meta text-gray-500">Doğrulanmış üye</p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-[12px] font-medium text-green-700 bg-green-50 px-2.5 py-1.5 rounded-md mt-3">
+                                <div className="flex items-center gap-1.5 text-meta font-medium text-green-700 bg-green-50 px-2.5 py-1.5 rounded-md mt-3">
                                     <ShieldCheck size={13} /> Güvenli ticaret üyesi
                                 </div>
                             </div>
@@ -818,7 +818,7 @@ export default function DemandDetailPage() {
                                 {!canOffer && (
                                     <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-100 rounded">
                                         <AlertCircle size={13} className="text-amber-600 mt-0.5 flex-shrink-0" />
-                                        <p className="text-[12px] text-amber-700 font-bold">
+                                        <p className="text-meta text-amber-700 font-bold">
                                             Hesap tipiniz{demand?.category?.name ? ` "${demand.category.name}"` : " bu"} kategorisinde teklif vermeye yetkili değil.
                                         </p>
                                     </div>
@@ -827,7 +827,7 @@ export default function DemandDetailPage() {
                                 {canOffer && (
                                     <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                                         <button onClick={loadMatchingPortfolio}
-                                                className="w-full min-h-[48px] flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-[14px] px-4 transition-colors">
+                                                className="w-full min-h-[48px] flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-emph px-4 transition-colors">
                                             <Sparkles size={16} /> Portföyümdeki ilanlarla eşleştir
                                         </button>
 
@@ -836,11 +836,11 @@ export default function DemandDetailPage() {
                                                 {matching ? (
                                                     <div className="flex items-center justify-center gap-2 py-5">
                                                         <div className="w-3.5 h-3.5 border-2 border-purple-500 border-t-transparent rounded-full animate-spin" />
-                                                        <span className="text-[12px] font-bold text-gray-500">Portföyünüz taranıyor...</span>
+                                                        <span className="text-meta font-bold text-gray-500">Portföyünüz taranıyor...</span>
                                                     </div>
                                                 ) : matchItems.length === 0 ? (
                                                     <div className="text-center py-5 px-3">
-                                                        <p className="text-[11px] font-bold text-gray-400">
+                                                        <p className="text-label font-bold text-gray-400">
                                                             Bu talebe uygun, satışta olan portföy kaydınız bulunmuyor.
                                                         </p>
                                                     </div>
@@ -861,14 +861,14 @@ export default function DemandDetailPage() {
                                                                             </div>
                                                                         )}
                                                                         <div className="flex-1 min-w-0">
-                                                                            <p className="text-[11px] font-bold text-gray-900 truncate">{item.title}</p>
+                                                                            <p className="text-label font-bold text-gray-900 truncate">{item.title}</p>
                                                                             <div className="flex items-center gap-1.5 mt-0.5">
-                                                                                <p className="text-[12px] text-gray-500">{item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}</p>
-                                                                                <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded border ${col.bg} ${col.text}`}>%{item.match_percent ?? 0} eşleşme</span>
+                                                                                <p className="text-meta text-gray-500">{item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}</p>
+                                                                                <span className={`text-label font-bold px-1.5 py-0.5 rounded border ${col.bg} ${col.text}`}>%{item.match_percent ?? 0} eşleşme</span>
                                                                             </div>
                                                                         </div>
                                                                         <button onClick={() => toggleOfferForm(item)}
-                                                                                className={`flex-shrink-0 text-[11px] font-semibold px-2.5 py-1.5 rounded border transition-all ${
+                                                                                className={`flex-shrink-0 text-label font-semibold px-2.5 py-1.5 rounded border transition-all ${
                                                                                     isFormOpen ? "bg-gray-100 text-gray-500 border-gray-200" : "bg-purple-600 text-white border-purple-600 hover:bg-purple-700"
                                                                                 }`}>
                                                                             {isFormOpen ? "Vazgeç" : "Teklif Ver"}
@@ -886,7 +886,7 @@ export default function DemandDetailPage() {
                                                                                       onChange={e => setOfferDraft(d => ({ ...d, message: e.target.value }))}
                                                                                       className="w-full px-3 py-2 border border-gray-300 rounded text-xs resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400" />
                                                                             <button onClick={() => submitInlineOffer(item)} disabled={submittingOffer}
-                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-[12px] py-2 rounded transition-all">
+                                                                                    className="w-full flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white font-semibold text-meta py-2 rounded transition-all">
                                                                                 {submittingOffer ? <div className="w-3 h-3 border-2 border-white/60 border-t-transparent rounded-full animate-spin" /> : <Send size={11} />}
                                                                                 Teklifimi Gönder
                                                                             </button>

@@ -48,7 +48,7 @@ export default function RadarButton({ criteria, compact = false, className = "" 
         }
     }
 
-    const base = `h-9 shrink-0 inline-flex items-center gap-1.5 rounded-md text-[12px] font-semibold transition-colors ${compact ? "px-2.5" : "px-3"} ${className}`
+    const base = `h-9 shrink-0 inline-flex items-center gap-1.5 rounded-md text-meta font-semibold transition-colors ${compact ? "px-2.5" : "px-3"} ${className}`
     if (saved) {
         return (
             <Link to="/radarim" title="Bu arama radarınızda — yönetmek için tıklayın"

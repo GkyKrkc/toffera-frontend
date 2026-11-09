@@ -39,7 +39,7 @@ export function SegmentedTabs({ tabs, value, onChange }) {
             {tabs.map(tab => (
                 <button key={tab.key} type="button" role="tab" aria-selected={value === tab.key}
                         onClick={() => onChange(tab.key)}
-                        className={`px-3 py-1.5 text-[12px] rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
+                        className={`px-3 py-1.5 text-meta rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
                             value === tab.key ? "bg-white text-gray-900 font-semibold shadow-sm" : "text-gray-500 font-medium hover:text-gray-800"
                         }`}>{tab.label}</button>
             ))}
@@ -53,14 +53,14 @@ export function EmptyState({ icon: Icon, title, text, action }) {
             <div className="w-11 h-11 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-3 text-gray-400">
                 <Icon size={18} />
             </div>
-            <p className="text-[13px] font-semibold text-gray-800">{title}</p>
-            <p className="text-[12px] text-gray-500 mt-1">{text}</p>
+            <p className="text-body font-semibold text-gray-800">{title}</p>
+            <p className="text-meta text-gray-500 mt-1">{text}</p>
             {action && <div className="mt-4">{action}</div>}
         </div>
     )
 }
 
-export const primaryBtn = "inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-[12px] font-semibold shadow-sm transition-colors"
+export const primaryBtn = "inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-meta font-semibold shadow-sm transition-colors"
 
 function DemandRow({ demand, onCancel, onView }) {
     const status = STATUS_MAP[demand.status] || { label: demand.status, cls: "bg-gray-100 text-gray-500" }
@@ -71,8 +71,8 @@ function DemandRow({ demand, onCancel, onView }) {
                 <CategoryIcon slug={demand.category?.slug} icon={demand.category?.icon} size={15} fallback={Tag} />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-gray-900 truncate">{demand.title}</p>
-                <div className="flex items-center gap-3 mt-0.5 text-[11px] text-gray-500">
+                <p className="text-body font-semibold text-gray-900 truncate">{demand.title}</p>
+                <div className="flex items-center gap-3 mt-0.5 text-label text-gray-500">
                     {demand.category?.name && <span className="font-medium text-gray-600">{demand.category.name}</span>}
                     {demand.district && (
                         <span className="flex items-center gap-1 min-w-0"><MapPin size={11} className="text-gray-400 flex-shrink-0" /><span className="truncate">{demand.district}</span></span>
@@ -84,13 +84,13 @@ function DemandRow({ demand, onCancel, onView }) {
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
-                    <span className="text-[14px] font-semibold text-gray-900 block leading-none tabular-nums">{demand.offers_count || 0}</span>
-                    <span className="text-[12px] text-gray-500">teklif</span>
+                    <span className="text-emph font-semibold text-gray-900 block leading-none tabular-nums">{demand.offers_count || 0}</span>
+                    <span className="text-meta text-gray-500">teklif</span>
                 </div>
-                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${status.cls}`}>{status.label}</span>
+                <span className={`text-label font-medium px-2 py-0.5 rounded-md ${status.cls}`}>{status.label}</span>
                 {demand.offers_count > 0 && (
                     <button onClick={e => { e.stopPropagation(); onView(demand) }}
-                            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-md border border-gray-300 text-gray-700 bg-white hover:border-gray-400 hover:text-gray-900 transition-colors">
+                            className="hidden sm:inline-flex items-center gap-1 text-label font-semibold px-2.5 py-1 rounded-md border border-gray-300 text-gray-700 bg-white hover:border-gray-400 hover:text-gray-900 transition-colors">
                         <Eye size={12} /> Teklifi Gör
                     </button>
                 )}
@@ -123,20 +123,20 @@ function CancelDemandDialog({ onClose, onConfirm, busy }) {
             <div className="absolute inset-0 bg-gray-900/50" onClick={onClose} />
             <div className="relative w-full max-w-md bg-white rounded-xl shadow-xl p-5">
                 <h2 id="cancel-demand-title" className="text-[16px] font-semibold text-gray-900">Talebi kapat</h2>
-                <p className="text-[13px] text-gray-600 mt-1">Talep yayından kalkar ve yeni teklif alamaz. Nedenini paylaşırsanız talebin sonuç bilgisinde gösterilir (isteğe bağlı).</p>
+                <p className="text-body text-gray-600 mt-1">Talep yayından kalkar ve yeni teklif alamaz. Nedenini paylaşırsanız talebin sonuç bilgisinde gösterilir (isteğe bağlı).</p>
                 <fieldset className="mt-4 space-y-2">
                     <legend className="sr-only">Kapatma nedeni</legend>
                     {CANCEL_REASONS.map(r => (
-                        <label key={r.value} className={`flex items-center gap-2.5 min-h-[40px] px-3 rounded-lg border cursor-pointer text-[13px] ${reason === r.value ? "border-purple-600 bg-purple-50 text-gray-900" : "border-gray-200 hover:border-gray-300 text-gray-700"}`}>
+                        <label key={r.value} className={`flex items-center gap-2.5 min-h-[40px] px-3 rounded-lg border cursor-pointer text-body ${reason === r.value ? "border-purple-600 bg-purple-50 text-gray-900" : "border-gray-200 hover:border-gray-300 text-gray-700"}`}>
                             <input type="radio" name="cancel-reason" value={r.value} checked={reason === r.value} onChange={() => setReason(r.value)} className="accent-purple-700" />
                             {r.label}
                         </label>
                     ))}
                 </fieldset>
                 <div className="flex gap-2 mt-5">
-                    <button type="button" onClick={onClose} className="flex-1 min-h-[42px] rounded-lg border border-gray-300 text-[13px] font-medium text-gray-700 hover:bg-gray-50">Vazgeç</button>
+                    <button type="button" onClick={onClose} className="flex-1 min-h-[42px] rounded-lg border border-gray-300 text-body font-medium text-gray-700 hover:bg-gray-50">Vazgeç</button>
                     <button type="button" onClick={() => onConfirm(reason || null)} disabled={busy}
-                            className="flex-1 min-h-[42px] rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold disabled:opacity-50">
+                            className="flex-1 min-h-[42px] rounded-lg bg-red-600 hover:bg-red-700 text-white text-body font-semibold disabled:opacity-50">
                         {busy ? "Kapatılıyor…" : "Talebi kapat"}
                     </button>
                 </div>
@@ -207,7 +207,7 @@ export default function BuyerDashboard() {
                     { label: "Gelen Teklif", value: stats.offers },
                 ].map((s, i) => (
                     <div key={i} className="bg-gray-100 rounded-lg p-4">
-                        <p className="text-[11px] font-medium text-gray-500 mb-1.5">{s.label}</p>
+                        <p className="text-label font-medium text-gray-500 mb-1.5">{s.label}</p>
                         <p className="text-[22px] font-semibold leading-none text-gray-900 tabular-nums">{loading ? "—" : s.value}</p>
                     </div>
                 ))}
@@ -218,7 +218,7 @@ export default function BuyerDashboard() {
                 menüsü kartın dışına taşabilsin. */}
             <section className="border border-gray-200 rounded-lg">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
-                    <h3 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                    <h3 className="text-emph font-semibold text-gray-900 flex items-center gap-2">
                         <FileText size={15} className="text-gray-400" /> Taleplerim
                     </h3>
                     <SegmentedTabs

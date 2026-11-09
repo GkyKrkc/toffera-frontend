@@ -59,7 +59,7 @@ export function PhoneInput({ value, onChange, error, id, label = "Telefon Numara
 
     return (
         <div className="flex flex-col gap-1.5">
-            <label htmlFor={id} className="text-[12px] font-medium text-gray-700">{label}{required && <span className="text-red-500"> *</span>}</label>
+            <label htmlFor={id} className="text-meta font-medium text-gray-700">{label}{required && <span className="text-red-500"> *</span>}</label>
             <div className="relative flex items-center">
                 <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
                     <Phone size={13} className="text-gray-400" />
@@ -74,7 +74,7 @@ export function PhoneInput({ value, onChange, error, id, label = "Telefon Numara
                     value={value}
                     onChange={handleChange}
                     aria-invalid={!!error}
-                    className={`w-full pl-16 pr-10 min-h-[44px] py-2 bg-white border text-[14px] text-gray-900 placeholder:text-gray-400 rounded-lg outline-none transition-colors focus:ring-2 ${
+                    className={`w-full pl-16 pr-10 min-h-[44px] py-2 bg-white border text-emph text-gray-900 placeholder:text-gray-400 rounded-lg outline-none transition-colors focus:ring-2 ${
                         error ? "border-red-400 focus:ring-red-200 focus:border-red-500" :
                             isValid ? "border-emerald-400 focus:ring-emerald-200" :
                                 "border-gray-300 hover:border-gray-400 focus:ring-purple-200 focus:border-purple-500"
@@ -84,14 +84,14 @@ export function PhoneInput({ value, onChange, error, id, label = "Telefon Numara
             </div>
 
             {error ? (
-                <p className="text-[12px] font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} /> {error}</p>
+                <p className="text-meta font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} /> {error}</p>
             ) : showHint ? (
-                <p className="text-[12px] font-medium text-amber-700 flex items-center gap-1">
+                <p className="text-meta font-medium text-amber-700 flex items-center gap-1">
                     <AlertCircle size={11} />
                     {!value.startsWith("5") ? "Telefon numarası 5 ile başlamalıdır" : "Telefon numarası 10 haneli olmalıdır"}
                 </p>
             ) : (
-                <p className="text-[12px] text-gray-500">Başındaki 0'ı yazmadan girin (örn: 532 123 45 67)</p>
+                <p className="text-meta text-gray-500">Başındaki 0'ı yazmadan girin (örn: 532 123 45 67)</p>
             )}
         </div>
     )

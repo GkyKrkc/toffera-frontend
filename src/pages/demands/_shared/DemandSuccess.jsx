@@ -66,7 +66,7 @@ export default function DemandSuccess({
                     <h1 className="text-lg font-bold text-gray-800 tracking-tight">
                         {categoryLabel} başarıyla alındı
                     </h1>
-                    <p className="text-[13px] text-gray-500 font-medium mt-2 leading-relaxed max-w-sm mx-auto">
+                    <p className="text-body text-gray-500 font-medium mt-2 leading-relaxed max-w-sm mx-auto">
                         Talebiniz yayınlanmak üzere <span className="font-bold text-gray-700">inceleme kuyruğuna</span> alındı.
                         Editör ekibimizin kontrolünden geçtikten sonra, kriterlerinize uyan onaylı profesyonellerin
                         karşısına çıkacak ve teklif almaya başlayacaksınız.
@@ -82,12 +82,12 @@ export default function DemandSuccess({
                                     <Hash size={15} className="text-purple-600" />
                                 </div>
                                 <div>
-                                    <p className="text-[12px] font-medium text-gray-500">Sistem Talep Numarası</p>
+                                    <p className="text-meta font-medium text-gray-500">Sistem Talep Numarası</p>
                                     <p className="text-sm font-bold text-gray-800 tracking-wide">{demandNo}</p>
                                 </div>
                             </div>
                             <button type="button" onClick={copyNo}
-                                    className="flex items-center gap-1 text-[12px] font-semibold text-purple-700 hover:text-purple-900 px-2.5 py-1.5 rounded hover:bg-purple-50 transition-colors">
+                                    className="flex items-center gap-1 text-meta font-semibold text-purple-700 hover:text-purple-900 px-2.5 py-1.5 rounded hover:bg-purple-50 transition-colors">
                                 {copied ? <><Check size={12} /> Kopyalandı</> : <><Copy size={12} /> Kopyala</>}
                             </button>
                         </div>
@@ -95,8 +95,8 @@ export default function DemandSuccess({
 
                     {title && (
                         <div className="bg-white border border-gray-100 rounded-lg px-4 py-3">
-                            <p className="text-[12px] font-medium text-gray-500 mb-1">Talep Başlığı</p>
-                            <p className="text-[13px] font-bold text-gray-800 leading-snug">{title}</p>
+                            <p className="text-meta font-medium text-gray-500 mb-1">Talep Başlığı</p>
+                            <p className="text-body font-bold text-gray-800 leading-snug">{title}</p>
                         </div>
                     )}
 
@@ -104,8 +104,8 @@ export default function DemandSuccess({
                         <div className="grid grid-cols-2 gap-2">
                             {info.map((it, i) => (
                                 <div key={i} className="bg-gray-50 border border-gray-100 rounded px-3 py-2">
-                                    <p className="text-[12px] font-medium text-gray-500 mb-0.5">{it.label}</p>
-                                    <p className="text-[12px] font-bold text-gray-800 truncate">{it.value}</p>
+                                    <p className="text-meta font-medium text-gray-500 mb-0.5">{it.label}</p>
+                                    <p className="text-meta font-bold text-gray-800 truncate">{it.value}</p>
                                 </div>
                             ))}
                         </div>
@@ -114,12 +114,12 @@ export default function DemandSuccess({
                     <div className="flex items-center gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
                         <Clock size={16} className="text-amber-600 flex-shrink-0" />
                         <div>
-                            <p className="text-[11px] font-bold text-amber-900">Durum: İnceleme Bekliyor</p>
-                            <p className="text-[12px] text-amber-700 font-medium">Onaylandığında panelinizden ve bildirimlerden haberdar olacaksınız.</p>
+                            <p className="text-label font-bold text-amber-900">Durum: İnceleme Bekliyor</p>
+                            <p className="text-meta text-amber-700 font-medium">Onaylandığında panelinizden ve bildirimlerden haberdar olacaksınız.</p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[12px] text-gray-500 font-semibold justify-center">
+                    <div className="flex items-center gap-2 text-meta text-gray-500 font-semibold justify-center">
                         <ShieldCheck size={12} className="text-green-500" />
                         Talebiniz güvenli şekilde kaydedildi
                     </div>
@@ -128,11 +128,11 @@ export default function DemandSuccess({
                 {/* Alt — geri sayım + yönlendirme */}
                 <div className="px-6 pt-4 pb-6 border-t border-gray-100">
                     <div className="flex items-center justify-between mb-3">
-                        <p className="text-[11px] font-bold text-gray-500">
+                        <p className="text-label font-bold text-gray-500">
                             <span className="text-gray-800 font-bold">{remaining}</span> saniye içinde anasayfaya yönlendirileceksiniz
                         </p>
                         <button type="button" onClick={goNow}
-                                className="flex items-center gap-1.5 text-[11px] font-semibold text-purple-700 hover:text-white hover:bg-purple-700 border border-purple-200 hover:border-purple-700 px-3 py-1.5 rounded transition-all">
+                                className="flex items-center gap-1.5 text-label font-semibold text-purple-700 hover:text-white hover:bg-purple-700 border border-purple-200 hover:border-purple-700 px-3 py-1.5 rounded transition-all">
                             Şimdi Git <ArrowRight size={13} />
                         </button>
                     </div>

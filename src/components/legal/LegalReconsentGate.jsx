@@ -43,7 +43,7 @@ export default function LegalReconsentGate() {
                     <ShieldAlert size={18} className="text-amber-600 flex-shrink-0" />
                     <div>
                         <h3 className="font-bold text-gray-800 text-sm">Güncellenen Metinleri Onaylayın</h3>
-                        <p className="text-[12px] text-gray-500 font-medium mt-0.5">Devam edebilmeniz için aşağıdaki metinleri tekrar onaylamanız gerekiyor.</p>
+                        <p className="text-meta text-gray-500 font-medium mt-0.5">Devam edebilmeniz için aşağıdaki metinleri tekrar onaylamanız gerekiyor.</p>
                     </div>
                 </div>
 
@@ -53,7 +53,7 @@ export default function LegalReconsentGate() {
                                 className="w-full flex items-center gap-2.5 p-3 bg-gray-50 hover:bg-purple-50 border border-gray-200 hover:border-purple-200 rounded-lg transition-colors text-left">
                             <FileText size={14} className="text-purple-600 flex-shrink-0" />
                             <span className="text-xs font-bold text-gray-700 flex-1">{doc.title}</span>
-                            <span className="text-[11px] font-semibold text-gray-500">Oku</span>
+                            <span className="text-label font-semibold text-gray-500">Oku</span>
                         </button>
                     ))}
                 </div>

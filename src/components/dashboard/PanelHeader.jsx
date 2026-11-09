@@ -46,17 +46,17 @@ export default function PanelHeader() {
             .catch(() => {})
     }, [isAgent, user?.id])
 
-    const chip = "inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm"
+    const chip = "inline-flex items-center gap-1.5 text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm"
 
     return (
         <>
             <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <p className="text-[12px] font-medium text-gray-500 mb-1">
+                    <p className="text-meta font-medium text-gray-500 mb-1">
                         {isAgent ? "Uzman Danışman Paneli" : isBuyer ? "Müşteri Kontrol Paneli" : "Yönetim Merkezi"}
                     </p>
                     <h1 className="text-[20px] font-semibold text-gray-900 leading-tight">Merhaba, {user?.name?.split(" ")[0]}</h1>
-                    <p className="text-gray-500 text-[13px] mt-1">
+                    <p className="text-gray-500 text-body mt-1">
                         {isAgent ? "Teklifleriniz, güncel portföyünüz ve gelen talep akışını yönetin." :
                             isBuyer ? "Oluşturduğunuz talepleri ve gelen akredite teklifleri takip edin." :
                                 "TOFFERA sistem kontrol ve operasyon yönetim merkezi."}
@@ -91,7 +91,7 @@ export default function PanelHeader() {
                     )}
                     {canSell && (
                         <Link to="/portfolio"
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-[12px] font-semibold transition-colors shadow-sm">
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-meta font-semibold transition-colors shadow-sm">
                             <Package size={14} /> Aktif Stok Portföyüm
                         </Link>
                     )}
@@ -102,16 +102,16 @@ export default function PanelHeader() {
                 <div className="mb-6 bg-gray-200 p-5 rounded-lg">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                         <div className="space-y-1.5 text-left">
-                            <span className="inline-flex items-center gap-1.5 bg-white text-red-600 px-2.5 py-1 rounded-md text-[11px] font-semibold shadow-sm">
+                            <span className="inline-flex items-center gap-1.5 bg-white text-red-600 px-2.5 py-1 rounded-md text-label font-semibold shadow-sm">
                                 <ShieldAlert size={12} /> Sistem Yöneticisi
                             </span>
                             <h2 className="text-[15px] font-semibold text-gray-900">Yönetim ve Filament Konsolu</h2>
-                            <p className="text-gray-600 text-[12px] max-w-lg">
+                            <p className="text-gray-600 text-meta max-w-lg">
                                 Kullanıcı onayları, acente başvuruları ve sistem ayarları için Filament kontrol merkezine geçiş yapın.
                             </p>
                         </div>
                         <a href="/admin" target="_blank" rel="noopener noreferrer"
-                           className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-[12px] rounded-lg transition-colors shadow-sm w-full md:w-auto justify-center">
+                           className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-meta rounded-lg transition-colors shadow-sm w-full md:w-auto justify-center">
                             <ExternalLink size={14} /> Admin Panele Git
                         </a>
                     </div>

@@ -56,13 +56,13 @@ export default function MapPinField({ value, onChange, province }) {
     return (
         <div>
             <div className="flex items-center justify-between gap-3 mb-1.5">
-                <label className="text-[11.5px] font-medium text-gray-700 flex items-center gap-1.5">
+                <label className="text-meta font-medium text-gray-700 flex items-center gap-1.5">
                     <MapPin size={13} className="text-gray-400" aria-hidden="true" /> Haritadaki konum
                     <span className="text-gray-400 font-normal">(isteğe bağlı)</span>
                 </label>
                 {hasPin && (
                     <button type="button" onClick={() => onChange(null)}
-                            className="inline-flex items-center gap-1 min-h-[32px] px-2 text-[12px] text-gray-600 hover:text-red-600 rounded-md transition-colors">
+                            className="inline-flex items-center gap-1 min-h-[32px] px-2 text-meta text-gray-600 hover:text-red-600 rounded-md transition-colors">
                         <X size={13} aria-hidden="true" /> Pini kaldır
                     </button>
                 )}
@@ -78,7 +78,7 @@ export default function MapPinField({ value, onChange, province }) {
                     )}
                 </MapContainer>
             </div>
-            <p className="text-[12px] text-gray-500 mt-1.5">
+            <p className="text-meta text-gray-500 mt-1.5">
                 {hasPin
                     ? "Pini sürükleyerek konumu düzeltebilirsiniz."
                     : "Haritaya tıklayarak ilanın yerini işaretleyin. İşaretlemezseniz ilan haritada yaklaşık konumla (adresinize göre) görünür."}

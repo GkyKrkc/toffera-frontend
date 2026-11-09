@@ -1,0 +1,67 @@
+# Teklif Meydanı — Tasarım Kuralları
+
+2026-11-09, Gökay: "genel sayfa bütünlüğünü sağla". Kaynak: mevcut anasayfa ve il
+sayfası (Gökay'ın beğendiği tasarım). Yeni görünüm icat edilmez; bu kurallar
+sitenin zaten en çok kullandığı tercihlerin toplanmış hâlidir.
+
+Yeni sayfa/bileşen yazarken ve eski sayfaya dokunurken bu kurallara uy.
+Ortak bileşenler: `src/components/ui/` (Button, Card, PageHeader, EmptyState, field.js).
+
+## Zemin ve kart
+- Sayfa zemini `#f1f3f6` (index.css `body`) — sayfa kökünde `bg-*` verme.
+- Kart: `<Card>` → beyaz, `rounded-lg`, `shadow-sm`, kenarlık yok. İç boşluk `p-4` (geniş kartta `p-5`).
+- Kart içi bölme: `border-t border-gray-100`.
+- Sayfa genişliği: `PageMain` (1200px) veya `PageGrid` (sol/orta/sağ 12'lik grid). Elle `max-w-[...]` yazma.
+
+## Renk
+| Rol | Sınıf |
+|---|---|
+| Ana (buton, bağlantı, seçili) | `purple-700`, hover `purple-800`; yumuşak zemin `purple-50`, yazı `purple-700` |
+| Satıcı tarafı çağrıları | `orange-500`, hover `orange-600`; yumuşak `orange-50` |
+| Başarı / onay | `green-600` (yumuşak `green-50`) — "kaydet" butonu yeşil OLMAZ, ana renktir |
+| Hata / sil | `red-600` (yumuşak `red-50`) |
+| Uyarı | `amber-500` (yumuşak `amber-50`) |
+| Metin | başlık `gray-900`, gövde `gray-700`, yardımcı `gray-500`, pasif `gray-400` |
+| Kenarlık | form `gray-300`, ayraç `gray-100`/`gray-200` |
+
+Elle hex renk (`#5a189a`, `bg-[#...]`) yazma; marka moru index.css'te `purple-*` olarak tanımlı.
+
+## Yazı
+Altı basamak — arada değer (12.5px, 15px…) kullanma:
+
+| Sınıf | Boyut | Kullanım |
+|---|---|---|
+| `text-label` | 11px | rozet, etiket, küçük üst başlık (BÜYÜK HARF + `tracking-wide`) |
+| `text-meta` | 12px | yardımcı bilgi, tarih, ipucu |
+| `text-body` | 13px | gövde metni, liste satırı, form alanı |
+| `text-emph` | 14px | vurgulu gövde, buton yazısı |
+| `text-title` | 17px | kart / bölüm başlığı |
+| `text-page` | 22px | sayfa başlığı (`<PageHeader>`) |
+
+Kalınlık: `font-normal` / `font-medium` / `font-semibold` / `font-bold`. `extrabold`/`black` sadece logo, slogan, reklam ve vitrin başlıkları gibi pazarlama alanlarında.
+
+## Köşe
+- Kart, buton, form alanı, modal: `rounded-lg`.
+- Rozet, etiket (chip), avatar, sayaç: `rounded-full`.
+- Başka köşe değeri yok (`rounded`, `rounded-md`, `rounded-xl`, `rounded-2xl` eski sayfalarda kalıntı; dokunulan sayfada `rounded-lg`'ye çevir).
+
+## Buton — `<Button variant size>`
+- Boy: `sm` 32px · `md` 40px (varsayılan) · `lg` 48px.
+- Tür: `primary` (ana mor) · `secondary` (beyaz, gri kenarlık) · `soft` (açık mor) · `ghost` (zeminsiz) · `seller` (turuncu) · `danger` (kırmızı) · `link`.
+- Bir ekranda tek `primary` (ana işlem); diğerleri `secondary`/`ghost`.
+- Bağlantı olarak buton: `<Link className={buttonVariants({ variant, size })}>`.
+
+## Form alanı — `field.js`
+- `inputClass`: 40px yükseklik, `rounded-lg`, `border-gray-300`, odakta mor halka. Input, select, textarea aynı.
+- `labelClass`: `text-meta font-medium text-gray-700 mb-1`.
+- Hata metni: `text-meta text-red-600 mt-1`.
+
+## Sayfa başlığı — `<PageHeader title description actions breadcrumb>`
+Her iç sayfada aynı blok: (breadcrumb) → başlık `text-page font-bold` → açıklama `text-body text-gray-500` → sağda işlem butonları.
+
+## Boş durum — `<EmptyState icon title description action>`
+Kart içinde ortalı: gri ikon kutusu, `text-emph font-semibold` başlık, `text-body text-gray-500` açıklama, tek buton.
+
+## Boşluk
+- Bölümler arası `gap-4` / `space-y-4` (sıkı yerde `gap-3`). Grid aralığı `gap-4` ya da `gap-6`.
+- Mobil kenar boşluğu `px-4` (PageMain hallediyor).

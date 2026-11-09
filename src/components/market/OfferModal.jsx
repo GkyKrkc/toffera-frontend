@@ -58,13 +58,13 @@ function PortfolioItemRow({ item, checked, onToggle }) {
                 {/* 2026-10-08: yüzdeyi düşüren kriterler (bkz. PortfolioMatcher::vasitaScore) —
                     galerici ilanında neyi tamamlarsa eşleşmenin artacağını görsün. */}
                 {Array.isArray(item.match_breakdown) && item.match_breakdown.some(c => c.earned < c.weight) && (
-                    <p className="text-[10.5px] text-amber-700 leading-snug mt-0.5 line-clamp-2"
+                    <p className="text-label text-amber-700 leading-snug mt-0.5 line-clamp-2"
                        title={item.match_breakdown.filter(c => c.earned < c.weight).map(c => `${c.label}${c.note ? `: ${c.note}` : ""}`).join(" · ")}>
                         Eksik: {item.match_breakdown.filter(c => c.earned < c.weight).map(c => `${c.label}${c.note ? ` (${c.note})` : ""}`).join(" · ")}
                     </p>
                 )}
                 <div className="flex items-center gap-2 mt-0.5">
-                    <p className="text-[11px] text-gray-400">
+                    <p className="text-label text-gray-400">
                         {item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}
                     </p>
                     <div className="w-12 h-1 bg-gray-100 rounded-full overflow-hidden">
@@ -74,8 +74,8 @@ function PortfolioItemRow({ item, checked, onToggle }) {
             </div>
 
             <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${col.bg} ${col.text}`}>%{similarity} eşleşme</span>
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${status.cls}`}>{status.label}</span>
+                <span className={`text-label font-bold px-2 py-0.5 rounded border ${col.bg} ${col.text}`}>%{similarity} eşleşme</span>
+                <span className={`text-label font-bold px-2 py-0.5 rounded border ${status.cls}`}>{status.label}</span>
             </div>
         </button>
     )
@@ -253,7 +253,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                 {selectedIds.length > 0 && (
                                     <button type="button"
                                             onClick={() => { setSelectedIds([]); setForm(f => ({ ...f, price: "", message: "" })); setPriceEdited(false) }}
-                                            className="text-[12px] font-bold text-red-500 hover:text-red-700 transition-colors">
+                                            className="text-meta font-bold text-red-500 hover:text-red-700 transition-colors">
                                         Seçimi Kaldır
                                     </button>
                                 )}
@@ -276,14 +276,14 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                     ))}
                                 </div>
                             )}
-                            <p className="text-[12px] text-gray-500">İlanlar talebe benzerlik oranına göre sıralanmıştır.</p>
+                            <p className="text-meta text-gray-500">İlanlar talebe benzerlik oranına göre sıralanmıştır.</p>
                         </div>
 
                         {/* Fiyat */}
                         <div className="flex flex-col gap-1">
                             <label className="text-sm font-medium text-gray-700 flex items-center justify-between">
                                 <span>Teklif Fiyatı (₺) <span className="text-gray-400 font-normal text-xs">(opsiyonel)</span></span>
-                                <span className="text-[12px] text-gray-500 font-normal">
+                                <span className="text-meta text-gray-500 font-normal">
                                     {priceEdited ? "Elle düzenlendi" : selectedIds.length > 0 ? "Portföy fiyatından alındı" : ""}
                                 </span>
                             </label>

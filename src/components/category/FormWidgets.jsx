@@ -64,14 +64,14 @@ function WidgetCard({ widget }) {
     return (
         <div className={s.wrap}>
             {title && <h3 className={`font-bold text-sm leading-snug mb-1 ${s.title}`}>{title}</h3>}
-            {text && <p className={`text-[11px] font-medium leading-relaxed ${s.text}`}>{text}</p>}
+            {text && <p className={`text-label font-medium leading-relaxed ${s.text}`}>{text}</p>}
             {link_url && link_label && (
                 isInternal ? (
-                    <Link to={link_url} className={`inline-flex items-center gap-1 mt-2.5 text-[12px] font-semibold transition-colors ${s.link}`}>
+                    <Link to={link_url} className={`inline-flex items-center gap-1 mt-2.5 text-meta font-semibold transition-colors ${s.link}`}>
                         {link_label} <ArrowRight size={11} />
                     </Link>
                 ) : (
-                    <a href={link_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 mt-2.5 text-[12px] font-semibold transition-colors ${s.link}`}>
+                    <a href={link_url} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 mt-2.5 text-meta font-semibold transition-colors ${s.link}`}>
                         {link_label} <ExternalLink size={11} />
                     </a>
                 )
@@ -81,7 +81,7 @@ function WidgetCard({ widget }) {
 }
 
 const HEADING_SIZE = { sm: "text-xs", md: "text-sm", lg: "text-base" }
-const TEXT_SIZE = { xs: "text-[10px]", sm: "text-[11px]" }
+const TEXT_SIZE = { xs: "text-[10px]", sm: "text-label" }
 const ICON_SIZE = { sm: 16, md: 22, lg: 32 }
 const BADGE_COLORS = {
     purple: "bg-purple-50 text-purple-700 border-purple-200",
@@ -178,7 +178,7 @@ function Block({ block, containerIsDark }) {
             const cls = block.style === "outline"
                 ? "border border-purple-400 text-purple-700 hover:bg-purple-50"
                 : "bg-purple-600 hover:bg-purple-700 text-white"
-            const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-[11px] font-semibold transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
+            const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-label font-semibold transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
             if (!block.link_url) return btnBody
             return isInternal
                 ? <Link to={block.link_url}>{btnBody}</Link>
@@ -186,7 +186,7 @@ function Block({ block, containerIsDark }) {
         }
         case "badge":
             return (
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[12px] font-bold border ${BADGE_COLORS[block.color] || BADGE_COLORS.purple}`}>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-meta font-bold border ${BADGE_COLORS[block.color] || BADGE_COLORS.purple}`}>
                     {block.label}
                 </span>
             )
@@ -194,7 +194,7 @@ function Block({ block, containerIsDark }) {
             return (
                 <ul className="flex flex-col gap-1.5">
                     {(block.items || []).map((item, i) => (
-                        <li key={i} className={`flex items-start gap-2 text-[11px] font-medium ${mutedText}`}>
+                        <li key={i} className={`flex items-start gap-2 text-label font-medium ${mutedText}`}>
                             {item.icon && <span className="mt-0.5 flex-shrink-0"><BlockIcon name={item.icon} size={13} /></span>}
                             <span>{item.text}</span>
                         </li>
@@ -230,7 +230,7 @@ function Block({ block, containerIsDark }) {
             // Tanınmayan host (ör. doğrudan .gif/.mp4 linki) — gömme yerine
             // güvenli, tıklanabilir bir link gösterilir.
             return (
-                <a href={block.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-700 hover:text-purple-900 underline">
+                <a href={block.video_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-label font-bold text-purple-700 hover:text-purple-900 underline">
                     İzle <ExternalLink size={11} />
                 </a>
             )
@@ -323,7 +323,7 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
                     </div>
                     <div>
                         <p className="text-sm font-bold text-gray-800">{widget.config?.title || widget.title || "Portföy Özeti"}</p>
-                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{widget.config?.text || widget.text || "Stok özetiniz"}</p>
+                        <p className="text-label text-gray-500 font-medium mt-0.5">{widget.config?.text || widget.text || "Stok özetiniz"}</p>
                     </div>
                 </div>
                 <div className="flex flex-col gap-1.5">
@@ -333,7 +333,7 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
                         { label: "Rezerve",     value: counts.reserved },
                         { label: "Satıldı",     value: counts.sold },
                     ].map((s, i) => (
-                        <div key={i} className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50 last:border-0">
+                        <div key={i} className="flex items-center justify-between text-label py-1 border-b border-gray-50 last:border-0">
                             <span className="text-gray-500 font-bold">{s.label}</span>
                             <span className="font-bold text-gray-800">{s.value}</span>
                         </div>
@@ -425,7 +425,7 @@ function BenchmarkShell({ icon: Icon, title, text, children }) {
                     </div>
                     <div>
                         <p className="text-sm font-bold text-gray-800">{title}</p>
-                        <p className="text-[11px] text-gray-500 font-medium mt-0.5">{text}</p>
+                        <p className="text-label text-gray-500 font-medium mt-0.5">{text}</p>
                     </div>
                 </div>
                 {children}
@@ -470,21 +470,21 @@ function VehiclePriceBenchmarkWidgetCard({ widget, contextValues }) {
         <BenchmarkShell icon={TrendingUp} title={title} text={text}>
             {data.has_data ? (
                 <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                    <div className="flex items-center justify-between text-label py-1 border-b border-gray-50">
                         <span className="text-gray-500 font-bold">Ortalama Fiyat</span>
                         <span className="font-bold text-gray-800">{formatTL(data.average_price)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                    <div className="flex items-center justify-between text-label py-1 border-b border-gray-50">
                         <span className="text-gray-500 font-bold">Fiyat Aralığı</span>
                         <span className="font-bold text-gray-800">{formatTL(data.min_price)} – {formatTL(data.max_price)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] py-1">
+                    <div className="flex items-center justify-between text-label py-1">
                         <span className="text-gray-500 font-bold">Emsal Sayısı</span>
                         <span className="font-bold text-gray-800">{data.count}</span>
                     </div>
                 </div>
             ) : (
-                <p className="text-[11px] text-gray-400 font-medium italic">Bu marka/model için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+                <p className="text-label text-gray-400 font-medium italic">Bu marka/model için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
             )}
         </BenchmarkShell>
     )
@@ -521,21 +521,21 @@ function RealEstatePriceBenchmarkWidgetCard({ widget, categoryId, contextValues 
         <BenchmarkShell icon={TrendingUp} title={title} text={text}>
             {data.has_data ? (
                 <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                    <div className="flex items-center justify-between text-label py-1 border-b border-gray-50">
                         <span className="text-gray-500 font-bold">Ortalama Fiyat</span>
                         <span className="font-bold text-gray-800">{formatTL(data.average_price)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] py-1 border-b border-gray-50">
+                    <div className="flex items-center justify-between text-label py-1 border-b border-gray-50">
                         <span className="text-gray-500 font-bold">Fiyat Aralığı</span>
                         <span className="font-bold text-gray-800">{formatTL(data.min_price)} – {formatTL(data.max_price)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] py-1">
+                    <div className="flex items-center justify-between text-label py-1">
                         <span className="text-gray-500 font-bold">Emsal Sayısı</span>
                         <span className="font-bold text-gray-800">{data.count}</span>
                     </div>
                 </div>
             ) : (
-                <p className="text-[11px] text-gray-400 font-medium italic">Bu bölge/emlak türü için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+                <p className="text-label text-gray-400 font-medium italic">Bu bölge/emlak türü için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
             )}
         </BenchmarkShell>
     )

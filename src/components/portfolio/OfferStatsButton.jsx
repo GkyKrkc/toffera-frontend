@@ -53,28 +53,28 @@ export default function OfferStatsButton({ item, accent = "purple" }) {
             {open && (
                 <div className="absolute right-0 top-full mt-1.5 bg-white border border-gray-200 rounded shadow-lg z-20 overflow-hidden w-48">
                     <div className="px-3 py-2 border-b border-gray-100 bg-gray-50">
-                        <p className="text-[12px] font-medium text-gray-700">Teklif İstatistiği</p>
+                        <p className="text-meta font-medium text-gray-700">Teklif İstatistiği</p>
                     </div>
                     <div className="p-2.5 flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between text-[11px] px-1 py-1">
+                        <div className="flex items-center justify-between text-label px-1 py-1">
                             <span className="flex items-center gap-1.5 text-gray-500 font-bold">
                                 <Eye size={11} className="text-amber-500" /> Değerlendirmede
                             </span>
                             <span className="font-bold text-gray-800">{reviewing}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] px-1 py-1">
+                        <div className="flex items-center justify-between text-label px-1 py-1">
                             <span className="flex items-center gap-1.5 text-gray-500 font-bold">
                                 <Heart size={11} className="text-red-400" /> Favorilenen
                             </span>
                             <span className="font-bold text-gray-800">{favorited}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] px-1 py-1">
+                        <div className="flex items-center justify-between text-label px-1 py-1">
                             <span className="flex items-center gap-1.5 text-gray-500 font-bold">
                                 <CheckCircle2 size={11} className="text-green-500" /> Kabul Edilen
                             </span>
                             <span className="font-bold text-gray-800">{accepted}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[11px] px-1 py-1 border-t border-gray-50 pt-2 mt-0.5">
+                        <div className="flex items-center justify-between text-label px-1 py-1 border-t border-gray-50 pt-2 mt-0.5">
                             <span className="text-gray-400 font-bold">Toplam Teklif</span>
                             <span className="font-bold text-gray-700">{total}</span>
                         </div>

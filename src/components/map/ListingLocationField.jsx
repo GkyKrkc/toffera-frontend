@@ -37,7 +37,7 @@ function StoreLocationNotice() {
     return hasPin ? (
         <div className="flex items-start gap-3 bg-green-50 border border-green-200 rounded-lg p-3.5">
             <CheckCircle size={18} className="text-green-600 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-[13px]">
+            <div className="text-body">
                 <p className="font-semibold text-gray-900">Bu ilan haritada mağaza konumunuzda görünecek</p>
                 <p className="text-gray-600 mt-0.5">
                     {place && <>Mağaza konumunuz: {place}. </>}
@@ -48,14 +48,14 @@ function StoreLocationNotice() {
     ) : (
         <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg p-3.5">
             <Store size={18} className="text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="text-[13px]">
+            <div className="text-body">
                 <p className="font-semibold text-gray-900">Mağaza konumunuz haritada işaretli değil</p>
                 <p className="text-gray-700 mt-0.5">
                     Bu kategorideki ilanlar haritada mağazanızın konumunda gösterilir. İlanlarınızın haritada
                     görünmesi için adresinize konum ekleyin; bir kez eklemeniz yeterli.
                 </p>
                 <Link to="/account?tab=addresses"
-                      className="inline-flex items-center gap-1.5 mt-2 min-h-[36px] px-3 rounded-md bg-gray-900 hover:bg-black !text-white text-[12px] font-semibold">
+                      className="inline-flex items-center gap-1.5 mt-2 min-h-[36px] px-3 rounded-md bg-gray-900 hover:bg-black !text-white text-meta font-semibold">
                     <MapPin size={13} aria-hidden="true" /> Mağaza konumunu ekle
                 </Link>
             </div>
@@ -68,7 +68,7 @@ export default function ListingLocationField({ mode, value, onChange, province }
     if (mode === "store") {
         return (
             <div>
-                <p className="text-[11.5px] font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
+                <p className="text-meta font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
                     <MapPin size={13} className="text-gray-400" aria-hidden="true" /> Haritadaki konum
                 </p>
                 <StoreLocationNotice />

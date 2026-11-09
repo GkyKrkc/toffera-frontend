@@ -467,7 +467,7 @@ export default function HomePage() {
                         Giriş Yap
                     </button>
 
-                    <p className="text-[12px] text-gray-300 mt-6 flex items-center gap-1">
+                    <p className="text-meta text-gray-300 mt-6 flex items-center gap-1">
                         <ShieldCheck size={11} /> Teklif Meydanı © {new Date().getFullYear()}
                     </p>
                 </div>
@@ -775,7 +775,7 @@ export default function HomePage() {
                                             role="tab"
                                             aria-selected={active}
                                             onClick={() => handleCategoryTabClick(cat.slug)}
-                                            className={`-mb-px flex-shrink-0 flex items-center gap-2 pb-3 pt-1 text-[14px] whitespace-nowrap border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-t-sm ${
+                                            className={`-mb-px flex-shrink-0 flex items-center gap-2 pb-3 pt-1 text-emph whitespace-nowrap border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-t-sm ${
                                                 active
                                                     ? "border-purple-700 font-semibold text-gray-900"
                                                     : "border-transparent font-medium text-gray-500 hover:text-gray-900 hover:border-gray-300"
@@ -805,7 +805,7 @@ export default function HomePage() {
                                 kaybolmuyor. */}
                             <Link
                                 to="/market"
-                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 pt-1 text-[13px] font-semibold text-gray-600 hover:text-gray-900 whitespace-nowrap transition-colors group/all outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-lg"
+                                className="ml-auto flex-shrink-0 flex items-center gap-1 pb-3 pt-1 text-body font-semibold text-gray-600 hover:text-gray-900 whitespace-nowrap transition-colors group/all outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-lg"
                             >
                                 Tüm Talepler
                                 <ArrowRight size={14} className="transition-transform group-hover/all:translate-x-0.5" />
@@ -852,14 +852,14 @@ export default function HomePage() {
                                 <li className="border border-gray-200 rounded-md p-10 text-center">
                                     <p className="text-sm font-semibold text-gray-600">Bu filtrelere uyan talep bulunamadı</p>
                                     <p className="text-xs text-gray-500 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
-                                    <Link to="/market" className="inline-flex items-center gap-1 mt-4 text-[13px] font-semibold text-gray-700 hover:text-gray-900">
+                                    <Link to="/market" className="inline-flex items-center gap-1 mt-4 text-body font-semibold text-gray-700 hover:text-gray-900">
                                         Tüm Talepler <ArrowRight size={14} />
                                     </Link>
                                 </li>
                                 ) : (
                                 <li className="bg-white border border-gray-200 rounded-lg px-6 py-10 text-center">
                                     <p className="text-[16px] font-semibold text-gray-900">İlk talebi siz oluşturun</p>
-                                    <p className="text-[13px] text-gray-600 mt-1.5 max-w-md mx-auto leading-relaxed">Aradığınız aracı ya da evi yazın; bölgenizdeki onaylı galeri, emlak ofisi ve satıcılar size teklif göndersin. Ücretsiz, bütçeniz gizli kalır.</p>
+                                    <p className="text-body text-gray-600 mt-1.5 max-w-md mx-auto leading-relaxed">Aradığınız aracı ya da evi yazın; bölgenizdeki onaylı galeri, emlak ofisi ve satıcılar size teklif göndersin. Ücretsiz, bütçeniz gizli kalır.</p>
                                     <div className="max-w-[300px] mx-auto mt-5 text-left"><CreateDemandButton /></div>
                                 </li>
                                 )

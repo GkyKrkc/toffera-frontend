@@ -49,7 +49,7 @@ export default function LegalDocumentModal({ type, onClose }) {
                         <FileText size={15} className="text-purple-600 flex-shrink-0" />
                         <h3 className="font-bold text-gray-800 text-sm truncate">{doc?.title || "Yasal Metin"}</h3>
                         {doc?.version && (
-                            <span className="text-[11px] font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
+                            <span className="text-label font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                                 v{doc.version}
                             </span>
                         )}

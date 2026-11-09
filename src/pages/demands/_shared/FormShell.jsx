@@ -34,14 +34,14 @@ export default function FormShell({
                             {Icon && <Icon className="w-5 h-5 text-purple-600" />} {title}
                         </h1>
                         {subtitle && (
-                            <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1 flex items-center gap-1.5">
+                            <p className="text-gray-500 text-label sm:text-xs font-medium mt-1 flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
                                 {subtitle}
                             </p>
                         )}
                     </div>
                     {badge && (
-                        <span className={`self-start sm:self-center text-[11px] font-semibold px-3 py-1.5 rounded border ${badge.cls}`}>
+                        <span className={`self-start sm:self-center text-label font-semibold px-3 py-1.5 rounded border ${badge.cls}`}>
               {badge.label}
             </span>
                     )}
@@ -65,7 +65,7 @@ export default function FormShell({
                                     }`}>
                                         {isPassed ? <Check size={12} className="stroke-[3]" /> : s.step}
                                     </div>
-                                    <span className={`text-[11px] font-bold ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
+                                    <span className={`text-label font-bold ${isActive ? "text-gray-800" : isPassed ? "text-green-900" : "text-gray-400"}`}>
                     {s.title}
                   </span>
                                 </div>

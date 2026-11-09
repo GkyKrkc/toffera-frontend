@@ -76,9 +76,9 @@ function HousePromo({ variant, placement, il }) {
                 </span>
                 <span>
                     <span className="block text-[17px] font-extrabold leading-snug">Bu alana reklam verebilirsiniz</span>
-                    <span className="block text-[12.5px] text-purple-100 mt-1.5 leading-relaxed">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
+                    <span className="block text-body text-purple-100 mt-1.5 leading-relaxed">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 self-start bg-yellow-300 text-indigo-950 text-[12.5px] font-bold px-3.5 py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
+                <span className="inline-flex items-center gap-1.5 self-start bg-yellow-300 text-indigo-950 text-body font-bold px-3.5 py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
                     Reklam ver <ArrowRight size={14} />
                 </span>
             </Link>
@@ -90,10 +90,10 @@ function HousePromo({ variant, placement, il }) {
             <Link to={to} className={`${LEADER} group relative flex items-center gap-4 sm:gap-6 overflow-hidden rounded-lg px-4 sm:px-6 bg-white shadow-sm hover:shadow-md transition-shadow`}>
                 <span className="hidden sm:flex w-11 h-11 rounded-lg bg-purple-50 text-purple-700 items-center justify-center shrink-0"><Megaphone size={22} /></span>
                 <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] sm:text-[17px] font-bold text-gray-900 leading-tight line-clamp-2">Markanız tam burada, alıcının karşısında olsun</span>
-                    <span className="hidden sm:block text-[13px] text-gray-600 mt-1 leading-snug truncate">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılar aradıklarını yazıyor; reklamınızı tam o anda, doğru kişiye gösterin.</span>
+                    <span className="block text-emph sm:text-[17px] font-bold text-gray-900 leading-tight line-clamp-2">Markanız tam burada, alıcının karşısında olsun</span>
+                    <span className="hidden sm:block text-body text-gray-600 mt-1 leading-snug truncate">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılar aradıklarını yazıyor; reklamınızı tam o anda, doğru kişiye gösterin.</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 shrink-0 bg-purple-700 group-hover:bg-purple-800 text-white text-[12px] sm:text-[13px] font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg transition-colors">
+                <span className="inline-flex items-center gap-1.5 shrink-0 bg-purple-700 group-hover:bg-purple-800 text-white text-meta sm:text-body font-semibold px-3 sm:px-4 py-2 sm:py-2.5 rounded-lg transition-colors">
                     Reklam ver <ArrowRight size={14} />
                 </span>
             </Link>
@@ -104,10 +104,10 @@ function HousePromo({ variant, placement, il }) {
             <span aria-hidden="true" className="absolute right-24 -bottom-12 w-36 h-36 rounded-full bg-yellow-300/10" />
             <span className="hidden sm:flex w-10 h-10 rounded-lg bg-white/15 items-center justify-center shrink-0"><Megaphone size={18} /></span>
             <span className="flex-1 min-w-0">
-                <span className="block text-[14px] sm:text-[16px] font-extrabold leading-tight">Bu alana reklam verebilirsiniz</span>
-                <span className="block text-[11.5px] sm:text-[12.5px] text-purple-100 mt-0.5 leading-snug">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
+                <span className="block text-emph sm:text-[16px] font-extrabold leading-tight">Bu alana reklam verebilirsiniz</span>
+                <span className="block text-meta sm:text-body text-purple-100 mt-0.5 leading-snug">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
             </span>
-            <span className="inline-flex items-center gap-1 shrink-0 bg-yellow-300 text-indigo-950 text-[11.5px] sm:text-[12.5px] font-bold px-3 py-1.5 sm:py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
+            <span className="inline-flex items-center gap-1 shrink-0 bg-yellow-300 text-indigo-950 text-meta sm:text-body font-bold px-3 py-1.5 sm:py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
                 Reklam ver <ArrowRight size={13} />
             </span>
         </Link>
@@ -185,7 +185,7 @@ export default function AdSlot({ placement, variant = "box", il, category, class
                 <div className={`${sizeCls} relative overflow-hidden rounded-lg bg-black shadow-sm`}>
                     <SponsoredLabel />
                     <YoutubeMedia ad={ad} visible={visible} />
-                    <LinkTag className="absolute left-2 bottom-2 z-10 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/95 hover:bg-white text-indigo-950 text-[11.5px] font-bold shadow">
+                    <LinkTag className="absolute left-2 bottom-2 z-10 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/95 hover:bg-white text-indigo-950 text-meta font-bold shadow">
                         {ad.advertiser || "Siteyi ziyaret et"} <ExternalLink size={12} />
                     </LinkTag>
                 </div>

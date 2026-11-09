@@ -64,8 +64,8 @@ export default function EidsVerificationField({ type, code, onCodeChange, verifi
                     ? <ShieldCheck size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />
                     : <ShieldAlert size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />}
                 <div>
-                    <p className="text-[11px] font-bold text-gray-800">EİDS Yetki Doğrulama <span className="text-red-500">*</span></p>
-                    <p className="text-[12px] text-gray-500 font-medium leading-relaxed mt-0.5">
+                    <p className="text-label font-bold text-gray-800">EİDS Yetki Doğrulama <span className="text-red-500">*</span></p>
+                    <p className="text-meta text-gray-500 font-medium leading-relaxed mt-0.5">
                         Ticaret Bakanlığı yönetmeliği gereği zorunlu — araç/taşınmaz sahibinden e-Devlet üzerinden aldığınız yetki kodunu girin.
                     </p>
                 </div>
@@ -81,19 +81,19 @@ export default function EidsVerificationField({ type, code, onCodeChange, verifi
                        }`} />
                 {verified ? (
                     <button type="button" onClick={() => { onVerifiedChange(false); setMessage(null) }}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded text-[12px] font-semibold">
+                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 text-white rounded text-meta font-semibold">
                         <CheckCircle2 size={13} /> Doğrulandı
                     </button>
                 ) : (
                     <button type="button" onClick={handleVerify} disabled={loading}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded text-[12px] font-semibold transition-all">
+                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded text-meta font-semibold transition-all">
                         {loading ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Doğrula
                     </button>
                 )}
             </div>
 
             {message && !verified && (
-                <p className="text-[12px] font-bold text-red-600 mt-2">{message}</p>
+                <p className="text-meta font-bold text-red-600 mt-2">{message}</p>
             )}
         </div>
     )

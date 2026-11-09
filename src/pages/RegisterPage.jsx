@@ -282,7 +282,7 @@ export default function RegisterPage() {
           <div className="w-full max-w-lg">
             <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden animate-in fade-in duration-500">
               <div className="bg-gradient-to-r from-indigo-800 via-purple-700 to-fuchsia-600 px-8 py-6 text-center relative">
-            <span className="absolute top-4 right-4 bg-white/15 text-white text-[11px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
+            <span className="absolute top-4 right-4 bg-white/15 text-white text-label font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
               Adım {displayCurrent + 1}/{displaySteps.length}
             </span>
                 <h1 className="text-2xl font-extrabold text-white tracking-tight">Hesap Oluştur</h1>
@@ -456,7 +456,7 @@ export default function RegisterPage() {
                                       {group.kind === "individual" ? "Talep oluşturmak istiyorum" : "Ticari hesap — teklif verebilirsiniz"}
                                     </p>
                                     {requiresDocs && (
-                                        <span className="mt-1.5 inline-block text-[12px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">Belge gerekli</span>
+                                        <span className="mt-1.5 inline-block text-meta px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">Belge gerekli</span>
                                     )}
                                   </button>
                               )

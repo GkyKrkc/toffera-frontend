@@ -93,7 +93,7 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
                         <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
                             <MapPin size={15} className="text-purple-600" /> Tam Konumu İşaretle
                         </h3>
-                        <p className="text-[11px] text-gray-400 font-medium mt-0.5">
+                        <p className="text-label text-gray-400 font-medium mt-0.5">
                             Haritaya tıklayın ya da pin'i sürükleyin — "Galeri/Emlakçı Bul" haritasında bu konumda görüneceksiniz.
                         </p>
                     </div>

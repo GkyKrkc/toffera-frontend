@@ -76,7 +76,7 @@ export default function LegalPage() {
                                         <div className="flex items-center justify-between gap-2 mb-3 pb-3 border-b border-gray-100">
                                             <h2 className="text-sm font-bold text-gray-800">{activeDoc.title}</h2>
                                             {activeDoc.version && (
-                                                <span className="text-[11px] font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
+                                                <span className="text-label font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                                                     v{activeDoc.version}
                                                 </span>
                                             )}

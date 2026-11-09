@@ -110,7 +110,7 @@ function NotificationTab() {
                 <div key={row.key} className="flex items-center gap-4 py-2.5 border-b border-gray-50 last:border-0">
                     <div className="flex-1 min-w-0">
                         <p className="text-xs font-bold text-gray-800">{row.label}</p>
-                        <p className="text-[12px] text-gray-500 font-medium mt-0.5">{row.desc}</p>
+                        <p className="text-meta text-gray-500 font-medium mt-0.5">{row.desc}</p>
                     </div>
                     <div className="w-14 flex justify-center">
                         {row.noSms
@@ -127,7 +127,7 @@ function NotificationTab() {
             <div key={LOCKED_ROW.key} className="flex items-center gap-4 py-2.5 border-b border-gray-50 last:border-0 opacity-70">
                 <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-gray-800">{LOCKED_ROW.label}</p>
-                    <p className="text-[12px] text-gray-500 font-medium mt-0.5">{LOCKED_ROW.desc}</p>
+                    <p className="text-meta text-gray-500 font-medium mt-0.5">{LOCKED_ROW.desc}</p>
                 </div>
                 <div className="w-14 flex justify-center">
                     <Toggle checked={true} onChange={() => {}} disabled />
@@ -211,32 +211,32 @@ function LegalDocumentsTab() {
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
                                 <p className="text-xs font-bold text-gray-800">{doc.title}</p>
-                                <span className="text-[11px] font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5">
+                                <span className="text-label font-bold text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5">
                                     v{doc.version}
                                 </span>
                                 {!doc.is_mandatory && (
-                                    <span className="text-[11px] font-semibold text-gray-500">İsteğe Bağlı</span>
+                                    <span className="text-label font-semibold text-gray-500">İsteğe Bağlı</span>
                                 )}
                             </div>
                             {consent ? (
-                                <p className="flex items-center gap-1 text-[12px] text-green-600 font-semibold mt-0.5">
+                                <p className="flex items-center gap-1 text-meta text-green-600 font-semibold mt-0.5">
                                     <CheckCircle2 size={11} />
                                     {consent.version >= doc.version
                                         ? `Onaylandı — ${new Date(consent.accepted_at).toLocaleDateString("tr-TR")}`
                                         : `Eski versiyon (v${consent.version}) onaylanmış, güncelleme bekleniyor`}
                                 </p>
                             ) : (
-                                <p className="text-[12px] text-gray-500 font-medium mt-0.5">Henüz onaylamadınız</p>
+                                <p className="text-meta text-gray-500 font-medium mt-0.5">Henüz onaylamadınız</p>
                             )}
                         </div>
                         <div className="flex items-center gap-1.5 flex-shrink-0">
                             <button onClick={() => setViewingType(doc.type)}
-                                    className="text-[12px] font-semibold text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded px-3 py-1.5 transition-colors">
+                                    className="text-meta font-semibold text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-100 rounded px-3 py-1.5 transition-colors">
                                 Oku
                             </button>
                             {(!consent || consent.version < doc.version) && (
                                 <button onClick={() => handleAccept(doc.type)} disabled={accepting === doc.type}
-                                        className="flex items-center gap-1 text-[12px] font-semibold text-white bg-green-600 hover:bg-green-700 disabled:opacity-60 rounded px-3 py-1.5 transition-colors">
+                                        className="flex items-center gap-1 text-meta font-semibold text-white bg-green-600 hover:bg-green-700 disabled:opacity-60 rounded px-3 py-1.5 transition-colors">
                                     {accepting === doc.type && <Loader2 size={11} className="animate-spin" />}
                                     Onayla
                                 </button>
@@ -297,7 +297,7 @@ function PrivacyTab() {
                 <Phone size={15} className="text-gray-400 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-gray-800">Telefon Numaramı Göster</p>
-                    <p className="text-[12px] text-gray-500 font-medium mt-0.5">
+                    <p className="text-meta text-gray-500 font-medium mt-0.5">
                         Kapalıyken numaranız yalnızca kabul ettiğiniz teklif sahibiyle paylaşılır.
                     </p>
                 </div>
@@ -308,7 +308,7 @@ function PrivacyTab() {
                 <Mail size={15} className="text-gray-400 flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                     <p className="text-xs font-bold text-gray-800">E-posta Adresimi Göster</p>
-                    <p className="text-[12px] text-gray-500 font-medium mt-0.5">
+                    <p className="text-meta text-gray-500 font-medium mt-0.5">
                         Kapalıyken e-postanız diğer kullanıcılara gösterilmez.
                     </p>
                 </div>
@@ -373,11 +373,11 @@ function AccountActionsTab() {
                     <PauseCircle size={16} className="text-amber-500 flex-shrink-0" />
                     <div className="min-w-0">
                         <p className="text-xs font-bold text-gray-800">Hesabımı Dondur</p>
-                        <p className="text-[12px] text-gray-500 font-medium mt-0.5">İlanlarınız gizlenir, tekrar giriş yapınca aktifleşir.</p>
+                        <p className="text-meta text-gray-500 font-medium mt-0.5">İlanlarınız gizlenir, tekrar giriş yapınca aktifleşir.</p>
                     </div>
                 </div>
                 <button onClick={handleDeactivate} disabled={deactivating}
-                        className="flex-shrink-0 flex items-center gap-1.5 bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 disabled:opacity-60 px-3 py-2 rounded font-bold text-[11px] transition-all">
+                        className="flex-shrink-0 flex items-center gap-1.5 bg-white border border-amber-200 text-amber-700 hover:bg-amber-50 disabled:opacity-60 px-3 py-2 rounded font-bold text-label transition-all">
                     {deactivating ? <Loader2 size={12} className="animate-spin" /> : null}
                     Dondur
                 </button>
@@ -388,11 +388,11 @@ function AccountActionsTab() {
                     <Trash2 size={16} className="text-red-500 flex-shrink-0" />
                     <div className="min-w-0">
                         <p className="text-xs font-bold text-gray-800">Hesabımı Kalıcı Olarak Sil</p>
-                        <p className="text-[12px] text-gray-500 font-medium mt-0.5">Bu işlem geri alınamaz, tüm verileriniz silinir.</p>
+                        <p className="text-meta text-gray-500 font-medium mt-0.5">Bu işlem geri alınamaz, tüm verileriniz silinir.</p>
                     </div>
                 </div>
                 <button onClick={handleDelete} disabled={deleting}
-                        className="flex-shrink-0 flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white disabled:opacity-60 px-3 py-2 rounded font-bold text-[11px] transition-all">
+                        className="flex-shrink-0 flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white disabled:opacity-60 px-3 py-2 rounded font-bold text-label transition-all">
                     {deleting ? <Loader2 size={12} className="animate-spin" /> : null}
                     Sil
                 </button>
@@ -460,7 +460,7 @@ export default function SettingsPage() {
 
                         <div className="mt-4 flex items-start gap-2.5 px-4 py-3 bg-purple-50 border border-purple-100 rounded-lg hidden md:flex">
                             <ShieldCheck size={13} className="text-purple-500 mt-0.5 flex-shrink-0" />
-                            <p className="text-[12px] text-purple-700 font-semibold leading-relaxed">
+                            <p className="text-meta text-purple-700 font-semibold leading-relaxed">
                                 Şifre değiştirme "Profilim" sayfasındaki Güvenlik sekmesinden yönetilir.
                             </p>
                         </div>

@@ -494,28 +494,28 @@ export default function PortfolioCategoryFormPage() {
                     <section className="bg-white rounded-xl shadow-sm p-6 sm:p-8 text-center">
                         <div className="w-14 h-14 rounded-full bg-green-50 text-green-600 flex items-center justify-center mx-auto"><CheckCircle size={28} /></div>
                         <h1 className="text-[20px] font-bold text-gray-900 mt-4">İlanınız kaydedildi</h1>
-                        <p className="text-[13px] text-gray-600 mt-1">“{created.item?.title || form.title}”{created.item?.moderation_status === "pending" ? " — kısa bir kontrolden sonra yayına alınır." : " portföyünüzde."}</p>
+                        <p className="text-body text-gray-600 mt-1">“{created.item?.title || form.title}”{created.item?.moderation_status === "pending" ? " — kısa bir kontrolden sonra yayına alınır." : " portföyünüzde."}</p>
                         {created.matching != null && (
                             <div className={`mt-6 rounded-lg p-4 text-left flex items-center gap-3 ${created.matching > 0 ? "bg-purple-50" : "bg-gray-50"}`}>
                                 <span className="w-10 h-10 rounded-lg bg-white text-purple-700 flex items-center justify-center shrink-0"><Sparkle size={18} /></span>
                                 <span className="flex-1 min-w-0">
-                                    <span className="block text-[14px] font-semibold text-gray-900">
+                                    <span className="block text-emph font-semibold text-gray-900">
                                         {created.matching > 0 ? `Şu an ilanınıza uyan ${created.matching} talep var` : "Şu an uyan bir talep yok"}
                                     </span>
-                                    <span className="block text-[12px] text-gray-600">
+                                    <span className="block text-meta text-gray-600">
                                         {created.matching > 0 ? "Alıcılara hemen teklif verebilirsiniz." : "Uyan bir talep açıldığında size bildirim gelir."}
                                     </span>
                                 </span>
                                 {created.matching > 0 && (
-                                    <Link to={`/market?kategori=${rootSlug}`} className="shrink-0 h-9 inline-flex items-center px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-[12px] font-semibold">Talepleri gör</Link>
+                                    <Link to={`/market?kategori=${rootSlug}`} className="shrink-0 h-9 inline-flex items-center px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold">Talepleri gör</Link>
                                 )}
                             </div>
                         )}
                         <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <Link to={`/portfolio/${categorySlug}`} className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700">Portföyüme dön</Link>
+                            <Link to={`/portfolio/${categorySlug}`} className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">Portföyüme dön</Link>
                             <button type="button" onClick={() => navigate(`/portfolio/${categorySlug}/add`, { replace: true, state: { copyFrom: form.features && Object.fromEntries(Object.entries(form.features).filter(([k]) => !/foto|eksper_raporu_dosya|plaka/i.test(k))) } })}
-                                    className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700"><Copy size={14} /> Benzerini ekle</button>
-                            <Link to="/ilan-ver" className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold"><Plus size={14} /> Yeni ilan</Link>
+                                    className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700"><Copy size={14} /> Benzerini ekle</button>
+                            <Link to="/ilan-ver" className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={14} /> Yeni ilan</Link>
                         </div>
                     </section>
                 </main>
@@ -530,10 +530,10 @@ export default function PortfolioCategoryFormPage() {
             <main className={`max-w-[760px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
                 {/* Üst satır: geri, başlık, ilan hakkı */}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-3">
-                    <Link to={`/portfolio/${categorySlug}`} className="inline-flex items-center gap-1 text-[12.5px] font-medium text-gray-500 hover:text-gray-900"><ArrowLeft size={14} /> Portföyüm</Link>
+                    <Link to={`/portfolio/${categorySlug}`} className="inline-flex items-center gap-1 text-body font-medium text-gray-500 hover:text-gray-900"><ArrowLeft size={14} /> Portföyüm</Link>
                     <span className="flex-1" />
-                    {quotaText && <span className="text-[12px] font-medium text-gray-700 bg-white rounded-md shadow-sm px-2.5 py-1">{quotaText}</span>}
-                    {!isEdit && <Link to="/ilan-ver" className="text-[12px] font-semibold text-purple-700 hover:underline">Kategori değiştir</Link>}
+                    {quotaText && <span className="text-meta font-medium text-gray-700 bg-white rounded-md shadow-sm px-2.5 py-1">{quotaText}</span>}
+                    {!isEdit && <Link to="/ilan-ver" className="text-meta font-semibold text-purple-700 hover:underline">Kategori değiştir</Link>}
                 </div>
                 <h1 className="text-[20px] sm:text-[22px] font-bold text-gray-900 flex items-center gap-2">
                     <Package size={20} className="text-purple-700" aria-hidden="true" />
@@ -543,20 +543,20 @@ export default function PortfolioCategoryFormPage() {
                     <div className="flex-1 h-1.5 rounded-full bg-gray-200 overflow-hidden">
                         <div className="h-full bg-purple-700 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
                     </div>
-                    <span className="text-[11.5px] text-gray-500 tabular-nums shrink-0">{requiredDone}/{requiredVisible.length} zorunlu alan</span>
+                    <span className="text-meta text-gray-500 tabular-nums shrink-0">{requiredDone}/{requiredVisible.length} zorunlu alan</span>
                 </div>
 
                 <section className="bg-white rounded-xl shadow-sm overflow-hidden">
                     <div className={wizardActive ? "px-6 pb-6 space-y-5" : "p-6 space-y-5"}>
                         {isEdit && moderationStatus && moderationStatus !== "approved" && (
-                            <div className={`mt-4 rounded-lg p-3 text-[12.5px] ${moderationStatus === "rejected" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+                            <div className={`mt-4 rounded-lg p-3 text-body ${moderationStatus === "rejected" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
                                 {moderationStatus === "rejected" ? <>Bu ilan reddedildi{moderationNote ? `: ${moderationNote}` : "."} Düzenleyip tekrar kaydedebilirsiniz.</> : "Bu ilan inceleniyor; onaylanınca yayına alınır."}
                             </div>
                         )}
                         {limitReached && (
                             <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 flex items-start gap-2.5" role="status">
                                 <AlertCircle size={16} className="text-amber-600 flex-shrink-0 mt-0.5" />
-                                <p className="text-[13px] text-amber-900 leading-relaxed">
+                                <p className="text-body text-amber-900 leading-relaxed">
                                     {category.root_limit != null && category.root_used >= category.root_limit
                                         ? <>Bireysel hesapla <strong>{category.root_name}</strong> kategorisinde {category.root_limit} aktif ilanınız olabilir. Yeni ilan için mevcut ilanınızı kaldırın ya da satıldı olarak işaretleyin.</>
                                         : totalFull
@@ -568,12 +568,12 @@ export default function PortfolioCategoryFormPage() {
 
                         {subcategories.length > 0 && (
                             <div className="pt-5">
-                                <label htmlFor="pf-subcategory" className="text-[12px] font-medium text-gray-700 block mb-1.5">
+                                <label htmlFor="pf-subcategory" className="text-meta font-medium text-gray-700 block mb-1.5">
                                     Kategori <span className="text-red-500">*</span>
                                 </label>
                                 <div className="relative w-full">
                                     <select id="pf-subcategory" value={category?.id || ""} disabled={isEdit} onChange={e => selectSubcategory(e.target.value)}
-                                            className="w-full appearance-none min-h-[40px] px-3 pr-8 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 text-[13px] text-gray-900 rounded-md outline-none cursor-pointer focus:ring-2 focus:ring-purple-200 disabled:bg-gray-50 disabled:text-gray-500">
+                                            className="w-full appearance-none min-h-[40px] px-3 pr-8 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 text-body text-gray-900 rounded-md outline-none cursor-pointer focus:ring-2 focus:ring-purple-200 disabled:bg-gray-50 disabled:text-gray-500">
                                         {subcategories.map(cat => (
                                             <option key={cat.id} value={cat.id} disabled={cat.can_add === false && category?.id !== cat.id}>
                                                 {cat.label || cat.name}{cat.can_add === false && category?.id !== cat.id ? " — hak dolu" : ""}
@@ -610,15 +610,15 @@ export default function PortfolioCategoryFormPage() {
 
                                 {/* Önizleme — ilan listede böyle görünür */}
                                 <div>
-                                    <p className="text-[12px] font-semibold text-gray-500 mb-2">İlanınız böyle görünecek</p>
+                                    <p className="text-meta font-semibold text-gray-500 mb-2">İlanınız böyle görünecek</p>
                                     <div className="flex items-center gap-3 p-3 rounded-lg border border-gray-200">
                                         <span className="w-16 h-16 rounded-md bg-gray-100 overflow-hidden flex items-center justify-center shrink-0">
                                             {cover ? <img src={cover} alt="" className="w-full h-full object-cover" /> : <ImageIcon size={18} className="text-gray-300" />}
                                         </span>
                                         <span className="flex-1 min-w-0">
-                                            <span className="block text-[14px] font-semibold text-gray-900 truncate">{form.title || "Başlık"}</span>
-                                            <span className="block text-[13px] text-purple-700 font-semibold tabular-nums mt-0.5">{form.price ? `${Number(String(form.price).replace(/\D/g, "")).toLocaleString("tr-TR")} ₺` : "Fiyat girilmedi"}</span>
-                                            <span className="block text-[11.5px] text-gray-500">{category.name}</span>
+                                            <span className="block text-emph font-semibold text-gray-900 truncate">{form.title || "Başlık"}</span>
+                                            <span className="block text-body text-purple-700 font-semibold tabular-nums mt-0.5">{form.price ? `${Number(String(form.price).replace(/\D/g, "")).toLocaleString("tr-TR")} ₺` : "Fiyat girilmedi"}</span>
+                                            <span className="block text-meta text-gray-500">{category.name}</span>
                                         </span>
                                     </div>
                                 </div>
@@ -626,18 +626,18 @@ export default function PortfolioCategoryFormPage() {
                                 <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
                                     {/* Son adımda tek düğme satırı: Geri (önceki adım) | Yayınla */}
                                     <button type="button" onClick={() => wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 ? setJumpTo({ step: wizardStepInfo.currentStep - 1 }) : navigate(`/portfolio/${categorySlug}`)}
-                                            className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-300 hover:border-gray-400 text-gray-700 px-5 min-h-[44px] rounded-lg text-[13px] font-semibold">
+                                            className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-300 hover:border-gray-400 text-gray-700 px-5 min-h-[44px] rounded-lg text-body font-semibold">
                                         <ArrowLeft size={14} /> {wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 ? "Geri" : "Vazgeç"}
                                     </button>
                                     <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached || (hasEidsField && !isEdit && !eidsVerified)}
-                                            className="flex-1 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white min-h-[44px] rounded-lg text-[13px] font-semibold shadow-sm">
+                                            className="flex-1 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white min-h-[44px] rounded-lg text-body font-semibold shadow-sm">
                                         {saving
                                             ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
                                             : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri kaydet" : "İlanı yayınla"}</>}
                                     </button>
                                 </div>
                                 {hasEidsField && !isEdit && !eidsVerified && (
-                                    <p className="text-[11.5px] text-gray-500 -mt-2 text-center">Yayınlamak için EİDS kodunu doğrulayın.</p>
+                                    <p className="text-meta text-gray-500 -mt-2 text-center">Yayınlamak için EİDS kodunu doğrulayın.</p>
                                 )}
                             </>
                         )}

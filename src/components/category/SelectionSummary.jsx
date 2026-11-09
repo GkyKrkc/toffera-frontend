@@ -67,15 +67,15 @@ export default function SelectionSummary({ items, onChange }) {
         <div className="rounded-lg bg-purple-50 border border-purple-100 px-4 py-3 flex items-start gap-3">
             <span className="w-7 h-7 rounded-full bg-white text-purple-700 flex items-center justify-center shrink-0 mt-0.5"><Check size={15} strokeWidth={2.5} /></span>
             <div className="flex-1 min-w-0">
-                <p className="text-[12px] font-semibold text-purple-900">Seçimleriniz</p>
-                <p className="text-[13px] text-gray-800 mt-0.5 leading-relaxed">
+                <p className="text-meta font-semibold text-purple-900">Seçimleriniz</p>
+                <p className="text-body text-gray-800 mt-0.5 leading-relaxed">
                     {items.flatMap(it => it.parts.map((t, j) => ({ key: `${it.key}.${j}`, t, label: it.label }))).map((x, i) => (
                         <span key={x.key}>{i > 0 && <span className="text-purple-300 mx-1.5">·</span>}<span title={x.label}>{x.t}</span></span>
                     ))}
                 </p>
             </div>
             <button type="button" onClick={onChange}
-                    className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-white border border-purple-200 hover:border-purple-300 text-[12px] font-semibold text-purple-800">
+                    className="shrink-0 inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-white border border-purple-200 hover:border-purple-300 text-meta font-semibold text-purple-800">
                 <Pencil size={12} /> Değiştir
             </button>
         </div>

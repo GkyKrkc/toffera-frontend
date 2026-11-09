@@ -74,14 +74,14 @@ function MarketInsightsWidget() {
     const Row = ({ label, value, hint, note }) => (
         <div className="flex items-start justify-between gap-3 py-2.5 border-b border-gray-100 last:border-0">
             <div className="min-w-0">
-                <p className="text-[12px] font-medium text-gray-600">{label}</p>
-                {hint && <p className="text-[11px] text-gray-400 mt-0.5">{hint}</p>}
+                <p className="text-meta font-medium text-gray-600">{label}</p>
+                {hint && <p className="text-label text-gray-400 mt-0.5">{hint}</p>}
             </div>
             <div className="text-right shrink-0">
                 {value != null
-                    ? <p className="text-[14px] font-semibold text-gray-900 tabular-nums">{value}</p>
-                    : <p className="text-[12px] text-gray-400">Yeterli veri yok</p>}
-                {note && <p className="text-[11px] text-gray-500 mt-0.5 tabular-nums">{note}</p>}
+                    ? <p className="text-emph font-semibold text-gray-900 tabular-nums">{value}</p>
+                    : <p className="text-meta text-gray-400">Yeterli veri yok</p>}
+                {note && <p className="text-label text-gray-500 mt-0.5 tabular-nums">{note}</p>}
             </div>
         </div>
     )
@@ -89,10 +89,10 @@ function MarketInsightsWidget() {
     return (
         <section className="border border-gray-200 rounded-lg overflow-hidden">
             <div className="border-b border-gray-100 px-4 py-3 flex items-center justify-between gap-3">
-                <h2 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="text-emph font-semibold text-gray-900 flex items-center gap-2">
                     <TrendingUp size={15} className="text-gray-400" /> Bölge Piyasa Göstergeleri
                 </h2>
-                <span className="text-[11px] text-gray-500">{state.city || "Türkiye"} · fiyatlar son 6 ay</span>
+                <span className="text-label text-gray-500">{state.city || "Türkiye"} · fiyatlar son 6 ay</span>
             </div>
             {state.loading ? (
                 <div className="p-4 space-y-2" aria-hidden="true">{[...Array(3)].map((_, i) => <div key={i} className="h-9 rounded bg-gray-100 animate-pulse" />)}</div>
@@ -103,7 +103,7 @@ function MarketInsightsWidget() {
                         const change = a.change_pct
                         return (
                             <div key={g.root.slug} className="px-4 py-2">
-                                <p className="text-[12px] font-semibold text-gray-900 pt-1.5 pb-0.5">{g.root.name}</p>
+                                <p className="text-meta font-semibold text-gray-900 pt-1.5 pb-0.5">{g.root.name}</p>
                                 <Row label="Aktif talep" hint={`${a.scope} · son 7 günde ${a.new_7d} yeni talep`}
                                      value={a.active.toLocaleString("tr-TR")}
                                      note={change != null ? `${change >= 0 ? "▲" : "▼"} %${Math.abs(change)} önceki haftaya göre` : null} />
@@ -187,15 +187,15 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                    <p className={`text-[13px] truncate ${unread ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>
+                    <p className={`text-body truncate ${unread ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>
                         {n.data?.title || "Bildirim"}
                     </p>
                     {unread && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 flex-shrink-0" aria-label="Okunmamış" />}
                 </div>
-                <p className="text-[12px] text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
+                <p className="text-meta text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
                     {n.data?.message}
                 </p>
-                <p className="text-[11px] text-gray-400 mt-1">
+                <p className="text-label text-gray-400 mt-1">
                     {timeAgo(n.created_at)}
                 </p>
             </div>
@@ -228,23 +228,23 @@ function ConversationRow({ conv, onOpen }) {
     return (
         <div onClick={() => onOpen(conv)}
              className="flex gap-3 px-5 py-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors cursor-pointer">
-            <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-[14px] font-semibold">
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-emph font-semibold">
                 {(conv.other_party?.name || "?").charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start mb-0.5">
-                    <h4 className="font-semibold text-gray-900 text-[13px] truncate pr-2">{conv.other_party?.name}</h4>
+                    <h4 className="font-semibold text-gray-900 text-body truncate pr-2">{conv.other_party?.name}</h4>
                     {conv.last_message_at && (
-                        <span className="text-[11px] text-gray-400 whitespace-nowrap">
+                        <span className="text-label text-gray-400 whitespace-nowrap">
                             {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
                         </span>
                     )}
                 </div>
-                <p className="text-[12px] text-gray-700 font-medium truncate">{conv.demand_title}</p>
-                <p className="text-[12px] text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
+                <p className="text-meta text-gray-700 font-medium truncate">{conv.demand_title}</p>
+                <p className="text-meta text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
             </div>
             {conv.unread_count > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-[12px] font-semibold rounded-full flex-shrink-0 mt-1">
+                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-meta font-semibold rounded-full flex-shrink-0 mt-1">
                     {conv.unread_count > 9 ? "9+" : conv.unread_count}
                 </span>
             )}
@@ -378,7 +378,7 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                 />
                 {meta.unread_count > 0 && (
                     <button onClick={markAllRead} disabled={busy}
-                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 hover:border-gray-400 hover:text-gray-900 text-gray-700 rounded-md text-[12px] font-semibold transition-colors disabled:opacity-50">
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 hover:border-gray-400 hover:text-gray-900 text-gray-700 rounded-md text-meta font-semibold transition-colors disabled:opacity-50">
                         {busy ? <Loader2 size={13} className="animate-spin" /> : <CheckCheck size={14} />}
                         Tümünü okundu işaretle
                     </button>
@@ -415,17 +415,17 @@ function NotificationsTab({ navigate, onUnreadChange }) {
 
                 return (
                     <div className="px-5 py-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-gray-500">
-                        <span className="text-[12px] text-gray-500">Toplam {meta.total} bildirim</span>
+                        <span className="text-meta text-gray-500">Toplam {meta.total} bildirim</span>
                         <div className="flex gap-1">
                             <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={meta.current_page <= 1}
-                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[12px] font-medium text-gray-700">
+                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-meta font-medium text-gray-700">
                                 Önceki
                             </button>
-                            {start > 1 && <span className="px-1.5 py-1 text-gray-400 text-[12px]">…</span>}
+                            {start > 1 && <span className="px-1.5 py-1 text-gray-400 text-meta">…</span>}
                             {pageNumbers.map(p => (
                                 <button key={p} onClick={() => setPage(p)}
                                         aria-current={p === meta.current_page ? "page" : undefined}
-                                        className={`min-w-[30px] px-2 py-1 rounded-md text-[12px] font-semibold tabular-nums transition-colors ${
+                                        className={`min-w-[30px] px-2 py-1 rounded-md text-meta font-semibold tabular-nums transition-colors ${
                                             p === meta.current_page
                                                 ? "bg-purple-700 text-white"
                                                 : "bg-white border border-gray-300 text-gray-700 hover:border-gray-400"
@@ -433,9 +433,9 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                                     {p}
                                 </button>
                             ))}
-                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-400 text-[12px]">…</span>}
+                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-400 text-meta">…</span>}
                             <button onClick={() => setPage(p => Math.min(meta.last_page, p + 1))} disabled={meta.current_page >= meta.last_page}
-                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[12px] font-medium text-gray-700">
+                                    className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-meta font-medium text-gray-700">
                                 Sonraki
                             </button>
                         </div>
@@ -462,8 +462,8 @@ function GuideTab() {
                         <Icon size={16} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-gray-900">{title}</p>
-                        <p className="text-[12px] text-gray-600 leading-relaxed mt-0.5">{text}</p>
+                        <p className="text-body font-semibold text-gray-900">{title}</p>
+                        <p className="text-meta text-gray-600 leading-relaxed mt-0.5">{text}</p>
                     </div>
                 </li>
             ))}
@@ -536,8 +536,8 @@ export default function DashboardPage() {
                                     <Store size={17} aria-hidden="true" />
                                 </span>
                                 <span className="flex-1 min-w-0">
-                                    <span className="block text-[14px] font-semibold leading-tight truncate">Talep Pazaryeri</span>
-                                    <span className="block text-[11px] text-white/75 leading-snug mt-0.5 truncate">Açık taleplere teklif verin</span>
+                                    <span className="block text-emph font-semibold leading-tight truncate">Talep Pazaryeri</span>
+                                    <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Açık taleplere teklif verin</span>
                                 </span>
                                 <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
                             </button>
@@ -561,9 +561,9 @@ export default function DashboardPage() {
                                         }`}>
                                             <Icon size={15} aria-hidden="true" />
                                         </span>
-                                        <span className={`flex-1 min-w-0 truncate text-[13px] ${active ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>{tab.label}</span>
+                                        <span className={`flex-1 min-w-0 truncate text-body ${active ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>{tab.label}</span>
                                         {badge > 0 && (
-                                            <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-purple-700 text-white text-[11px] font-semibold rounded-full flex-shrink-0 tabular-nums">
+                                            <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-purple-700 text-white text-label font-semibold rounded-full flex-shrink-0 tabular-nums">
                                                 {badge > 99 ? "99+" : badge}
                                             </span>
                                         )}
@@ -574,10 +574,10 @@ export default function DashboardPage() {
 
                         {/* Mobilde gizli ipucu kartı — talep sayfasındaki "Eşleşme İpuçları" ile aynı */}
                         <div className="bg-gray-200 rounded-lg p-4 hidden md:block">
-                            <p className="text-[13px] font-semibold text-gray-900 flex items-center gap-2 mb-1.5">
+                            <p className="text-body font-semibold text-gray-900 flex items-center gap-2 mb-1.5">
                                 <Lightbulb size={15} className="text-gray-600" aria-hidden="true" /> Bilgi
                             </p>
-                            <p className="text-[12px] text-gray-700 leading-relaxed">
+                            <p className="text-meta text-gray-700 leading-relaxed">
                                 Panel sekmelerinden hesap durumunuzu, bildirim akışını ve güvenli işlem rehberini takip edebilirsiniz.
                             </p>
                         </div>
@@ -597,7 +597,7 @@ export default function DashboardPage() {
                                             <span className="w-8 h-8 rounded-md bg-purple-700 text-white flex items-center justify-center shrink-0">
                                                 <Icon size={15} aria-hidden="true" />
                                             </span>
-                                            <h2 className="text-[14px] font-semibold text-gray-900">{tab.label}</h2>
+                                            <h2 className="text-emph font-semibold text-gray-900">{tab.label}</h2>
                                         </>
                                     )
                                 })()}

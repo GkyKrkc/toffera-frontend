@@ -182,10 +182,10 @@ function Node({ node, level, rootSlug, selected, onSelect, expanded, onToggle, c
           className={`flex-1 min-w-0 flex items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-400 rounded ${level === 0 ? "min-h-[44px] pl-2" : "min-h-[38px] pl-2"}`}
         >
           <CategoryIcon slug={node.slug} icon={node.icon} size={level === 0 ? 18 : 14} className={`${colors.icon} shrink-0`} />
-          <span className={`truncate ${level === 0 ? "text-[13px] font-semibold text-gray-900" : "text-[12.5px] font-medium text-gray-700"} ${isActive ? "!text-gray-900" : ""}`}>
+          <span className={`truncate ${level === 0 ? "text-body font-semibold text-gray-900" : "text-body font-medium text-gray-700"} ${isActive ? "!text-gray-900" : ""}`}>
             {node.name}
           </span>
-          <span className={`ml-auto text-[12px] tabular-nums ${count ? "text-gray-600" : "text-gray-400"}`}>({count})</span>
+          <span className={`ml-auto text-meta tabular-nums ${count ? "text-gray-600" : "text-gray-400"}`}>({count})</span>
         </button>
         {hasChildren ? (
           <button
@@ -261,8 +261,8 @@ export default function CategoryAccordionSidebar({ selected = "", onSelect = () 
         className={`w-full min-h-[44px] flex items-center gap-3 px-4 text-left border-b border-gray-100 transition-colors ${!selected ? "bg-purple-50" : "hover:bg-gray-50"}`}
       >
         <LayoutList size={18} className="text-purple-700 shrink-0" aria-hidden="true" />
-        <span className="text-[13px] font-semibold text-gray-900">{allLabel}</span>
-        <span className="ml-auto text-[12px] tabular-nums text-gray-600">({total})</span>
+        <span className="text-body font-semibold text-gray-900">{allLabel}</span>
+        <span className="ml-auto text-meta tabular-nums text-gray-600">({total})</span>
       </button>
 
       {tree === null ? (
@@ -270,7 +270,7 @@ export default function CategoryAccordionSidebar({ selected = "", onSelect = () 
           {[...Array(4)].map((_, i) => <div key={i} className="h-8 rounded bg-gray-100 animate-pulse" />)}
         </div>
       ) : tree.length === 0 ? (
-        <p className="px-4 py-4 text-[12px] text-gray-500">Kategoriler yüklenemedi.</p>
+        <p className="px-4 py-4 text-meta text-gray-500">Kategoriler yüklenemedi.</p>
       ) : (
         <ul className="py-1 divide-y divide-gray-100">
           {tree.map(root => (

@@ -239,31 +239,31 @@ export default function MapPage() {
         <div className="h-full flex flex-col bg-gray-50">
             <div className="px-4 py-3 bg-white border-b border-gray-200">
                 <h2 className="text-[16px] font-semibold text-gray-900 truncate">{regionName} talepleri</h2>
-                <p className="text-[12px] text-gray-500">{demands.total.toLocaleString("tr-TR")} aktif talep</p>
+                <p className="text-meta text-gray-500">{demands.total.toLocaleString("tr-TR")} aktif talep</p>
             </div>
             <div className="flex-1 overflow-y-auto p-3">
                 {ilce && nbUnmatched > 0 && (
-                    <p className="text-[12px] text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2 mb-2.5">
+                    <p className="text-meta text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2 mb-2.5">
                         {nbUnmatched} talep, haritada sınırı bulunmayan mahallelerde; listede görünüyor.
                     </p>
                 )}
                 {ilce && demandData.nbUnspecified > 0 && !mahalle && (
-                    <p className="text-[12px] text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2 mb-2.5">
+                    <p className="text-meta text-gray-500 bg-white border border-gray-200 rounded-lg px-3 py-2 mb-2.5">
                         {demandData.nbUnspecified} talep mahalle belirtmemiş (ilçenin tamamı).
                     </p>
                 )}
                 {demands.items.length === 0 && !demands.loading ? (
                     <div className="text-center py-12 px-4">
                         <MapIcon size={22} className="text-gray-300 mx-auto mb-2" aria-hidden="true" />
-                        <p className="text-[13px] font-medium text-gray-700">Bu bölgede aktif talep yok</p>
-                        <p className="text-[12px] text-gray-500 mt-0.5">Başka bir il ya da ilçe seçin.</p>
+                        <p className="text-body font-medium text-gray-700">Bu bölgede aktif talep yok</p>
+                        <p className="text-meta text-gray-500 mt-0.5">Başka bir il ya da ilçe seçin.</p>
                     </div>
                 ) : (
                     <>
                         <ul className="space-y-2.5">{demands.items.map(d => <DemandRow key={d.id} d={d} />)}</ul>
                         {demands.page < demands.lastPage && (
                             <button type="button" onClick={() => loadDemands(demands.page + 1)} disabled={demands.loading}
-                                    className="w-full mt-3 min-h-[40px] rounded-lg border border-gray-300 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60">
+                                    className="w-full mt-3 min-h-[40px] rounded-lg border border-gray-300 bg-white text-body font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60">
                                 {demands.loading ? "Yükleniyor…" : "Daha fazla göster"}
                             </button>
                         )}
@@ -276,10 +276,10 @@ export default function MapPage() {
             <div className="px-4 py-3 bg-white border-b border-gray-200 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="text-[16px] font-semibold text-gray-900 truncate">{regionName}</h2>
-                    <p className="text-[12px] text-gray-500">{visible.length.toLocaleString("tr-TR")} ilan görünüyor</p>
+                    <p className="text-meta text-gray-500">{visible.length.toLocaleString("tr-TR")} ilan görünüyor</p>
                 </div>
                 <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
-                        className="min-h-[36px] px-2.5 rounded-lg border border-gray-300 text-[13px] bg-white">
+                        className="min-h-[36px] px-2.5 rounded-lg border border-gray-300 text-body bg-white">
                     {SORTS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
                 </select>
             </div>
@@ -287,8 +287,8 @@ export default function MapPage() {
                 {sorted.length === 0 ? (
                     <div className="text-center py-12 px-4">
                         <MapIcon size={22} className="text-gray-300 mx-auto mb-2" aria-hidden="true" />
-                        <p className="text-[13px] font-medium text-gray-700">Bu alanda ilan yok</p>
-                        <p className="text-[12px] text-gray-500 mt-0.5">Haritayı kaydırın ya da uzaklaşın.</p>
+                        <p className="text-body font-medium text-gray-700">Bu alanda ilan yok</p>
+                        <p className="text-meta text-gray-500 mt-0.5">Haritayı kaydırın ya da uzaklaşın.</p>
                     </div>
                 ) : (
                     <>
@@ -297,7 +297,7 @@ export default function MapPage() {
                         </ul>
                         {sorted.length > limit && (
                             <button type="button" onClick={() => setLimit(n => n + PAGE_SIZE)}
-                                    className="w-full mt-3 min-h-[40px] rounded-lg border border-gray-300 bg-white text-[13px] font-medium text-gray-700 hover:bg-gray-50">
+                                    className="w-full mt-3 min-h-[40px] rounded-lg border border-gray-300 bg-white text-body font-medium text-gray-700 hover:bg-gray-50">
                                 Daha fazla göster ({(sorted.length - limit).toLocaleString("tr-TR")})
                             </button>
                         )}
@@ -307,7 +307,7 @@ export default function MapPage() {
         </div>
     )
 
-    const segBtn = active => `h-8 px-3.5 rounded-full text-[13px] font-semibold transition-colors ${active ? "bg-gray-900 text-white" : "text-gray-700 hover:text-gray-900"}`
+    const segBtn = active => `h-8 px-3.5 rounded-full text-body font-semibold transition-colors ${active ? "bg-gray-900 text-white" : "text-gray-700 hover:text-gray-900"}`
 
     return (
         <div className="h-screen flex flex-col text-gray-800 overflow-hidden">
@@ -359,12 +359,12 @@ export default function MapPage() {
                         <div className="relative flex items-center gap-2 pointer-events-auto">
                             <button type="button" onClick={() => { if (window.matchMedia("(min-width: 1024px)").matches) setListOpen(o => !o); else setMobileList(true) }}
                                     aria-pressed={listOpen}
-                                    className={`${chip} h-10 px-4 flex items-center gap-2 text-[14px] font-semibold text-gray-900 hover:bg-white`}>
+                                    className={`${chip} h-10 px-4 flex items-center gap-2 text-emph font-semibold text-gray-900 hover:bg-white`}>
                                 {listOpen ? <ArrowLeft size={16} className="hidden lg:block" /> : null}<List size={16} className={listOpen ? "lg:hidden" : ""} /> Liste
                             </button>
                             {mode === "listings" && (
                                 <button type="button" onClick={() => setFilterOpen(o => !o)} aria-expanded={filterOpen}
-                                        className="h-10 px-4 rounded-full shadow-md bg-gray-900 hover:bg-black text-white flex items-center gap-2 text-[14px] font-semibold">
+                                        className="h-10 px-4 rounded-full shadow-md bg-gray-900 hover:bg-black text-white flex items-center gap-2 text-emph font-semibold">
                                     <SlidersHorizontal size={16} /> Filtrele
                                     {(filters.islem || filters.min_price || filters.max_price) && <span className="w-2 h-2 rounded-full bg-green-400" aria-label="Filtre uygulandı" />}
                                 </button>
@@ -387,7 +387,7 @@ export default function MapPage() {
                             </button>
                         </div>
                         <button type="button" onClick={() => setSatellite(s => !s)} aria-pressed={satellite}
-                                className={`h-9 px-3.5 rounded-lg shadow-md text-[13px] font-semibold transition-colors ${satellite ? "bg-gray-900 text-white" : "bg-white/95 text-gray-900 hover:bg-white"}`}>
+                                className={`h-9 px-3.5 rounded-lg shadow-md text-body font-semibold transition-colors ${satellite ? "bg-gray-900 text-white" : "bg-white/95 text-gray-900 hover:bg-white"}`}>
                             {satellite ? "Harita" : "Uydu"}
                         </button>
                     </div>
@@ -400,23 +400,23 @@ export default function MapPage() {
                     {/* Durum mesajları */}
                     <div className="pointer-events-none absolute top-[10.5rem] xl:top-[7.25rem] left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 px-3">
                         {demo && (
-                            <span className="pointer-events-auto inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-full shadow px-3 py-1.5 text-[12px]" role="status">
+                            <span className="pointer-events-auto inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-full shadow px-3 py-1.5 text-meta" role="status">
                                 <Info size={13} aria-hidden="true" /> Örnek veri — ilanlar gerçek değil. <Link to="/harita?mod=ilan" className="underline font-medium">Gerçek ilanlar</Link>
                             </span>
                         )}
                         {(loading || nbState === "loading") && (
-                            <span className="inline-flex items-center gap-1.5 bg-white rounded-full shadow px-3 py-1.5 text-[12px] text-gray-700">
+                            <span className="inline-flex items-center gap-1.5 bg-white rounded-full shadow px-3 py-1.5 text-meta text-gray-700">
                                 <Loader2 size={13} className="animate-spin" aria-hidden="true" /> {nbState === "loading" ? "Mahalle sınırları yükleniyor…" : "İlanlar yükleniyor…"}
                             </span>
                         )}
-                        {nbState === "error" && <span className="bg-white rounded-full shadow px-3 py-1.5 text-[12px] text-gray-700">Mahalle sınırları şu an alınamadı.</span>}
-                        {nbState === "empty" && <span className="bg-white rounded-full shadow px-3 py-1.5 text-[12px] text-gray-700">Bu ilçe için mahalle sınırı verisi yok.</span>}
+                        {nbState === "error" && <span className="bg-white rounded-full shadow px-3 py-1.5 text-meta text-gray-700">Mahalle sınırları şu an alınamadı.</span>}
+                        {nbState === "empty" && <span className="bg-white rounded-full shadow px-3 py-1.5 text-meta text-gray-700">Bu ilçe için mahalle sınırı verisi yok.</span>}
                         {(error || geoError) && (
-                            <span className="inline-flex items-center gap-1.5 bg-white rounded-full shadow px-3 py-1.5 text-[12px] text-red-700" role="alert">
+                            <span className="inline-flex items-center gap-1.5 bg-white rounded-full shadow px-3 py-1.5 text-meta text-red-700" role="alert">
                                 <AlertCircle size={13} aria-hidden="true" /> {error || "Sınır verisi yüklenemedi."}
                             </span>
                         )}
-                        {mode === "listings" && listingData.truncated && <span className="bg-white rounded-full shadow px-3 py-1.5 text-[12px] text-gray-700">Bu alanda çok ilan var; en yeni 3.000 ilan gösteriliyor.</span>}
+                        {mode === "listings" && listingData.truncated && <span className="bg-white rounded-full shadow px-3 py-1.5 text-meta text-gray-700">Bu alanda çok ilan var; en yeni 3.000 ilan gösteriliyor.</span>}
                     </div>
 
                     {/* Sol alt: gösterge */}
@@ -432,8 +432,8 @@ export default function MapPage() {
                     {mode === "listings" && !demo && listingData.total === 0 && !loading && (
                         <div className="absolute inset-x-0 bottom-24 z-10 flex justify-center px-3 pointer-events-none">
                             <div className="pointer-events-auto bg-white rounded-xl shadow-md px-4 py-3 text-center max-w-md">
-                                <p className="text-[13px] font-semibold text-gray-900">Haritada henüz yayında ilan yok</p>
-                                <p className="text-[12px] text-gray-500 mt-0.5">Satıcılar ilanlarına konum ekledikçe burada görünecek.</p>
+                                <p className="text-body font-semibold text-gray-900">Haritada henüz yayında ilan yok</p>
+                                <p className="text-meta text-gray-500 mt-0.5">Satıcılar ilanlarına konum ekledikçe burada görünecek.</p>
                             </div>
                         </div>
                     )}
@@ -441,7 +441,7 @@ export default function MapPage() {
                     {mobileList && (
                         <div className="lg:hidden absolute inset-0 z-30 flex flex-col bg-white">
                             <div className="flex justify-end p-2 border-b border-gray-200">
-                                <button type="button" onClick={() => setMobileList(false)} className="h-9 px-3 rounded-full bg-gray-900 text-white text-[13px] font-semibold flex items-center gap-1.5">
+                                <button type="button" onClick={() => setMobileList(false)} className="h-9 px-3 rounded-full bg-gray-900 text-white text-body font-semibold flex items-center gap-1.5">
                                     <MapIcon size={14} /> Haritaya dön
                                 </button>
                             </div>

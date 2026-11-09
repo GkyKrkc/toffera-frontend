@@ -1,33 +1,34 @@
 import { forwardRef } from "react"
-import { cva } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
-const buttonVariants = cva(
-    "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none",
-    {
-        variants: {
-            variant: {
-                default:   "bg-purple-600 text-white hover:bg-purple-700 shadow-sm",
-                hero:      "bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700 shadow-md transform hover:-translate-y-0.5",
-                secondary: "bg-purple-50 text-purple-700 hover:bg-purple-100 active:bg-purple-200",
-                outline:   "border border-purple-200 text-purple-700 hover:border-purple-600 hover:bg-purple-50",
-                danger:    "bg-red-50 border border-red-200 text-red-600 hover:bg-red-100 hover:border-red-500",
-                ghost:     "text-gray-600 hover:bg-gray-100",
-                link:      "text-purple-600 underline-offset-4 hover:underline p-0 h-auto",
-            },
-            size: {
-                sm:   "h-8 px-3 text-xs",
-                md:   "h-10 px-4",
-                lg:   "h-12 px-6 text-base",
-                icon: "h-10 w-10",
-            },
-        },
-        defaultVariants: {
-            variant: "default",
-            size: "md",
-        },
-    }
-)
+// 2026-11-09: tasarım kuralları (frontend/DESIGN.md). Eski adlar
+// (default/hero/outline) geriye dönük uyum için duruyor.
+const BASE =
+    "inline-flex items-center justify-center gap-2 rounded-lg text-emph font-semibold whitespace-nowrap transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none"
+
+const STYLES = {
+    variant: {
+        primary:   "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
+        default:   "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
+        hero:      "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
+        secondary: "bg-white border border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-700",
+        outline:   "bg-white border border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-700",
+        soft:      "bg-purple-50 text-purple-700 hover:bg-purple-100",
+        ghost:     "text-gray-600 hover:bg-gray-100",
+        seller:    "bg-orange-500 text-white hover:bg-orange-600 shadow-sm",
+        danger:    "bg-white border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-400",
+        link:      "text-purple-700 underline-offset-4 hover:underline p-0 h-auto",
+    },
+    size: {
+        sm:   "h-8 px-3 text-meta",
+        md:   "h-10 px-4",
+        lg:   "h-12 px-6",
+        icon: "h-10 w-10",
+    },
+}
+
+const buttonVariants = ({ variant = "primary", size = "md" } = {}) =>
+    cn(BASE, STYLES.variant[variant] || STYLES.variant.primary, STYLES.size[size] || STYLES.size.md)
 
 const Button = forwardRef(({ className, variant, size, children, loading, ...props }, ref) => {
     return (

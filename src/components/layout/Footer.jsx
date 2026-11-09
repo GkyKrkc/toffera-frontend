@@ -28,10 +28,10 @@ export default function Footer() {
     }, [])
 
     return (
-        <footer className="bg-gray-900 text-gray-300 mt-12 py-10 text-sm border-t-4 border-purple-600 w-full">
+        <footer className="bg-gray-900 text-gray-300 mt-12 py-10 text-body border-t-4 border-purple-600 w-full">
             <div className="max-w-[1200px] mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
                 <div>
-                    <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Kurumsal</h4>
+                    <h4 className="text-white font-semibold mb-4 uppercase text-label tracking-wider">Kurumsal</h4>
                     <ul className="space-y-2">
                         <li><Link to="/hakkimizda" className="hover:text-purple-400 transition-colors">Hakkımızda</Link></li>
                         <li><Link to="/iletisim" className="hover:text-purple-400 transition-colors">Müşteri Hizmetleri</Link></li>
@@ -39,21 +39,21 @@ export default function Footer() {
                     </ul>
                 </div>
                 <div>
-                    <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Hizmetlerimiz</h4>
+                    <h4 className="text-white font-semibold mb-4 uppercase text-label tracking-wider">Hizmetlerimiz</h4>
                     <ul className="space-y-2">
                         <li><Link to="/guvenli-eticaret" className="hover:text-purple-400 transition-colors">Güvenli e-Ticaret (GeT)</Link></li>
                         <li><Link to="/ekspertiz-hizmetleri" className="hover:text-purple-400 transition-colors">Ekspertiz Hizmetleri</Link></li>
                     </ul>
                 </div>
                 <div>
-                    <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Mağazalar</h4>
+                    <h4 className="text-white font-semibold mb-4 uppercase text-label tracking-wider">Mağazalar</h4>
                     <ul className="space-y-2">
                         <li><Link to="/bayilik" className="hover:text-purple-400 transition-colors">Mağaza Açmak İstiyorum</Link></li>
                         <li><Link to="/abonelik" className="hover:text-purple-400 transition-colors">Mağaza Fiyatları</Link></li>
                     </ul>
                 </div>
                 <div>
-                    <h4 className="text-white font-bold mb-4 uppercase text-xs tracking-wider">Bizi Takip Edin</h4>
+                    <h4 className="text-white font-semibold mb-4 uppercase text-label tracking-wider">Bizi Takip Edin</h4>
                     {(info?.facebook_url || info?.instagram_url) && (
                         <div className="flex gap-4 mb-4">
                             {info?.facebook_url && (
@@ -66,13 +66,13 @@ export default function Footer() {
                             )}
                         </div>
                     )}
-                    <p className="text-xs text-gray-500">
+                    <p className="text-meta text-gray-500">
                         Müşteri Hizmetleri<br/>
-                        <span className="text-lg text-white font-bold">{info?.telefon || "Yakında"}</span>
+                        <span className="text-title text-white font-bold">{info?.telefon || "Yakında"}</span>
                     </p>
                 </div>
             </div>
-            <div className="max-w-[1200px] mx-auto px-4 mt-8 pt-8 border-t border-gray-800 text-xs text-center text-gray-500">
+            <div className="max-w-[1200px] mx-auto px-4 mt-8 pt-8 border-t border-gray-800 text-meta text-center text-gray-500">
                 Copyright © 2026 TeklifMeydanı. Tüm hakları saklıdır.
             </div>
         </footer>

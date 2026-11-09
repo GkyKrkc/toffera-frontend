@@ -59,7 +59,7 @@ export function CollapsibleSection({ title, defaultOpen = true, children }) {
                 onClick={() => setOpen(o => !o)}
                 className="w-full flex items-center justify-between text-left group"
             >
-                <span className="text-[13px] font-semibold text-gray-900 group-hover:text-purple-700 transition-colors">{title}</span>
+                <span className="text-body font-semibold text-gray-900 group-hover:text-purple-700 transition-colors">{title}</span>
                 {open ? <ChevronUp size={13} className="text-gray-400" /> : <ChevronDown size={13} className="text-gray-400" />}
             </button>
             {open && <div className="mt-2.5">{children}</div>}
@@ -70,10 +70,10 @@ export function CollapsibleSection({ title, defaultOpen = true, children }) {
 function FilterSelect({ label, value, options, onChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
+            {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className="relative">
                 <select value={value || ""} onChange={e => onChange(e.target.value)}
-                        className={`w-full appearance-none min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none cursor-pointer transition-all`}>
+                        className={`w-full appearance-none min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none cursor-pointer transition-all`}>
                     <option value="">Tümü</option>
                     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                 </select>
@@ -94,7 +94,7 @@ function FilterCheckList({ label, value, options, onChange }) {
     const scroll = options.length > 6
     return (
         <div className="flex flex-col gap-1.5">
-            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
+            {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className={`flex flex-col gap-0.5 ${scroll ? "max-h-36 overflow-y-auto pr-1" : ""}`}>
                 {options.map(o => {
                     const checked = selected.includes(o.value)
@@ -110,7 +110,7 @@ function FilterCheckList({ label, value, options, onChange }) {
                             }`}>
                                 {checked && <Check size={10} className="text-white" strokeWidth={3} />}
                             </span>
-                            <span className="text-[11px] font-medium text-gray-600">{o.label}</span>
+                            <span className="text-label font-medium text-gray-600">{o.label}</span>
                         </button>
                     )
                 })}
@@ -122,13 +122,13 @@ function FilterCheckList({ label, value, options, onChange }) {
 function FilterRange({ label, min, max, onMinChange, onMaxChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
+            {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className="flex items-center gap-1.5">
                 <input type="number" value={min || ""} onChange={e => onMinChange(e.target.value)} placeholder="Min"
-                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
-                <span className="text-gray-300 text-[12px] flex-shrink-0">—</span>
+                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
+                <span className="text-gray-300 text-meta flex-shrink-0">—</span>
                 <input type="number" value={max || ""} onChange={e => onMaxChange(e.target.value)} placeholder="Maks"
-                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-[12px] text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
+                       className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
             </div>
         </div>
     )
@@ -137,11 +137,11 @@ function FilterRange({ label, min, max, onMinChange, onMaxChange }) {
 function FilterToggle({ label, value, onChange }) {
     return (
         <div className="flex flex-col gap-1">
-            {label && <label className="text-[11px] font-medium text-gray-600">{label}</label>}
+            {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className="flex items-center gap-0.5 bg-gray-100 p-0.5 rounded-lg">
                 {[["", "Farketmez"], ["1", "Evet"], ["0", "Hayır"]].map(([v, l]) => (
                     <button key={v} type="button" onClick={() => onChange(v)} aria-pressed={(value || "") === v}
-                            className={`flex-1 min-h-[32px] px-2 text-[12px] rounded-md transition-colors ${
+                            className={`flex-1 min-h-[32px] px-2 text-meta rounded-md transition-colors ${
                                 (value || "") === v ? "bg-white text-gray-900 font-semibold shadow-sm" : "text-gray-500 font-medium hover:text-gray-800"
                             }`}>
                         {l}
@@ -255,14 +255,14 @@ export default function DynamicFilterPanel({ schema = [], values = {}, onChange,
                 başlık artık hiçbir sayfada görünmüyor. */}
             {bordered && (
                 <div className="flex items-center justify-between mb-1">
-                    <p className="text-[13px] font-semibold text-gray-900 flex items-center gap-1.5">
+                    <p className="text-body font-semibold text-gray-900 flex items-center gap-1.5">
                         <SlidersHorizontal size={11} className="text-purple-500" /> Detaylı Filtreler
                         {activeCount > 0 && (
-                            <span className="bg-purple-100 text-purple-700 rounded-full px-1.5 py-0.5 text-[11px]">{activeCount}</span>
+                            <span className="bg-purple-100 text-purple-700 rounded-full px-1.5 py-0.5 text-label">{activeCount}</span>
                         )}
                     </p>
                     {activeCount > 0 && (
-                        <button type="button" onClick={clearAll} className="flex items-center gap-1 text-[12px] font-medium text-gray-500 hover:text-red-600 transition-colors">
+                        <button type="button" onClick={clearAll} className="flex items-center gap-1 text-meta font-medium text-gray-500 hover:text-red-600 transition-colors">
                             <X size={11} /> Temizle
                         </button>
                     )}

@@ -38,7 +38,7 @@ export default function CheckoutPage() {
                             <p className="text-xs font-bold text-gray-700">PayTR Güvenli Ödeme</p>
                         </div>
                         <Link to={returnTo || "/abonelik"}
-                              className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 transition-colors">
+                              className="flex items-center gap-1 text-meta font-semibold text-gray-500 hover:text-purple-700 transition-colors">
                             <ArrowLeft size={11} /> Vazgeç
                         </Link>
                     </div>
@@ -52,7 +52,7 @@ export default function CheckoutPage() {
                     />
                 </div>
 
-                <p className="text-[12px] text-gray-500 font-medium text-center mt-3">
+                <p className="text-meta text-gray-500 font-medium text-center mt-3">
                     Ödeme tamamlanana kadar bu sayfayı kapatmayın.
                 </p>
             </main>

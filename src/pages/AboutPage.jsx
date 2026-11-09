@@ -36,24 +36,24 @@ export default function AboutPage() {
                         <div className="border border-gray-200 rounded-lg p-4 text-center">
                             <Search size={20} className="text-purple-600 mx-auto mb-2" />
                             <p className="text-xs font-bold text-gray-700">Talep Odaklı</p>
-                            <p className="text-[11px] text-gray-400 mt-1">Aradığınızı siz tarif edersiniz, teklifler size gelir.</p>
+                            <p className="text-label text-gray-400 mt-1">Aradığınızı siz tarif edersiniz, teklifler size gelir.</p>
                         </div>
                         <div className="border border-gray-200 rounded-lg p-4 text-center">
                             <Store size={20} className="text-purple-600 mx-auto mb-2" />
                             <p className="text-xs font-bold text-gray-700">Uzman & Bayi Ağı</p>
-                            <p className="text-[11px] text-gray-400 mt-1">İlgili kategorideki uzmanlar taleplere teklif verir.</p>
+                            <p className="text-label text-gray-400 mt-1">İlgili kategorideki uzmanlar taleplere teklif verir.</p>
                         </div>
                         <div className="border border-gray-200 rounded-lg p-4 text-center">
                             <ShieldCheck size={20} className="text-purple-600 mx-auto mb-2" />
                             <p className="text-xs font-bold text-gray-700">Şeffaf Süreç</p>
-                            <p className="text-[11px] text-gray-400 mt-1">Teklifleri karşılaştırın, kararı siz verin.</p>
+                            <p className="text-label text-gray-400 mt-1">Teklifleri karşılaştırın, kararı siz verin.</p>
                         </div>
                     </div>
 
                     <div className="mt-8 bg-gray-50 border border-gray-200 rounded-xl p-6 text-center">
                         <Users size={20} className="text-gray-400 mx-auto mb-2" />
                         <p className="text-xs font-bold text-gray-600">Kurumsal hikayemiz ve ekibimiz</p>
-                        <span className="inline-block mt-2 text-[11px] font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
+                        <span className="inline-block mt-2 text-label font-semibold text-purple-600 bg-purple-50 border border-purple-200 rounded-full px-3 py-1">
                             Yakında
                         </span>
                     </div>

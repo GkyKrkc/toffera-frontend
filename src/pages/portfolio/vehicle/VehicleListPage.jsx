@@ -47,11 +47,11 @@ function VehicleRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
             <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-gray-800 truncate group-hover:text-purple-700 transition-colors">{item.title}</p>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5">
-                    {f.marka && <span className="text-[12px] text-gray-500 font-medium">{f.marka}</span>}
-                    {f.model && <span className="text-[12px] text-gray-500 font-medium">{f.model}</span>}
-                    {f.yil   && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><Calendar size={9} />{f.yil}</span>}
-                    {f.km    && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><Ruler size={9} />{f.km}</span>}
-                    {f.yakit && <span className="text-[12px] text-gray-500 font-medium flex items-center gap-0.5"><Fuel size={9} />{f.yakit}</span>}
+                    {f.marka && <span className="text-meta text-gray-500 font-medium">{f.marka}</span>}
+                    {f.model && <span className="text-meta text-gray-500 font-medium">{f.model}</span>}
+                    {f.yil   && <span className="text-meta text-gray-500 font-medium flex items-center gap-0.5"><Calendar size={9} />{f.yil}</span>}
+                    {f.km    && <span className="text-meta text-gray-500 font-medium flex items-center gap-0.5"><Ruler size={9} />{f.km}</span>}
+                    {f.yakit && <span className="text-meta text-gray-500 font-medium flex items-center gap-0.5"><Fuel size={9} />{f.yakit}</span>}
                 </div>
             </div>
 
@@ -72,14 +72,14 @@ function VehicleRow({ item, onEdit, onDelete, onStatusChange, onImage }) {
 
             <div className="relative flex-shrink-0">
                 <button onClick={() => setStatusOpen(v => !v)}
-                        className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded border transition-colors ${status.cls}`}>
+                        className={`flex items-center gap-1 text-label font-bold px-2.5 py-1.5 rounded border transition-colors ${status.cls}`}>
                     {status.label} <ChevronDown size={10} />
                 </button>
                 {statusOpen && (
                     <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded shadow-lg z-10 overflow-hidden min-w-[120px]">
                         {Object.entries(STATUS_MAP).map(([key, val]) => (
                             <button key={key} onClick={() => { onStatusChange(item.id, key); setStatusOpen(false) }}
-                                    className={`w-full text-left px-3 py-2.5 text-[12px] font-bold hover:bg-gray-50 transition-colors ${
+                                    className={`w-full text-left px-3 py-2.5 text-meta font-bold hover:bg-gray-50 transition-colors ${
                                         item.status === key ? "text-purple-700" : "text-gray-700"
                                     }`}>
                                 {val.label}
@@ -280,7 +280,7 @@ export default function VehicleListPage() {
                                         { key: "sold",      label: `Satıldı (${counts.sold})` },
                                     ].map(f => (
                                         <button key={f.key} onClick={() => setStatus(f.key)}
-                                                className={`px-2.5 py-1.5 text-[11px] font-semibold rounded transition-all whitespace-nowrap ${
+                                                className={`px-2.5 py-1.5 text-label font-semibold rounded transition-all whitespace-nowrap ${
                                                     statusFilter === f.key ? "bg-white text-purple-700 shadow-sm" : "text-gray-400 hover:text-gray-700"
                                                 }`}>
                                             {f.label}
@@ -302,7 +302,7 @@ export default function VehicleListPage() {
                                         <Car size={22} />
                                     </div>
                                     <p className="text-xs font-semibold text-gray-500">Araç Bulunamadı</p>
-                                    <p className="text-[12px] text-gray-500 font-medium mt-1 mb-4">
+                                    <p className="text-meta text-gray-500 font-medium mt-1 mb-4">
                                         {search ? "Arama kriterlerinize uygun araç yok." : "Henüz portföyünüze araç eklemediniz."}
                                     </p>
                                     <Link to="/portfolio/vehicle/add"
@@ -322,7 +322,7 @@ export default function VehicleListPage() {
                                     {hasMore && (
                                         <div className="p-3">
                                             <button onClick={() => fetchItems(false)}
-                                                    className="w-full py-2.5 text-[12px] font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
+                                                    className="w-full py-2.5 text-meta font-bold text-gray-500 hover:text-gray-800 border border-dashed border-gray-200 hover:border-gray-300 rounded transition-colors">
                                                 Daha Fazla Yükle
                                             </button>
                                         </div>

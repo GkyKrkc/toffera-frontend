@@ -27,7 +27,7 @@ function timeAgo(iso) {
 function Switch({ checked, onChange, label, icon: Icon, disabled }) {
     return (
         <button type="button" role="switch" aria-checked={checked} onClick={onChange} disabled={disabled}
-                className="inline-flex items-center gap-2 text-[12px] font-medium text-gray-700 disabled:opacity-50">
+                className="inline-flex items-center gap-2 text-meta font-medium text-gray-700 disabled:opacity-50">
             <span className={`relative w-8 h-[18px] rounded-full transition-colors ${checked ? "bg-purple-700" : "bg-gray-300"}`}>
                 <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${checked ? "left-[16px]" : "left-[2px]"}`} />
             </span>
@@ -45,10 +45,10 @@ function ListingRow({ item }) {
                     {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={15} className="text-gray-300" />}
                 </span>
                 <span className="flex-1 min-w-0">
-                    <span className="block text-[12.5px] font-semibold text-gray-900 truncate">{item.title}</span>
-                    <span className="block text-[11px] text-gray-500 truncate">{[item.category, item.district].filter(Boolean).join(" · ")}{item.status !== "available" ? " · artık satışta değil" : ""}</span>
+                    <span className="block text-body font-semibold text-gray-900 truncate">{item.title}</span>
+                    <span className="block text-label text-gray-500 truncate">{[item.category, item.district].filter(Boolean).join(" · ")}{item.status !== "available" ? " · artık satışta değil" : ""}</span>
                 </span>
-                {item.price && <span className="text-[12.5px] font-semibold text-purple-700 tabular-nums shrink-0">{Number(item.price).toLocaleString("tr-TR")} ₺</span>}
+                {item.price && <span className="text-body font-semibold text-purple-700 tabular-nums shrink-0">{Number(item.price).toLocaleString("tr-TR")} ₺</span>}
             </Link>
         </li>
     )
@@ -88,20 +88,20 @@ function RadarCard({ radar, onChange, onDelete }) {
                     <Radar size={20} aria-hidden="true" />
                 </span>
                 <div className="flex-1 min-w-0">
-                    <h2 className="text-[14px] font-semibold text-gray-900 truncate flex items-center gap-2">
+                    <h2 className="text-emph font-semibold text-gray-900 truncate flex items-center gap-2">
                         <span className="truncate">{radar.label}</span>
-                        <span className={`shrink-0 text-[10.5px] font-semibold px-1.5 py-0.5 rounded ${radar.target === "listings" ? "bg-orange-50 text-orange-700" : "bg-purple-50 text-purple-700"}`}>
+                        <span className={`shrink-0 text-label font-semibold px-1.5 py-0.5 rounded ${radar.target === "listings" ? "bg-orange-50 text-orange-700" : "bg-purple-50 text-purple-700"}`}>
                             {radar.target === "listings" ? "İlan takibi" : "Talep takibi"}
                         </span>
                     </h2>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                         {chips.map(({ icon: Icon, text }) => (
-                            <span key={text} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-[11.5px] text-gray-700">
+                            <span key={text} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-meta text-gray-700">
                                 <Icon size={11} className="text-gray-400" aria-hidden="true" />{text}
                             </span>
                         ))}
                     </div>
-                    <p className="text-[12px] text-gray-500 mt-2">
+                    <p className="text-meta text-gray-500 mt-2">
                         {radar.matches_week > 0
                             ? <><span className="font-semibold text-purple-700">{radar.matches_week} yeni {radar.target === "listings" ? "ilan" : "talep"}</span> son 7 günde</>
                             : `Son 7 günde eşleşen ${radar.target === "listings" ? "ilan" : "talep"} yok`}
@@ -117,24 +117,24 @@ function RadarCard({ radar, onChange, onDelete }) {
             </div>
             <div className="flex items-center gap-1 px-2 py-1.5 border-t border-gray-100 bg-gray-50/60">
                 <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
-                        className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-[12px] font-semibold text-gray-700 hover:bg-white">
+                        className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-meta font-semibold text-gray-700 hover:bg-white">
                     <ChevronDown size={14} className={`transition-transform ${open ? "rotate-180" : ""}`} /> Eşleşen {radar.target === "listings" ? "ilanlar" : "talepler"}
                 </button>
-                <Link to={radarListUrl(radar)} className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-[12px] font-semibold text-gray-700 hover:bg-white">
+                <Link to={radarListUrl(radar)} className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-meta font-semibold text-gray-700 hover:bg-white">
                     <ExternalLink size={13} /> Listeyi aç
                 </Link>
                 <span className="flex-1" />
                 <button type="button" onClick={() => onDelete(radar)}
-                        className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-[12px] font-semibold text-gray-500 hover:text-red-600 hover:bg-white">
+                        className="inline-flex items-center gap-1 px-2.5 h-8 rounded-md text-meta font-semibold text-gray-500 hover:text-red-600 hover:bg-white">
                     <Trash2 size={13} /> Sil
                 </button>
             </div>
             {open && (
                 <div className="px-3 pt-3 pb-1 border-t border-gray-100">
                     {matches === null
-                        ? <p className="flex items-center gap-2 text-[12px] text-gray-500 pb-3"><Loader2 size={13} className="animate-spin" /> Yükleniyor…</p>
+                        ? <p className="flex items-center gap-2 text-meta text-gray-500 pb-3"><Loader2 size={13} className="animate-spin" /> Yükleniyor…</p>
                         : matches.length === 0
-                            ? <p className="text-[12px] text-gray-500 pb-3">Bu radar kaydedildikten sonra henüz uyan yeni {radar.target === "listings" ? "ilan" : "talep"} gelmedi. Mevcut {radar.target === "listings" ? "ilanları" : "talepleri"} görmek için “Listeyi aç”a tıklayın.</p>
+                            ? <p className="text-meta text-gray-500 pb-3">Bu radar kaydedildikten sonra henüz uyan yeni {radar.target === "listings" ? "ilan" : "talep"} gelmedi. Mevcut {radar.target === "listings" ? "ilanları" : "talepleri"} görmek için “Listeyi aç”a tıklayın.</p>
                             : radar.target === "listings"
                                 ? <ul className="flex flex-col">{matches.map(it => <ListingRow key={it.id} item={it} />)}</ul>
                                 : <ul className="flex flex-col">{matches.map(d => <DemandRow key={d.id} compact demand={d} />)}</ul>}
@@ -172,9 +172,9 @@ export default function RadarPage() {
                 <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
                     <div>
                         <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2"><Radar size={22} className="text-purple-700" /> Radarım</h1>
-                        <p className="text-[13px] text-gray-600 mt-1 max-w-xl">Takip ettiğiniz şehir ve kategorilerde yeni bir talep açıldığında ya da satıcılar yeni bir ilan eklediğinde size haber veririz.</p>
+                        <p className="text-body text-gray-600 mt-1 max-w-xl">Takip ettiğiniz şehir ve kategorilerde yeni bir talep açıldığında ya da satıcılar yeni bir ilan eklediğinde size haber veririz.</p>
                     </div>
-                    {data && <span className="text-[12px] text-gray-500">{radars.length} / {data.max} radar</span>}
+                    {data && <span className="text-meta text-gray-500">{radars.length} / {data.max} radar</span>}
                 </div>
 
                 {data === null ? (
@@ -183,20 +183,20 @@ export default function RadarPage() {
                     <section className="bg-white rounded-lg shadow-sm p-6 sm:p-8">
                         <div className="w-12 h-12 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center mb-4"><Radar size={22} /></div>
                         <h2 className="text-[17px] font-semibold text-gray-900">Henüz radarınız yok</h2>
-                        <ol className="mt-4 space-y-3 text-[13px] text-gray-700">
+                        <ol className="mt-4 space-y-3 text-body text-gray-700">
                             {[
                                 "Talepleri takip etmek için Talepler sayfasında, satıcı ilanlarını takip etmek için Vitrin'de şehir, ilçe ve kategori seçin.",
                                 "Başlıktaki “Radara ekle” düğmesine basın.",
                                 "Bu seçime uyan yeni bir talep ya da ilan geldiğinde bildirim alın; isterseniz günde bir e-posta özeti de gelsin.",
                             ].map((t, i) => (
-                                <li key={i} className="flex gap-3"><span className="w-6 h-6 shrink-0 rounded-full bg-purple-700 text-white text-[12px] font-bold flex items-center justify-center">{i + 1}</span>{t}</li>
+                                <li key={i} className="flex gap-3"><span className="w-6 h-6 shrink-0 rounded-full bg-purple-700 text-white text-meta font-bold flex items-center justify-center">{i + 1}</span>{t}</li>
                             ))}
                         </ol>
                         <div className="mt-6 flex flex-wrap gap-2">
-                            <Link to="/market" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold">
+                            <Link to="/market" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">
                                 <Plus size={15} /> Talepleri takip et
                             </Link>
-                            <Link to="/vitrin" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg border border-gray-300 hover:border-gray-400 text-[13px] font-semibold text-gray-700">
+                            <Link to="/vitrin" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">
                                 <Plus size={15} /> İlanları takip et
                             </Link>
                         </div>
@@ -207,11 +207,11 @@ export default function RadarPage() {
                             {radars.map(r => <RadarCard key={r.id} radar={r} onChange={update} onDelete={remove} />)}
                         </ul>
                         {radars.length < data.max && (
-                            <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 min-h-11 py-2 px-3 rounded-lg border-2 border-dashed border-gray-300 text-[13px] font-semibold text-gray-600 text-center">
+                            <p className="mt-4 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 min-h-11 py-2 px-3 rounded-lg border-2 border-dashed border-gray-300 text-body font-semibold text-gray-600 text-center">
                                 <Plus size={15} /> Yeni radar: <Link to="/market" className="text-purple-700 hover:underline">Talepler</Link> ya da <Link to="/vitrin" className="text-purple-700 hover:underline">Vitrin</Link>'de seçim yapıp “Radara ekle”ye basın
                             </p>
                         )}
-                        <p className="text-[11.5px] text-gray-500 mt-4">Radar bildirimleri site içinde anında, e-posta ise günde bir kez (09:00) özet olarak gelir. Radar için SMS gönderilmez. E-postayı tüm radarlar için <Link to="/settings" className="underline">Bildirim tercihleri</Link>nden kapatabilirsiniz.</p>
+                        <p className="text-meta text-gray-500 mt-4">Radar bildirimleri site içinde anında, e-posta ise günde bir kez (09:00) özet olarak gelir. Radar için SMS gönderilmez. E-postayı tüm radarlar için <Link to="/settings" className="underline">Bildirim tercihleri</Link>nden kapatabilirsiniz.</p>
                     </>
                 )}
             </PageMain>

@@ -294,8 +294,8 @@ function GlassLinkButton({ icon: Icon, color, label, subtitle, onClick }) {
                     <Icon size={15} />
                 </span>
                 <span className="min-w-0">
-                    <span className={`block text-[12px] font-bold text-gray-900 ${c.hoverText} leading-tight transition-colors`}>{label}</span>
-                    {subtitle && <span className="block text-[11px] text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
+                    <span className={`block text-meta font-bold text-gray-900 ${c.hoverText} leading-tight transition-colors`}>{label}</span>
+                    {subtitle && <span className="block text-label text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
                 </span>
             </span>
             <span className={`w-6 h-6 rounded-full bg-gray-100 ${c.arrowHoverBg} text-gray-500 group-hover:text-white flex items-center justify-center transition-all shrink-0`}>
@@ -696,11 +696,11 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                             d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                         />
                                     </svg>
-                                    <div className={`absolute inset-0 flex items-center justify-center font-bold text-[12px] ${activeStatColors.text}`}>{activeStat.value}</div>
+                                    <div className={`absolute inset-0 flex items-center justify-center font-bold text-meta ${activeStatColors.text}`}>{activeStat.value}</div>
                                 </div>
                                 <div className="flex flex-col min-w-0">
-                                    <span className="text-[11px] font-semibold text-gray-500 whitespace-nowrap">{activeStat.label}</span>
-                                    <span className="text-[11px] text-gray-500 whitespace-nowrap">{activeStat.desc}</span>
+                                    <span className="text-label font-semibold text-gray-500 whitespace-nowrap">{activeStat.label}</span>
+                                    <span className="text-label text-gray-500 whitespace-nowrap">{activeStat.desc}</span>
                                 </div>
                             </div>
                         </div>
@@ -715,8 +715,8 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 events-none: altındaki illerin hover/tıklamasını engellemesin
                                 diye (bkz. Revizyon 19'daki AYNI konvansiyon). */}
                             <div className="absolute bottom-2 right-2 z-10 pointer-events-none text-right">
-                                <p className="text-[12px] font-semibold text-gray-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Şehrine Göre Keşfet</p>
-                                <p className="text-[12px] text-gray-500 leading-snug mt-0.5 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
+                                <p className="text-meta font-semibold text-gray-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Şehrine Göre Keşfet</p>
+                                <p className="text-meta text-gray-500 leading-snug mt-0.5 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
                             </div>
 
                             <TurkeyMap
@@ -765,18 +765,18 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 >
                                     <div className="flex items-center gap-1.5 mb-2">
                                         <MapPin size={14} className="text-purple-600 flex-shrink-0" />
-                                        <span className="font-bold text-gray-800 text-[13px] truncate">{hoveredCity}</span>
+                                        <span className="font-bold text-gray-800 text-body truncate">{hoveredCity}</span>
                                     </div>
                                     <ul className="flex flex-col gap-1">
-                                        <li className="flex items-center justify-between text-[11px]">
+                                        <li className="flex items-center justify-between text-label">
                                             <span className="text-gray-500">Toplam Talep</span>
                                             <span className="font-bold text-gray-800">{popupStats?.total ?? 0}</span>
                                         </li>
-                                        <li className="flex items-center justify-between text-[11px]">
+                                        <li className="flex items-center justify-between text-label">
                                             <span className="text-gray-500">Bugün Eklenen</span>
                                             <span className="font-bold text-gray-800">{popupStats?.today_added ?? 0}</span>
                                         </li>
-                                        <li className="flex items-center justify-between text-[11px]">
+                                        <li className="flex items-center justify-between text-label">
                                             <span className="text-gray-500">Bugün Tamamlanan</span>
                                             <span className="font-bold text-gray-800">{popupStats?.today_completed ?? 0}</span>
                                         </li>

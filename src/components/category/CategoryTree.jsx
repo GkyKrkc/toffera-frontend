@@ -53,10 +53,10 @@ const CategoryItem = ({ cat, level = 0 }) => {
                                 <Icon size={level === 0 ? 16 : 14} className={`${level === 0 ? 'text-purple-500' : 'text-gray-400'} group-hover:text-purple-700 transition-colors`} />
                             </Suspense>
                         )}
-                        <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-[13px]' : 'text-[12px]'}`}>{cat.name}</span>
+                        <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-body' : 'text-meta'}`}>{cat.name}</span>
                         {/* Aktif talep sayısı — bkz. backend DemandController::categories()
                             demand_count (kök: kendi + tüm alt ağacın toplamı). */}
-                        <span className="text-[11px] font-medium text-gray-400">({cat.demand_count ?? 0})</span>
+                        <span className="text-label font-medium text-gray-400">({cat.demand_count ?? 0})</span>
                     </div>
                     {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
                 </div>
@@ -95,7 +95,7 @@ export default function CategoryTree({ title = "Almak İstiyorum" }) {
                         <li key={i} className="h-10 bg-gray-50 animate-pulse border-b border-gray-100" />
                     ))
                 ) : categories.length === 0 ? (
-                    <li className="p-3 text-[11px] text-gray-400 text-center">Kategori bulunamadı</li>
+                    <li className="p-3 text-label text-gray-400 text-center">Kategori bulunamadı</li>
                 ) : categories.map((cat) => (
                     <CategoryItem key={cat.id} cat={cat} />
                 ))}

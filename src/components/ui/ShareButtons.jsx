@@ -102,18 +102,18 @@ export default function ShareButtons({ url, title = "Teklif Meydanı", variant =
         return (
             <div ref={ref} className={`relative ${className}`}>
                 <button type="button" onClick={canNative ? nativeShare : () => setOpen(o => !o)} aria-expanded={canNative ? undefined : open} aria-haspopup={canNative ? undefined : "menu"}
-                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-md border border-gray-300 hover:border-gray-400 bg-white text-[12.5px] font-medium text-gray-700 hover:text-gray-900 transition-colors">
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-md border border-gray-300 hover:border-gray-400 bg-white text-body font-medium text-gray-700 hover:text-gray-900 transition-colors">
                     <Share2 size={14} aria-hidden="true" /> Paylaş
                 </button>
                 {open && (
                     <div role="menu" className="absolute right-0 top-full mt-1.5 z-30 w-52 bg-white rounded-lg shadow-lg border border-gray-100 py-1">
                         {list.map(n => (
                             <a key={n.key} role="menuitem" href={n.href(shareUrl, title)} target="_blank" rel="noopener noreferrer" onClick={e => { openPopup(e, n.href(shareUrl, title)); setOpen(false) }}
-                               className={`flex items-center gap-2.5 px-3 min-h-[38px] text-[13px] text-gray-700 hover:bg-gray-50 ${n.color}`}>
+                               className={`flex items-center gap-2.5 px-3 min-h-[38px] text-body text-gray-700 hover:bg-gray-50 ${n.color}`}>
                                 {n.icon} {n.name}
                             </a>
                         ))}
-                        <button type="button" role="menuitem" onClick={copy} className="w-full flex items-center gap-2.5 px-3 min-h-[38px] text-[13px] text-gray-700 hover:bg-gray-50 border-t border-gray-100">
+                        <button type="button" role="menuitem" onClick={copy} className="w-full flex items-center gap-2.5 px-3 min-h-[38px] text-body text-gray-700 hover:bg-gray-50 border-t border-gray-100">
                             {copied ? <Check size={16} className="text-green-600" /> : <Link2 size={16} />} {copied ? "Bağlantı kopyalandı" : "Bağlantıyı kopyala"}
                         </button>
                     </div>

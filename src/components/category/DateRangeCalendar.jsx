@@ -110,7 +110,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                         </button>
                     </div>
                     <div className="grid grid-cols-7 gap-0.5 mb-1">
-                        {WEEKDAYS.map(w => <div key={w} className="text-center text-[11px] font-bold text-gray-500 py-1">{w}</div>)}
+                        {WEEKDAYS.map(w => <div key={w} className="text-center text-label font-bold text-gray-500 py-1">{w}</div>)}
                     </div>
                     <div className="grid grid-cols-7 gap-0.5">
                         {cells.map((d, i) => {
@@ -126,7 +126,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                                     type="button"
                                     disabled={disabled}
                                     onClick={() => handlePick(d)}
-                                    className={`h-7 text-[11px] font-medium rounded transition-colors ${
+                                    className={`h-7 text-label font-medium rounded transition-colors ${
                                         disabled ? "text-gray-300 cursor-not-allowed"
                                             : (isStart || isEnd) ? "bg-purple-600 text-white font-bold"
                                             : inRange ? "bg-purple-100 text-purple-700"
@@ -138,7 +138,7 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                             )
                         })}
                     </div>
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 text-[12px] font-medium text-gray-500">
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 text-meta font-medium text-gray-500">
                         <span>Giriş: <span className="font-bold text-gray-700">{formatDisplay(range.start)}</span></span>
                         <span>Çıkış: <span className="font-bold text-gray-700">{formatDisplay(range.end)}</span></span>
                     </div>

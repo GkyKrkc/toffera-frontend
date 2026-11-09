@@ -93,12 +93,12 @@ function Slide({ slide, leaving, strip }) {
         <div className={`flex ${strip ? "flex-row items-center justify-center gap-2.5" : "flex-col items-center"} text-center px-4 transition-all ease-in ${leaving ? "opacity-0 -translate-y-2 blur-[3px]" : "opacity-100"}`}
              style={{ transitionDuration: `${OUT_MS}ms` }}>
             {slide.eyebrow && (
-                <span className={`tm-intro-eyebrow font-semibold tracking-[0.1em] text-purple-700/90 ${strip ? "hidden md:inline text-[11px] shrink-0 pr-2.5 border-r border-purple-200" : "text-[10.5px] sm:text-[11px] mb-1"}`}>
+                <span className={`tm-intro-eyebrow font-semibold tracking-[0.1em] text-purple-700/90 ${strip ? "hidden md:inline text-label shrink-0 pr-2.5 border-r border-purple-200" : "text-label sm:text-label mb-1"}`}>
                     {slide.eyebrow}
                 </span>
             )}
             <p className={strip
-                ? "text-[12.5px] sm:text-[14px] font-extrabold tracking-tight leading-[1.25] text-indigo-950"
+                ? "text-body sm:text-emph font-extrabold tracking-tight leading-[1.25] text-indigo-950"
                 : "text-[15px] sm:text-[19px] lg:text-[22px] font-extrabold tracking-tight leading-[1.25] text-indigo-950 max-w-[680px]"}>
                 {segments.map((seg, si) => {
                     // Vurgulu ifadede parıltı, ifadenin son kelimesi belirdikten

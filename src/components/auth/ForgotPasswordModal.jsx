@@ -48,7 +48,7 @@ function OtpBoxes({ value, onChange, idPrefix }) {
 function PasswordField({ label, value, onChange, show, onToggleShow, error, placeholder }) {
     return (
         <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-gray-700">{label}</label>
+            <label className="text-meta font-medium text-gray-700">{label}</label>
             <div className="relative">
                 <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
@@ -56,14 +56,14 @@ function PasswordField({ label, value, onChange, show, onToggleShow, error, plac
                     placeholder={placeholder}
                     value={value}
                     onChange={e => onChange(e.target.value)}
-                    className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
+                    className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                 />
                 <button type="button" onClick={onToggleShow}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     {show ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
             </div>
-            {error && <p className="text-[12px] font-medium text-red-600">{error}</p>}
+            {error && <p className="text-meta font-medium text-red-600">{error}</p>}
         </div>
     )
 }
@@ -208,7 +208,7 @@ export default function ForgotPasswordModal({ onClose }) {
                     {/* ── Yöntem seçimi ─────────────────────────────── */}
                     {method === null && (
                         <div className="flex flex-col gap-3">
-                            <p className="text-[11px] text-gray-500 font-medium text-center mb-1">
+                            <p className="text-label text-gray-500 font-medium text-center mb-1">
                                 Şifrenizi hangi yöntemle sıfırlamak istersiniz?
                             </p>
                             <button onClick={() => { reset(); setMethod("phone") }}
@@ -218,7 +218,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-gray-800">Telefon ile</p>
-                                    <p className="text-[12px] text-gray-500">SMS kodu ile tek adımda sıfırlayın</p>
+                                    <p className="text-meta text-gray-500">SMS kodu ile tek adımda sıfırlayın</p>
                                 </div>
                             </button>
                             <button onClick={() => { reset(); setMethod("email") }}
@@ -228,7 +228,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </div>
                                 <div>
                                     <p className="text-xs font-bold text-gray-800">E-posta ile</p>
-                                    <p className="text-[12px] text-gray-500">E-posta kodu + kayıtlı telefona SMS onayı</p>
+                                    <p className="text-meta text-gray-500">E-posta kodu + kayıtlı telefona SMS onayı</p>
                                 </div>
                             </button>
                         </div>
@@ -238,7 +238,7 @@ export default function ForgotPasswordModal({ onClose }) {
                     {method === "phone" && step === 0 && (
                         <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-[12px] font-medium text-gray-700">Telefon Numarası</label>
+                                <label className="text-meta font-medium text-gray-700">Telefon Numarası</label>
                                 <div className="relative flex items-center">
                                     <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
                                         <Phone size={13} className="text-gray-400" />
@@ -247,14 +247,14 @@ export default function ForgotPasswordModal({ onClose }) {
                                     <input type="tel" inputMode="numeric" placeholder="5XX XXX XX XX"
                                            value={phone}
                                            onChange={e => { const d = e.target.value.replace(/\D/g, ""); if (!d.startsWith("0") && d.length <= 10) setPhone(d) }}
-                                           className="w-full pl-16 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
+                                           className="w-full pl-16 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
                                 </div>
                             </div>
                             <button onClick={sendPhoneOtp} disabled={loading || phone.length !== 10}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                             </button>
-                            <button onClick={() => setMethod(null)} className="text-[12px] font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
+                            <button onClick={() => setMethod(null)} className="text-meta font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
                                 <ChevronLeft size={12} /> Geri
                             </button>
                         </div>
@@ -263,15 +263,15 @@ export default function ForgotPasswordModal({ onClose }) {
                     {/* ── TELEFON, adım 1: kod + yeni şifre ──────────── */}
                     {method === "phone" && step === 1 && (
                         <div className="flex flex-col gap-4">
-                            <p className="text-[11px] text-gray-500 font-medium text-center">
+                            <p className="text-label text-gray-500 font-medium text-center">
                                 <span className="font-bold text-gray-800">0{phone}</span> numarasına gönderilen kod
                             </p>
                             <OtpBoxes value={code} onChange={setCode} idPrefix="fp-phone-otp" />
-                            {errors.otp && <p className="text-[12px] font-medium text-red-600 text-center">{errors.otp[0]}</p>}
+                            {errors.otp && <p className="text-meta font-medium text-red-600 text-center">{errors.otp[0]}</p>}
                             <PasswordField label="Yeni Şifre" value={password} onChange={setPassword} show={showPass} onToggleShow={() => setShowPass(v => !v)} error={errors.password?.[0]} placeholder="En az 6 karakter" />
                             <PasswordField label="Yeni Şifre (Tekrar)" value={passwordConfirm} onChange={setPasswordConfirm} show={showPassConfirm} onToggleShow={() => setShowPassConfirm(v => !v)} placeholder="Şifrenizi tekrar girin" />
                             <button onClick={submitPhoneReset} disabled={loading || code.some(d => !d) || !password || !passwordConfirm}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Şifreyi Değiştir
                             </button>
                         </div>
@@ -281,19 +281,19 @@ export default function ForgotPasswordModal({ onClose }) {
                     {method === "email" && step === 0 && (
                         <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-[12px] font-medium text-gray-700">E-posta Adresi</label>
+                                <label className="text-meta font-medium text-gray-700">E-posta Adresi</label>
                                 <div className="relative">
                                     <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                     <input type="email" placeholder="ornek@eposta.com" value={email}
                                            onChange={e => setEmail(e.target.value)}
-                                           className="w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
+                                           className="w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
                                 </div>
                             </div>
                             <button onClick={sendEmailCode} disabled={loading || !email}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                             </button>
-                            <button onClick={() => setMethod(null)} className="text-[12px] font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
+                            <button onClick={() => setMethod(null)} className="text-meta font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
                                 <ChevronLeft size={12} /> Geri
                             </button>
                         </div>
@@ -302,21 +302,21 @@ export default function ForgotPasswordModal({ onClose }) {
                     {/* ── E-POSTA, adım 1: kod + yeni şifre ──────────── */}
                     {method === "email" && step === 1 && (
                         <div className="flex flex-col gap-4">
-                            <p className="text-[11px] text-gray-500 font-medium text-center">
+                            <p className="text-label text-gray-500 font-medium text-center">
                                 <span className="font-bold text-gray-800">{email}</span> adresine gönderilen kod
                             </p>
                             <OtpBoxes value={code} onChange={setCode} idPrefix="fp-email-otp" />
-                            {errors.code && <p className="text-[12px] font-medium text-red-600 text-center">{errors.code[0]}</p>}
+                            {errors.code && <p className="text-meta font-medium text-red-600 text-center">{errors.code[0]}</p>}
                             <PasswordField label="Yeni Şifre" value={password} onChange={setPassword} show={showPass} onToggleShow={() => setShowPass(v => !v)} error={errors.password?.[0]} placeholder="En az 6 karakter" />
                             <PasswordField label="Yeni Şifre (Tekrar)" value={passwordConfirm} onChange={setPasswordConfirm} show={showPassConfirm} onToggleShow={() => setShowPassConfirm(v => !v)} placeholder="Şifrenizi tekrar girin" />
                             <div className="flex items-start gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded">
                                 <AlertCircle size={13} className="text-blue-500 flex-shrink-0 mt-0.5" />
-                                <p className="text-[12px] text-blue-800 font-medium leading-relaxed">
+                                <p className="text-meta text-blue-800 font-medium leading-relaxed">
                                     Bir sonraki adımda güvenliğiniz için kayıtlı telefonunuza da bir kod göndereceğiz — şifreniz ancak o da doğrulanınca değişir.
                                 </p>
                             </div>
                             <button onClick={submitEmailCode} disabled={loading || code.some(d => !d) || !password || !passwordConfirm}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading ? <RefreshCw size={14} className="animate-spin" /> : <ChevronRight size={14} />} Devam Et
                             </button>
                         </div>
@@ -335,18 +335,18 @@ export default function ForgotPasswordModal({ onClose }) {
                             {debugOtp && (
                                 <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
                                     <span className="text-amber-600 text-xs">🔧</span>
-                                    <p className="text-[12px] text-amber-700">
+                                    <p className="text-meta text-amber-700">
                                         <span className="font-bold">Test kodu:</span>{" "}
                                         <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{debugOtp}</code>
                                     </p>
                                 </div>
                             )}
-                            {errors.otp && <p className="text-[12px] font-medium text-red-600 text-center">{errors.otp[0]}</p>}
+                            {errors.otp && <p className="text-meta font-medium text-red-600 text-center">{errors.otp[0]}</p>}
                             <button onClick={confirmEmailSms} disabled={loading || smsCode.some(d => !d)}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Şifreyi Değiştir
                             </button>
-                            <button onClick={resendEmailSms} className="text-[12px] font-medium text-gray-600 hover:text-purple-700 flex items-center justify-center gap-1 min-h-[36px]">
+                            <button onClick={resendEmailSms} className="text-meta font-medium text-gray-600 hover:text-purple-700 flex items-center justify-center gap-1 min-h-[36px]">
                                 <RefreshCw size={11} /> Kodu Tekrar Gönder
                             </button>
                         </div>
@@ -365,7 +365,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </p>
                             </div>
                             <button onClick={onClose}
-                                    className="flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-6 rounded-lg text-[14px] font-semibold transition-colors">
+                                    className="flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-6 rounded-lg text-emph font-semibold transition-colors">
                                 Giriş Yap
                             </button>
                         </div>

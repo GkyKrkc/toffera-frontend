@@ -183,8 +183,8 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
             </div>
             {/* Başlık, hemen altında kategori · lokasyon */}
             <div className="flex-1 min-w-0">
-                <h3 className={`${compact ? "text-[12px]" : "text-[13px]"} font-semibold text-gray-900 truncate`}>{title}</h3>
-                <p className={`text-gray-500 ${compact ? "text-[10.5px]" : "text-[11px]"} flex items-center gap-1 mt-0.5 min-w-0`}>
+                <h3 className={`${compact ? "text-meta" : "text-body"} font-semibold text-gray-900 truncate`}>{title}</h3>
+                <p className={`text-gray-500 ${compact ? "text-label" : "text-label"} flex items-center gap-1 mt-0.5 min-w-0`}>
                     <span className="flex-shrink-0 font-medium text-gray-600">{category}</span>
                     <span className="text-gray-300" aria-hidden="true">·</span>
                     <MapPin size={11} className="flex-shrink-0 text-gray-400" aria-hidden="true" />
@@ -196,7 +196,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
                 geçildiğinde) görünür. */}
             {matchPercent != null && (
                 <div className="flex-shrink-0">
-                    <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${matchBadgeColor(matchPercent)}`}>%{matchPercent} eşleşme</span>
+                    <span className={`text-label font-bold px-2 py-1 rounded-full border ${matchBadgeColor(matchPercent)}`}>%{matchPercent} eşleşme</span>
                 </div>
             )}
             {/* Canlı teklif sayısı — 2026-09-26 (8. geri bildirim, Gökay: "teklif
@@ -204,7 +204,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
                 14px'e büyütüldü, rengi de (gray-300 çok soluk kalıyordu) gray-400'e
                 koyulaştırıldı. */}
             <div
-                className={`flex-shrink-0 flex items-center gap-1 text-[11px] text-gray-500 font-medium tabular-nums ${d._bump ? "animate-demand-bump" : ""}`}
+                className={`flex-shrink-0 flex items-center gap-1 text-label text-gray-500 font-medium tabular-nums ${d._bump ? "animate-demand-bump" : ""}`}
                 title={`${offers} teklif`}
                 aria-label={`${offers} teklif`}
             >
@@ -219,13 +219,13 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
                 olarak beliriyor. relative/absolute ile konumlanıyor, satırın
                 geri kalanını itmiyor. */}
             {outcome && (
-                <span className={`hidden sm:inline-flex flex-shrink-0 text-[11.5px] font-semibold px-2 py-1 rounded-md whitespace-nowrap ${outcome.cls}`}>{outcome.t}</span>
+                <span className={`hidden sm:inline-flex flex-shrink-0 text-meta font-semibold px-2 py-1 rounded-md whitespace-nowrap ${outcome.cls}`}>{outcome.t}</span>
             )}
             <div className="relative flex-shrink-0 group/cta">
                 <button
                     type="button"
                     onClick={e => { e.stopPropagation(); navigate(`/market/${d.id}`) }}
-                    className={`text-[11px] font-semibold px-3 py-1.5 rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
+                    className={`text-label font-semibold px-3 py-1.5 rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
                         isAgent && !outcome
                             ? "bg-purple-700 text-white hover:bg-purple-800"
                             : "bg-white text-gray-700 border border-gray-300 hover:border-gray-400 hover:text-gray-900"
@@ -239,7 +239,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
                     kendi satır kartı: beyaz + border-gray-200 + shadow) kullanan
                     açık bir tooltip; küçük bir ok (before) ile butona bağlanıyor. */}
                 {!outcome && <div className="absolute -top-9 right-0 opacity-0 group-hover/cta:opacity-100 transition-opacity pointer-events-none bg-white border border-gray-200 shadow-md px-2.5 py-1.5 rounded-md whitespace-nowrap z-10">
-                    <CountdownInline expiresAt={d.expires_at} className="text-[12px]" />
+                    <CountdownInline expiresAt={d.expires_at} className="text-meta" />
                 </div>}
             </div>
         </li>

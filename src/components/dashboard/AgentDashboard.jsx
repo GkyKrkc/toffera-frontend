@@ -63,25 +63,25 @@ function OfferRow({ offer, onClick }) {
                 <CategoryIcon slug={offer.demand?.category?.slug} icon={offer.demand?.category?.icon} size={15} fallback={Tag} />
             </div>
             <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-semibold text-gray-900 truncate">{offer.demand?.title || "Talep"}</p>
-                <p className="text-[11px] text-gray-500 mt-0.5">{offer.demand?.category?.name}</p>
+                <p className="text-body font-semibold text-gray-900 truncate">{offer.demand?.title || "Talep"}</p>
+                <p className="text-label text-gray-500 mt-0.5">{offer.demand?.category?.name}</p>
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
-                    <span className={`text-[14px] font-semibold block leading-none tabular-nums ${isWon ? "text-green-700" : "text-gray-900"}`}>
+                    <span className={`text-emph font-semibold block leading-none tabular-nums ${isWon ? "text-green-700" : "text-gray-900"}`}>
                         {Number(offer.price).toLocaleString("tr-TR")} ₺
                     </span>
-                    <span className="text-[12px] text-gray-500">Teklifiniz</span>
+                    <span className="text-meta text-gray-500">Teklifiniz</span>
                 </div>
                 {isDone && offer.accepted_offer && !isWon && (
                     <div className="text-right border-l border-gray-200 pl-3">
-                        <span className="text-[14px] font-semibold block leading-none text-gray-900 tabular-nums">
+                        <span className="text-emph font-semibold block leading-none text-gray-900 tabular-nums">
                             {Number(offer.accepted_offer.price).toLocaleString("tr-TR")} ₺
                         </span>
-                        <span className="text-[12px] text-gray-500">Kabul edilen</span>
+                        <span className="text-meta text-gray-500">Kabul edilen</span>
                     </div>
                 )}
-                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${badge.cls}`}
+                <span className={`text-label font-medium px-2 py-0.5 rounded-md ${badge.cls}`}
                       title={offer.moderation_status === "rejected" ? offer.moderation_note : undefined}>
                     {badge.label}
                 </span>
@@ -150,14 +150,14 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
                 <div className="w-12 h-12 bg-gray-100 rounded-lg flex items-center justify-center mx-auto mb-4 text-gray-500">
                     <Clock size={22} />
                 </div>
-                <p className="text-[12px] font-medium text-gray-500 mb-1">Başvuru durumu</p>
+                <p className="text-meta font-medium text-gray-500 mb-1">Başvuru durumu</p>
                 <h2 className="text-[16px] font-semibold text-gray-900 mb-2">Başvurunuz inceleniyor</h2>
-                <p className="text-gray-600 text-[13px] leading-relaxed mb-4">
+                <p className="text-gray-600 text-body leading-relaxed mb-4">
                     Belgeleriniz admin tarafından inceleniyor. Onay süreci genellikle 1–2 iş günü sürer. Sonuç bildirilecektir.
                 </p>
                 <div className="bg-gray-100 rounded-lg p-3 flex items-center gap-2.5 text-left">
                     <ShieldCheck size={15} className="text-gray-500 flex-shrink-0" />
-                    <p className="text-[12px] text-gray-700 leading-relaxed">
+                    <p className="text-meta text-gray-700 leading-relaxed">
                         Onay sonrası pazaryerindeki taleplere teklif verebileceksiniz.
                     </p>
                 </div>
@@ -170,7 +170,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
             {/* Tekliflerim */}
             <section className="border border-gray-200 rounded-lg overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
-                    <h3 className="text-[14px] font-semibold text-gray-900 flex items-center gap-2">
+                    <h3 className="text-emph font-semibold text-gray-900 flex items-center gap-2">
                         <Send size={15} className="text-gray-400" /> Tekliflerim
                     </h3>
                     <SegmentedTabs tabs={offerTabs} value={activeTab} onChange={setActiveTab} />

@@ -40,10 +40,10 @@ const WHY = [
     { icon: BarChart3, title: "Ölçülebilir",      text: "Gösterim ve tıklama sayılarınızı düzenli olarak paylaşırız." },
 ]
 
-const field = "w-full min-h-[44px] px-3 py-2 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 text-[14px] text-gray-900 rounded-lg outline-none transition-colors placeholder:text-gray-400"
-const label = "block text-[12px] font-medium text-gray-700 mb-1.5"
+const field = "w-full min-h-[44px] px-3 py-2 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 text-emph text-gray-900 rounded-lg outline-none transition-colors placeholder:text-gray-400"
+const label = "block text-meta font-medium text-gray-700 mb-1.5"
 // Kayıt panelindeki ikonlu alanlarla aynı ölçü/stil (bkz. AuthPage.jsx).
-const iconField = "w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border text-[14px] text-gray-900 placeholder:text-gray-400 rounded-lg outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
+const iconField = "w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border text-emph text-gray-900 placeholder:text-gray-400 rounded-lg outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
 
 export default function AdvertisePage() {
     usePageTitle("Reklam Ver")
@@ -108,9 +108,9 @@ export default function AdvertisePage() {
                     <section className="lg:col-span-5 space-y-4">
                         <div className="rounded-lg p-6 bg-gradient-to-br from-indigo-950 via-purple-900 to-purple-700 text-white shadow-sm relative overflow-hidden">
                             <span aria-hidden="true" className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-yellow-300/15" />
-                            <p className="text-[11px] font-semibold tracking-[0.12em] text-yellow-300 uppercase">Reklam ver</p>
+                            <p className="text-label font-semibold tracking-[0.12em] text-yellow-300 uppercase">Reklam ver</p>
                             <h1 className="text-[24px] font-extrabold leading-tight mt-2">İşletmenizi, alıcılar tam ararken gösterin</h1>
-                            <p className="text-[13px] text-purple-100 mt-3 leading-relaxed">
+                            <p className="text-body text-purple-100 mt-3 leading-relaxed">
                                 Teklif Meydanı'nda alıcılar ne almak istediklerini yazar, satıcılar teklif verir. Reklamınız bu sayfalarda,
                                 ilinizdeki alıcılara görünür.
                             </p>
@@ -120,8 +120,8 @@ export default function AdvertisePage() {
                                 <div key={w.title} className="flex gap-3 p-4">
                                     <span className="w-9 h-9 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><w.icon size={16} /></span>
                                     <div>
-                                        <p className="text-[13px] font-semibold text-gray-900">{w.title}</p>
-                                        <p className="text-[12px] text-gray-500 mt-0.5 leading-relaxed">{w.text}</p>
+                                        <p className="text-body font-semibold text-gray-900">{w.title}</p>
+                                        <p className="text-meta text-gray-500 mt-0.5 leading-relaxed">{w.text}</p>
                                     </div>
                                 </div>
                             ))}
@@ -135,8 +135,8 @@ export default function AdvertisePage() {
                                 <div className="text-center py-10">
                                     <CheckCircle2 size={44} className="text-emerald-500 mx-auto" />
                                     <h2 className="text-[18px] font-semibold text-gray-900 mt-3">Teşekkürler!</h2>
-                                    <p className="text-[13px] text-gray-600 mt-1.5 max-w-sm mx-auto">{done}</p>
-                                    <Link to="/" className="inline-flex mt-6 min-h-[42px] items-center px-5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[13px] font-semibold transition-colors">
+                                    <p className="text-body text-gray-600 mt-1.5 max-w-sm mx-auto">{done}</p>
+                                    <Link to="/" className="inline-flex mt-6 min-h-[42px] items-center px-5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-body font-semibold transition-colors">
                                         Anasayfaya dön
                                     </Link>
                                 </div>
@@ -144,7 +144,7 @@ export default function AdvertisePage() {
                                 <form onSubmit={submit} noValidate className="space-y-4">
                                     <div>
                                         <h2 className="text-[17px] font-semibold text-gray-900">Reklam başvurusu</h2>
-                                        <p className="text-[12.5px] text-gray-500 mt-0.5">Formu doldurun, size fiyat ve uygun alanlarla dönelim.</p>
+                                        <p className="text-body text-gray-500 mt-0.5">Formu doldurun, size fiyat ve uygun alanlarla dönelim.</p>
                                     </div>
 
                                     {/* Bot tuzağı — gerçek kullanıcılar görmez. */}
@@ -154,17 +154,17 @@ export default function AdvertisePage() {
                                     {/* Ad / telefon / e-posta — kayıt panelindeki alanlarla aynı görünüm ve kurallar. */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         <div className="flex flex-col gap-1.5">
-                                            <label htmlFor="ad-name" className="text-[12px] font-medium text-gray-700">Ad Soyad <span className="text-red-500">*</span></label>
+                                            <label htmlFor="ad-name" className="text-meta font-medium text-gray-700">Ad Soyad <span className="text-red-500">*</span></label>
                                             <div className="relative">
                                                 <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input id="ad-name" type="text" placeholder="Ahmet Yılmaz" autoComplete="name" maxLength={100}
                                                        value={form.name} onChange={e => set("name", formatPersonName(e.target.value))} aria-invalid={!!errors.name}
                                                        className={`${iconField} ${errors.name ? "border-red-400" : "border-gray-300 hover:border-gray-400"}`} />
                                             </div>
-                                            {errors.name && <p className="text-[12px] font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} />{errors.name}</p>}
+                                            {errors.name && <p className="text-meta font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} />{errors.name}</p>}
                                         </div>
                                         <div className="flex flex-col gap-1.5">
-                                            <label htmlFor="ad-company" className="text-[12px] font-medium text-gray-700">Firma adı <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                            <label htmlFor="ad-company" className="text-meta font-medium text-gray-700">Firma adı <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
                                             <div className="relative">
                                                 <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input id="ad-company" type="text" placeholder="Yıldız Otomotiv" autoComplete="organization" maxLength={150}
@@ -174,14 +174,14 @@ export default function AdvertisePage() {
                                         </div>
                                         <PhoneInput id="ad-phone" required value={form.phone} onChange={v => set("phone", v)} error={errors.phone} />
                                         <div className="flex flex-col gap-1.5">
-                                            <label htmlFor="ad-email" className="text-[12px] font-medium text-gray-700">E-posta <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                            <label htmlFor="ad-email" className="text-meta font-medium text-gray-700">E-posta <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
                                             <div className="relative">
                                                 <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input id="ad-email" type="email" placeholder="ornek@mail.com" autoComplete="email" maxLength={150}
                                                        value={form.email} onChange={e => set("email", e.target.value.trim())} aria-invalid={!!errors.email}
                                                        className={`${iconField} ${errors.email ? "border-red-400" : "border-gray-300 hover:border-gray-400"}`} />
                                             </div>
-                                            {errors.email && <p className="text-[12px] font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} />{errors.email}</p>}
+                                            {errors.email && <p className="text-meta font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} />{errors.email}</p>}
                                         </div>
                                     </div>
 
@@ -201,8 +201,8 @@ export default function AdvertisePage() {
                                                 return (
                                                     <button key={p.key} type="button" onClick={() => togglePlacement(p.key)} aria-pressed={on}
                                                             className={`text-left p-3 rounded-md border transition-colors ${on ? "border-purple-600 bg-purple-50" : "border-gray-200 hover:border-gray-300"}`}>
-                                                        <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-gray-900"><LayoutGrid size={13} className={on ? "text-purple-700" : "text-gray-400"} /> {p.label}</span>
-                                                        <span className="block text-[11px] text-gray-500 mt-0.5">{p.size} · {p.hint}</span>
+                                                        <span className="flex items-center gap-1.5 text-body font-semibold text-gray-900"><LayoutGrid size={13} className={on ? "text-purple-700" : "text-gray-400"} /> {p.label}</span>
+                                                        <span className="block text-label text-gray-500 mt-0.5">{p.size} · {p.hint}</span>
                                                     </button>
                                                 )
                                             })}
@@ -224,17 +224,17 @@ export default function AdvertisePage() {
                                     </div>
 
                                     <div>
-                                        <label className="flex items-start gap-2.5 text-[12.5px] text-gray-600 cursor-pointer">
+                                        <label className="flex items-start gap-2.5 text-body text-gray-600 cursor-pointer">
                                             <input type="checkbox" checked={form.kvkk} onChange={e => set("kvkk", e.target.checked)} className="mt-0.5 w-4 h-4 accent-purple-700 shrink-0" />
                                             <span>
                                                 <button type="button" onClick={() => setLegalOpen(true)} className="font-semibold text-purple-700 hover:underline">KVKK Aydınlatma Metni</button>'ni
                                                 okudum; başvurum için benimle iletişime geçilmesini kabul ediyorum.
                                             </span>
                                         </label>
-                                        {errors.kvkk && <p className="text-[12px] text-red-600 mt-1 pl-6">{errors.kvkk}</p>}
+                                        {errors.kvkk && <p className="text-meta text-red-600 mt-1 pl-6">{errors.kvkk}</p>}
                                     </div>
 
-                                    {errors.form && <p className="text-[12.5px] font-medium text-red-600">{errors.form}</p>}
+                                    {errors.form && <p className="text-body font-medium text-red-600">{errors.form}</p>}
 
                                     <button type="submit" disabled={sending}
                                             className="w-full flex items-center justify-center gap-2 min-h-[46px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg text-[13.5px] font-semibold shadow-sm transition-colors">

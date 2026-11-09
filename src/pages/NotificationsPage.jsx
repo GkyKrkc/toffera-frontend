@@ -67,10 +67,10 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
                     </p>
                     {unread && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 flex-shrink-0" />}
                 </div>
-                <p className="text-[11px] text-gray-500 font-medium leading-relaxed mt-0.5 line-clamp-2">
+                <p className="text-label text-gray-500 font-medium leading-relaxed mt-0.5 line-clamp-2">
                     {n.data?.message}
                 </p>
-                <p className="text-[11px] text-gray-500 font-semibold mt-1.5">
+                <p className="text-label text-gray-500 font-semibold mt-1.5">
                     {timeAgo(n.created_at)}
                 </p>
             </div>
@@ -187,7 +187,7 @@ export default function NotificationsPage() {
 
                     {meta.unread_count > 0 && (
                         <button onClick={markAllRead} disabled={busy}
-                                className="self-start flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 text-gray-600 rounded text-[12px] font-semibold transition-all disabled:opacity-50">
+                                className="self-start flex items-center gap-1.5 px-3.5 py-2 bg-white border border-gray-200 hover:border-purple-300 hover:text-purple-700 text-gray-600 rounded text-meta font-semibold transition-all disabled:opacity-50">
                             {busy ? <Loader2 size={12} className="animate-spin" /> : <CheckCheck size={13} />}
                             Tümünü Okundu İşaretle
                         </button>
@@ -212,7 +212,7 @@ export default function NotificationsPage() {
                                             <span className="text-xs font-bold">{t.label}</span>
                                         </span>
                                         {t.key === "unread" && meta.unread_count > 0 && (
-                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-[12px] font-bold rounded-full flex-shrink-0">
+                                            <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-red-500 text-white text-meta font-bold rounded-full flex-shrink-0">
                                                 {meta.unread_count > 99 ? "99+" : meta.unread_count}
                                             </span>
                                         )}
@@ -237,7 +237,7 @@ export default function NotificationsPage() {
                                     <p className="text-xs font-semibold text-gray-500">
                                         {tab === "unread" ? "Okunmamış Bildirim Yok" : "Bildirim Yok"}
                                     </p>
-                                    <p className="text-[12px] text-gray-500 font-medium mt-1">
+                                    <p className="text-meta text-gray-500 font-medium mt-1">
                                         Yeni teklif, eşleşme ve durum güncellemeleri burada görünecek.
                                     </p>
                                 </div>
@@ -255,14 +255,14 @@ export default function NotificationsPage() {
                             {!loading && meta.last_page > 1 && (
                                 <div className="flex items-center justify-between px-5 py-3 border-t border-gray-100 bg-gray-50">
                                     <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={meta.current_page <= 1}
-                                            className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                            className="flex items-center gap-1 text-meta font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                                         <ChevronLeft size={13} /> Önceki
                                     </button>
-                                    <span className="text-[12px] font-bold text-gray-500">
+                                    <span className="text-meta font-bold text-gray-500">
                                         Sayfa {meta.current_page} / {meta.last_page}
                                     </span>
                                     <button onClick={() => setPage(p => Math.min(meta.last_page, p + 1))} disabled={meta.current_page >= meta.last_page}
-                                            className="flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                            className="flex items-center gap-1 text-meta font-semibold text-gray-500 hover:text-purple-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                                         Sonraki <ChevronRight size={13} />
                                     </button>
                                 </div>

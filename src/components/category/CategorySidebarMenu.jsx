@@ -72,9 +72,9 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                     ) : (
                         Icon && <Icon className={`${item.color} w-[18px] h-[18px]`} strokeWidth={2.5} />
                     )}
-                    <span className="font-bold text-slate-800 text-[13px]">{item.title}</span>
+                    <span className="font-bold text-slate-800 text-body">{item.title}</span>
                 </div>
-                <span className="text-[11px] font-medium text-gray-400">({item.count})</span>
+                <span className="text-label font-medium text-gray-400">({item.count})</span>
             </button>
 
             {/* Alt Kategoriler (Akordeon İçeriği) — CategoryAccordionSidebar.jsx
@@ -101,16 +101,16 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                 >
                                     <div className="flex items-center gap-3">
                                         {subIsCar ? (
-                                            <CarIcon className={`${item.color} text-[14px]`} />
+                                            <CarIcon className={`${item.color} text-emph`} />
                                         ) : (
                                             SubIcon && <SubIcon className={`${item.color} w-[14px] h-[14px]`} strokeWidth={2.5} />
                                         )}
-                                        <span className={`text-[12.5px] font-medium transition-colors ${subItem.active ? "text-slate-900 font-bold" : "text-slate-600 group-hover:text-slate-900"}`}>
+                                        <span className={`text-body font-medium transition-colors ${subItem.active ? "text-slate-900 font-bold" : "text-slate-600 group-hover:text-slate-900"}`}>
                                             {subItem.title}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5 text-gray-400">
-                                        <span className="text-[11.5px] font-medium">({subItem.count})</span>
+                                        <span className="text-meta font-medium">({subItem.count})</span>
                                         {hasLeaves && (
                                             <ChevronDown
                                                 className={`w-3 h-3 transition-transform duration-300 ${subItem.active ? "rotate-180" : ""}`}
@@ -130,10 +130,10 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                                     onClick={() => leaf.onSelect()}
                                                     className={`w-full flex items-center justify-between py-2 pl-4 pr-4 ${item.hoverBg} group transition-colors duration-200 cursor-pointer`}
                                                 >
-                                                    <span className={`text-[12px] transition-colors relative before:content-[''] before:w-1.5 before:h-1.5 ${item.dot} before:rounded-full before:absolute before:-left-[21px] before:top-[7px] before:transition-opacity ${leaf.active ? "text-slate-900 font-bold before:opacity-100" : "text-gray-500 group-hover:text-slate-900 before:opacity-0 group-hover:before:opacity-100"}`}>
+                                                    <span className={`text-meta transition-colors relative before:content-[''] before:w-1.5 before:h-1.5 ${item.dot} before:rounded-full before:absolute before:-left-[21px] before:top-[7px] before:transition-opacity ${leaf.active ? "text-slate-900 font-bold before:opacity-100" : "text-gray-500 group-hover:text-slate-900 before:opacity-0 group-hover:before:opacity-100"}`}>
                                                         {leaf.title}
                                                     </span>
-                                                    <span className="text-[12px] text-gray-500 font-medium">({leaf.count})</span>
+                                                    <span className="text-meta text-gray-500 font-medium">({leaf.count})</span>
                                                 </button>
                                             ))}
                                         </div>

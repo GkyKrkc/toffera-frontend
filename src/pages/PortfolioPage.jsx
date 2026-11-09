@@ -145,7 +145,7 @@ export default function PortfolioPage() {
         <div className="grid grid-cols-4 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="İlan durumu">
             {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Rezerve", sc.reserved], ["sold", "Satıldı", sc.sold]].map(([v, label, n]) => (
                 <button key={label} type="button" role="tab" aria-selected={status === v} onClick={() => setStatus(v)}
-                        className={`h-8 flex items-center justify-center gap-1 text-[11.5px] font-medium rounded transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
+                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
                     {label}{typeof n === "number" && <span className={`text-[10px] tabular-nums ${status === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
                 </button>
             ))}
@@ -158,8 +158,8 @@ export default function PortfolioPage() {
             <Link to="/ilan-ver" className="group w-full min-h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-950 via-purple-900 to-purple-700 !text-white shadow-sm">
                 <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0"><Plus size={18} /></span>
                 <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-semibold leading-tight">Yeni İlan Ekle</span>
-                    <span className="block text-[11.5px] text-purple-100 truncate mt-0.5">Kategori seçin, satmak istediğinizi ekleyin</span>
+                    <span className="block text-emph font-semibold leading-tight">Yeni İlan Ekle</span>
+                    <span className="block text-meta text-purple-100 truncate mt-0.5">Kategori seçin, satmak istediğinizi ekleyin</span>
                 </span>
                 <ChevronRight size={16} className="text-purple-200 group-hover:text-white shrink-0" />
             </Link>
@@ -170,7 +170,7 @@ export default function PortfolioPage() {
             ) : <div className="h-40 bg-white rounded-lg shadow-sm animate-pulse" />}
             {!isDesktop && (
                 <button type="button" onClick={closeDrawer}
-                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 text-white text-[13px] font-semibold shadow-md">
+                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 text-white text-body font-semibold shadow-md">
                     {total} ilanı göster
                 </button>
             )}
@@ -196,17 +196,17 @@ export default function PortfolioPage() {
                                 <Package size={16} className="text-purple-700 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{node?.name || "Portföyüm"}</span>
                             </h1>
-                            <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 text-[12px] text-gray-500 whitespace-nowrap">
+                            <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 text-meta text-gray-500 whitespace-nowrap">
                                 <span className="text-[15px] font-semibold text-gray-900 tabular-nums">{loading && items.length === 0 ? "…" : total}</span> ilan
                             </span>
                             {addState?.ok && (
                                 <Link to={`/portfolio/${categorySlug}/add`}
-                                      className="h-9 shrink-0 inline-flex items-center gap-1.5 px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-[12px] font-semibold shadow-sm">
+                                      className="h-9 shrink-0 inline-flex items-center gap-1.5 px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold shadow-sm">
                                     <Plus size={14} /> <span className="hidden sm:inline">Bu kategoriye ekle</span><span className="sm:hidden">Ekle</span>
                                 </Link>
                             )}
                             {addState && !addState.ok && (
-                                <span className="shrink-0 text-[11.5px] font-medium text-amber-800 bg-amber-50 px-2 py-1 rounded-md">{addState.reason}</span>
+                                <span className="shrink-0 text-meta font-medium text-amber-800 bg-amber-50 px-2 py-1 rounded-md">{addState.reason}</span>
                             )}
                         </section>
 
@@ -216,7 +216,7 @@ export default function PortfolioPage() {
                                 <input type="text" value={searchDraft} onChange={e => setSearchDraft(e.target.value)}
                                        onKeyDown={e => { if (e.key === "Enter") setSearch(searchDraft.trim()) }}
                                        placeholder="İlanlarımda ara..." aria-label="İlanlarımda ara"
-                                       className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-[13px] text-gray-900 outline-none placeholder:text-gray-400" />
+                                       className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-body text-gray-900 outline-none placeholder:text-gray-400" />
                                 {searchDraft && (
                                     <button type="button" aria-label="Aramayı temizle" onClick={() => { setSearchDraft(""); setSearch("") }}
                                             className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"><X size={13} /></button>
@@ -224,7 +224,7 @@ export default function PortfolioPage() {
                             </div>
                             {!isDesktop && (
                                 <button type="button" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog"
-                                        className="h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-[12px] font-semibold text-gray-800">
+                                        className="h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-meta font-semibold text-gray-800">
                                     <SlidersHorizontal size={14} className="text-purple-700" aria-hidden="true" /> Kategori
                                 </button>
                             )}
@@ -241,14 +241,14 @@ export default function PortfolioPage() {
                                 <p className="text-[15px] font-semibold text-gray-900">
                                     {search ? "Aramanıza uyan ilan yok" : node ? `${node.name} kategorisinde ilanınız yok` : "Henüz ilanınız yok"}
                                 </p>
-                                <p className="text-[13px] text-gray-500 mt-1 max-w-md mx-auto">
+                                <p className="text-body text-gray-500 mt-1 max-w-md mx-auto">
                                     {summary?.is_individual
                                         ? "Satmak istediğiniz evi, aracı ya da eşyayı ekleyin; ona uyan talepler size bildirilsin."
                                         : "Portföyünüze ilan ekleyin; eşleşen alıcı talepleri size bildirilsin ve teklif verirken ilanınızı seçin."}
                                 </p>
                                 {addState?.ok
-                                    ? <Link to={`/portfolio/${categorySlug}/add`} className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold"><Plus size={15} /> Bu kategoriye ilan ekle</Link>
-                                    : <Link to="/ilan-ver" className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-[13px] font-semibold"><Plus size={15} /> Kategori seçip ilan ekle</Link>}
+                                    ? <Link to={`/portfolio/${categorySlug}/add`} className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={15} /> Bu kategoriye ilan ekle</Link>
+                                    : <Link to="/ilan-ver" className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={15} /> Kategori seçip ilan ekle</Link>}
                             </div>
                         ) : (
                             <ul className="flex flex-col">
@@ -261,21 +261,21 @@ export default function PortfolioPage() {
                                                 {cover ? <img src={cover} alt="" loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={16} className="text-gray-300" />}
                                             </Link>
                                             <div className="flex-1 min-w-0">
-                                                <Link to={editTo} className="block text-[12.5px] font-semibold text-gray-900 truncate hover:text-purple-700">{item.title}</Link>
-                                                <p className="text-[11px] text-gray-500 mt-0.5 truncate tabular-nums">
+                                                <Link to={editTo} className="block text-body font-semibold text-gray-900 truncate hover:text-purple-700">{item.title}</Link>
+                                                <p className="text-label text-gray-500 mt-0.5 truncate tabular-nums">
                                                     {item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}
                                                     {item.category?.name ? ` · ${item.category.name}` : ""}
                                                     {item.district ? ` · ${item.district}` : ""}
                                                 </p>
                                             </div>
                                             {item.moderation_status && item.moderation_status !== "approved" && (
-                                                <span className={`hidden sm:inline text-[10.5px] font-medium px-2 py-1 rounded-md shrink-0 ${item.moderation_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
+                                                <span className={`hidden sm:inline text-label font-medium px-2 py-1 rounded-md shrink-0 ${item.moderation_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
                                                       title={item.moderation_status === "rejected" ? item.moderation_note : undefined}>
                                                     {item.moderation_status === "rejected" ? "Reddedildi" : "İncelemede"}
                                                 </span>
                                             )}
                                             <select value={item.status} onChange={e => handleStatus(item, e.target.value)} aria-label="Durum"
-                                                    className={`h-8 text-[11.5px] font-medium px-2 rounded-md border-0 outline-none cursor-pointer shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}>
+                                                    className={`h-8 text-meta font-medium px-2 rounded-md border-0 outline-none cursor-pointer shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}>
                                                 {Object.entries(STATUS).map(([v, { label }]) => <option key={v} value={v}>{label}</option>)}
                                             </select>
                                             <div className="hidden sm:flex items-center shrink-0">
@@ -291,7 +291,7 @@ export default function PortfolioPage() {
                                 {hasMore && (
                                     <li className="list-none">
                                         <button onClick={() => fetchItems(page + 1)} disabled={loading}
-                                                className="w-full h-10 flex items-center justify-center gap-1.5 text-[12px] font-semibold text-gray-600 hover:text-gray-900 bg-white border border-dashed border-gray-300 rounded-md">
+                                                className="w-full h-10 flex items-center justify-center gap-1.5 text-meta font-semibold text-gray-600 hover:text-gray-900 bg-white border border-dashed border-gray-300 rounded-md">
                                             {loading ? <Loader2 size={14} className="animate-spin" /> : null} Daha fazla göster
                                         </button>
                                     </li>
@@ -338,7 +338,7 @@ function QuotaCard({ summary }) {
                 <div className="p-4">
                     <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center"><UserIcon size={20} /></span>
                     <h2 id="quota-title" className="text-[15px] font-semibold text-gray-900 mt-3">Bireysel hesap</h2>
-                    <p className="text-[12.5px] text-gray-600 leading-relaxed mt-1">
+                    <p className="text-body text-gray-600 leading-relaxed mt-1">
                         Kendi eşyanızı satmak için her ana kategoride {summary.per_root_limit ?? 1} ilan ekleyebilirsiniz — bir ev, bir araç…
                     </p>
                 </div>
@@ -346,16 +346,16 @@ function QuotaCard({ summary }) {
                     {roots.map(r => {
                         const full = r.limit != null && r.used >= r.limit
                         return (
-                            <li key={r.slug} className="px-4 py-2.5 flex items-center gap-2 text-[12.5px]">
+                            <li key={r.slug} className="px-4 py-2.5 flex items-center gap-2 text-body">
                                 <span className="flex-1 font-medium text-gray-800">{r.name}</span>
                                 <span className={`tabular-nums font-semibold ${full ? "text-amber-700" : "text-gray-700"}`}>{r.used}/{r.limit ?? "∞"}</span>
-                                {full ? <span className="text-[10.5px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">dolu</span>
-                                      : <span className="text-[10.5px] text-green-800 bg-green-50 px-1.5 py-0.5 rounded">boş</span>}
+                                {full ? <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">dolu</span>
+                                      : <span className="text-label text-green-800 bg-green-50 px-1.5 py-0.5 rounded">boş</span>}
                             </li>
                         )
                     })}
                 </ul>
-                <p className="px-4 py-3 border-t border-gray-100 text-[11.5px] text-gray-500 leading-relaxed">
+                <p className="px-4 py-3 border-t border-gray-100 text-meta text-gray-500 leading-relaxed">
                     Satılan ilan hakkınızdan düşer. Galeri ya da emlak ofisiyseniz uzman hesabıyla çok sayıda ilan girebilirsiniz — <Link to="/uzman-ol" className="text-purple-700 font-medium hover:underline">uzman hesabına geçin</Link>.
                 </p>
             </section>
@@ -368,13 +368,13 @@ function QuotaCard({ summary }) {
             <div className="p-4">
                 <span className="w-10 h-10 rounded-lg bg-orange-50 text-orange-700 flex items-center justify-center"><BadgeCheck size={20} /></span>
                 <h2 id="quota-title" className="text-[15px] font-semibold text-gray-900 mt-3">{summary.group_name || "Uzman hesabı"}</h2>
-                <p className="text-[12.5px] text-gray-600 leading-relaxed mt-1">
+                <p className="text-body text-gray-600 leading-relaxed mt-1">
                     {plan
                         ? <>Paketiniz: <span className="font-semibold text-gray-900">{plan.name}</span>{plan.ends_at && <> · {new Date(plan.ends_at).toLocaleDateString("tr-TR")} tarihine kadar</>}</>
                         : "Aktif paketiniz yok — standart ilan hakları geçerli."}
                 </p>
             </div>
-            <dl className="border-t border-gray-100 divide-y divide-gray-100 text-[12.5px]">
+            <dl className="border-t border-gray-100 divide-y divide-gray-100 text-body">
                 <div className="px-4 py-2.5 flex items-center justify-between">
                     <dt className="text-gray-600">Kategori başına ilan</dt>
                     <dd className="font-semibold text-gray-900">
@@ -388,7 +388,7 @@ function QuotaCard({ summary }) {
                 </div>
             </dl>
             <div className="p-3 border-t border-gray-100">
-                <Link to="/abonelik" className="flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-[13px] font-semibold">
+                <Link to="/abonelik" className="flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold">
                     {plan?.unlimited ? "Paketimi gör" : "Paketi yükselt"} <ChevronRight size={15} />
                 </Link>
             </div>
@@ -406,10 +406,10 @@ function MatchCard() {
             <span className="flex items-center gap-3">
                 <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><Sparkle size={18} /></span>
                 <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-semibold text-gray-900">
+                    <span className="block text-emph font-semibold text-gray-900">
                         {data === null ? "Talepler taranıyor…" : data.count > 0 ? <>{data.count} talep portföyünüzle eşleşiyor</> : "Şu an eşleşen talep yok"}
                     </span>
-                    <span className="block text-[12px] text-gray-600">Talepleri görün, uygun olanlara teklif verin</span>
+                    <span className="block text-meta text-gray-600">Talepleri görün, uygun olanlara teklif verin</span>
                 </span>
                 <ChevronRight size={16} className="text-gray-400 group-hover:text-purple-700 shrink-0" />
             </span>

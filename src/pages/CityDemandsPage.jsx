@@ -718,9 +718,9 @@ export default function CityDemandsPage() {
         <div className="grid grid-cols-2 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="Talep durumu">
             {[["", "Aktif", cityStats?.active, MailOpen], ["sonuclanan", "Sonuçlanan", cityStats?.closed, Mail]].map(([v, label, n, Icon]) => (
                 <button key={label} type="button" role="tab" aria-selected={durum === v} onClick={() => setDurum(v)}
-                        className={`h-8 flex items-center justify-center gap-1 text-[12px] font-medium rounded transition-colors ${durum === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
+                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded transition-colors ${durum === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
                     <Icon size={13} aria-hidden="true" className={durum === v ? "text-purple-700" : "text-gray-500"} />
-                    {label}{typeof n === "number" && <span className={`text-[10.5px] tabular-nums ${durum === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
+                    {label}{typeof n === "number" && <span className={`text-label tabular-nums ${durum === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
                 </button>
             ))}
         </div>
@@ -791,7 +791,7 @@ export default function CityDemandsPage() {
                 <div className={`overflow-hidden transition-all duration-300 ease-in-out ${selectedSubCategory ? "max-h-[900px] opacity-100" : "max-h-0 opacity-0"}`}>
                     <div className="border-t border-gray-100">
                         <div className="p-3 flex items-center justify-between">
-                            <h2 className="text-[13px] font-semibold text-gray-900 flex items-center gap-1.5">
+                            <h2 className="text-body font-semibold text-gray-900 flex items-center gap-1.5">
                                 <Filter size={14} className="text-gray-400" /> Filtrele
                                 {hasPendingFilters && (
                                     <span className="w-1.5 h-1.5 rounded-full bg-purple-500" title="Uygulanmamış değişiklikler var" />
@@ -800,7 +800,7 @@ export default function CityDemandsPage() {
                             <button
                                 type="button"
                                 onClick={clearFilters}
-                                className="text-[12px] font-medium text-gray-500 hover:text-gray-800 transition-colors flex items-center gap-1"
+                                className="text-meta font-medium text-gray-500 hover:text-gray-800 transition-colors flex items-center gap-1"
                             >
                                 <X size={12} /> Temizle
                             </button>
@@ -816,13 +816,13 @@ export default function CityDemandsPage() {
                                     <input
                                         type="number" placeholder="Min" value={minBudgetDraft}
                                         onChange={e => setMinBudgetDraft(e.target.value)}
-                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-[12px] text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
+                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
                                     />
-                                    <span className="text-gray-300 text-[12px] flex-shrink-0">—</span>
+                                    <span className="text-gray-300 text-meta flex-shrink-0">—</span>
                                     <input
                                         type="number" placeholder="Maks" value={maxBudgetDraft}
                                         onChange={e => setMaxBudgetDraft(e.target.value)}
-                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-[12px] text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
+                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
                                     />
                                 </div>
                             </CollapsibleSection>}
@@ -842,7 +842,7 @@ export default function CityDemandsPage() {
                             <button
                                 type="button"
                                 onClick={applyFilters}
-                                className="w-full mt-3 min-h-[40px] flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white py-2.5 rounded-lg text-[12px] font-semibold transition-colors shadow-sm"
+                                className="w-full mt-3 min-h-[40px] flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white py-2.5 rounded-lg text-meta font-semibold transition-colors shadow-sm"
                             >
                                 <Filter size={14} /> Filtreyi Uygula
                             </button>
@@ -854,15 +854,15 @@ export default function CityDemandsPage() {
                 tıklayınca ilçe filtresi uygulanır (yeniden tıklayınca kalkar). */}
             {districtOptions.length > 0 && durum === "" && (
                 <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-labelledby="popular-districts">
-                    <h2 id="popular-districts" className="px-4 pt-3 pb-1.5 text-[12px] font-semibold text-gray-500 uppercase tracking-wide">{isNational ? "Talep olan iller" : "Talep olan ilçeler"}</h2>
+                    <h2 id="popular-districts" className="px-4 pt-3 pb-1.5 text-meta font-semibold text-gray-500 uppercase tracking-wide">{isNational ? "Talep olan iller" : "Talep olan ilçeler"}</h2>
                     <ul className="pb-1.5">
                         {districtOptions.slice(0, 8).map(([name, n]) => (
                             <li key={name}>
                                 <button type="button" onClick={() => isNational ? goToCity(name) : setIlce(prev => prev === name ? "" : name)} aria-pressed={isNational ? undefined : ilce === name}
-                                        className={`w-full flex items-center gap-2 px-4 py-2 text-[13px] text-left transition-colors ${ilce === name ? "bg-purple-50 text-purple-800 font-semibold" : "text-gray-700 hover:bg-gray-50"}`}>
+                                        className={`w-full flex items-center gap-2 px-4 py-2 text-body text-left transition-colors ${ilce === name ? "bg-purple-50 text-purple-800 font-semibold" : "text-gray-700 hover:bg-gray-50"}`}>
                                     <MapPin size={13} className={ilce === name ? "text-purple-700" : "text-gray-400"} aria-hidden="true" />
                                     <span className="flex-1 truncate">{name}</span>
-                                    <span className="text-[11px] tabular-nums text-gray-400">{n}</span>
+                                    <span className="text-label tabular-nums text-gray-400">{n}</span>
                                 </button>
                             </li>
                         ))}
@@ -871,7 +871,7 @@ export default function CityDemandsPage() {
             )}
             {!isDesktop && (
                 <button type="button" onClick={() => setDrawerOpen(false)}
-                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-[13px] font-semibold shadow-md">
+                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-body font-semibold shadow-md">
                     {demandsLoading ? "Yükleniyor…" : `${totalCount.toLocaleString("tr-TR")} talebi göster`}
                 </button>
             )}
@@ -933,7 +933,7 @@ export default function CityDemandsPage() {
                                     {districtOptions.length > 0 && (
                                         <div className="relative min-w-0 w-[106px] sm:w-[180px] shrink-0">
                                             <select value={isNational ? "" : ilce} onChange={e => isNational ? goToCity(e.target.value) : setIlce(e.target.value)} aria-label={isNational ? "İl" : "İlçe"}
-                                                    className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-[12.5px] text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
+                                                    className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-body text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
                                                 <option value="">{isNational ? "Tüm iller" : "Tüm ilçeler"}</option>
                                                 {districtOptions.map(([name, n]) => <option key={name} value={name}>{name}{durum ? "" : ` (${n})`}</option>)}
                                                 {!isNational && ilce && !districtOptions.some(([name]) => name === ilce) && <option value={ilce}>{ilce}</option>}
@@ -943,7 +943,7 @@ export default function CityDemandsPage() {
                                     )}
                                     <span className="hidden sm:block flex-1" aria-hidden="true" />
                                     {/* 2026-10-13: üst satırın sağı — o anki listenin toplamı (ilçe/kategori/filtre dahil). */}
-                                    <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 pr-1 text-[12px] text-gray-500 whitespace-nowrap" aria-live="polite">
+                                    <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 pr-1 text-meta text-gray-500 whitespace-nowrap" aria-live="polite">
                                         <span className="text-[15px] font-semibold text-gray-900 tabular-nums">{demandsLoading && demands.length === 0 ? "…" : totalCount.toLocaleString("tr-TR")}</span>
                                         {durum === "sonuclanan" ? "sonuçlanan talep" : "aktif talep"}
                                     </span>
@@ -954,7 +954,7 @@ export default function CityDemandsPage() {
                                             disabled={matching}
                                             title={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
                                             aria-label={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
-                                            className={`flex-shrink-0 h-9 flex items-center gap-1.5 px-2.5 rounded-md text-[12px] font-semibold border transition-colors disabled:opacity-60 ${
+                                            className={`flex-shrink-0 h-9 flex items-center gap-1.5 px-2.5 rounded-md text-meta font-semibold border transition-colors disabled:opacity-60 ${
                                                 matchMode
                                                     ? "bg-purple-700 border-purple-700 text-white"
                                                     : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
@@ -979,7 +979,7 @@ export default function CityDemandsPage() {
                                         onKeyDown={e => { if (e.key === "Enter") applySearch() }}
                                         placeholder="Talep ara..."
                                         aria-label={il ? `${il} içinde talep ara` : "Talep ara"}
-                                        className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-[13px] text-gray-900 outline-none transition-colors placeholder:text-gray-400"
+                                        className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-body text-gray-900 outline-none transition-colors placeholder:text-gray-400"
                                     />
                                     {/* Liste arka planda yenilenirken tek gösterge (2026-08-24 notu). */}
                                     {demandsLoading && demands.length > 0 && (
@@ -988,7 +988,7 @@ export default function CityDemandsPage() {
                                 </div>
                                 <div className="relative flex-shrink-0">
                                     <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
-                                            className="appearance-none h-9 w-[92px] sm:w-[104px] pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-[12px] text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
+                                            className="appearance-none h-9 w-[92px] sm:w-[104px] pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
                                         {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                                     </select>
                                     <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -1001,7 +1001,7 @@ export default function CityDemandsPage() {
                                 {/* Telefonda kategori/filtre çekmecesi (sol sütun). */}
                                 {!isDesktop && (
                                     <button type="button" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-label="Kategoriler ve filtreler"
-                                            className="relative h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-[12px] font-semibold text-gray-800">
+                                            className="relative h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-meta font-semibold text-gray-800">
                                         <SlidersHorizontal size={14} className="text-purple-700" aria-hidden="true" /> Kategori
                                         {mobileFilterCount > 0 && <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-purple-700 text-white text-[10px] flex items-center justify-center">{mobileFilterCount}</span>}
                                     </button>
@@ -1016,7 +1016,7 @@ export default function CityDemandsPage() {
                                     (bkz. fetchDemands), bunun yerine kullanıcıya kısa bir
                                     bilgi veriliyor. */}
                                 {demandsError && (
-                                    <div className="mb-3 flex items-center gap-1.5 text-[12px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                                    <div className="mb-3 flex items-center gap-1.5 text-meta font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
                                         <WifiOff size={12} className="flex-shrink-0" />
                                         Sunucuyla bağlantıda geçici bir sorun oldu{demands.length > 0 ? " — son yüklenen sonuçlar gösteriliyor." : ", lütfen birkaç saniye sonra tekrar deneyin."}
                                     </div>
@@ -1064,31 +1064,31 @@ export default function CityDemandsPage() {
                                             {durum === "sonuclanan" ? (
                                                 <>
                                                     <p className="text-[15px] font-semibold text-gray-900">{inPlace} son 6 ayda sonuçlanan talep yok</p>
-                                                    <p className="text-[13px] text-gray-500 mt-1 max-w-md mx-auto">Satışla, süre dolumuyla ya da talep sahibince kapanan talepler burada sonuçlarıyla birlikte listelenir.</p>
+                                                    <p className="text-body text-gray-500 mt-1 max-w-md mx-auto">Satışla, süre dolumuyla ya da talep sahibince kapanan talepler burada sonuçlarıyla birlikte listelenir.</p>
                                                     <button type="button" onClick={() => setDurum("")}
-                                                            className="mt-4 inline-flex items-center gap-1.5 min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[12px] font-semibold text-gray-700">
+                                                            className="mt-4 inline-flex items-center gap-1.5 min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-meta font-semibold text-gray-700">
                                                         Aktif taleplere dön
                                                     </button>
                                                 </>
                                             ) : cityStats?.active === 0 ? (
                                                 <>
                                                     <p className="text-[15px] font-semibold text-gray-900">{inPlace} henüz açık talep yok</p>
-                                                    {!isAgent && <p className="text-[13px] text-gray-500 mt-1 max-w-md mx-auto">İlk talebi siz oluşturun; {inPlaceKi} onaylı satıcılar size teklif göndersin.</p>}
+                                                    {!isAgent && <p className="text-body text-gray-500 mt-1 max-w-md mx-auto">İlk talebi siz oluşturun; {inPlaceKi} onaylı satıcılar size teklif göndersin.</p>}
                                                     <div className="max-w-[300px] mx-auto mt-5 text-left"><CreateDemandButton /></div>
                                                 </>
                                             ) : (
                                                 <>
                                                     <p className="text-[15px] font-semibold text-gray-900">Bu filtrelere uyan talep bulunamadı</p>
-                                                    <p className="text-[13px] text-gray-500 mt-1">{inPlace} {cityStats?.active ?? ""} aktif talep var — filtreleri değiştirmeyi deneyin.</p>
+                                                    <p className="text-body text-gray-500 mt-1">{inPlace} {cityStats?.active ?? ""} aktif talep var — filtreleri değiştirmeyi deneyin.</p>
                                                     <button type="button" onClick={clearFilters}
-                                                            className="mt-4 inline-flex items-center gap-1.5 min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-[12px] font-semibold text-gray-700 transition-colors">
+                                                            className="mt-4 inline-flex items-center gap-1.5 min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-meta font-semibold text-gray-700 transition-colors">
                                                         <X size={14} /> Filtreleri Temizle
                                                     </button>
                                                 </>
                                             )}
                                         </li>
                                     ) : matchMode && matching && matchList.length === 0 ? (
-                                        <li className="bg-white rounded-lg shadow-sm px-6 py-10 text-center text-[13px] text-gray-500 flex items-center justify-center gap-2">
+                                        <li className="bg-white rounded-lg shadow-sm px-6 py-10 text-center text-body text-gray-500 flex items-center justify-center gap-2">
                                             <Loader2 size={16} className="animate-spin text-purple-600" /> Portföyünüz tüm taleplerle karşılaştırılıyor…
                                         </li>
                                     ) : matchMode && !matching && displayedDemands.length === 0 ? (
@@ -1100,7 +1100,7 @@ export default function CityDemandsPage() {
                                                 <Sparkle size={20} />
                                             </div>
                                             <p className="text-[15px] font-semibold text-gray-900">Portföyünüzle eşleşen bir talep bulunamadı</p>
-                                            <p className="text-[13px] text-gray-500 mt-1">{inPlaceKi} {matchScanned} aktif talepten hiçbiri portföyünüzdeki ilanlarla yeterince uyuşmuyor</p>
+                                            <p className="text-body text-gray-500 mt-1">{inPlaceKi} {matchScanned} aktif talepten hiçbiri portföyünüzdeki ilanlarla yeterince uyuşmuyor</p>
                                         </li>
                                     ) : displayedDemands.map((d, i) => (
                                         <Fragment key={d.id}>
@@ -1114,8 +1114,8 @@ export default function CityDemandsPage() {
                                 {nationalLatest.length > 0 && demands.length === 0 && !demandsLoading && (
                                     <section className="mt-6" aria-labelledby="national-latest">
                                         <div className="flex items-center justify-between mb-3">
-                                            <h2 id="national-latest" className="text-[14px] font-semibold text-gray-900">Türkiye genelindeki son talepler</h2>
-                                            <Link to="/market" className="text-[12px] font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center gap-1">
+                                            <h2 id="national-latest" className="text-emph font-semibold text-gray-900">Türkiye genelindeki son talepler</h2>
+                                            <Link to="/market" className="text-meta font-semibold text-gray-600 hover:text-gray-900 inline-flex items-center gap-1">
                                                 Tüm Talepler <ChevronRight size={14} />
                                             </Link>
                                         </div>
@@ -1161,8 +1161,8 @@ export default function CityDemandsPage() {
                                         <MapIcon size={18} aria-hidden="true" />
                                     </span>
                                     <span className="flex-1 min-w-0">
-                                        <span className="block text-[14px] font-semibold text-gray-900 leading-tight">Haritada görüntüle</span>
-                                        <span className="block text-[11.5px] text-gray-600 truncate mt-0.5">{il ? `${il} taleplerini` : "Tüm talepleri"} haritada görün</span>
+                                        <span className="block text-emph font-semibold text-gray-900 leading-tight">Haritada görüntüle</span>
+                                        <span className="block text-meta text-gray-600 truncate mt-0.5">{il ? `${il} taleplerini` : "Tüm talepleri"} haritada görün</span>
                                     </span>
                                     <ChevronRight size={16} className="text-gray-500 group-hover:text-gray-800 shrink-0" aria-hidden="true" />
                                 </Link>
@@ -1181,7 +1181,7 @@ export default function CityDemandsPage() {
                                             <dl className={`grid divide-x divide-gray-100 ${["grid-cols-1", "grid-cols-2", "grid-cols-3"][boxes.length - 1]}`}>
                                                 {boxes.map(({ id, label, value }) => (
                                                     <div key={id} className="px-1 py-3 flex flex-col-reverse items-center justify-center text-center gap-1">
-                                                        <dt className="text-[11px] leading-tight text-gray-500">{label}</dt>
+                                                        <dt className="text-label leading-tight text-gray-500">{label}</dt>
                                                         <dd className="text-[18px] font-semibold text-gray-900 tabular-nums leading-none">{value ?? "…"}</dd>
                                                     </div>
                                                 ))}
@@ -1189,12 +1189,12 @@ export default function CityDemandsPage() {
                                         )
                                     })()}
                                     {cityStats && (
-                                        <p className={`flex items-center justify-center gap-1.5 px-3 py-2.5 text-[12px] text-gray-600 ${cityStats.active > 0 || cityStats.today_added > 0 || cityStats.offers > 0 ? "border-t border-gray-100" : ""}`}>
+                                        <p className={`flex items-center justify-center gap-1.5 px-3 py-2.5 text-meta text-gray-600 ${cityStats.active > 0 || cityStats.today_added > 0 || cityStats.offers > 0 ? "border-t border-gray-100" : ""}`}>
                                             <Clock size={13} className="text-gray-400" aria-hidden="true" />
                                             {cityStats.last_demand_at ? <>Son talep: <span className="font-medium text-gray-800">{timeAgo(cityStats.last_demand_at)}</span></> : `${inPlace} henüz aktif talep yok`}
                                         </p>
                                     )}
-                                    <Link to="/harita" className="flex items-center justify-center gap-1.5 min-h-[36px] border-t border-gray-100 text-[12px] font-medium text-gray-600 hover:text-purple-700 hover:bg-gray-50">
+                                    <Link to="/harita" className="flex items-center justify-center gap-1.5 min-h-[36px] border-t border-gray-100 text-meta font-medium text-gray-600 hover:text-purple-700 hover:bg-gray-50">
                                         <MapIcon size={13} aria-hidden="true" /> Diğer şehirler
                                     </Link>
                                 </section>
@@ -1216,19 +1216,19 @@ export default function CityDemandsPage() {
                                             : matchSummary.count > 0 ? <>Portföyünüzle eşleşen <span className="text-orange-700 tabular-nums">{matchSummary.count}</span> talep</>
                                             : "Şu an portföyünüzle eşleşen talep yok"}
                                     </h2>
-                                    <p className="relative text-[12.5px] text-stone-700 leading-relaxed mt-1">
+                                    <p className="relative text-body text-stone-700 leading-relaxed mt-1">
                                         {matchSummary?.count > 0
                                             ? `${inPlaceKi} aktif talepler, portföyünüzdeki ilanlarla en az %${PORTFOLIO_MATCH_THRESHOLD} uyuşuyor.`
                                             : "Portföyünüze ilan ekledikçe eşleşen talepler burada ve bildirimlerinizde görünür."}
                                     </p>
                                     {matchSummary?.count > 0 ? (
                                         <button type="button" onClick={() => { if (!matchMode) toggleMatchMode(); window.scrollTo({ top: 0, behavior: "smooth" }) }}
-                                                className="relative mt-4 w-full flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-semibold transition-colors shadow-sm">
+                                                className="relative mt-4 w-full flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 text-white text-body font-semibold transition-colors shadow-sm">
                                             Eşleşenleri göster <ChevronRight size={15} />
                                         </button>
                                     ) : (
                                         <Link to="/portfolio"
-                                              className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-[13px] font-semibold transition-colors shadow-sm">
+                                              className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold transition-colors shadow-sm">
                                             Portföyümü yönet <ChevronRight size={15} />
                                         </Link>
                                     )}
@@ -1241,16 +1241,16 @@ export default function CityDemandsPage() {
                                         <Store size={20} aria-hidden="true" />
                                     </span>
                                     <h2 id="city-seller-cta" className="relative text-[16px] font-semibold mt-3">{il ? "Bu ilde satıcı mısınız?" : "Satıcı mısınız?"}</h2>
-                                    <p className="relative text-[12.5px] text-stone-700 leading-relaxed mt-1">
+                                    <p className="relative text-body text-stone-700 leading-relaxed mt-1">
                                         Galeri, emlak ofisi ya da bireysel satıcı olarak {il ? "bu ildeki " : "size uygun "}taleplere teklif verin.
                                     </p>
-                                    <ul className="relative mt-3 space-y-1.5 text-[12px] text-stone-700">
+                                    <ul className="relative mt-3 space-y-1.5 text-meta text-stone-700">
                                         {["Eşleşen talepler size bildirim olarak gelir", "Alıcıya doğrudan teklif gönderirsiniz", "Bireysel satıcılar da sınırlı sayıda ilan girebilir"].map(t => (
                                             <li key={t} className="flex items-start gap-1.5"><CheckCircle2 size={14} className="shrink-0 mt-px text-orange-600" aria-hidden="true" />{t}</li>
                                         ))}
                                     </ul>
                                     <Link to={canSell ? "/portfolio" : user ? "/dashboard" : "/register"}
-                                          className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-[13px] font-semibold transition-colors shadow-sm">
+                                          className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold transition-colors shadow-sm">
                                         {canSell ? "Portföyümü yönet" : user ? "Panelime git" : "Ücretsiz satıcı ol"} <ChevronRight size={15} />
                                     </Link>
                                 </section>
@@ -1303,7 +1303,7 @@ function Pagination({ page, totalPages, totalCount, onChange }) {
             aria-label="Sayfalama"
             className="flex items-center justify-between gap-3 mt-4 pt-4 border-t border-gray-200 flex-wrap"
         >
-            <p className="text-[12px] text-gray-500">
+            <p className="text-meta text-gray-500">
                 Toplam {totalCount.toLocaleString("tr-TR")} talep — sayfa {page}/{totalPages}
             </p>
             <ul className="flex items-center gap-1">
@@ -1329,7 +1329,7 @@ function Pagination({ page, totalPages, totalCount, onChange }) {
                                 type="button"
                                 onClick={() => onChange(p)}
                                 aria-current={p === page ? "page" : undefined}
-                                className={`w-9 h-9 flex items-center justify-center rounded-md text-[13px] font-semibold tabular-nums transition-colors ${
+                                className={`w-9 h-9 flex items-center justify-center rounded-md text-body font-semibold tabular-nums transition-colors ${
                                     p === page
                                         ? "bg-purple-700 text-white"
                                         : "border border-gray-300 bg-white text-gray-700 hover:border-gray-400"

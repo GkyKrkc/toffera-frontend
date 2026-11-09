@@ -51,7 +51,7 @@ function ProgressRing({ pct }) {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-[20px] font-semibold text-gray-900 leading-none tabular-nums">%{pct}</span>
-                <span className="text-[12px] text-gray-500 mt-1">tamamlandı</span>
+                <span className="text-meta text-gray-500 mt-1">tamamlandı</span>
             </div>
         </div>
     )
@@ -72,8 +72,8 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
                     <div className="p-4 flex items-center gap-4">
                         <ProgressRing pct={pct} />
                         <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-gray-900 tabular-nums">{done} / {checks.length} adım tamam</p>
-                            <p className="text-[12px] text-gray-500 leading-relaxed mt-0.5">
+                            <p className="text-body font-semibold text-gray-900 tabular-nums">{done} / {checks.length} adım tamam</p>
+                            <p className="text-meta text-gray-500 leading-relaxed mt-0.5">
                                 {pct === 100 ? "Talebiniz gönderilmeye hazır." : "Eksikleri tamamladıkça isabetli teklif şansınız artar."}
                             </p>
                         </div>
@@ -81,7 +81,7 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
                     {missing.length > 0 && (
                         <ul className="px-4 pb-4 space-y-2" aria-label="Eksik kalanlar">
                             {missing.map((item, i) => (
-                                <li key={i} className="flex items-center gap-2.5 text-[12px] text-gray-600">
+                                <li key={i} className="flex items-center gap-2.5 text-meta text-gray-600">
                                     <Circle size={14} className="text-gray-300 flex-shrink-0" aria-hidden="true" />
                                     <span className="min-w-0">{item.warn}</span>
                                 </li>
@@ -89,7 +89,7 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
                         </ul>
                     )}
                     {missing.length === 0 && (
-                        <p className="px-4 pb-4 flex items-center gap-2 text-[12px] font-medium text-purple-700">
+                        <p className="px-4 pb-4 flex items-center gap-2 text-meta font-medium text-purple-700">
                             <CheckCircle2 size={14} aria-hidden="true" /> Tüm zorunlu bilgiler girildi
                         </p>
                     )}
@@ -99,8 +99,8 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
             {/* 2. Dinamik Canlı Kart */}
             <section className="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div className="px-4 pt-4 pb-3 border-b border-gray-100">
-                    <h2 className="text-[14px] font-semibold text-gray-900">{summaryTitle}</h2>
-                    <p className="text-[11px] text-gray-500 mt-0.5 flex items-center gap-1.5">
+                    <h2 className="text-emph font-semibold text-gray-900">{summaryTitle}</h2>
+                    <p className="text-label text-gray-500 mt-0.5 flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-purple-600 inline-block animate-pulse" aria-hidden="true" />
                         Canlı ön izleme
                     </p>
@@ -114,13 +114,13 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
             {tips.length > 0 && (
                 <section className="bg-gray-200 rounded-lg overflow-hidden">
                     <div className="p-4 space-y-2.5">
-                        <h2 className="text-[13px] font-semibold text-gray-900 flex items-center gap-2">
+                        <h2 className="text-body font-semibold text-gray-900 flex items-center gap-2">
                             <Lightbulb size={15} className="text-gray-600" aria-hidden="true" /> Eşleşme İpuçları
                         </h2>
                         {tips.map((tip, i) => (
                             <div key={i} className="flex items-start gap-2.5">
                                 <span className="flex-shrink-0 mt-0.5 text-gray-600" aria-hidden="true">{tip.icon}</span>
-                                <p className="text-[12px] text-gray-700 leading-relaxed">{tip.text}</p>
+                                <p className="text-meta text-gray-700 leading-relaxed">{tip.text}</p>
                             </div>
                         ))}
                     </div>

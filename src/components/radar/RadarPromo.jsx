@@ -14,8 +14,8 @@ export default function RadarPromo() {
                     <Radar size={20} aria-hidden="true" />
                 </span>
                 <span className="flex-1 min-w-0">
-                    <span className="block text-[14px] font-semibold text-gray-900">Radar</span>
-                    <span className="block text-[12px] text-gray-600 leading-snug">İlgilendiğiniz şehir ve kategoride yeni talep açılınca haber alın.</span>
+                    <span className="block text-emph font-semibold text-gray-900">Radar</span>
+                    <span className="block text-meta text-gray-600 leading-snug">İlgilendiğiniz şehir ve kategoride yeni talep açılınca haber alın.</span>
                 </span>
                 <ChevronRight size={16} className="text-gray-400 group-hover:text-purple-700 shrink-0" aria-hidden="true" />
             </span>

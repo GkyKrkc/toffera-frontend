@@ -539,7 +539,7 @@ export default function Header({
                           aria-label={`Hesap menüsü — ${roleInfo.label}`}
                           className={`flex items-center gap-2 border border-white/20 py-1.5 px-3 rounded-full transition-all ${isAccountOpen ? "bg-white/20" : "bg-white/10 hover:bg-white/20"}`}
                       >
-                        <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-[11px] uppercase shadow-sm">
+                        <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-label uppercase shadow-sm">
                           {avatarInitials || <User size={13} />}
                         </div>
                         <span className="text-sm font-semibold hidden lg:block whitespace-nowrap">

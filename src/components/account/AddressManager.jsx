@@ -82,13 +82,13 @@ function AddressForm({ initial, onSave, onCancel }) {
 
             {/* Başlık seçimi */}
             <div>
-                <label className="text-[12px] font-medium text-gray-700 block mb-2">
+                <label className="text-meta font-medium text-gray-700 block mb-2">
                     Adres Başlığı <span className="text-red-500">*</span>
                 </label>
                 <div className="flex flex-wrap gap-2 mb-2.5">
                     {ADDRESS_TITLE_PRESETS.map(t => (
                         <button key={t} type="button" onClick={() => setTitle(t)}
-                                className={`px-3 py-1.5 rounded text-[11px] font-bold border transition-all ${
+                                className={`px-3 py-1.5 rounded text-label font-bold border transition-all ${
                                     title === t
                                         ? "bg-purple-600 text-white border-purple-600"
                                         : "bg-white text-gray-600 border-gray-200 hover:border-purple-300"
@@ -113,7 +113,7 @@ function AddressForm({ initial, onSave, onCancel }) {
 
             {/* Açık adres */}
             <div>
-                <label className="text-[12px] font-medium text-gray-700 block mb-2">
+                <label className="text-meta font-medium text-gray-700 block mb-2">
                     Açık Adres <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
                 </label>
                 <textarea
@@ -181,23 +181,23 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinBu
                         <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="font-bold text-gray-800 text-sm">{address.title}</h4>
                             {address.is_default && (
-                                <span className="text-[11px] font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
+                                <span className="text-label font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
                   Varsayılan
                 </span>
                             )}
                             {showPinButton && hasPin && (
-                                <span className="text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <span className="text-label font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                                     <Navigation size={9} /> Haritada işaretli
                                 </span>
                             )}
                         </div>
                         <p className="text-xs text-gray-500 font-medium mt-1 leading-relaxed">{formatted}</p>
                         {address.full_address && (
-                            <p className="text-[12px] text-gray-500 font-medium mt-1 leading-relaxed">{address.full_address}</p>
+                            <p className="text-meta text-gray-500 font-medium mt-1 leading-relaxed">{address.full_address}</p>
                         )}
                         {showPinButton && (
                             <button onClick={() => onPin(address)}
-                                    className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-purple-600 hover:text-purple-800">
+                                    className="mt-2 flex items-center gap-1.5 text-meta font-semibold text-purple-600 hover:text-purple-800">
                                 <MapPin size={11} /> {hasPin ? "Konumu Güncelle" : "Haritada İşaretle"}
                             </button>
                         )}
@@ -312,7 +312,7 @@ export default function AddressManager() {
                 </div>
                 {!showForm && addresses.length < 5 && (
                     <button onClick={() => { setEditing(null); setShowForm(true) }}
-                            className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded font-bold text-[11px] transition-all">
+                            className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded font-bold text-label transition-all">
                         <Plus size={13} /> Adres Ekle
                     </button>
                 )}

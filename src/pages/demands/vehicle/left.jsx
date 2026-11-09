@@ -53,7 +53,7 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                                         ? <BrandLogo name={name} className="w-9 h-9" />
                                         : <CarFallbackIcon size={22} className="text-gray-400" />}
                                 </div>
-                                <span className="text-[11px] font-semibold text-gray-600 text-center leading-tight">{name}</span>
+                                <span className="text-label font-semibold text-gray-600 text-center leading-tight">{name}</span>
                             </div>
                         )
                     })}
@@ -69,23 +69,23 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                 <div className="p-4 space-y-3">
                     <div className="p-3 bg-purple-50/50 rounded border border-purple-100">
                         <div className="flex justify-between items-center mb-1">
-                            <span className="text-[12px] font-semibold text-gray-600">Fatura Değeri</span>
+                            <span className="text-meta font-semibold text-gray-600">Fatura Değeri</span>
                             <span className="text-xs font-bold text-purple-950">BDDK Azami Limit</span>
                         </div>
-                        <p className="text-[11px] text-gray-600 leading-relaxed">
+                        <p className="text-label text-gray-600 leading-relaxed">
                             Taşıt kredisinde kullanabileceğiniz azami oran ve vade, aracın fatura / kasko değerine göre kademeli olarak belirlenir.
                         </p>
                     </div>
                     <div className="space-y-2">
-                        <div className="flex justify-between text-[11px] border-b border-gray-100 pb-1">
+                        <div className="flex justify-between text-label border-b border-gray-100 pb-1">
                             <span className="text-gray-500 font-semibold">Alt Segment Araçlar</span>
                             <span className="font-bold text-gray-800">%70'e kadar kredi</span>
                         </div>
-                        <div className="flex justify-between text-[11px] border-b border-gray-100 pb-1">
+                        <div className="flex justify-between text-label border-b border-gray-100 pb-1">
                             <span className="text-gray-500 font-semibold">Orta Segment Araçlar</span>
                             <span className="font-bold text-gray-800">%50'ye kadar kredi</span>
                         </div>
-                        <div className="flex justify-between text-[11px]">
+                        <div className="flex justify-between text-label">
                             <span className="text-gray-500 font-semibold">Üst Segment Araçlar</span>
                             <span className="font-bold text-gray-800">%20-30 · kısa vade</span>
                         </div>
@@ -104,14 +104,14 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                         <div className="w-8 h-8 rounded bg-green-50 flex items-center justify-center text-green-600 text-xs font-bold flex-shrink-0">1.</div>
                         <div>
                             <p className="text-xs font-bold text-gray-800">{condition === "sifir" ? "Sıfır Araç Teslim Süreleri" : "2. El Talep Yoğunluğu"}</p>
-                            <p className="text-[12px] text-gray-500 font-semibold">{condition === "sifir" ? "Stoktan teslim modellerde bekleme süresi kısaldı." : "Düşük km ve boyasız araç talepleri hızla eşleşiyor."}</p>
+                            <p className="text-meta text-gray-500 font-semibold">{condition === "sifir" ? "Stoktan teslim modellerde bekleme süresi kısaldı." : "Düşük km ve boyasız araç talepleri hızla eşleşiyor."}</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
                         <div className="w-8 h-8 rounded bg-purple-50 flex items-center justify-center text-purple-600 text-xs font-bold flex-shrink-0">2.</div>
                         <div>
                             <p className="text-xs font-bold text-gray-800">Hibrit & Elektrikli Trendi</p>
-                            <p className="text-[12px] text-gray-500 font-semibold">Hibrit ve elektrikli araç talepleri pazarda payını artırıyor.</p>
+                            <p className="text-meta text-gray-500 font-semibold">Hibrit ve elektrikli araç talepleri pazarda payını artırıyor.</p>
                         </div>
                     </div>
                 </div>
@@ -123,7 +123,7 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                     <HelpCircle size={15} className="text-amber-400" />
                     <h2 className="text-xs font-semibold">TeklifMeydanı Nasıl Çalışır?</h2>
                 </div>
-                <div className="p-4 space-y-3 text-[11px] text-gray-300">
+                <div className="p-4 space-y-3 text-label text-gray-300">
                     <div className="space-y-1">
                         <p className="font-bold text-white">1. Kriterleri Netleştirin</p>
                         <p className="leading-relaxed">Marka, model, bütçe ve kabul etmeyeceğiniz durumları forma girin.</p>

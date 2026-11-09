@@ -97,12 +97,12 @@ export default function AccountStatusPage() {
                             <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
                                 <ShieldAlert className="w-5 h-5 text-purple-600" /> Hesap Onay Durumu
                             </h1>
-                            <p className="text-gray-500 text-[11px] sm:text-xs font-medium mt-1">
+                            <p className="text-gray-500 text-label sm:text-xs font-medium mt-1">
                                 {user?.company_name || user?.account_type_group?.name}
                             </p>
                         </div>
                         <button onClick={logout}
-                                className="flex-shrink-0 flex items-center gap-1 text-[12px] font-semibold text-gray-500 hover:text-gray-600">
+                                className="flex-shrink-0 flex items-center gap-1 text-meta font-semibold text-gray-500 hover:text-gray-600">
                             <LogOut size={12} /> Çıkış
                         </button>
                     </div>
@@ -138,7 +138,7 @@ export default function AccountStatusPage() {
                                         </p>
                                     </div>
                                     <button onClick={async () => { await refreshUser() }}
-                                            className="flex items-center gap-1.5 text-[12px] font-semibold text-purple-700 hover:text-purple-900">
+                                            className="flex items-center gap-1.5 text-meta font-semibold text-purple-700 hover:text-purple-900">
                                         <RefreshCw size={12} /> Durumu Yenile
                                     </button>
                                 </div>
@@ -154,11 +154,11 @@ export default function AccountStatusPage() {
                                     <div className="flex flex-col gap-3">
                                         <div className="flex items-start gap-2 px-3 py-2.5 bg-blue-50 border border-blue-200 rounded mb-1">
                                             <ShieldAlert size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
-                                            <p className="text-[11px] text-blue-800 font-medium leading-relaxed">
+                                            <p className="text-label text-blue-800 font-medium leading-relaxed">
                                                 Ticari hesabınız için kayıt sırasında yüklenmesi gereken belgeler tamamlanmamış. Onay sürecinin başlaması için aşağıdakileri yükleyin.
                                             </p>
                                         </div>
-                                        <p className="text-[12px] text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
+                                        <p className="text-meta text-gray-500 font-medium mb-1">PDF, JPG veya PNG · Maks. 5MB</p>
                                         {requiredDocuments.map(doc => {
                                             const uploaded = files[doc.key]
                                             return (
@@ -172,7 +172,7 @@ export default function AccountStatusPage() {
                                                         <p className="text-xs font-bold text-gray-800">
                                                             {doc.label} {doc.required !== false && <span className="text-red-500">*</span>}
                                                         </p>
-                                                        <p className={`text-[12px] font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
+                                                        <p className={`text-meta font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
                                                             {uploaded ? uploaded.name : "Belge yükleyin"}
                                                         </p>
                                                     </div>
@@ -182,7 +182,7 @@ export default function AccountStatusPage() {
                                                         </button>
                                                     ) : (
                                                         <button onClick={() => fileRefs.current[doc.key]?.click()}
-                                                                className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-[12px] font-semibold">
+                                                                className="flex items-center gap-1 px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded text-meta font-semibold">
                                                             <Upload size={12} /> Seç
                                                         </button>
                                                     )}
@@ -192,7 +192,7 @@ export default function AccountStatusPage() {
                                                 </div>
                                             )
                                         })}
-                                        <p className="text-[12px] text-gray-500 font-medium">* işaretli belgeler zorunludur.</p>
+                                        <p className="text-meta text-gray-500 font-medium">* işaretli belgeler zorunludur.</p>
                                         <button onClick={uploadDocuments} disabled={loading}
                                                 className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-semibold transition-all mt-1">
                                             {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder

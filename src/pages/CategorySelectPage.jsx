@@ -152,8 +152,8 @@ function TipsModal({ tips, onClose }) {
                 </div>
                 <ol className="p-5 space-y-3">
                     {tips.map((t, i) => (
-                        <li key={i} className="flex gap-3 text-[13px] text-gray-700 leading-relaxed">
-                            <span className="w-6 h-6 rounded-full bg-purple-50 text-purple-700 text-[12px] font-semibold flex items-center justify-center shrink-0">{i + 1}</span>
+                        <li key={i} className="flex gap-3 text-body text-gray-700 leading-relaxed">
+                            <span className="w-6 h-6 rounded-full bg-purple-50 text-purple-700 text-meta font-semibold flex items-center justify-center shrink-0">{i + 1}</span>
                             {t}
                         </li>
                     ))}
@@ -171,8 +171,8 @@ function Stepper({ steps }) {
             {steps.map((s, i) => (
                 <li key={s} className="flex items-center gap-2 min-w-0">
                     <span className={`flex items-center gap-1.5 min-w-0 ${i === 0 ? "text-gray-900" : "text-gray-400"}`} aria-current={i === 0 ? "step" : undefined}>
-                        <span className={`w-5 h-5 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0 ${i === 0 ? "bg-purple-700 text-white" : "bg-gray-100 text-gray-500"}`}>{i + 1}</span>
-                        <span className={`text-[12px] font-medium truncate ${i === 0 ? "" : "hidden xl:inline"}`}>{s}</span>
+                        <span className={`w-5 h-5 rounded-full text-label font-semibold flex items-center justify-center shrink-0 ${i === 0 ? "bg-purple-700 text-white" : "bg-gray-100 text-gray-500"}`}>{i + 1}</span>
+                        <span className={`text-meta font-medium truncate ${i === 0 ? "" : "hidden xl:inline"}`}>{s}</span>
                     </span>
                     {i < steps.length - 1 && <span className="w-4 xl:w-6 h-px bg-gray-200 shrink-0" aria-hidden="true" />}
                 </li>
@@ -185,11 +185,11 @@ function Stepper({ steps }) {
 function StepColumn({ title, options, value, onPick, mobile = false }) {
     return (
         <div className={mobile ? "" : "md:w-[220px] md:shrink-0"}>
-            {!mobile && <p className="px-4 h-10 flex items-center text-[11px] font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
+            {!mobile && <p className="px-4 h-10 flex items-center text-label font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
             {options == null ? (
                 <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded bg-gray-100 animate-pulse" />)}</div>
             ) : options.length === 0 ? (
-                <p className="px-4 py-3 text-[12px] text-gray-500">Seçenek bulunamadı — formda girebilirsiniz.</p>
+                <p className="px-4 py-3 text-meta text-gray-500">Seçenek bulunamadı — formda girebilirsiniz.</p>
             ) : (
                 <ul className={`${mobile ? "" : "md:max-h-[340px] md:overflow-y-auto"} py-1`}>
                     {options.map(o => {
@@ -198,7 +198,7 @@ function StepColumn({ title, options, value, onPick, mobile = false }) {
                         return (
                             <li key={o.value}>
                                 <button type="button" onClick={() => onPick(o.value)} aria-pressed={on}
-                                        className={`w-full ${mobile ? "min-h-[48px] text-[14px]" : "min-h-[38px] text-[13px]"} flex items-center gap-2 pl-3.5 pr-3 text-left border-l-[3px] transition-colors ${
+                                        className={`w-full ${mobile ? "min-h-[48px] text-emph" : "min-h-[38px] text-body"} flex items-center gap-2 pl-3.5 pr-3 text-left border-l-[3px] transition-colors ${
                                             on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : `border-l-transparent hover:bg-gray-50 ${extra ? "text-gray-500 italic" : "text-gray-700"}`}`}>
                                     <span className="flex-1 min-w-0 truncate">{o.label}</span>
                                     {on ? <Check size={14} className="text-purple-700" strokeWidth={2.5} /> : mobile && <ChevronRight size={15} className="text-gray-300" />}
@@ -298,18 +298,18 @@ export default function CategorySelectPage({ mode = "demand" }) {
                 <section className="mb-4 bg-white rounded-lg shadow-sm px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" aria-labelledby="cs-title">
                     <div className="min-w-0 flex-1">
                         <h1 id="cs-title" className="text-[17px] font-semibold text-gray-900 leading-tight">{copy.title}</h1>
-                        <p className="text-[12.5px] text-gray-500 mt-0.5 truncate">{copy.lead}</p>
+                        <p className="text-body text-gray-500 mt-0.5 truncate">{copy.lead}</p>
                     </div>
                     <Stepper steps={STEPS[mode]} />
                     <button type="button" onClick={() => setTipsOpen(true)}
-                            className="shrink-0 hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-gray-200 hover:border-gray-300 text-[12.5px] font-medium text-gray-700">
+                            className="shrink-0 hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-gray-200 hover:border-gray-300 text-body font-medium text-gray-700">
                         <Lightbulb size={14} className="text-amber-500" /> Püf noktaları
                     </button>
                 </section>
                 {mode === "portfolio" && (!user || !canSell) && (
                     <div className="mb-4 flex items-start gap-3 bg-white border border-gray-200 border-l-4 border-l-amber-400 rounded-lg p-4 shadow-sm" role="status">
                         <Info size={16} className="text-amber-500 shrink-0 mt-0.5" />
-                        <p className="text-[13px] text-gray-700 leading-relaxed">
+                        <p className="text-body text-gray-700 leading-relaxed">
                             {!user
                                 ? <>İlan vermek için <strong className="text-gray-900">satıcı hesabıyla giriş yapmanız</strong> gerekir. Kategoriyi seçtikten sonra giriş ekranına yönlendirilirsiniz.</>
                                 : <>Hesabınız şu an alıcı hesabı. İlan verebilmek için satıcı (galeri, emlak ofisi ya da bireysel satıcı) başvurusu gerekir — <Link to="/dashboard" className="font-semibold text-purple-700 hover:underline">panelinizden</Link> başvurabilirsiniz.</>}
@@ -321,11 +321,11 @@ export default function CategorySelectPage({ mode = "demand" }) {
                     <section className="lg:col-span-8 xl:col-span-9 bg-white rounded-xl shadow-sm border border-gray-200/70 min-w-0">
                         {/* 1) Arama */}
                         <div className="p-5 sm:p-6 border-b border-gray-100">
-                            <label htmlFor="cat-search" className="block text-[13px] font-semibold text-gray-900 mb-2">Kategori ara</label>
+                            <label htmlFor="cat-search" className="block text-body font-semibold text-gray-900 mb-2">Kategori ara</label>
                             <div className="relative">
                                 <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                                 <input id="cat-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={copy.searchPh} autoComplete="off"
-                                       className="w-full h-12 pl-10 pr-3 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-4 focus:ring-purple-100 rounded-lg text-[14px] text-gray-900 placeholder:text-gray-400 outline-none transition-all" />
+                                       className="w-full h-12 pl-10 pr-3 bg-gray-50 border border-gray-200 hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-4 focus:ring-purple-100 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none transition-all" />
                             </div>
                             {q.trim().length >= 2 ? (
                                 results.length ? (
@@ -337,33 +337,33 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                     <span className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0">
                                                         <CategoryIcon slug={r.node.slug} icon={r.node.icon} size={15} />
                                                     </span>
-                                                    <span className="flex-1 min-w-0 text-[13px] text-gray-500 truncate">
+                                                    <span className="flex-1 min-w-0 text-body text-gray-500 truncate">
                                                         {r.path.slice(0, -1).map(n => n.name).join(" › ")}{r.path.length > 1 && " › "}<span className="font-semibold text-gray-900">{r.node.name}</span>
                                                     </span>
-                                                    <span className="text-[12px] font-medium text-purple-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">Seç</span>
+                                                    <span className="text-meta font-medium text-purple-700 opacity-0 group-hover:opacity-100 transition-opacity hidden sm:inline">Seç</span>
                                                     <ArrowRight size={15} className="text-gray-300 group-hover:text-purple-700 shrink-0" />
                                                 </button>
                                             </li>
                                         ))}
                                     </ul>
                                 ) : (
-                                    <p className="mt-2 text-[12.5px] text-gray-500">"{q.trim()}" için uygun kategori bulunamadı. Aşağıdan listeden seçebilirsiniz.</p>
+                                    <p className="mt-2 text-body text-gray-500">"{q.trim()}" için uygun kategori bulunamadı. Aşağıdan listeden seçebilirsiniz.</p>
                                 )
                             ) : (
-                                <p className="mt-2 text-[12px] text-gray-500">{copy.example}</p>
+                                <p className="mt-2 text-meta text-gray-500">{copy.example}</p>
                             )}
                         </div>
 
                         {/* 2) Listeden seç */}
                         <div className="p-5 sm:p-6">
-                            <p className="text-[13px] font-semibold text-gray-900 mb-3">veya listeden seçin</p>
+                            <p className="text-body font-semibold text-gray-900 mb-3">veya listeden seçin</p>
 
                             {shownTree === null ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" aria-hidden="true">
                                     {[0, 1].map(i => <div key={i} className="h-[76px] rounded-lg bg-gray-100 animate-pulse" />)}
                                 </div>
                             ) : failed || !shownTree.length ? (
-                                <p className="text-[13px] text-gray-500">Kategoriler şu an yüklenemedi, lütfen sayfayı yenileyin.</p>
+                                <p className="text-body text-gray-500">Kategoriler şu an yüklenemedi, lütfen sayfayı yenileyin.</p>
                             ) : (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                                     {shownTree.map(root => {
@@ -378,7 +378,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                 </span>
                                                 <span className="flex-1 min-w-0">
                                                     <span className="block text-[15px] font-semibold text-gray-900 leading-tight">{root.name}</span>
-                                                    <span className="block text-[12px] text-gray-500 mt-0.5">
+                                                    <span className="block text-meta text-gray-500 mt-0.5">
                                                         {subs ? `${leafCount(root)} kategori` : "Tek kategori"}{countOf(root) ? ` · ${countOf(root)} aktif talep` : ""}
                                                     </span>
                                                 </span>
@@ -392,7 +392,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                             {/* Alt kategoriler — tek çerçevede bölmeli sütunlar */}
                             {!isMobile && columns.length > 0 && (
                                 <div className="mt-5">
-                                    <nav aria-label="Seçim yolu" className="flex flex-wrap items-center gap-1 text-[12.5px] mb-2.5">
+                                    <nav aria-label="Seçim yolu" className="flex flex-wrap items-center gap-1 text-body mb-2.5">
                                         <button type="button" onClick={() => setPath([])} className="inline-flex items-center gap-1 text-gray-500 hover:text-purple-700">
                                             <Home size={13} /> Tüm kategoriler
                                         </button>
@@ -408,19 +408,19 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                         <div className="flex flex-col md:flex-row md:min-w-full divide-y md:divide-y-0 md:divide-x divide-gray-200">
                                             {columns.map((node, level) => (
                                                 <div key={node.id} className="md:w-[250px] md:shrink-0">
-                                                    <p className="px-4 h-10 flex items-center text-[11px] font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200">{node.name}</p>
+                                                    <p className="px-4 h-10 flex items-center text-label font-semibold tracking-[0.08em] uppercase text-gray-500 bg-gray-50 border-b border-gray-200">{node.name}</p>
                                                     <ul className="md:max-h-[340px] md:overflow-y-auto py-1">
                                                         {node.children.map(ch => {
                                                             const on = path[level + 1]?.id === ch.id
                                                             return (
                                                                 <li key={ch.id}>
                                                                     <button type="button" onClick={() => choose(level + 1, ch)} aria-pressed={on}
-                                                                            className={`w-full min-h-[42px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-[13px] border-l-[3px] transition-colors ${
+                                                                            className={`w-full min-h-[42px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-body border-l-[3px] transition-colors ${
                                                                                 on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700 hover:bg-gray-50"}`}>
                                                                         <CategoryIcon slug={ch.slug} icon={ch.icon} size={15} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                         <span className="flex-1 min-w-0 truncate">{ch.name}</span>
-                                                                        {avail && avail[ch.id]?.can_add === false && <span className="text-[10.5px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-normal">hak dolu</span>}
-                                                                        {countOf(ch) && <span className="text-[11px] text-gray-400 tabular-nums font-normal">{countOf(ch)}</span>}
+                                                                        {avail && avail[ch.id]?.can_add === false && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-normal">hak dolu</span>}
+                                                                        {countOf(ch) && <span className="text-label text-gray-400 tabular-nums font-normal">{countOf(ch)}</span>}
                                                                         {ch.children?.length > 0
                                                                             ? <ChevronRight size={14} className={on ? "text-purple-700" : "text-gray-300"} />
                                                                             : on && <Check size={14} className="text-purple-700" strokeWidth={2.5} />}
@@ -454,7 +454,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                     className="w-9 h-9 flex items-center justify-center rounded-md text-gray-600 hover:bg-white"><ArrowLeft size={17} /></button>
                                             <span className="flex-1 min-w-0">
                                                 <span className="block text-[13.5px] font-semibold text-gray-900 truncate">{title}</span>
-                                                <span className="block text-[11px] text-gray-500 truncate">{[...path.map(n => n.name), ...steps.labels].join(" › ")}</span>
+                                                <span className="block text-label text-gray-500 truncate">{[...path.map(n => n.name), ...steps.labels].join(" › ")}</span>
                                             </span>
                                         </div>
                                         {stepPanel ? (
@@ -467,11 +467,11 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                     return (
                                                         <li key={ch.id}>
                                                             <button type="button" onClick={() => choose(path.indexOf(catNode) + 1, ch)} aria-pressed={on}
-                                                                    className={`w-full min-h-[48px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-[14px] border-l-[3px] ${on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700"}`}>
+                                                                    className={`w-full min-h-[48px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-emph border-l-[3px] ${on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700"}`}>
                                                                 <CategoryIcon slug={ch.slug} icon={ch.icon} size={16} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                 <span className="flex-1 min-w-0 truncate">{ch.name}</span>
-                                                                {full && <span className="text-[10.5px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">hak dolu</span>}
-                                                                {countOf(ch) && <span className="text-[11px] text-gray-400 tabular-nums">{countOf(ch)}</span>}
+                                                                {full && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">hak dolu</span>}
+                                                                {countOf(ch) && <span className="text-label text-gray-400 tabular-nums">{countOf(ch)}</span>}
                                                                 {on ? <Check size={15} className="text-purple-700" /> : <ChevronRight size={15} className="text-gray-300" />}
                                                             </button>
                                                         </li>
@@ -480,7 +480,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                             </ul>
                                         ) : null}
                                         {isLeaf && !stepPanel && steps.hasSteps === false && (
-                                            <p className="px-4 py-3 text-[12.5px] text-gray-600">Kategori seçildi. Aşağıdan devam edin.</p>
+                                            <p className="px-4 py-3 text-body text-gray-600">Kategori seçildi. Aşağıdan devam edin.</p>
                                         )}
                                     </div>
                                 )
@@ -489,13 +489,13 @@ export default function CategorySelectPage({ mode = "demand" }) {
                         <div className={`${isLeaf ? "fixed lg:static inset-x-0 bottom-0 z-40 lg:z-auto shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:shadow-none" : ""} bg-white lg:bg-gray-50/70 border-t border-gray-200 lg:rounded-b-xl px-4 sm:px-6 py-3.5 flex items-center gap-3`}
                              style={isLeaf ? { paddingBottom: "max(0.875rem, env(safe-area-inset-bottom))" } : undefined}>
                             <div className="flex-1 min-w-0">
-                                <p className={`text-[11px] ${leafFull ? "text-amber-700 font-medium" : "text-gray-500"}`}>
+                                <p className={`text-label ${leafFull ? "text-amber-700 font-medium" : "text-gray-500"}`}>
                                     {!isLeaf ? "Henüz kategori seçilmedi"
                                         : leafFull ? (leafAvail.root_limit != null ? `${leafAvail.root_name} ilan hakkınız dolu` : "Bu kategoride ilan hakkınız dolu")
                                         : seller && avail && !steps.complete ? "Seçimleri tamamlayın"
                                         : "Seçiminiz"}
                                 </p>
-                                <p className={`text-[13px] truncate ${isLeaf ? "font-semibold text-gray-900" : "text-gray-400"}`}>
+                                <p className={`text-body truncate ${isLeaf ? "font-semibold text-gray-900" : "text-gray-400"}`}>
                                     {path.length ? [...path.map(n => n.name), ...steps.labels].join(" › ") : "Arayın ya da listeden seçin"}
                                 </p>
                             </div>
@@ -509,31 +509,31 @@ export default function CategorySelectPage({ mode = "demand" }) {
                     {/* Yan panel */}
                     <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
                         <div className="bg-white rounded-xl shadow-sm border border-gray-200/70 p-5">
-                            <h2 className="text-[13px] font-semibold text-gray-900 mb-3">{mode === "demand" ? "Neden Teklif Meydanı?" : "Satıcılar için"}</h2>
+                            <h2 className="text-body font-semibold text-gray-900 mb-3">{mode === "demand" ? "Neden Teklif Meydanı?" : "Satıcılar için"}</h2>
                             <ul className="space-y-3.5">
                                 {TRUST[mode].map(t => (
                                     <li key={t.title} className="flex gap-3">
                                         <span className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><t.icon size={15} /></span>
                                         <span>
-                                            <span className="block text-[13px] font-semibold text-gray-900">{t.title}</span>
-                                            <span className="block text-[12px] text-gray-500 leading-relaxed mt-0.5">{t.text}</span>
+                                            <span className="block text-body font-semibold text-gray-900">{t.title}</span>
+                                            <span className="block text-meta text-gray-500 leading-relaxed mt-0.5">{t.text}</span>
                                         </span>
                                     </li>
                                 ))}
                             </ul>
                         </div>
                         <div className="bg-white rounded-xl shadow-sm border border-gray-200/70 p-5">
-                            <h2 className="text-[13px] font-semibold text-gray-900 mb-3 flex items-center gap-2"><Lightbulb size={15} className="text-amber-500" /> Püf noktaları</h2>
+                            <h2 className="text-body font-semibold text-gray-900 mb-3 flex items-center gap-2"><Lightbulb size={15} className="text-amber-500" /> Püf noktaları</h2>
                             <ul className="space-y-2.5">
                                 {copy.tips.slice(0, 3).map((t, i) => (
-                                    <li key={i} className="flex gap-2.5 text-[12.5px] text-gray-600 leading-relaxed">
-                                        <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-semibold flex items-center justify-center shrink-0 mt-px">{i + 1}</span>{t}
+                                    <li key={i} className="flex gap-2.5 text-body text-gray-600 leading-relaxed">
+                                        <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-600 text-label font-semibold flex items-center justify-center shrink-0 mt-px">{i + 1}</span>{t}
                                     </li>
                                 ))}
                             </ul>
-                            <button type="button" onClick={() => setTipsOpen(true)} className="mt-3 text-[12.5px] font-semibold text-purple-700 hover:underline">Tümünü gör</button>
+                            <button type="button" onClick={() => setTipsOpen(true)} className="mt-3 text-body font-semibold text-purple-700 hover:underline">Tümünü gör</button>
                         </div>
-                        <p className="text-[12px] text-gray-500 px-1">
+                        <p className="text-meta text-gray-500 px-1">
                             {mode === "demand"
                                 ? <>Satıcı mısınız? <Link to="/ilan-ver" className="font-semibold text-purple-700 hover:underline">İlan verin</Link></>
                                 : isAgent ? null : <>Bir şey mi arıyorsunuz? <Link to="/talep-olustur" className="font-semibold text-purple-700 hover:underline">Ücretsiz talep oluşturun</Link></>}
