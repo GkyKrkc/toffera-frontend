@@ -24,6 +24,7 @@
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react"
 import api from "@/lib/axios"
+import { proxiedUrl } from "@/lib/geoUrl"
 import { isFieldVisible } from "@/components/category/DynamicCategoryFields"
 
 export const ANY = "__any__"   // alıcı: Farketmez
@@ -134,7 +135,7 @@ export function useSelectionSteps(schema, { seller = false } = {}) {
             })
             setApiOpts(o => ({ ...o, [p.id]: null }))
             const vk = p.level.source.value_key || "id", lk = p.level.source.label_key || "name"
-            api.get(p.level.source.url, { params })
+            api.get(proxiedUrl(p.level.source.url), { params })
                 .then(r => {
                     const list = Array.isArray(r.data) ? r.data : (r.data?.data || [])
                     setApiOpts(o => ({ ...o, [p.id]: list.map(x => (typeof x === "object" ? { value: String(x[vk] ?? x[lk]), label: String(x[lk] ?? x[vk]) } : toOpt(x))) }))

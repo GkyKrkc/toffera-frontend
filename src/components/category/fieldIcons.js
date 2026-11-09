@@ -45,6 +45,7 @@ import {
   Shield, FileText, Tag, Star, Phone, Mail, Clock, Package, Wrench, Layers, Building2, Sofa,
   Laptop, Tablet, Watch, Headphones, Shirt, Baby, Dumbbell, BookOpen, Gamepad2, Camera, Tv,
   Truck, PawPrint, Gem, ShoppingBag, Cpu,
+  Bike, Bus, CarFront, Hotel, Key, Palmtree, Store, Trees, Wallet,
 } from "lucide-react"
 
 // admin/src/components/categories/fieldIcons.js İLE BİREBİR AYNI — 24'ten
@@ -58,6 +59,10 @@ export const FIELD_ICONS = {
   laptop: Laptop, tablet: Tablet, watch: Watch, headphones: Headphones, shirt: Shirt, baby: Baby,
   dumbbell: Dumbbell, book: BookOpen, gamepad: Gamepad2, camera: Camera, tv: Tv, truck: Truck,
   "paw-print": PawPrint, gem: Gem, "shopping-bag": ShoppingBag, cpu: Cpu,
+  // 2026-11-09: mevcut kategorilerin kullandığı ikonlar — anasayfada 43 KB'lık
+  // dinamik ikon haritasının hiç indirilmemesi için sabit listede.
+  bike: Bike, bus: Bus, "car-front": CarFront, hotel: Hotel, key: Key, palmtree: Palmtree,
+  store: Store, trees: Trees, wallet: Wallet, "building-2": Building2,
 }
 
 // dynamicIconImports haritasının kendisi de EN İLK özel ikon talep

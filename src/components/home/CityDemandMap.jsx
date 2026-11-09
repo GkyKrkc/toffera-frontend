@@ -493,13 +493,25 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
     // veri/etiketler (bkz. dosya başı Revizyon notu), sadece artık tek
     // dizi haline getirildi ki statIndex ile birini seçebilelim.
     const circleStats = [
-        { key: 'active', value: formatCount(activeCount), dash: 85, color: 'indigo', label: 'Aktif İlan', desc: 'Türkiye genelinde' },
+        { key: 'active', value: formatCount(activeCount), dash: 85, color: 'indigo', label: 'Aktif Talep', desc: 'Türkiye genelinde' },
         { key: 'agents', value: formatCount(agentsCount), dash: 65, color: 'purple', label: 'Kayıtlı Uzman', desc: 'Onaylı galeri ve emlakçı' },
         { key: 'time', value: stats?.avg_offer_time ?? '—', dash: 90, color: 'green', label: 'Çözüm Süresi', desc: 'Ortalama yanıt' },
         { key: 'rate', value: stats?.success_rate ?? '—', dash: completionRate, color: 'orange', label: 'Tamamlanma Oranı', desc: 'Sonuçlanan talepler' },
         { key: 'completed', value: formatCount(completedCount), dash: 80, color: 'teal', label: 'Tamamlanan İşlem', desc: 'Başarıyla sonuçlanan' },
     ]
-    const activeStat = circleStats[statIndex]
+    // 2026-11-09 yayın öncesi: yeni sitede "Kayıtlı Uzman: 2" gibi küçük sayılar
+    // güven vermiyor — eşik altındaki ve boş ("—") istatistikler gösterilmez.
+    // Hiçbiri eşiği geçmezse sabit bir bilgi kutusu dönülür.
+    const MIN_SHOWN = { active: 10, agents: 10, completed: 10 }
+    const shownStats = stats ? circleStats.filter(s => {
+        if (s.key === 'active') return (stats.active_demands ?? 0) >= MIN_SHOWN.active
+        if (s.key === 'agents') return (stats.total_agents ?? 0) >= MIN_SHOWN.agents
+        if (s.key === 'completed') return (stats.completed_demands ?? 0) >= MIN_SHOWN.completed
+        if (s.key === 'rate' || s.key === 'time') return (stats.completed_demands ?? 0) >= MIN_SHOWN.completed && s.value !== '—'
+        return s.value && s.value !== '—'
+    }) : circleStats
+    const statList = shownStats.length ? shownStats : [{ key: 'free', value: '₺0', dash: 100, color: 'green', label: 'Talep Ücreti', desc: 'Talep oluşturmak ücretsiz' }]
+    const activeStat = statList[statIndex % statList.length]
     const activeStatColors = CIRCLE_STATS_COLORS[activeStat.color]
 
     // Hover pop-up — bkz. dosya başı Revizyon 17 notu. `hoverBox`, hover

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react"
 
-const BASE = "https://api.turkiyeapi.dev/v1"
+// 2026-11-09: kendi sunucumuzdaki önbellekli ara katman (GeoProxyController)
+const BASE = "/api/geo"
 
 // Cache — sayfa yenilenene kadar tekrar istek atmaz
 const cache = {}

@@ -16,7 +16,7 @@ import MobileDrawer from "@/components/layout/MobileDrawer"
 import useMediaQuery from "@/hooks/useMediaQuery"
 import CityDemandMap from "@/components/home/CityDemandMap"
 import CategoryAccordionSidebar from "@/components/home/CategoryAccordionSidebar"
-import BuyIntentMenu from "@/components/home/BuyIntentMenu"
+import BuyIntentMenu, { CreateDemandButton } from "@/components/home/BuyIntentMenu"
 import HomepageTour from "@/components/home/HomepageTour"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import DemandRow from "@/components/demand/DemandRow.jsx"
@@ -846,6 +846,9 @@ export default function HomePage() {
                                 // (kenarlıksız çerçeve dışında şeffaf), diğer satırlardan farklı.
                                 // 2026-09-29: yazılar okunur kontrasta çekildi (gray-300 zeminde
                                 // neredeyse görünmüyordu) + pazaryerine yönlendiren bir çıkış eklendi.
+                                // 2026-11-09 yayın öncesi: hiç filtre yokken "bu filtrelere uyan
+                                // talep yok" yanıltıcıydı (yayının ilk günlerinde site boş olacak).
+                                (selectedCategory || loc.selectedProvince) ? (
                                 <li className="border border-gray-200 rounded-md p-10 text-center">
                                     <p className="text-sm font-semibold text-gray-600">Bu filtrelere uyan talep bulunamadı</p>
                                     <p className="text-xs text-gray-500 mt-1">Farklı bir il/ilçe ya da kategori deneyin</p>
@@ -853,6 +856,13 @@ export default function HomePage() {
                                         Tüm Talepler <ArrowRight size={14} />
                                     </Link>
                                 </li>
+                                ) : (
+                                <li className="bg-white border border-gray-200 rounded-lg px-6 py-10 text-center">
+                                    <p className="text-[16px] font-semibold text-gray-900">İlk talebi siz oluşturun</p>
+                                    <p className="text-[13px] text-gray-600 mt-1.5 max-w-md mx-auto leading-relaxed">Aradığınız aracı ya da evi yazın; bölgenizdeki onaylı galeri, emlak ofisi ve satıcılar size teklif göndersin. Ücretsiz, bütçeniz gizli kalır.</p>
+                                    <div className="max-w-[300px] mx-auto mt-5 text-left"><CreateDemandButton /></div>
+                                </li>
+                                )
                             ) : demands.map((d, i) => (
                                 // 2026-08-21, Gökay: UX incelemesi — bu satır markup'ı
                                 // CityDemandsPage.jsx'te BİREBİR AYNI şekilde elle

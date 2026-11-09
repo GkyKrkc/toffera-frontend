@@ -33,6 +33,7 @@ import VehicleDamageMap from "./VehicleDamageMap.jsx"
 import EidsVerificationField from "@/components/portfolio/EidsVerificationField"
 import { normalizeOptions } from "./optionUtils.js"
 import { locative } from "@/lib/trSuffix"
+import { proxiedUrl } from "@/lib/geoUrl"
 
 // Geniş (tam satır) tipler — admin FormBuilderCanvas.jsx'teki AYNI liste,
 // width tanımlanmamışsa varsayılan genişliği belirler (bkz. defaultFieldWidth).
@@ -887,7 +888,7 @@ function CascadeField({ field, val, onChange, err }) {
 
             const token = (fetchTokenRef.current[index] = (fetchTokenRef.current[index] || 0) + 1)
             setApiLoading(prev => ({ ...prev, [index]: true }))
-            api.get(level.source.url, { params })
+            api.get(proxiedUrl(level.source.url), { params })
                 .then(res => {
                     if (fetchTokenRef.current[index] !== token) return // eskimiş yanıt — yok say
                     const valueKey = level.source.value_key || "id"
