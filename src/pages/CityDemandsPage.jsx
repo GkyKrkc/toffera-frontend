@@ -478,45 +478,46 @@ export default function CityDemandsPage() {
     const [matching, setMatching] = useState(false)
     const [matchData, setMatchData] = useState({}) // { [demandId]: { percent, title } }
 
-    const runMatch = (list) => {
-        if (list.length === 0) { setMatchData({}); return }
+    // 2026-10-17: tek istekle TÜM aktif talepler (listedeki filtrelerle) taranır —
+    // eskiden sadece açık sayfadaki 24 talep puanlanıyordu (backend
+    // DemandController::matchingForAgent, aynı PortfolioMatcher hesabı).
+    const [matchList, setMatchList] = useState([])
+    const [matchScanned, setMatchScanned] = useState(0)
+    const runMatch = () => {
         setMatching(true)
-        Promise.allSettled(
-            list.map(d => api.get(`/agent/demands/${d.id}/matching-portfolio`))
-        ).then(results => {
-            const next = {}
-            results.forEach((res, i) => {
-                if (res.status !== "fulfilled") return
-                const items = res.value.data?.data || []
-                if (items.length > 0) {
-                    next[list[i].id] = { percent: items[0].match_percent ?? 0, title: items[0].title }
-                }
+        api.get("/agent/demands/matching", {
+            params: {
+                ...(il ? { il } : {}),
+                ...(ilce ? { ilce } : {}),
+                ...(effectiveCategorySlug ? { category: effectiveCategorySlug } : {}),
+                ...(search ? { search } : {}),
+                ...(Object.keys(dynamicFilters).length > 0 ? { filters: dynamicFilters } : {}),
+            },
+        })
+            .then(r => {
+                const list = r.data?.data || []
+                setMatchList(list)
+                setMatchScanned(r.data?.scanned ?? list.length)
+                setMatchData(Object.fromEntries(list.map(d => [d.id, { percent: d.match_percent, title: d.match_item_title }])))
             })
-            setMatchData(next)
-        }).finally(() => setMatching(false))
+            .catch(() => { setMatchList([]); setMatchData({}) })
+            .finally(() => setMatching(false))
     }
 
     const toggleMatchMode = () => {
-        if (matchMode) { setMatchMode(false); setMatchData({}); return }
+        if (matchMode) { setMatchMode(false); setMatchData({}); setMatchList([]); return }
         setMatchMode(true)
-        runMatch(demands)
+        runMatch()
     }
 
-    // Filtre/sayfa/sıralama değişip liste yenilendiğinde, eşleştirme modu
-    // açıksa yeni listeyi de otomatik yeniden puanla.
+    // Filtre değişince eşleştirme modu açıksa yeniden tara.
     useEffect(() => {
-        if (matchMode) runMatch(demands)
+        if (matchMode) runMatch()
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [demands])
+    }, [il, ilce, effectiveCategorySlug, search, JSON.stringify(dynamicFilters)])
 
-    // Eşleştirme modunda: eşiği geçmeyen (PORTFÖY_MATCH_THRESHOLD altı ya
-    // da hiç eşleşmeyen) talepler gizlenir, kalanlar yüzdeye göre büyükten
-    // küçüğe sıralanır. Kapalıyken liste backend'den geldiği sırayla kalır.
-    const displayedDemands = matchMode
-        ? demands
-            .filter(d => (matchData[d.id]?.percent ?? 0) >= PORTFOLIO_MATCH_THRESHOLD)
-            .sort((a, b) => (matchData[b.id]?.percent ?? 0) - (matchData[a.id]?.percent ?? 0))
-        : demands
+    // Eşleştirme modunda liste: sunucunun döndürdüğü eşleşen talepler (yüzdeye göre).
+    const displayedDemands = matchMode ? matchList : demands
 
     useEffect(() => {
         const script = document.createElement("script")
@@ -1086,6 +1087,10 @@ export default function CityDemandsPage() {
                                                 </>
                                             )}
                                         </li>
+                                    ) : matchMode && matching && matchList.length === 0 ? (
+                                        <li className="bg-white rounded-lg shadow-sm px-6 py-10 text-center text-[13px] text-gray-500 flex items-center justify-center gap-2">
+                                            <Loader2 size={16} className="animate-spin text-purple-600" /> Portföyünüz tüm taleplerle karşılaştırılıyor…
+                                        </li>
                                     ) : matchMode && !matching && displayedDemands.length === 0 ? (
                                         // Eşleştirme modu açık, istekler bitti ama eşiği (%40) geçen
                                         // hiçbir talep yok — "filtreye uyan yok" ile karışmasın diye
@@ -1095,7 +1100,7 @@ export default function CityDemandsPage() {
                                                 <Sparkle size={20} />
                                             </div>
                                             <p className="text-[15px] font-semibold text-gray-900">Portföyünüzle eşleşen bir talep bulunamadı</p>
-                                            <p className="text-[13px] text-gray-500 mt-1">{inPlaceKi} {demands.length} talepten hiçbiri portföyünüzdeki araçlarla yeterince uyuşmuyor</p>
+                                            <p className="text-[13px] text-gray-500 mt-1">{inPlaceKi} {matchScanned} aktif talepten hiçbiri portföyünüzdeki ilanlarla yeterince uyuşmuyor</p>
                                         </li>
                                     ) : displayedDemands.map((d, i) => (
                                         <Fragment key={d.id}>
@@ -1132,7 +1137,7 @@ export default function CityDemandsPage() {
                                       ulaşılamaz ve odak yönetimi ciddi bir sorun olurdu.
                                     - Paylaşılabilirlik: ?sayfa=3 URL'e yazıldığı için link
                                       paylaşılabiliyor, geri/ileri tuşları çalışıyor. */}
-                                {!demandsLoading && totalPages > 1 && (
+                                {!matchMode && !demandsLoading && totalPages > 1 && (
                                     <Pagination
                                         page={page}
                                         totalPages={totalPages}

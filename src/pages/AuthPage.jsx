@@ -567,6 +567,13 @@ export default function AuthPage() {
         const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
         if (!clientId) return
 
+        // GSI script'i sadece bu sayfada yüklenir (2026-10-17 denetim: her sayfada 270 KB).
+        if (!document.getElementById("gsi-client")) {
+            const s = document.createElement("script")
+            s.id = "gsi-client"; s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true
+            document.head.appendChild(s)
+        }
+
         let attempts = 0
         let cancelled = false
 
@@ -590,7 +597,7 @@ export default function AuthPage() {
                     },
                 })
                 setGoogleReady(true)
-            } else if (attempts < 25) {
+            } else if (attempts < 50) {
                 setTimeout(tryInit, 200)
             }
         }

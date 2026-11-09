@@ -24,6 +24,10 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
 const RadarPage = lazy(() => import("./pages/RadarPage.jsx"))
+const UpgradeToAgentPage = lazy(() => import("./pages/UpgradeToAgentPage.jsx"))
+// 2026-10-17: tasarım sistemi önizlemesi (noindex) — bkz. pages/design/
+const StyleGuidePage = lazy(() => import("./pages/design/StyleGuidePage.jsx"))
+const HomeDemoPage = lazy(() => import("./pages/design/HomeDemoPage.jsx"))
 // 2026-10-14: Portföyüm il sayfası tasarımında tek sayfa (PortfolioPage) — eski
 // PortfolioRedirect / PortfolioCategoryPage dosyaları artık bağlı değil.
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage.jsx"))
@@ -105,6 +109,8 @@ export default function App() {
                         yüzden ortak ComingSoonPage "yakında" placeholder'ıyla
                         açılıyor (bkz. components/misc/ComingSoonPage.jsx). ── */}
                     <Route path="/hakkimizda" element={<AboutPage />} />
+                    <Route path="/tasarim" element={<StyleGuidePage />} />
+                    <Route path="/tasarim/anasayfa" element={<HomeDemoPage />} />
                     <Route path="/iletisim" element={<ContactPage />} />
                     <Route path="/reklam-ver" element={<AdvertisePage />} />
                     {/* 2026-10-09: adım adım kategori seçimi — talep (alıcı) ve ilan (satıcı) için ortak sayfa */}
@@ -170,6 +176,8 @@ export default function App() {
                         <Route path="/settings" element={<SettingsPage />} />
                         {/* 2026-10-13: Radar — kayıtlı takipler (bkz. RadarPage.jsx) */}
                         <Route path="/radarim" element={<RadarPage />} />
+                        {/* 2026-10-17: bireyselden uzman hesabına geçiş */}
+                        <Route path="/uzman-ol" element={<UpgradeToAgentPage />} />
                         <Route path="/notifications" element={<Navigate to="/dashboard?tab=notifications" replace />} />
                         <Route path="/portfolio" element={<PortfolioPage />} />
                         <Route path="/portfolio/vehicle" element={<VehicleListPage />} />

@@ -356,7 +356,7 @@ function QuotaCard({ summary }) {
                     })}
                 </ul>
                 <p className="px-4 py-3 border-t border-gray-100 text-[11.5px] text-gray-500 leading-relaxed">
-                    Satılan ilan hakkınızdan düşer. Galeri ya da emlak ofisiyseniz uzman hesabıyla çok sayıda ilan girebilirsiniz — <Link to="/iletisim" className="text-purple-700 font-medium hover:underline">bize ulaşın</Link>.
+                    Satılan ilan hakkınızdan düşer. Galeri ya da emlak ofisiyseniz uzman hesabıyla çok sayıda ilan girebilirsiniz — <Link to="/uzman-ol" className="text-purple-700 font-medium hover:underline">uzman hesabına geçin</Link>.
                 </p>
             </section>
         )

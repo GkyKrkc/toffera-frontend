@@ -1,0 +1,18 @@
+# Teklif Meydanı — 2026-10-17
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /yonetim
+Disallow: /dashboard
+Disallow: /account
+Disallow: /settings
+Disallow: /portfolio
+Disallow: /radarim
+Disallow: /mesajlar
+Disallow: /profil-tamamla
+Disallow: /hesap-onay-bekliyor
+Disallow: /odeme/
+Disallow: /tasarim
+
+Sitemap: https://teklifmeydani.com/sitemap.xml

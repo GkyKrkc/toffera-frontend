@@ -44,10 +44,8 @@
     <meta name="twitter:description" content="Gayrimenkul ve vasıta için güvenli talep/teklif platformu. Talebinizi verin, doğrulanmış uzman ve galerilerden teklif alın." />
 
     <title>TeklifMeydanı — Güvenli Alışveriş</title>
-    <!-- Google Identity Services — "Google ile devam et" butonu için
-         (bkz. AuthPage.jsx GSI init effect'i). async/defer, sayfa yüklenmesini
-         bloklamaz; script hazır olmadan önce AuthPage kısa aralıklarla kontrol eder. -->
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Google Identity Services (270 KB) artık her sayfada değil, sadece
+         giriş/kayıt sayfası açılınca yükleniyor — bkz. AuthPage.jsx (2026-10-17). -->
     <!-- 2026-09-02, Gökay: "kategorilerde <i class="fa-solid fa-car"></i>
          fa icon kullanalım araç için" — Font Awesome önce burada, CDN
          üzerinden (cdnjs.cloudflare.com) bir <link> ile yüklenmişti.
