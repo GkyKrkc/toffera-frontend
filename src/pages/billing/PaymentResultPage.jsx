@@ -24,18 +24,18 @@ export default function PaymentResultPage({ status = "success" }) {
                         {isSuccess ? <CheckCircle2 size={32} /> : <XCircle size={32} />}
                     </div>
 
-                    <h1 className="text-lg font-bold text-gray-800 mb-2">
+                    <h1 className="text-title font-bold text-gray-800 mb-2">
                         {isSuccess ? "Ödemeniz Alındı" : "Ödeme Tamamlanamadı"}
                     </h1>
 
-                    <p className="text-xs text-gray-500 font-medium leading-relaxed mb-6">
+                    <p className="text-meta text-gray-500 font-medium leading-relaxed mb-6">
                         {isSuccess
                             ? "Ödemeniz başarıyla işleme alındı. Aboneliğiniz veya kontör bakiyeniz birkaç saniye içinde hesabınıza yansıyacak."
                             : "Kart bilgilerinizde bir sorun oluştu veya işlem iptal edildi. Bakiyenizden herhangi bir tutar çekilmedi, dilediğiniz zaman tekrar deneyebilirsiniz."}
                     </p>
 
                     <Link to={isSuccess ? "/abonelik" : "/abonelik"}
-                          className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded text-xs font-semibold transition-colors shadow-sm">
+                          className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 h-10 rounded-lg text-emph font-semibold transition-colors shadow-sm">
                         {isSuccess ? "Abonelik & Kontör Sayfama Dön" : "Tekrar Dene"} <ArrowRight size={13} />
                     </Link>
                 </div>

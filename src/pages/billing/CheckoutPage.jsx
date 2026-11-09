@@ -35,7 +35,7 @@ export default function CheckoutPage() {
                     <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
                         <div className="flex items-center gap-2">
                             <ShieldCheck size={14} className="text-purple-600" />
-                            <p className="text-xs font-bold text-gray-700">PayTR Güvenli Ödeme</p>
+                            <p className="text-meta font-bold text-gray-700">PayTR Güvenli Ödeme</p>
                         </div>
                         <Link to={returnTo || "/abonelik"}
                               className="flex items-center gap-1 text-meta font-semibold text-gray-500 hover:text-purple-700 transition-colors">

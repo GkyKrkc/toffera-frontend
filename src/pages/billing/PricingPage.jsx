@@ -11,14 +11,15 @@ import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import PaymentMethodModal from "@/components/billing/PaymentMethodModal"
 
-// Uzman (galericiler/danışmanlar) abonelik paketleri — kart rengi paketin
-// önem sırasına göre döngüsel atanıyor (dashboard'daki PALETTE mantığıyla
-// aynı yaklaşım).
+// Paket kartları: tümü aynı nötr kart + ana renk buton; ortadaki (öne
+// çıkan) paket mor kenar ve üst şeritle vurgulanır. 2026-11-09: eskiden
+// her kart ayrı renkteydi (gri/mor/turuncu) — tasarım kuralı tek ana renk.
 const PLAN_PALETTE = [
-    { accent: "#4b5563", bg: "bg-gray-50",   border: "border-gray-200",   text: "text-gray-700"   },
-    { accent: "#7e22ce", bg: "bg-purple-50", border: "border-purple-300", text: "text-purple-700" },
-    { accent: "#d97706", bg: "bg-amber-50",  border: "border-amber-200",  text: "text-amber-700"  },
+    { featured: false, border: "border-gray-200"   },
+    { featured: true,  border: "border-purple-300" },
+    { featured: false, border: "border-gray-200"   },
 ]
+const ICON_BOX = "bg-purple-50 text-purple-700"
 
 function formatPrice(price) {
     return Number(price).toLocaleString("tr-TR")
@@ -115,8 +116,8 @@ export default function PricingPage() {
                         <span className="inline-flex items-center gap-1.5 text-label font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2.5 py-1 rounded-full mb-2">
                             <ShieldCheck size={9} /> Güvenli ödeme — PayTR
                         </span>
-                        <h1 className="text-xl font-bold text-gray-800">Abonelik & Kontör Paketleri</h1>
-                        <p className="text-gray-400 text-xs font-medium mt-0.5">
+                        <h1 className="text-page font-bold text-gray-800">Abonelik & Kontör Paketleri</h1>
+                        <p className="text-gray-400 text-meta font-medium mt-0.5">
                             {isAgent
                                 ? "Portföyünüzü büyütmek için aylık abonelik paketlerinden birini seçin."
                                 : "Teklif verme hakkı satın almak için kontör paketlerinden birini seçin."}
@@ -125,7 +126,7 @@ export default function PricingPage() {
                 </div>
 
                 {loadError && !loading && (
-                    <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-xs font-semibold text-red-700">
+                    <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-meta font-semibold text-red-700">
                         {loadError}
                     </div>
                 )}
@@ -141,17 +142,17 @@ export default function PricingPage() {
                             <div className="mb-8">
                                 <div className="flex items-center gap-2 mb-3">
                                     <Layers size={14} className="text-purple-600" />
-                                    <h2 className="text-sm font-bold text-gray-800">Uzman Abonelik Paketleri</h2>
+                                    <h2 className="text-emph font-bold text-gray-800">Uzman Abonelik Paketleri</h2>
                                 </div>
 
                                 {currentSubscription?.active_subscription && (
                                     <div className="mb-4 bg-white border border-purple-200 rounded-lg shadow-sm p-4 flex items-center justify-between flex-wrap gap-2">
                                         <div className="flex items-center gap-2.5">
-                                            <div className="w-9 h-9 bg-purple-50 border border-purple-100 rounded flex items-center justify-center text-purple-600">
+                                            <div className="w-9 h-9 bg-purple-50 border border-purple-100 rounded-md flex items-center justify-center text-purple-600">
                                                 <Check size={16} />
                                             </div>
                                             <div>
-                                                <p className="text-xs font-bold text-gray-800">
+                                                <p className="text-meta font-bold text-gray-800">
                                                     Aktif Paket: {currentSubscription.active_subscription.product_name}
                                                 </p>
                                                 <p className="text-meta text-gray-500 font-medium mt-0.5">
@@ -167,7 +168,7 @@ export default function PricingPage() {
 
                                 {subscriptionPlans.length === 0 && !loadError && (
                                     <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-                                        <p className="text-xs font-bold text-gray-500">Şu anda satın alınabilir bir abonelik paketi bulunmuyor.</p>
+                                        <p className="text-meta font-bold text-gray-500">Şu anda satın alınabilir bir abonelik paketi bulunmuyor.</p>
                                         <p className="text-meta text-gray-500 font-medium mt-1">
                                             (Admin panelden Ödeme & Abonelik → Ödenebilir Ürünler'de aktif paket tanımlı olduğundan emin olun.)
                                         </p>
@@ -180,26 +181,26 @@ export default function PricingPage() {
                                         return (
                                             <div key={plan.code}
                                                  className={`bg-white border rounded-lg shadow-sm overflow-hidden flex flex-col ${palette.border}`}>
-                                                <div className="h-[3px]" style={{ background: palette.accent }} />
+                                                <div className={`h-[3px] ${palette.featured ? "bg-purple-700" : ""}`} />
                                                 <div className="p-5 flex-1 flex flex-col">
-                                                    <div className={`w-10 h-10 rounded flex items-center justify-center mb-3 ${palette.bg} ${palette.text}`}>
+                                                    <div className={`w-10 h-10 rounded-md flex items-center justify-center mb-3 ${ICON_BOX}`}>
                                                         <Package size={18} />
                                                     </div>
-                                                    <p className="text-sm font-bold text-gray-800">{plan.name}</p>
+                                                    <p className="text-emph font-bold text-gray-800">{plan.name}</p>
                                                     <div className="flex items-baseline gap-1 mt-2 mb-3">
-                                                        <span className="text-2xl font-bold text-gray-800">{formatPrice(plan.price)} ₺</span>
+                                                        <span className="text-page font-bold text-gray-800">{formatPrice(plan.price)} ₺</span>
                                                         <span className="text-label text-gray-400 font-bold">/ay</span>
                                                     </div>
                                                     <ul className="space-y-2 mb-5 flex-1">
-                                                        <li className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                                                        <li className="flex items-center gap-2 text-meta text-gray-600 font-medium">
                                                             <Check size={13} className="text-green-600 flex-shrink-0" />
                                                             {plan.portfolio_limit === "Sınırsız" ? "Sınırsız portföy oluşturma" : `${plan.portfolio_limit} portföy oluşturma & yönetme`}
                                                         </li>
-                                                        <li className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                                                        <li className="flex items-center gap-2 text-meta text-gray-600 font-medium">
                                                             <Check size={13} className="text-green-600 flex-shrink-0" />
                                                             {plan.offer_quota === "Sınırsız" ? "Sınırsız teklif verme" : `Ayda ${plan.offer_quota} teklif hakkı`}
                                                         </li>
-                                                        <li className="flex items-center gap-2 text-xs text-gray-600 font-medium">
+                                                        <li className="flex items-center gap-2 text-meta text-gray-600 font-medium">
                                                             <Check size={13} className="text-green-600 flex-shrink-0" />
                                                             30 gün geçerlilik, istediğiniz zaman iptal
                                                         </li>
@@ -209,12 +210,11 @@ export default function PricingPage() {
                                                             ? setMethodModal({ type: "subscription", code: plan.code })
                                                             : handleBuy("subscription", plan.code)}
                                                         disabled={buyingCode === plan.code || isCurrent}
-                                                        className={`w-full flex items-center justify-center gap-2 py-2.5 rounded text-xs font-semibold transition-all ${
+                                                        className={`w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold transition-all ${
                                                             isCurrent
                                                                 ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                                                                : "text-white hover:opacity-90 shadow-sm"
+                                                                : "bg-purple-700 hover:bg-purple-800 text-white shadow-sm"
                                                         }`}
-                                                        style={!isCurrent ? { background: palette.accent } : undefined}
                                                     >
                                                         {buyingCode === plan.code
                                                             ? <><Loader2 size={13} className="animate-spin" /> Yönlendiriliyor...</>
@@ -235,16 +235,16 @@ export default function PricingPage() {
                             <div className="mb-8">
                                 <div className="flex items-center gap-2 mb-3">
                                     <Coins size={14} className="text-amber-600" />
-                                    <h2 className="text-sm font-bold text-gray-800">Kontör Paketleri</h2>
+                                    <h2 className="text-emph font-bold text-gray-800">Kontör Paketleri</h2>
                                 </div>
 
                                 {currentSubscription && (
                                     <div className="mb-4 bg-white border border-amber-200 rounded-lg shadow-sm p-4 flex items-center gap-2.5">
-                                        <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded flex items-center justify-center text-amber-600">
+                                        <div className="w-9 h-9 bg-amber-50 border border-amber-100 rounded-md flex items-center justify-center text-amber-600">
                                             <Coins size={16} />
                                         </div>
                                         <div>
-                                            <p className="text-xs font-bold text-gray-800">
+                                            <p className="text-meta font-bold text-gray-800">
                                                 Mevcut Bakiyeniz: {currentSubscription.credit_balance ?? 0} kontör
                                             </p>
                                             <p className="text-meta text-gray-500 font-medium mt-0.5">
@@ -256,7 +256,7 @@ export default function PricingPage() {
 
                                 {creditPacks.length === 0 && !loadError && (
                                     <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-                                        <p className="text-xs font-bold text-gray-500">Şu anda satın alınabilir bir kontör paketi bulunmuyor.</p>
+                                        <p className="text-meta font-bold text-gray-500">Şu anda satın alınabilir bir kontör paketi bulunmuyor.</p>
                                         <p className="text-meta text-gray-500 font-medium mt-1">
                                             (Admin panelden Ödeme & Abonelik → Ödenebilir Ürünler'de aktif paket tanımlı olduğundan emin olun.)
                                         </p>
@@ -269,15 +269,15 @@ export default function PricingPage() {
                                         return (
                                             <div key={pack.code}
                                                  className={`bg-white border rounded-lg shadow-sm overflow-hidden flex flex-col ${palette.border}`}>
-                                                <div className="h-[3px]" style={{ background: palette.accent }} />
+                                                <div className={`h-[3px] ${palette.featured ? "bg-purple-700" : ""}`} />
                                                 <div className="p-5 flex-1 flex flex-col text-center">
-                                                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 mx-auto ${palette.bg} ${palette.text}`}>
+                                                    <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 mx-auto ${ICON_BOX}`}>
                                                         <Zap size={20} />
                                                     </div>
-                                                    <p className="text-2xl font-bold text-gray-800">{pack.credit_amount}</p>
+                                                    <p className="text-page font-bold text-gray-800">{pack.credit_amount}</p>
                                                     <p className="text-meta font-semibold text-gray-500 mb-3">Kontör</p>
                                                     <div className="flex items-baseline justify-center gap-1 mb-1">
-                                                        <span className="text-lg font-bold text-gray-800">{formatPrice(pack.price)} ₺</span>
+                                                        <span className="text-title font-bold text-gray-800">{formatPrice(pack.price)} ₺</span>
                                                     </div>
                                                     <p className="text-meta text-gray-500 font-medium mb-5">
                                                         ({formatPrice(perCredit.toFixed(2))} ₺ / kontör)
@@ -287,8 +287,7 @@ export default function PricingPage() {
                                                             ? setMethodModal({ type: "credit_pack", code: pack.code })
                                                             : handleBuy("credit_pack", pack.code)}
                                                         disabled={buyingCode === pack.code}
-                                                        className="mt-auto w-full flex items-center justify-center gap-2 py-2.5 rounded text-xs font-semibold text-white hover:opacity-90 transition-all shadow-sm"
-                                                        style={{ background: palette.accent }}
+                                                        className="mt-auto w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold text-white bg-purple-700 hover:bg-purple-800 transition-all shadow-sm"
                                                     >
                                                         {buyingCode === pack.code
                                                             ? <><Loader2 size={13} className="animate-spin" /> Yönlendiriliyor...</>
@@ -303,11 +302,11 @@ export default function PricingPage() {
                         )}
 
                         <div className="bg-white rounded-lg shadow-sm p-4 flex items-start gap-3">
-                            <div className="w-9 h-9 bg-purple-50 border border-purple-100 rounded flex items-center justify-center text-purple-600 flex-shrink-0">
+                            <div className="w-9 h-9 bg-purple-50 border border-purple-100 rounded-md flex items-center justify-center text-purple-600 flex-shrink-0">
                                 <ShieldCheck size={16} />
                             </div>
                             <div>
-                                <p className="text-xs font-bold text-gray-800 mb-1">Güvenli Ödeme</p>
+                                <p className="text-meta font-bold text-gray-800 mb-1">Güvenli Ödeme</p>
                                 <p className="text-label text-gray-500 font-medium leading-relaxed">
                                     Ödemeleriniz PayTR güvenli ödeme altyapısı üzerinden, 3D Secure ile korunarak işlenir.
                                     Kart bilgileriniz bizim sunucularımızda tutulmaz.

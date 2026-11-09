@@ -88,7 +88,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                 <div className="flex flex-wrap gap-2 mb-2.5">
                     {ADDRESS_TITLE_PRESETS.map(t => (
                         <button key={t} type="button" onClick={() => setTitle(t)}
-                                className={`px-3 py-1.5 rounded text-label font-bold border transition-all ${
+                                className={`px-3 py-1.5 rounded-md text-label font-bold border transition-all ${
                                     title === t
                                         ? "bg-purple-700 text-white border-purple-700"
                                         : "bg-white text-gray-600 border-gray-200 hover:border-purple-300"
@@ -172,7 +172,7 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinBu
         }`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className={`w-9 h-9 rounded flex items-center justify-center flex-shrink-0 ${
+                    <div className={`w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0 ${
                         address.is_default ? "bg-purple-50 text-purple-600" : "bg-gray-50 text-gray-500"
                     }`}>
                         <AddressIcon title={address.title} />
