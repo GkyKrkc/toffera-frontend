@@ -9,6 +9,7 @@
 // index.jsx submit başarılı olunca bu bileşeni render eder.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef } from "react"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useNavigate } from "react-router-dom"
 import { CheckCircle2, Clock, Hash, ArrowRight, ShieldCheck, Copy, Check } from "lucide-react"
 
@@ -55,7 +56,7 @@ export default function DemandSuccess({
     const pct = ((redirectSeconds - remaining) / redirectSeconds) * 100
 
     return (
-        <div className="max-w-lg mx-auto py-10 px-4">
+        <div className={`max-w-lg mx-auto w-full ${PAGE_TOP_GAP} pb-10 px-4`}>
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
 
                 {/* Üst — onay */}

@@ -451,23 +451,23 @@ function BuyIntentMenuInner() {
   return (
     <div className="flex flex-col gap-2">
       <CreateDemandButton />
-      <nav aria-label="Hızlı talep kısayolları" className="w-full bg-gray-200 rounded-lg overflow-hidden">
+      <nav aria-label="Hızlı talep kısayolları" className="w-full bg-white rounded-lg shadow-sm overflow-hidden">
         <ul>
           {ITEMS.map(item => {
             const opts = intentOptions[item.id]?.options || []
             const isOpen = openId === item.id && opts.length > 0
             const panelId = `buy-intent-${item.id}`
             return (
-              <li key={item.id} className="border-t border-gray-300/70 first:border-t-0">
+              <li key={item.id} className="border-t border-gray-100 first:border-t-0">
                 <button
                   type="button"
                   onClick={() => handleRowClick(item)}
                   aria-expanded={opts.length > 0 ? isOpen : undefined}
                   aria-controls={opts.length > 0 ? panelId : undefined}
-                  className="w-full px-4 py-3 flex items-center gap-3 text-left bg-gray-200 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40"
+                  className="w-full px-4 py-3 flex items-center gap-3 text-left bg-white hover:bg-gray-50 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40"
                 >
-                  <span className={`w-9 h-9 rounded-md shadow-sm flex items-center justify-center transition-colors shrink-0 ${
-                    isOpen ? "bg-purple-700 text-white" : "bg-white text-gray-700 group-hover:bg-purple-700 group-hover:text-white"
+                  <span className={`w-9 h-9 rounded-md flex items-center justify-center transition-colors shrink-0 ${
+                    isOpen ? "bg-purple-700 text-white" : "bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white"
                   }`}>
                     <CategoryIcon slug={item.iconSlug} size={15} />
                   </span>
@@ -495,7 +495,7 @@ function BuyIntentMenuInner() {
                             type="button"
                             tabIndex={isOpen ? 0 : -1}
                             onClick={() => navigate(opt.to)}
-                            className="w-full flex items-center gap-2.5 pl-[64px] pr-4 py-2 text-left hover:bg-gray-300/40 transition-colors group/opt outline-none focus-visible:bg-gray-300/40"
+                            className="w-full flex items-center gap-2.5 pl-[64px] pr-4 py-2 text-left hover:bg-gray-50 transition-colors group/opt outline-none focus-visible:bg-gray-50"
                           >
                             <OptionIcon icon={opt.icon} />
                             <span className="flex-1 min-w-0 truncate text-meta font-medium text-gray-700 group-hover/opt:text-gray-900 transition-colors">{opt.label}</span>

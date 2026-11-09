@@ -7,6 +7,7 @@ import {
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import Footer from "@/components/layout/Footer"
 import api from "@/lib/axios"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
@@ -172,7 +173,7 @@ export default function ProfileSetupPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className="flex-1 max-w-xl mx-auto w-full px-4 py-8 lg:py-10">
+            <main className={`flex-1 max-w-xl mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8 lg:pb-10`}>
                 <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="border-b border-gray-100 px-6 pt-6 pb-5 flex items-start justify-between gap-3">
                         <div>

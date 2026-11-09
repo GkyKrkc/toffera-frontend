@@ -25,8 +25,14 @@
 // 2026-10-07: 100px boşluk anasayfadaki pankart/slogan alanı için; diğer
 // sayfalarda telefon/tabletta boşa yer kaplıyordu — lg altında 24px.
 // Anasayfa kendi sabitini kullanıyor (HOME_TOP_GAP, her boyutta 100px).
-export const PAGE_TOP_GAP = "pt-6 lg:pt-[100px]"
-export const HOME_TOP_GAP = "pt-[100px]"
+// 2026-11-09, Gökay: "anasayfadaki logo ile Ücretsiz Talep Oluştur arasındaki
+// boşluk tüm sayfalarda aynı olsun". Ölçüm: anasayfada header → içerik 100px;
+// diğer sayfalarda araya slogan şeridi (40px) girdiği için 140px, bazı
+// sayfalarda kendi py-10'ları yüzünden 89px, il sayfasında 51px'ti.
+// ARTIK: tüm sayfalar aynı sabiti kullanır (masaüstü 100px, mobil 72px).
+// Slogan şeridi de kaldırıldı (2026-11-09), araya giren bir şey yok.
+export const PAGE_TOP_GAP = "pt-[72px] lg:pt-[100px]"
+export const HOME_TOP_GAP = PAGE_TOP_GAP
 
 export default function PageMain({
     as: Tag = "main",

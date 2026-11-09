@@ -74,7 +74,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                     )}
                     <span className="font-bold text-slate-800 text-body">{item.title}</span>
                 </div>
-                <span className="text-label font-medium text-gray-400">({item.count})</span>
+                {item.count > 0 && <span className="text-label font-medium text-gray-400">({item.count})</span>}
             </button>
 
             {/* Alt Kategoriler (Akordeon İçeriği) — CategoryAccordionSidebar.jsx
@@ -110,7 +110,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-1.5 text-gray-400">
-                                        <span className="text-meta font-medium">({subItem.count})</span>
+                                        {subItem.count > 0 && <span className="text-meta font-medium">({subItem.count})</span>}
                                         {hasLeaves && (
                                             <ChevronDown
                                                 className={`w-3 h-3 transition-transform duration-300 ${subItem.active ? "rotate-180" : ""}`}
@@ -133,7 +133,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                                                     <span className={`text-meta transition-colors relative before:content-[''] before:w-1.5 before:h-1.5 ${item.dot} before:rounded-full before:absolute before:-left-[21px] before:top-[7px] before:transition-opacity ${leaf.active ? "text-slate-900 font-bold before:opacity-100" : "text-gray-500 group-hover:text-slate-900 before:opacity-0 group-hover:before:opacity-100"}`}>
                                                         {leaf.title}
                                                     </span>
-                                                    <span className="text-meta text-gray-500 font-medium">({leaf.count})</span>
+                                                    {leaf.count > 0 && <span className="text-meta text-gray-500 font-medium">({leaf.count})</span>}
                                                 </button>
                                             ))}
                                         </div>

@@ -66,19 +66,19 @@ function SponsoredLabel() {
 // tıklandığı forma ön-doldurma için taşınır.
 function HousePromo({ variant, placement, il }) {
     const to = `/reklam-ver?alan=${placement}${il ? `&il=${encodeURIComponent(il)}` : ""}`
+    // 2026-11-09: kutu da beyaz (Gökay: "reklam alanı beyaz olsun, mor yapmana gerek yok").
     if (variant === "box") {
         return (
-            <Link to={to} className={`${BOX} group relative flex flex-col justify-between overflow-hidden rounded-lg p-5 bg-gradient-to-br from-indigo-950 via-purple-900 to-purple-700 text-white shadow-sm`}>
-                <span aria-hidden="true" className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-yellow-300/15" />
+            <Link to={to} className={`${BOX} group relative flex flex-col justify-between overflow-hidden rounded-lg p-5 bg-white shadow-sm hover:shadow-md transition-shadow`}>
                 <span className="flex items-center justify-between">
-                    <span className="w-10 h-10 rounded-lg bg-white/15 flex items-center justify-center"><Megaphone size={18} /></span>
-                    <span className="text-[10px] font-semibold tracking-wider text-purple-200 border border-white/20 rounded px-1.5 py-0.5">300×250</span>
+                    <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center"><Megaphone size={18} /></span>
+                    <span className="text-label font-medium text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">300×250</span>
                 </span>
                 <span>
-                    <span className="block text-[17px] font-extrabold leading-snug">Bu alana reklam verebilirsiniz</span>
-                    <span className="block text-body text-purple-100 mt-1.5 leading-relaxed">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
+                    <span className="block text-title font-bold text-gray-900 leading-snug">Bu alana reklam verebilirsiniz</span>
+                    <span className="block text-body text-gray-600 mt-1.5 leading-relaxed">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 self-start bg-yellow-300 text-indigo-950 text-body font-bold px-3.5 py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
+                <span className="inline-flex items-center gap-1.5 self-start bg-purple-700 group-hover:bg-purple-800 text-white text-body font-semibold px-3.5 py-2 rounded-lg transition-colors">
                     Reklam ver <ArrowRight size={14} />
                 </span>
             </Link>
@@ -99,15 +99,15 @@ function HousePromo({ variant, placement, il }) {
             </Link>
         )
     }
+    // 2026-11-09: liste içi şerit de beyaz (Gökay: reklam alanları beyaz).
     return (
-        <Link to={to} className={`${SIZE[variant] || BANNER} group relative flex items-center gap-3 sm:gap-5 overflow-hidden rounded-lg px-4 sm:px-6 bg-gradient-to-r from-indigo-950 via-purple-900 to-purple-700 text-white shadow-sm`}>
-            <span aria-hidden="true" className="absolute right-24 -bottom-12 w-36 h-36 rounded-full bg-yellow-300/10" />
-            <span className="hidden sm:flex w-10 h-10 rounded-lg bg-white/15 items-center justify-center shrink-0"><Megaphone size={18} /></span>
+        <Link to={to} className={`${SIZE[variant] || BANNER} group relative flex items-center gap-3 sm:gap-5 overflow-hidden rounded-lg px-4 sm:px-6 bg-white shadow-sm hover:shadow-md transition-shadow`}>
+            <span className="hidden sm:flex w-10 h-10 rounded-lg bg-purple-50 text-purple-700 items-center justify-center shrink-0"><Megaphone size={18} /></span>
             <span className="flex-1 min-w-0">
-                <span className="block text-emph sm:text-[16px] font-extrabold leading-tight">Bu alana reklam verebilirsiniz</span>
-                <span className="block text-meta sm:text-body text-purple-100 mt-0.5 leading-snug">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
+                <span className="block text-emph font-bold text-gray-900 leading-tight">Bu alana reklam verebilirsiniz</span>
+                <span className="block text-meta sm:text-body text-gray-600 mt-0.5 leading-snug">{il ? locativeKi(il) : "Türkiye genelindeki"} alıcılara, tam aradıkları anda görünün.</span>
             </span>
-            <span className="inline-flex items-center gap-1 shrink-0 bg-yellow-300 text-indigo-950 text-meta sm:text-body font-bold px-3 py-1.5 sm:py-2 rounded-lg group-hover:bg-yellow-200 transition-colors">
+            <span className="inline-flex items-center gap-1 shrink-0 bg-purple-700 group-hover:bg-purple-800 text-white text-meta sm:text-body font-semibold px-3 py-1.5 sm:py-2 rounded-lg transition-colors">
                 Reklam ver <ArrowRight size={13} />
             </span>
         </Link>

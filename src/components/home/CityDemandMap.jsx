@@ -651,10 +651,10 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                         sağlandı. Denemek için kolayca geri alınabilir —
                         sadece `md:order-2`/`md:order-1` çiftini kaldırmak
                         yeterli. */}
-                    <div className="w-full md:w-[210px] flex-shrink-0 flex flex-col gap-2 md:order-2">
-                        <GlassLinkButton icon={Sparkles} color="indigo" label="Vitrin'i Keşfet" subtitle="Öne çıkan ilanlar" onClick={() => navigate("/vitrin")} />
+                    <div className="w-full md:w-[210px] flex-shrink-0 flex flex-col gap-2 order-2">
+                        <GlassLinkButton icon={Sparkles} color="purple" label="Vitrin'i Keşfet" subtitle="Öne çıkan ilanlar" onClick={() => navigate("/vitrin")} />
                         <GlassLinkButton icon={Building2} color="purple" label="Uzman Bul" subtitle="Onaylı Uzmanlar" onClick={() => navigate("/galeri-emlakci-bul")} />
-                        <GlassLinkButton icon={ShoppingBag} color="teal" label="Talep Pazaryeri" subtitle="Tüm talepleri filtrele" onClick={() => navigate("/market")} />
+                        <GlassLinkButton icon={ShoppingBag} color="purple" label="Talep Pazaryeri" subtitle="Tüm talepleri filtrele" onClick={() => navigate("/market")} />
 
                         {/* 2026-09-02, Gökay: "dairesel grafikleri geçici olarak
                             kapatmıştık, şimdi onları tek tek haritadaki
@@ -706,7 +706,7 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                         </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 flex justify-center md:justify-start md:order-1">
+                    <div className="flex-1 min-w-0 flex flex-col items-center md:items-stretch order-1">
                         <div ref={mapWrapRef} className="relative w-full max-w-[640px]" onMouseLeave={() => { onHoverCity(null); handleCityMouseLeave() }}>
                             {/* "Şehrine Göre Keşfet" notu — 2026-09-01, Gökay: "...yazısını
                                 haritanın sağ alt köşesine al" — eskiden sol buton
@@ -714,11 +714,6 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 haritanın ÜZERİNDE, sağ alt köşede, sağa yaslı. pointer-
                                 events-none: altındaki illerin hover/tıklamasını engellemesin
                                 diye (bkz. Revizyon 19'daki AYNI konvansiyon). */}
-                            <div className="absolute bottom-2 right-2 z-10 pointer-events-none text-right">
-                                <p className="text-meta font-semibold text-gray-500 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Şehrine Göre Keşfet</p>
-                                <p className="text-meta text-gray-500 leading-snug mt-0.5 drop-shadow-[0_1px_2px_rgba(255,255,255,0.9)]">Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
-                            </div>
-
                             <TurkeyMap
                                 hoverable
                                 viewBox={MAP_VIEWBOX}
@@ -783,6 +778,10 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                     </ul>
                                 </div>
                             )}
+                        </div>
+                        {/* 2026-11-09: not haritanın üstüne biniyordu (mobilde okunmuyordu) — artık altında. */}
+                        <div className="w-full max-w-[640px] mt-2 text-center md:text-right">
+                            <p className="text-meta text-gray-500"><span className="font-semibold text-gray-700">Şehrine Göre Keşfet</span> · Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
                         </div>
                     </div>
                 </div>

@@ -42,11 +42,22 @@ const ACTION_CATEGORIES = [
 // artık paylaşılan tek bileşende — bkz. components/demand/DemandRow.jsx
 // (deriveDemandDisplay de oradan dışa aktarılıyor).
 
+// Boş anasayfa için hızlı başlangıç (2026-11-09). Slug'lar kategori ağacındaki
+// gerçek düğümler; ağaçta yoksa GenericDemandPage zaten "kategori bulunamadı" der.
+const QUICK_START = [
+    { slug: "vasita-otomobil",                 icon: "car",       label: "Otomobil",        hint: "Sıfır ya da 2. el" },
+    { slug: "vasita-arazi-suv-pickup",         icon: "car-front", label: "Arazi & SUV",     hint: "Pick-up dahil" },
+    { slug: "vasita-motosiklet",               icon: "bike",      label: "Motosiklet",      hint: "Her hacim" },
+    { slug: "gayrimenkul-satilik-daire",       icon: "building",  label: "Satılık daire",   hint: "Konut" },
+    { slug: "gayrimenkul-kiralik-daire",       icon: "building",  label: "Kiralık daire",   hint: "Konut" },
+    { slug: "gayrimenkul-satilik-mustakil-ev", icon: "home",      label: "Müstakil ev",     hint: "Satılık" },
+]
+
 export default function HomePage() {
     usePageTitle() // varsayılan site başlığına döner — başka bir sayfadan geri gelindiğinde başlık takılı kalmasın diye
     const navigate = useNavigate();
     const loc = useTurkiyeLocation();
-    const { isAuthenticated, user } = useAuth();
+    const { isAuthenticated, user, isAgent } = useAuth();
 
     // Kullanıcının varsayılan adresindeki il — CityDemandMap.jsx'teki
     // AYNI hesap (o dosyada haritanın "sizin iliniz" vurgusunu belirliyor,
@@ -722,6 +733,11 @@ export default function HomePage() {
                             KALDIRILDI — Gökay: "harita üzerindeki alana gerek kalmadı" (artık
                             aynı 3 istatistik, hover edilen ilin YANINDA açılan bir pop-up ile
                             gösteriliyor, bkz. CityDemandMap.jsx Revizyon 17). */}
+                        {/* 2026-11-09: telefonda asıl iş (talep oluştur) haritadan önce. Üstteki
+                            boşluğa çekiliyor; altındaki 100px slogan/pankart alanı (bkz.
+                            CityDemandMap — haritanın üstüne yükselirler). */}
+                        {!isDesktop && <div className="mb-[100px]"><BuyIntentMenu /></div>}
+
                         <div data-tour="city-map">
                             <CityDemandMap
                                 hoveredCity={hoveredCity}
@@ -733,7 +749,6 @@ export default function HomePage() {
                         {/* Telefon/tablet: talep oluşturma butonları sol sütun yerine
                             burada, haritanın ALTINDA (üstündeki alan sloganlar ve
                             pankartlar için — bkz. CityDemandMap/IntroSlogans). */}
-                        {!isDesktop && <div className="-mt-3 mb-7"><BuyIntentMenu /></div>}
 
                         {/* KATEGORİ SEKMELERİ — 2026-08-20, Gökay isteği (referans ekran
                             görüntüsü): "aşağıdaki ilanları resimdeki tab menu şeklinde
@@ -857,10 +872,37 @@ export default function HomePage() {
                                     </Link>
                                 </li>
                                 ) : (
-                                <li className="bg-white border border-gray-200 rounded-lg px-6 py-10 text-center">
-                                    <p className="text-[16px] font-semibold text-gray-900">İlk talebi siz oluşturun</p>
-                                    <p className="text-body text-gray-600 mt-1.5 max-w-md mx-auto leading-relaxed">Aradığınız aracı ya da evi yazın; bölgenizdeki onaylı galeri, emlak ofisi ve satıcılar size teklif göndersin. Ücretsiz, bütçeniz gizli kalır.</p>
-                                    <div className="max-w-[300px] mx-auto mt-5 text-left"><CreateDemandButton /></div>
+                                // 2026-11-09: site boşken tek buton yerine hızlı başlangıç
+                                // kartları (soldaki "Ücretsiz Talep Oluştur" ile aynı butonu
+                                // ikinci kez göstermiyoruz). Uzman hesabı talep açamaz → butonu
+                                // (Portföye İlan Ekle) görür.
+                                <li className="bg-white rounded-lg shadow-sm px-5 py-8 sm:px-8">
+                                    <p className="text-title font-semibold text-gray-900 text-center">{isAgent ? "Henüz açık talep yok" : "Ne arıyorsunuz?"}</p>
+                                    <p className="text-body text-gray-600 mt-1.5 max-w-md mx-auto leading-relaxed text-center">
+                                        {isAgent
+                                            ? "Alıcılar talep oluşturdukça burada görünecek. Portföyünüzü şimdiden ekleyin; eşleşen talepler size bildirilsin."
+                                            : "Seçin ve ne istediğinizi yazın; onaylı galeri, emlak ofisi ve satıcılar size teklif göndersin. Ücretsiz, bütçeniz gizli kalır."}
+                                    </p>
+                                    {isAgent ? (
+                                        <div className="max-w-[300px] mx-auto mt-5 text-left"><CreateDemandButton /></div>
+                                    ) : (
+                                        <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                            {QUICK_START.map(q => (
+                                                <li key={q.slug}>
+                                                    <Link to={`/demands/create/${q.slug}`}
+                                                          className="group h-full flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50/40 transition-colors">
+                                                        <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                                            <CategoryIcon slug={q.slug} icon={q.icon} size={16} />
+                                                        </span>
+                                                        <span className="min-w-0">
+                                                            <span className="block text-body font-semibold text-gray-900 truncate">{q.label}</span>
+                                                            <span className="block text-label text-gray-500 truncate">{q.hint}</span>
+                                                        </span>
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                 </li>
                                 )
                             ) : demands.map((d, i) => (

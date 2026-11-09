@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react"
-import { useNavigate, useLocation, Link } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
@@ -15,8 +15,6 @@ import {
 } from "@/hooks/useNotifications.js"
 import { useMessages, subscribeMessages, fetchConversations } from "@/hooks/useMessages.js"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
-import IntroSlogans from "@/components/home/IntroSlogans"
-import useSlogans from "@/hooks/useSlogans"
 
 /**
  * Paylaşılan site header'ı — SMS/Şifre login öncesi ve sonrası tüm sayfalarda
@@ -38,8 +36,6 @@ export default function Header({
                                  onLogoClick,
                                }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const slogans = useSlogans()
   const { user, isAuthenticated, isAgent, isAdmin, logout, needsAgentApproval } = useAuth()
   const radarToast = useToast()
   // Radar: misafirken "Radara ekle"ye basılmışsa girişten sonra radarı oluştur
@@ -704,20 +700,7 @@ export default function Header({
             />
         )}
       </header>
-      {/* 2026-10-07, Gökay: "ana sayfa haricindeki diğer sayfalarda sadece yazı
-          kısmı en üstünde sürekli olarak dönüp durabilir" — anasayfanın slogan
-          animasyonu (IntroSlogans) burada tek satırlık şerit olarak, sonsuz
-          döngüde. Anasayfada YOK (orada harita üstünde pankartlarla dönüyor).
-          Sticky değil, sayfa kaydırılınca header'ın arkasında kalır. */}
-      {/* 2026-10-07: içerik ve aç/kapa admin panelden (Genel Ayarlar ›
-          Sloganlar). Sloganlarda link olabildiği için artık aria-hidden değil. */}
-      {pathname !== "/" && slogans.stripEnabled && slogans.slides.length > 0 && (
-          <div className="bg-white border-b border-gray-200">
-            <div className="max-w-[1200px] mx-auto h-12 sm:h-10 overflow-hidden">
-              <IntroSlogans variant="strip" slides={slogans.slides} slideMs={slogans.slideMs} />
-            </div>
-          </div>
-      )}
+      {/* 2026-11-09, Gökay: header altındaki slogan şeridi kaldırıldı. */}
       </>
   )
 }

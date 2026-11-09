@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import Footer from "@/components/layout/Footer"
 import Breadcrumb from "@/components/ui/Breadcrumb"
@@ -39,7 +40,7 @@ export default function ContactPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
             <div className="flex flex-col flex-1 w-full">
-                <main className="max-w-[700px] mx-auto w-full px-4 py-10 flex-1">
+                <main className={`max-w-[700px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
                     <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "İletişim" }]} />
 
                     <h1 className="text-page font-bold text-gray-900">İletişim</h1>

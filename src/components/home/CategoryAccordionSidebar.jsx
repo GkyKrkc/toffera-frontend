@@ -185,7 +185,7 @@ function Node({ node, level, rootSlug, selected, onSelect, expanded, onToggle, c
           <span className={`truncate ${level === 0 ? "text-body font-semibold text-gray-900" : "text-body font-medium text-gray-700"} ${isActive ? "!text-gray-900" : ""}`}>
             {node.name}
           </span>
-          <span className={`ml-auto text-meta tabular-nums ${count ? "text-gray-600" : "text-gray-400"}`}>({count})</span>
+          {count > 0 && <span className="ml-auto text-meta tabular-nums text-gray-600">({count})</span>}
         </button>
         {hasChildren ? (
           <button
@@ -262,7 +262,7 @@ export default function CategoryAccordionSidebar({ selected = "", onSelect = () 
       >
         <LayoutList size={18} className="text-purple-700 shrink-0" aria-hidden="true" />
         <span className="text-body font-semibold text-gray-900">{allLabel}</span>
-        <span className="ml-auto text-meta tabular-nums text-gray-600">({total})</span>
+        {total > 0 && <span className="ml-auto text-meta tabular-nums text-gray-600">({total})</span>}
       </button>
 
       {tree === null ? (

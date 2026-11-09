@@ -43,6 +43,7 @@ import {
     Sparkle, MapPin, Clock, MessageSquare, Map as MapIcon, Store, CheckCircle2, Mail, MailOpen, SlidersHorizontal } from "lucide-react"
 import { CreateDemandButton } from "@/components/home/BuyIntentMenu"
 import Header from "@/components/layout/Header"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import Footer from "@/components/layout/Footer"
 import DynamicFilterPanel, { CollapsibleSection } from "@/components/category/DynamicFilterPanel"
 import CategorySidebarMenu from "@/components/category/CategorySidebarMenu"
@@ -883,11 +884,7 @@ export default function CityDemandsPage() {
             <Header />
 
             <div className="flex flex-col flex-1 w-full">
-                <main className="max-w-[1200px] mx-auto w-full px-4 pt-[10px] pb-6 flex-1">
-                    {/* 2026-10-13, Gökay: üstteki boşluk reklam alanı — sayfa zemini aynı,
-                        reklam kutusu beyaz ve 12'li grid genişliğinde (AdCampaign page_top).
-                        Boşluklarla toplam 100 px = anasayfadaki header–harita aralığı (HOME_TOP_GAP). */}
-                    <AdSlot placement="page_top" variant="leaderboard" il={il} className="mb-[10px]" />
+                <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
                     {/* 2026-08-24, Gökay: "kullanılabilirlik analizi" — bu sayfada (site
                         genelinde en trafikli sayfalardan biri) hiç <h1> yoktu, sayfa
                         semantik olarak "başlıksızdı" (SEO + ekran okuyucu navigasyonu
@@ -903,6 +900,100 @@ export default function CityDemandsPage() {
                         sadece kategori menüleri kalsın, diğerleri sağ sütuna; sağ ve sol
                         genişlikler aynı" — 3 / 6 / 3. Telefonda sıra: liste, sağ sütun
                         (harita/özet/talep oluştur/satıcı), kategori menüsü. */}
+                    {/* 2026-11-09, Gökay: üstteki reklam alanı kaldırıldı; yerine il adı,
+                        ilçe, sayı, eşleştir, arama, sıralama, radar — soldan başlayan tam
+                        genişlik, arka plansız (eskiden orta sütunun üstündeydi). Arama kutusu orta
+                        sütun genişliğinde. Masaüstünde tek satır, alttaki 3/6/3 sütunlarla hizalı:
+                        sol = il adı, orta = arama, sağ = eşleştir/sıralama/radar. */}
+                    <div className="mb-4 space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-center">
+                        <section className="flex items-center gap-2 min-w-0 lg:col-span-3 lg:flex-wrap lg:gap-x-2 lg:gap-y-0" aria-labelledby="city-title">
+                            <h1 id="city-title" className="text-title font-semibold text-gray-900 leading-tight flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none shrink sm:max-w-[280px] lg:flex-1 lg:max-w-none">
+                                <MapPin size={16} className="text-purple-700 shrink-0 hidden sm:block" aria-hidden="true" />
+                                <span className="truncate">{il || "Türkiye geneli"}</span><span className="sr-only"> Talepleri</span>
+                            </h1>
+                            {/* 2026-10-13, Gökay: ilçe seçimi sol sütundan il adının yanına alındı;
+                                yalnızca aktif talebi olan ilçeler (il özeti district_counts). */}
+                            {districtOptions.length > 0 && (
+                                <div className="relative min-w-0 w-[106px] sm:w-[180px] lg:w-[120px] shrink-0">
+                                    <select value={isNational ? "" : ilce} onChange={e => isNational ? goToCity(e.target.value) : setIlce(e.target.value)} aria-label={isNational ? "İl" : "İlçe"}
+                                            className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-body text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
+                                        <option value="">{isNational ? "Tüm iller" : "Tüm ilçeler"}</option>
+                                        {districtOptions.map(([name, n]) => <option key={name} value={name}>{name}{durum ? "" : ` (${n})`}</option>)}
+                                        {!isNational && ilce && !districtOptions.some(([name]) => name === ilce) && <option value={ilce}>{ilce}</option>}
+                                    </select>
+                                    <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true" />
+                                </div>
+                            )}
+                            <span className="hidden sm:block lg:hidden flex-1" aria-hidden="true" />
+                            {/* 2026-10-13: üst satırın sağı — o anki listenin toplamı (ilçe/kategori/filtre dahil). */}
+                            <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 pr-1 text-meta text-gray-500 whitespace-nowrap lg:order-last lg:basis-full lg:pl-[22px]" aria-live="polite">
+                                <span className="text-emph font-semibold text-gray-900 tabular-nums">{demandsLoading && demands.length === 0 ? "…" : totalCount.toLocaleString("tr-TR")}</span>
+                                {durum === "sonuclanan" ? "sonuçlanan talep" : "aktif talep"}
+                            </span>
+                        </section>
+                        {/* 2026-10-13, Gökay: arama satırı — arama kutusu ve sıralama (telefonda
+                            + kategori çekmecesi düğmesi). Aktif/Sonuçlanan kategori kartında. */}
+                        <div className="flex items-center gap-2 min-w-0 lg:contents">
+                        <div className="relative flex-1 min-w-0 lg:col-span-6">
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={searchDraft}
+                                onChange={e => setSearchDraft(e.target.value)}
+                                onKeyDown={e => { if (e.key === "Enter") applySearch() }}
+                                placeholder="Talep ara..."
+                                aria-label={il ? `${il} içinde talep ara` : "Talep ara"}
+                                className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-body text-gray-900 outline-none transition-colors placeholder:text-gray-400"
+                            />
+                            {/* Liste arka planda yenilenirken tek gösterge (2026-08-24 notu). */}
+                            {demandsLoading && demands.length > 0 && (
+                                <Loader2 size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400 animate-spin" />
+                            )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 lg:col-span-3 lg:min-w-0">
+                            {canMatchPortfolio && (
+                                <button
+                                    type="button"
+                                    onClick={toggleMatchMode}
+                                    disabled={matching}
+                                    title={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
+                                    aria-label={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
+                                    className={`flex-shrink-0 h-9 flex items-center gap-1.5 px-2.5 rounded-md text-meta font-semibold border transition-colors disabled:opacity-60 ${
+                                        matchMode
+                                            ? "bg-purple-700 border-purple-700 text-white"
+                                            : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
+                                    }`}
+                                >
+                                    {matching
+                                        ? <Loader2 size={12} className="animate-spin" />
+                                        : <Sparkle size={12} className={matchMode ? "text-white" : "text-purple-500"} />}
+                                    <span className="whitespace-nowrap hidden sm:inline lg:hidden">{matchMode ? "Kapat" : "Eşleştir"}</span>
+                                </button>
+                            )}
+                        <div className="relative flex-shrink-0 lg:flex-1 lg:min-w-0">
+                            <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
+                                    className="appearance-none h-9 w-[92px] sm:w-[104px] lg:w-full pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
+                                {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                            </select>
+                            <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                        </div>
+                        {/* Radar (2026-10-13): o anki seçim (il, ilçe, kategori, filtre, arama) kaydedilir.
+                            Uzun il adlarında üst satırdan taşıyordu — arama satırına alındı; telefonda sadece ikon. */}
+                        {durum === "" && (
+                            <RadarButton compact criteria={{ il, ilce, category_slug: effectiveCategorySlug, filters: dynamicFilters, search }} />
+                        )}
+                        {/* Telefonda kategori/filtre çekmecesi (sol sütun). */}
+                        {!isDesktop && (
+                            <button type="button" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-label="Kategoriler ve filtreler"
+                                    className="relative h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-meta font-semibold text-gray-800">
+                                <SlidersHorizontal size={14} className="text-purple-700" aria-hidden="true" /> Kategori
+                                {mobileFilterCount > 0 && <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-purple-700 text-white text-[10px] flex items-center justify-center">{mobileFilterCount}</span>}
+                            </button>
+                        )}
+                        </div>
+                        </div>
+                    </div>
+
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         {isDesktop && (
                             <aside className="lg:col-span-3 min-w-0" aria-label="Kategoriler">
@@ -923,90 +1014,6 @@ export default function CityDemandsPage() {
                                     portföyümle eşleştir ve filtre tek satıra güzelce sığsın" —
                                     Aktif/Sonuçlanan sol menünün üstüne taşındı; eşleştir ve
                                     sıralama küçültüldü. Arama kutusu aşağıda kendi satırında. */}
-                                <section className="mb-3 bg-white rounded-lg shadow-sm px-2.5 sm:px-3 py-2.5 flex items-center gap-1.5 sm:gap-2" aria-labelledby="city-title">
-                                    <h1 id="city-title" className="text-[15px] sm:text-[16px] font-semibold text-gray-900 leading-tight flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none shrink sm:max-w-[40%] pl-1">
-                                        <MapPin size={16} className="text-purple-700 shrink-0 hidden sm:block" aria-hidden="true" />
-                                        <span className="truncate">{il || "Türkiye geneli"}</span><span className="sr-only"> Talepleri</span>
-                                    </h1>
-                                    {/* 2026-10-13, Gökay: ilçe seçimi sol sütundan il adının yanına alındı;
-                                        yalnızca aktif talebi olan ilçeler (il özeti district_counts). */}
-                                    {districtOptions.length > 0 && (
-                                        <div className="relative min-w-0 w-[106px] sm:w-[180px] shrink-0">
-                                            <select value={isNational ? "" : ilce} onChange={e => isNational ? goToCity(e.target.value) : setIlce(e.target.value)} aria-label={isNational ? "İl" : "İlçe"}
-                                                    className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-body text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
-                                                <option value="">{isNational ? "Tüm iller" : "Tüm ilçeler"}</option>
-                                                {districtOptions.map(([name, n]) => <option key={name} value={name}>{name}{durum ? "" : ` (${n})`}</option>)}
-                                                {!isNational && ilce && !districtOptions.some(([name]) => name === ilce) && <option value={ilce}>{ilce}</option>}
-                                            </select>
-                                            <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" aria-hidden="true" />
-                                        </div>
-                                    )}
-                                    <span className="hidden sm:block flex-1" aria-hidden="true" />
-                                    {/* 2026-10-13: üst satırın sağı — o anki listenin toplamı (ilçe/kategori/filtre dahil). */}
-                                    <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 pr-1 text-meta text-gray-500 whitespace-nowrap" aria-live="polite">
-                                        <span className="text-[15px] font-semibold text-gray-900 tabular-nums">{demandsLoading && demands.length === 0 ? "…" : totalCount.toLocaleString("tr-TR")}</span>
-                                        {durum === "sonuclanan" ? "sonuçlanan talep" : "aktif talep"}
-                                    </span>
-                                    {canMatchPortfolio && (
-                                        <button
-                                            type="button"
-                                            onClick={toggleMatchMode}
-                                            disabled={matching}
-                                            title={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
-                                            aria-label={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
-                                            className={`flex-shrink-0 h-9 flex items-center gap-1.5 px-2.5 rounded-md text-meta font-semibold border transition-colors disabled:opacity-60 ${
-                                                matchMode
-                                                    ? "bg-purple-700 border-purple-700 text-white"
-                                                    : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
-                                            }`}
-                                        >
-                                            {matching
-                                                ? <Loader2 size={12} className="animate-spin" />
-                                                : <Sparkle size={12} className={matchMode ? "text-white" : "text-purple-500"} />}
-                                            <span className="whitespace-nowrap hidden xl:inline">{matchMode ? "Kapat" : "Eşleştir"}</span>
-                                        </button>
-                                    )}
-                                </section>
-                                {/* 2026-10-13, Gökay: arama satırı — arama kutusu ve sıralama (telefonda
-                                    + kategori çekmecesi düğmesi). Aktif/Sonuçlanan kategori kartında. */}
-                                <div className="mb-4 flex items-center gap-2">
-                                <div className="relative flex-1 min-w-0">
-                                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                    <input
-                                        type="text"
-                                        value={searchDraft}
-                                        onChange={e => setSearchDraft(e.target.value)}
-                                        onKeyDown={e => { if (e.key === "Enter") applySearch() }}
-                                        placeholder="Talep ara..."
-                                        aria-label={il ? `${il} içinde talep ara` : "Talep ara"}
-                                        className="w-full h-9 pl-8 pr-8 bg-white shadow-sm border border-transparent hover:border-gray-300 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-200 rounded-md text-body text-gray-900 outline-none transition-colors placeholder:text-gray-400"
-                                    />
-                                    {/* Liste arka planda yenilenirken tek gösterge (2026-08-24 notu). */}
-                                    {demandsLoading && demands.length > 0 && (
-                                        <Loader2 size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400 animate-spin" />
-                                    )}
-                                </div>
-                                <div className="relative flex-shrink-0">
-                                    <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
-                                            className="appearance-none h-9 w-[92px] sm:w-[104px] pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
-                                        {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                                    </select>
-                                    <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                                </div>
-                                {/* Radar (2026-10-13): o anki seçim (il, ilçe, kategori, filtre, arama) kaydedilir.
-                                    Uzun il adlarında üst satırdan taşıyordu — arama satırına alındı; telefonda sadece ikon. */}
-                                {durum === "" && (
-                                    <RadarButton compact criteria={{ il, ilce, category_slug: effectiveCategorySlug, filters: dynamicFilters, search }} />
-                                )}
-                                {/* Telefonda kategori/filtre çekmecesi (sol sütun). */}
-                                {!isDesktop && (
-                                    <button type="button" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-label="Kategoriler ve filtreler"
-                                            className="relative h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-meta font-semibold text-gray-800">
-                                        <SlidersHorizontal size={14} className="text-purple-700" aria-hidden="true" /> Kategori
-                                        {mobileFilterCount > 0 && <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-purple-700 text-white text-[10px] flex items-center justify-center">{mobileFilterCount}</span>}
-                                    </button>
-                                )}
-                                </div>
                                 {/* 2026-10-13: telefonda Aktif/Sonuçlanan listenin hemen üstünde de var —
                                     sadece çekmecede kalınca "Sonuçlanan" hiç görülmüyordu. */}
                                 {!isDesktop && <div className="mb-3 bg-white rounded-lg shadow-sm p-1">{durumTabs}</div>}
