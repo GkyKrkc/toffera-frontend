@@ -127,19 +127,19 @@ export default function BayilikLoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
+        <div className="min-h-screen flex items-center justify-center p-4">
             <div className="w-full max-w-md">
                 <div className="flex flex-col items-center mb-6">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-900/40 mb-3">
+                    <div className="w-14 h-14 rounded-lg bg-purple-700 flex items-center justify-center shadow-sm mb-3">
                         <Landmark size={26} className="text-white" />
                     </div>
-                    <h1 className="text-xl font-bold text-white">Teklif Meydanı Bayilik</h1>
-                    <p className="text-sm text-indigo-200/70 mt-1">Bayi ve departman personeli girişi</p>
+                    <h1 className="text-page font-bold text-gray-900">Teklif Meydanı Bayilik</h1>
+                    <p className="text-body text-gray-500 mt-1">Bayi ve departman personeli girişi</p>
                 </div>
 
-                <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8">
+                <div className="bg-white rounded-lg shadow-sm p-6 sm:p-8">
                     {error && (
-                        <div className="mb-4 flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-3 py-2.5">
+                        <div className="mb-4 flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 text-emph rounded-lg px-3 py-2.5">
                             <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
                             <span>{error}</span>
                         </div>
@@ -148,11 +148,11 @@ export default function BayilikLoginPage() {
                     {step === 0 && (
                         <div className="flex flex-col gap-4">
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-sm font-medium text-gray-700">Telefon Numarası</label>
+                                <label className="text-meta font-medium text-gray-700">Telefon Numarası</label>
                                 <div className="relative flex items-center">
                                     <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
                                         <Phone size={15} className="text-gray-400" />
-                                        <span className="text-sm font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
+                                        <span className="text-emph font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                                     </div>
                                     <input
                                         type="tel"
@@ -160,19 +160,19 @@ export default function BayilikLoginPage() {
                                         placeholder="5XX XXX XX XX"
                                         value={phone}
                                         onChange={handlePhoneChange}
-                                        className="w-full pl-16 pr-10 py-2.5 border border-gray-300 rounded-xl bg-gray-50 focus:bg-white text-sm outline-none focus:ring-4 focus:ring-purple-500/20 transition-all"
+                                        className="w-full pl-16 pr-10 h-10 border border-gray-300 rounded-lg bg-white text-body outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 transition-colors"
                                         autoFocus
                                     />
                                     {isPhoneValid && <CheckCircle size={15} className="absolute right-3 text-emerald-500 pointer-events-none" />}
                                 </div>
-                                <p className="text-xs text-gray-400">Sadece bayi ve bayilik personeli hesapları giriş yapabilir.</p>
+                                <p className="text-meta text-gray-400">Sadece bayi ve bayilik personeli hesapları giriş yapabilir.</p>
                             </div>
 
                             <button
                                 type="button"
                                 disabled={!isPhoneValid || loading || !csrfReady}
                                 onClick={sendOtp}
-                                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                                className="w-full h-10 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 {loading ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
                                 Kod Gönder
@@ -189,7 +189,7 @@ export default function BayilikLoginPage() {
                             <input type="hidden" name="otp" value={otpValue} />
 
                             <div className="flex flex-col gap-1.5">
-                                <label className="text-sm font-medium text-gray-700">
+                                <label className="text-meta font-medium text-gray-700">
                                     <span className="font-bold">0{phone}</span> numarasına gelen 6 haneli kodu girin
                                 </label>
                                 <div className="flex gap-2 justify-between">
@@ -203,19 +203,19 @@ export default function BayilikLoginPage() {
                                             value={digit}
                                             onChange={(e) => handleOtpChange(i, e.target.value)}
                                             onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                                            className="w-11 h-12 text-center text-lg font-bold border border-gray-300 rounded-xl bg-gray-50 focus:bg-white outline-none focus:ring-4 focus:ring-purple-500/20 transition-all"
+                                            className="w-11 h-12 text-center text-title font-bold border border-gray-300 rounded-lg bg-white outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 transition-colors"
                                         />
                                     ))}
                                 </div>
                                 {debugOtp && (
-                                    <p className="text-xs text-amber-600 mt-1">Test kodu: <span className="font-mono font-bold">{debugOtp}</span></p>
+                                    <p className="text-meta text-amber-600 mt-1">Test kodu: <span className="font-mono font-bold">{debugOtp}</span></p>
                                 )}
                             </div>
 
                             <button
                                 type="submit"
                                 disabled={!otpComplete || !csrfReady}
-                                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
+                                className="w-full h-10 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 <ShieldCheck size={16} />
                                 Giriş Yap
@@ -224,7 +224,7 @@ export default function BayilikLoginPage() {
                             <button
                                 type="button"
                                 onClick={() => { setStep(0); setError(null); }}
-                                className="text-xs text-gray-400 hover:text-gray-600 self-center"
+                                className="text-meta text-gray-400 hover:text-gray-600 self-center"
                             >
                                 Numarayı değiştir
                             </button>
@@ -233,7 +233,7 @@ export default function BayilikLoginPage() {
                                 type="button"
                                 disabled={countdown > 0 || loading}
                                 onClick={sendOtp}
-                                className="text-xs text-purple-600 hover:text-purple-700 disabled:text-gray-300 self-center flex items-center gap-1"
+                                className="text-meta text-purple-700 hover:text-purple-800 disabled:text-gray-300 self-center flex items-center gap-1"
                             >
                                 <RefreshCw size={11} />
                                 {countdown > 0 ? `Tekrar gönder (${countdown}s)` : "Kodu tekrar gönder"}
@@ -242,8 +242,8 @@ export default function BayilikLoginPage() {
                     )}
                 </div>
 
-                <p className="text-center text-xs text-indigo-200/50 mt-6">
-                    Bayilik başvurusu yapmak için <a href="/account?tab=dealer" className="underline hover:text-indigo-100">Teklif Meydanı</a> hesabınızdan başvurabilirsiniz.
+                <p className="text-center text-meta text-gray-500 mt-6">
+                    Bayilik başvurusu yapmak için <a href="/account?tab=dealer" className="underline text-purple-700 hover:text-purple-800">Teklif Meydanı</a> hesabınızdan başvurabilirsiniz.
                 </p>
             </div>
         </div>

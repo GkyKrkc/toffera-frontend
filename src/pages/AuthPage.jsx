@@ -71,7 +71,7 @@ function StepBar({ current, steps }) {
                 <div key={i} className="flex items-center flex-1 last:flex-none">
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold flex-shrink-0 transition-all ${
                         i < current ? "bg-green-100 text-green-800" :
-                            i === current ? "bg-purple-600 text-white ring-4 ring-purple-50" :
+                            i === current ? "bg-purple-700 text-white ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
                     }`}>
                         {i < current ? <CheckCircle size={12} className="stroke-[3]" /> : i + 1}
@@ -620,7 +620,7 @@ export default function AuthPage() {
                 formunu geçmek zorundaydı). Artık tek kart + adresle senkron sekmeler,
                 masaüstünde solda tanıtım paneli. Form mantığı aynen korunuyor. */}
             <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-8 lg:py-10">
-                <div className="w-full bg-white rounded-xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+                <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
 
                     {/* Arka plan: ev maketi + anahtar fotoğrafı (Unsplash Lisansı — ticari
                         kullanım serbest, atıf gerekmiyor; public/images/auth-panel.*).
@@ -741,7 +741,7 @@ export default function AuthPage() {
                                 <div className="flex flex-col gap-5">
                                     <div className="text-center">
                                         <CheckCircle size={26} className="text-emerald-500 mx-auto mb-2" />
-                                        <p className="text-xs text-gray-600 font-medium">
+                                        <p className="text-meta text-gray-600 font-medium">
                                             <span className="font-bold text-gray-800">0{loginPhone}</span> numarasına doğrulama kodu gönderildi.
                                         </p>
                                     </div>
@@ -751,13 +751,13 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleLoginOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleLoginOtpKeyDown(i, e)}
-                                                   className="w-11 h-12 text-center text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
+                                                   className="w-11 h-12 text-center text-title font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
                                             />
                                         ))}
                                     </div>
                                     {loginDebugOtp && (
                                         <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
-                                            <span className="text-amber-600 text-xs">🔧</span>
+                                            <span className="text-amber-600 text-meta">🔧</span>
                                             <p className="text-meta text-amber-700">
                                                 <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{loginDebugOtp}</code>
@@ -927,7 +927,7 @@ export default function AuthPage() {
                                 <div className="flex flex-col gap-5">
                                     <div className="text-center">
                                         <CheckCircle size={26} className="text-emerald-500 mx-auto mb-2" />
-                                        <p className="text-xs text-gray-600 font-medium">
+                                        <p className="text-meta text-gray-600 font-medium">
                                             <span className="font-bold text-gray-800">0{regForm.phone}</span> numarasına doğrulama kodu gönderildi.
                                         </p>
                                     </div>
@@ -937,13 +937,13 @@ export default function AuthPage() {
                                                    type="text" inputMode="numeric" maxLength={1} value={digit}
                                                    onChange={e => handleRegOtpChange(i, e.target.value)}
                                                    onKeyDown={e => handleRegOtpKeyDown(i, e)}
-                                                   className="w-11 h-12 text-center text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
+                                                   className="w-11 h-12 text-center text-title font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
                                             />
                                         ))}
                                     </div>
                                     {regDebugOtp && (
                                         <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
-                                            <span className="text-amber-600 text-xs">🔧</span>
+                                            <span className="text-amber-600 text-meta">🔧</span>
                                             <p className="text-meta text-amber-700">
                                                 <span className="font-bold">Test kodu:</span>{" "}
                                                 <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{regDebugOtp}</code>

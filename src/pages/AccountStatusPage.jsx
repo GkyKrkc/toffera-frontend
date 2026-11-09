@@ -94,7 +94,7 @@ export default function AccountStatusPage() {
                 <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-gray-50/50 flex items-start justify-between gap-3">
                         <div>
-                            <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
+                            <h1 className="text-title font-bold text-gray-800  flex items-center gap-2">
                                 <ShieldAlert className="w-5 h-5 text-purple-600" /> Hesap Onay Durumu
                             </h1>
                             <p className="text-gray-500 text-label sm:text-xs font-medium mt-1">
@@ -117,8 +117,8 @@ export default function AccountStatusPage() {
                                         <XCircle size={28} className="text-red-500" />
                                     </div>
                                     <div>
-                                        <h3 className="text-sm font-bold text-gray-900 mb-1">Başvurunuz reddedildi</h3>
-                                        <p className="text-xs text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
+                                        <h3 className="text-emph font-bold text-gray-900 mb-1">Başvurunuz reddedildi</h3>
+                                        <p className="text-meta text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
                                             Ticari hesap başvurunuz incelendi ve reddedildi. Detaylı bilgi ve itiraz için destek hattına başvurun.
                                         </p>
                                     </div>
@@ -132,8 +132,8 @@ export default function AccountStatusPage() {
                                         <Clock size={28} className="text-amber-500" />
                                     </div>
                                     <div>
-                                        <h3 className="text-sm font-bold text-gray-900 mb-1">Hesabınız incelemede</h3>
-                                        <p className="text-xs text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
+                                        <h3 className="text-emph font-bold text-gray-900 mb-1">Hesabınız incelemede</h3>
+                                        <p className="text-meta text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
                                             Başvurunuz admin onayı bekliyor, süreç genellikle 1–2 iş günü sürer. Sonucu SMS ile bildireceğiz — onaylanana kadar hesap alanlarına erişemez, teklif veremezsiniz.
                                         </p>
                                     </div>
@@ -169,7 +169,7 @@ export default function AccountStatusPage() {
                                                         <FileText size={16} className={uploaded ? "text-emerald-600" : "text-gray-400"} />
                                                     </div>
                                                     <div className="flex-1 min-w-0">
-                                                        <p className="text-xs font-bold text-gray-800">
+                                                        <p className="text-meta font-bold text-gray-800">
                                                             {doc.label} {doc.required !== false && <span className="text-red-500">*</span>}
                                                         </p>
                                                         <p className={`text-meta font-medium truncate ${uploaded ? "text-emerald-600" : "text-gray-400"}`}>
@@ -194,7 +194,7 @@ export default function AccountStatusPage() {
                                         })}
                                         <p className="text-meta text-gray-500 font-medium">* işaretli belgeler zorunludur.</p>
                                         <button onClick={uploadDocuments} disabled={loading}
-                                                className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 py-2.5 rounded text-xs font-semibold transition-all mt-1">
+                                                className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 py-2.5 rounded text-meta font-semibold transition-all mt-1">
                                             {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder
                                         </button>
                                     </div>

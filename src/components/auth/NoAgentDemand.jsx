@@ -20,9 +20,9 @@ export default function NoAgentDemand({ children }) {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
             <main className={`max-w-[560px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
-                <section className="bg-white rounded-xl shadow-sm p-6 sm:p-8 text-center">
+                <section className="bg-white rounded-lg shadow-sm p-6 sm:p-8 text-center">
                     <div className="w-12 h-12 rounded-lg bg-orange-50 text-orange-700 flex items-center justify-center mx-auto"><Store size={22} /></div>
-                    <h1 className="text-[18px] font-bold text-gray-900 mt-4">Uzman hesabıyla talep oluşturulmaz</h1>
+                    <h1 className="text-title font-bold text-gray-900 mt-4">Uzman hesabıyla talep oluşturulmaz</h1>
                     <p className="text-body text-gray-600 mt-2 leading-relaxed">
                         Talepler bireysel alıcılar içindir. Uzman hesabınızla alıcıların taleplerine teklif verebilir, portföyünüze ilan ekleyebilirsiniz.
                     </p>

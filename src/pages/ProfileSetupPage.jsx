@@ -40,7 +40,7 @@ function StepBar({ current, steps }) {
                 <div key={i} className="flex items-center flex-1 last:flex-none">
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold flex-shrink-0 transition-all ${
                         i < current ? "bg-green-100 text-green-800" :
-                            i === current ? "bg-purple-600 text-white ring-4 ring-purple-50" :
+                            i === current ? "bg-purple-700 text-white ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
                     }`}>
                         {i < current ? <CheckCircle size={12} className="stroke-[3]" /> : i + 1}
@@ -173,7 +173,7 @@ export default function ProfileSetupPage() {
             <Header />
 
             <main className="flex-1 max-w-xl mx-auto w-full px-4 py-8 lg:py-10">
-                <div className="w-full bg-white rounded-xl shadow-sm overflow-hidden">
+                <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="border-b border-gray-100 px-6 pt-6 pb-5 flex items-start justify-between gap-3">
                         <div>
                             <h1 className="text-[20px] font-semibold text-gray-900">Profilinizi tamamlayın</h1>
@@ -241,7 +241,7 @@ export default function ProfileSetupPage() {
                                                                 <Icon size={18} className={sel ? "text-purple-700" : "text-gray-500"} />
                                                             </span>
                                                             <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${sel ? "border-purple-600" : "border-gray-300"}`} aria-hidden="true">
-                                                                {sel && <span className="w-2.5 h-2.5 rounded-full bg-purple-600" />}
+                                                                {sel && <span className="w-2.5 h-2.5 rounded-full bg-purple-700" />}
                                                             </span>
                                                         </div>
                                                         <p className="text-emph font-semibold text-gray-900">{group.name}</p>
@@ -343,7 +343,7 @@ export default function ProfileSetupPage() {
                                         {isAgent ? <Clock size={28} className="text-amber-500" /> : <CheckCircle size={28} className="text-emerald-500" />}
                                     </div>
                                     <div>
-                                        <h2 className="text-[18px] font-semibold text-gray-900 mb-1">
+                                        <h2 className="text-title font-semibold text-gray-900 mb-1">
                                             {isAgent ? "Başvurunuz alındı" : "Hoş geldiniz!"}
                                         </h2>
                                         <p className="text-body text-gray-600 max-w-xs mx-auto leading-relaxed">

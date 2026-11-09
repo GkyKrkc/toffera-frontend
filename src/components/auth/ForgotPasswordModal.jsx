@@ -38,7 +38,7 @@ function OtpBoxes({ value, onChange, idPrefix }) {
                        type="text" inputMode="numeric" maxLength={1} value={digit}
                        onChange={e => handleChange(i, e.target.value)}
                        onKeyDown={e => handleKeyDown(i, e)}
-                       className="w-11 h-12 text-center text-lg font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
+                       className="w-11 h-12 text-center text-title font-semibold text-gray-900 bg-white border border-gray-300 rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none transition-colors"
                 />
             ))}
         </div>
@@ -196,7 +196,7 @@ export default function ForgotPasswordModal({ onClose }) {
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
             <div className="bg-white rounded-lg shadow-xl w-full max-w-sm overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-                    <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                    <h3 className="font-bold text-gray-800 text-emph flex items-center gap-2">
                         <ShieldCheck size={15} className="text-purple-600" /> Şifremi Unuttum
                     </h3>
                     <button onClick={onClose} className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100">
@@ -217,7 +217,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                     <Phone size={16} className="text-gray-500" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-gray-800">Telefon ile</p>
+                                    <p className="text-meta font-bold text-gray-800">Telefon ile</p>
                                     <p className="text-meta text-gray-500">SMS kodu ile tek adımda sıfırlayın</p>
                                 </div>
                             </button>
@@ -227,7 +227,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                     <Mail size={16} className="text-gray-500" />
                                 </div>
                                 <div>
-                                    <p className="text-xs font-bold text-gray-800">E-posta ile</p>
+                                    <p className="text-meta font-bold text-gray-800">E-posta ile</p>
                                     <p className="text-meta text-gray-500">E-posta kodu + kayıtlı telefona SMS onayı</p>
                                 </div>
                             </button>
@@ -242,7 +242,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 <div className="relative flex items-center">
                                     <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
                                         <Phone size={13} className="text-gray-400" />
-                                        <span className="text-xs font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
+                                        <span className="text-meta font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                                     </div>
                                     <input type="tel" inputMode="numeric" placeholder="5XX XXX XX XX"
                                            value={phone}
@@ -327,14 +327,14 @@ export default function ForgotPasswordModal({ onClose }) {
                         <div className="flex flex-col gap-4">
                             <div className="text-center">
                                 <ShieldCheck size={26} className="text-purple-500 mx-auto mb-2" />
-                                <p className="text-xs text-gray-600 font-medium">
+                                <p className="text-meta text-gray-600 font-medium">
                                     Güvenliğiniz için <span className="font-bold text-gray-800">{phoneMasked}</span> numarasına da bir kod gönderdik.
                                 </p>
                             </div>
                             <OtpBoxes value={smsCode} onChange={setSmsCode} idPrefix="fp-sms-otp" />
                             {debugOtp && (
                                 <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded">
-                                    <span className="text-amber-600 text-xs">🔧</span>
+                                    <span className="text-amber-600 text-meta">🔧</span>
                                     <p className="text-meta text-amber-700">
                                         <span className="font-bold">Test kodu:</span>{" "}
                                         <code className="bg-amber-100 px-1.5 py-0.5 rounded font-mono font-bold">{debugOtp}</code>
@@ -359,8 +359,8 @@ export default function ForgotPasswordModal({ onClose }) {
                                 <CheckCircle size={28} className="text-emerald-500" />
                             </div>
                             <div>
-                                <h3 className="text-sm font-bold text-gray-900 mb-1">Şifreniz güncellendi!</h3>
-                                <p className="text-xs text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
+                                <h3 className="text-emph font-bold text-gray-900 mb-1">Şifreniz güncellendi!</h3>
+                                <p className="text-meta text-gray-500 font-medium max-w-xs mx-auto leading-relaxed">
                                     Yeni şifrenizle giriş yapabilirsiniz.
                                 </p>
                             </div>
