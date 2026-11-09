@@ -90,14 +90,14 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
             <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl overflow-hidden">
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
                     <div>
-                        <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <h3 className="font-bold text-gray-800 text-emph flex items-center gap-2">
                             <MapPin size={15} className="text-purple-600" /> Tam Konumu İşaretle
                         </h3>
                         <p className="text-label text-gray-400 font-medium mt-0.5">
                             Haritaya tıklayın ya da pin'i sürükleyin — "Galeri/Emlakçı Bul" haritasında bu konumda görüneceksiniz.
                         </p>
                     </div>
-                    <button onClick={onClose} className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                    <button onClick={onClose} className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100">
                         <X size={16} />
                     </button>
                 </div>
@@ -123,11 +123,11 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
 
                 <div className="flex gap-2.5 px-5 py-4 border-t border-gray-200">
                     <button onClick={onClose} type="button"
-                            className="flex-1 py-2.5 bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 rounded font-bold text-xs transition-all">
+                            className="flex-1 h-10 bg-white hover:bg-gray-100 border border-gray-200 text-gray-700 rounded-lg font-semibold text-emph transition-all">
                         İptal
                     </button>
                     <button onClick={handleSave} disabled={saving || !position} type="button"
-                            className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-bold text-xs flex items-center justify-center gap-2 transition-all">
+                            className="flex-1 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph flex items-center justify-center gap-2 transition-all">
                         {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                         {saving ? "Kaydediliyor..." : "Konumu Kaydet"}
                     </button>

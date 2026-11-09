@@ -63,7 +63,7 @@ export function PhoneInput({ value, onChange, error, id, label = "Telefon Numara
             <div className="relative flex items-center">
                 <div className="absolute left-3 flex items-center gap-1.5 pointer-events-none">
                     <Phone size={13} className="text-gray-400" />
-                    <span className="text-xs font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
+                    <span className="text-meta font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                 </div>
                 <input
                     id={id}

@@ -45,7 +45,7 @@ function FieldInput({ label, value, onChange, placeholder, type = "text", requir
                 value={value}
                 onChange={onChange}
                 placeholder={placeholder}
-                className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors"
+                className="w-full px-3 h-10 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors"
             />
         </div>
     )
@@ -95,11 +95,11 @@ function ProfileTab({ user, onUpdate }) {
 
             {/* Avatar + rol */}
             <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="w-14 h-14 bg-gradient-to-br from-purple-700 to-indigo-600 rounded flex items-center justify-center text-white font-bold text-xl flex-shrink-0">
+                <div className="w-14 h-14 bg-purple-700 rounded-lg flex items-center justify-center text-white font-bold text-title flex-shrink-0">
                     {user?.name?.charAt(0) || "?"}
                 </div>
                 <div>
-                    <h3 className="font-bold text-gray-800 text-sm">{user?.name}</h3>
+                    <h3 className="font-bold text-gray-800 text-emph">{user?.name}</h3>
                     <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
             <span className="text-label font-semibold bg-purple-50 text-purple-700 border border-purple-100 px-2 py-0.5 rounded-full">
               {isAgentUser ? "Uzman" : "Müşteri"}
@@ -134,9 +134,9 @@ function ProfileTab({ user, onUpdate }) {
                 {/* Telefon — salt okunur */}
                 <div className="flex flex-col gap-1.5">
                     <label className="text-meta font-medium text-gray-700">Telefon Numarası</label>
-                    <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded">
+                    <div className="flex items-center gap-2.5 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-md">
                         <Phone size={13} className="text-gray-400 flex-shrink-0" />
-                        <span className="text-xs font-bold text-gray-600">{user?.phone || "—"}</span>
+                        <span className="text-meta font-bold text-gray-600">{user?.phone || "—"}</span>
                         <span className="ml-auto text-label font-bold text-green-700 bg-green-50 border border-green-100 px-2 py-0.5 rounded-full">
               Doğrulandı
             </span>
@@ -147,7 +147,7 @@ function ProfileTab({ user, onUpdate }) {
 
             {edited && (
                 <button onClick={handleSave} disabled={saving}
-                        className="w-full flex items-center justify-center gap-2 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-semibold text-xs transition-all">
+                        className="w-full flex items-center justify-center gap-2 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph transition-all">
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
                     {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
                 </button>
@@ -166,15 +166,15 @@ function WalletTab({ user }) {
                 {hasSubscription ? (
                     <div className="relative z-10">
                         <p className="text-label font-semibold text-purple-400 mb-1.5">Aktif Abonelik</p>
-                        <h3 className="font-bold text-lg text-white mb-1">{user.active_subscription.product_name}</h3>
-                        <p className="text-gray-400 text-xs font-medium mb-4">
+                        <h3 className="font-bold text-title text-white mb-1">{user.active_subscription.product_name}</h3>
+                        <p className="text-gray-400 text-meta font-medium mb-4">
                             {user.active_subscription.ends_at} tarihine kadar geçerli
                         </p>
                         <div className="flex items-center gap-2">
-              <span className="text-2xl font-bold text-white">
+              <span className="text-page font-bold text-white">
                 {user.active_subscription.offer_quota == null ? "∞" : user.active_subscription.offers_remaining}
               </span>
-                            <span className="text-gray-400 text-xs font-bold">
+                            <span className="text-gray-400 text-meta font-bold">
                 {user.active_subscription.offer_quota == null
                     ? "sınırsız teklif hakkı"
                     : `/ ${user.active_subscription.offer_quota} teklif hakkı kaldı`}
@@ -186,9 +186,9 @@ function WalletTab({ user }) {
                         <p className="text-label font-semibold text-amber-400 mb-1.5">Kontör Bakiyesi</p>
                         <div className="flex items-baseline gap-2">
                             <span className="text-3xl font-bold text-white">{user?.credit_balance ?? 0}</span>
-                            <span className="text-gray-400 text-xs font-bold">kontör</span>
+                            <span className="text-gray-400 text-meta font-bold">kontör</span>
                         </div>
-                        <p className="text-gray-400 text-xs font-medium mt-2">Her teklif hakkı 1 kontör harcar.</p>
+                        <p className="text-gray-400 text-meta font-medium mt-2">Her teklif hakkı 1 kontör harcar.</p>
                     </div>
                 )}
             </div>
@@ -197,14 +197,14 @@ function WalletTab({ user }) {
             <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
                     <Sparkles size={13} className="text-purple-500" />
-                    <p className="text-xs font-bold text-gray-700">Kontör Yükle / Abone Ol</p>
+                    <p className="text-meta font-bold text-gray-700">Kontör Yükle / Abone Ol</p>
                 </div>
                 <p className="text-label text-gray-400 font-medium mb-3 leading-relaxed">
                     Ödeme altyapımız yakında aktif olacak. Hazır olduğunda buradan kontör satın alabilir
                     veya abonelik planınızı yükseltebileceksiniz.
                 </p>
                 <button disabled
-                        className="w-full flex items-center justify-center gap-2 py-2.5 bg-gray-200 text-gray-400 rounded font-semibold text-xs cursor-not-allowed">
+                        className="w-full flex items-center justify-center gap-2 h-10 bg-gray-200 text-gray-400 rounded-lg font-semibold text-emph cursor-not-allowed">
                     Çok Yakında
                 </button>
             </div>
@@ -246,7 +246,7 @@ function SecurityTab() {
     return (
         <div className="space-y-4">
             <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg">
-                <p className="text-xs text-purple-700 font-medium leading-relaxed">
+                <p className="text-meta text-purple-700 font-medium leading-relaxed">
                     Güvenliğiniz için şifrenizi düzenli olarak değiştirmenizi öneririz.
                     Şifreniz en az 8 karakter olmalıdır.
                 </p>
@@ -265,7 +265,7 @@ function SecurityTab() {
                             value={form[key]}
                             onChange={set(key)}
                             placeholder={placeholder}
-                            className="w-full pl-3 pr-10 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors"
+                            className="w-full pl-3 pr-10 h-10 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors"
                         />
                         <button onClick={() => toggleShow(key)} type="button"
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
@@ -276,7 +276,7 @@ function SecurityTab() {
             ))}
 
             <button onClick={handleSubmit} disabled={saving}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-gray-900 hover:bg-gray-800 disabled:opacity-60 text-white rounded font-semibold text-xs transition-all">
+                    className="w-full flex items-center justify-center gap-2 h-10 bg-gray-900 hover:bg-gray-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph transition-all">
                 {saving ? <Loader2 size={14} className="animate-spin" /> : <Lock size={14} />}
                 {saving ? "Güncelleniyor..." : "Şifreyi Güncelle"}
             </button>
@@ -336,7 +336,7 @@ function DealerApplicationTab() {
                 <div className={`p-5 rounded-lg border ${isApproved ? "bg-green-50 border-green-100" : "bg-amber-50 border-amber-100"}`}>
                     <div className="flex items-center gap-2 mb-2">
                         {isApproved ? <CheckCircle size={16} className="text-green-600" /> : <Clock size={16} className="text-amber-600" />}
-                        <p className={`text-xs font-bold ${isApproved ? "text-green-700" : "text-amber-700"}`}>
+                        <p className={`text-meta font-bold ${isApproved ? "text-green-700" : "text-amber-700"}`}>
                             {isApproved ? "Bayilik başvurunuz onaylandı" : "Başvurunuz inceleniyor"}
                         </p>
                     </div>
@@ -360,7 +360,7 @@ function DealerApplicationTab() {
                 <div className="p-4 bg-red-50 border border-red-100 rounded-lg">
                     <div className="flex items-center gap-2 mb-1">
                         <XCircle size={14} className="text-red-600" />
-                        <p className="text-xs font-bold text-red-700">Önceki başvurunuz reddedildi</p>
+                        <p className="text-meta font-bold text-red-700">Önceki başvurunuz reddedildi</p>
                     </div>
                     {application.admin_note && (
                         <p className="text-label text-red-600 font-medium">{application.admin_note}</p>
@@ -369,7 +369,7 @@ function DealerApplicationTab() {
             )}
 
             <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg">
-                <p className="text-xs text-purple-700 font-medium leading-relaxed">
+                <p className="text-meta text-purple-700 font-medium leading-relaxed">
                     İl bayisi, kendi ilinden başvuran uzmanların abonelik/kontör gelirinden pay alır ve
                     o ildeki talep/teklif onaylarını yürütür. Başvurunuz genel merkez tarafından incelenir.
                 </p>
@@ -385,7 +385,7 @@ function DealerApplicationTab() {
                             loc.setSelectedProvince(p || null)
                             loc.setSelectedDistrict(null)
                         }}
-                        className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400"
+                        className="w-full px-3 h-10 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
                     >
                         <option value="">Seçiniz</option>
                         {loc.provinces.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -401,7 +401,7 @@ function DealerApplicationTab() {
                             const d = loc.districts.find(d => d.id === Number(e.target.value))
                             loc.setSelectedDistrict(d || null)
                         }}
-                        className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-400 disabled:opacity-50"
+                        className="w-full px-3 h-10 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 disabled:opacity-50"
                     >
                         <option value="">Tüm il (il bayiliği)</option>
                         {loc.districts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -419,12 +419,12 @@ function DealerApplicationTab() {
                     onChange={e => setMotivation(e.target.value)}
                     rows={4}
                     placeholder="Sektör deneyiminizi ve bölgeyle ilginizi kısaca anlatın (en az 20 karakter)"
-                    className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded text-xs font-medium text-gray-700 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors resize-none"
+                    className="w-full px-3 py-2 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors resize-none"
                 />
             </div>
 
             <button onClick={handleSubmit} disabled={submitting}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded font-semibold text-xs transition-all">
+                    className="w-full flex items-center justify-center gap-2 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph transition-all">
                 {submitting ? <Loader2 size={14} className="animate-spin" /> : <Landmark size={14} />}
                 {submitting ? "Gönderiliyor..." : "Başvuruyu Gönder"}
             </button>
@@ -488,7 +488,7 @@ export default function AccountPage() {
                                                 activeTab === tab.key ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
                                             }`}>
                                         <Icon size={14} className={activeTab === tab.key ? "text-purple-600" : "text-gray-400"} />
-                                        <span className="text-xs font-bold">{tab.label}</span>
+                                        <span className="text-meta font-bold">{tab.label}</span>
                                     </button>
                                 )
                             })}
@@ -497,11 +497,11 @@ export default function AccountPage() {
                         {/* Mobil: özet kart */}
                         <div className="mt-4 bg-white rounded-lg shadow-sm p-4 hidden md:block">
                             <div className="flex flex-col items-center text-center gap-2">
-                                <div className="w-11 h-11 bg-gradient-to-br from-purple-700 to-indigo-600 rounded flex items-center justify-center text-white font-bold text-base">
+                                <div className="w-11 h-11 bg-purple-700 rounded-lg flex items-center justify-center text-white font-bold text-emph">
                                     {userData?.name?.charAt(0) || "?"}
                                 </div>
                                 <div>
-                                    <p className="font-bold text-gray-800 text-xs leading-tight">{userData?.name}</p>
+                                    <p className="font-bold text-gray-800 text-meta leading-tight">{userData?.name}</p>
                                     <p className="text-meta text-gray-500 font-medium mt-0.5">{userData?.phone}</p>
                                 </div>
                             </div>

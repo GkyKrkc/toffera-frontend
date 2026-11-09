@@ -545,7 +545,9 @@ export default function DashboardPage() {
                             <CreateDemandButton />
                         )}
 
-                        <nav aria-label="Panel sekmeleri" className="bg-gray-200 rounded-lg overflow-hidden">
+                        {/* 2026-11-09, Gökay: "dashboard'u ayarlar tasarımına benzet" —
+                            sol menü ve bilgi kutusu SettingsPage/AccountPage ile aynı. */}
+                        <nav aria-label="Panel sekmeleri" className="bg-white rounded-lg shadow-sm overflow-hidden">
                             {TABS.map(tab => {
                                 const Icon = tab.icon
                                 const active = activeTab === tab.key
@@ -555,13 +557,11 @@ export default function DashboardPage() {
                                             type="button"
                                             onClick={() => setActiveTab(tab.key)}
                                             aria-current={active ? "page" : undefined}
-                                            className={`w-full flex items-center gap-3 px-4 py-2.5 text-left border-t border-gray-300/70 first:border-t-0 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40 ${active ? "bg-gray-300/40" : ""}`}>
-                                        <span className={`w-8 h-8 rounded-md shadow-sm flex items-center justify-center shrink-0 transition-colors ${
-                                            active ? "bg-purple-700 text-white" : "bg-white text-gray-700 group-hover:bg-purple-700 group-hover:text-white"
-                                        }`}>
-                                            <Icon size={15} aria-hidden="true" />
-                                        </span>
-                                        <span className={`flex-1 min-w-0 truncate text-body ${active ? "font-semibold text-gray-900" : "font-medium text-gray-700"}`}>{tab.label}</span>
+                                            className={`w-full flex items-center gap-2.5 px-4 py-3 text-left border-b border-gray-100 last:border-0 transition-all outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40 ${
+                                                active ? "bg-purple-50 text-purple-700" : "text-gray-600 hover:bg-gray-50"
+                                            }`}>
+                                        <Icon size={14} aria-hidden="true" className={active ? "text-purple-600" : "text-gray-400"} />
+                                        <span className="flex-1 min-w-0 truncate text-meta font-bold">{tab.label}</span>
                                         {badge > 0 && (
                                             <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-purple-700 text-white text-label font-semibold rounded-full flex-shrink-0 tabular-nums">
                                                 {badge > 99 ? "99+" : badge}
@@ -572,12 +572,9 @@ export default function DashboardPage() {
                             })}
                         </nav>
 
-                        {/* Mobilde gizli ipucu kartı — talep sayfasındaki "Eşleşme İpuçları" ile aynı */}
-                        <div className="bg-gray-200 rounded-lg p-4 hidden md:block">
-                            <p className="text-body font-semibold text-gray-900 flex items-center gap-2 mb-1.5">
-                                <Lightbulb size={15} className="text-gray-600" aria-hidden="true" /> Bilgi
-                            </p>
-                            <p className="text-meta text-gray-700 leading-relaxed">
+                        <div className="flex items-start gap-2.5 px-4 py-3 bg-purple-50 border border-purple-100 rounded-lg hidden md:flex">
+                            <Lightbulb size={13} className="text-purple-500 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                            <p className="text-meta text-purple-700 font-semibold leading-relaxed">
                                 Panel sekmelerinden hesap durumunuzu, bildirim akışını ve güvenli işlem rehberini takip edebilirsiniz.
                             </p>
                         </div>
@@ -587,21 +584,7 @@ export default function DashboardPage() {
                         Oluştur" açılır menüsü kartın dışına taşabilsin; şerit kendi
                         üst köşelerini yuvarlıyor. */}
                     <div className="md:col-span-3">
-                        <div className="bg-white rounded-lg shadow-sm">
-                            <div className="h-[60px] flex items-center gap-3 px-5 bg-gray-200 rounded-t-lg">
-                                {(() => {
-                                    const tab = TABS.find(t => t.key === activeTab) || TABS[0]
-                                    const Icon = tab.icon
-                                    return (
-                                        <>
-                                            <span className="w-8 h-8 rounded-md bg-purple-700 text-white flex items-center justify-center shrink-0">
-                                                <Icon size={15} aria-hidden="true" />
-                                            </span>
-                                            <h2 className="text-emph font-semibold text-gray-900">{tab.label}</h2>
-                                        </>
-                                    )
-                                })()}
-                            </div>
+                        <div className="bg-white rounded-lg border border-gray-200 shadow-sm">
                             <div className="p-5">
                                 {activeTab === "overview" && (
                                     <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} canOffer={canOffer} navigate={navigate} />
