@@ -48,7 +48,7 @@ export default function DemandLayout({ breadcrumb, left, form, right, panelLabel
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+            <main className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 {/* Breadcrumb — bkz. components/ui/Breadcrumb.jsx (proje genelindeki
                     TEK sabit stil, 2026-08-21 Gökay isteği). */}

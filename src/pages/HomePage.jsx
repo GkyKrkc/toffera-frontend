@@ -625,7 +625,7 @@ export default function HomePage() {
                     (dekoratif katman eklenmemesi) hâlâ geçerli, sadece renk
                     DEĞERİ değişti. */}
 
-                <main className={`max-w-[1200px] mx-auto w-full px-4 ${HOME_TOP_GAP} pb-6 flex-1`}>
+                <main className={`max-w-site mx-auto w-full px-4 ${HOME_TOP_GAP} pb-6 flex-1`}>
                     {/* 2026-09-05, Gökay: "pankartların gözüktüğü aralığın
                         yüksekliğini biraz artıralım, header ile ana sayfa
                         gövdesi arasında 100px'lik yaklaşık bir boşluk olsun" —

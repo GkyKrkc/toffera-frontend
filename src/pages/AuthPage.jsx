@@ -620,7 +620,7 @@ export default function AuthPage() {
                 ve /register aynı görüntü; mobilde "Üye Ol"a gelen kişi önce giriş
                 formunu geçmek zorundaydı). Artık tek kart + adresle senkron sekmeler,
                 masaüstünde solda tanıtım paneli. Form mantığı aynen korunuyor. */}
-            <main className={`flex-1 max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8 lg:pb-10`}>
+            <main className={`flex-1 max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8 lg:pb-10`}>
                 <div className="w-full bg-white rounded-lg shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
 
                     {/* Arka plan: ev maketi + anahtar fotoğrafı (Unsplash Lisansı — ticari

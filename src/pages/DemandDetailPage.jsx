@@ -497,7 +497,7 @@ export default function DemandDetailPage() {
     return (
         <div className="min-h-screen flex flex-col">
             <Header />
-            <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+            <div className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
                 {/* 2026-10-03, Gökay: breadcrumb (Ana Sayfa › Pazaryeri › başlık) kaldırıldı. */}
 

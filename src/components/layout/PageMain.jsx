@@ -36,7 +36,7 @@ export const HOME_TOP_GAP = PAGE_TOP_GAP
 
 export default function PageMain({
     as: Tag = "main",
-    maxWidth = "max-w-[1200px]",
+    maxWidth = "max-w-site",
     paddingBottom = "pb-6",
     className = "",
     children,

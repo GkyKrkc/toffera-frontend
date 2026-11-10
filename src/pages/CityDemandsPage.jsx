@@ -884,7 +884,7 @@ export default function CityDemandsPage() {
             <Header />
 
             <div className="flex flex-col flex-1 w-full">
-                <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+                <main className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
                     {/* 2026-08-24, Gökay: "kullanılabilirlik analizi" — bu sayfada (site
                         genelinde en trafikli sayfalardan biri) hiç <h1> yoktu, sayfa
                         semantik olarak "başlıksızdı" (SEO + ekran okuyucu navigasyonu

@@ -101,7 +101,7 @@ export default function DealersMapPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
 
-            <main className={`flex-1 max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8`}>
+            <main className={`flex-1 max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8`}>
                 <div className="bg-white rounded-lg shadow-sm p-5 mb-4 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h1 className="text-[20px] font-semibold text-gray-900 flex items-center gap-2">

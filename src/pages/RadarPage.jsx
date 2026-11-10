@@ -169,7 +169,7 @@ export default function RadarPage() {
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
-            <PageMain maxWidth="max-w-[1200px]">
+            <PageMain maxWidth="max-w-site">
                 <TopPanel title="Radarım" icon={Radar}
                           description="Takip ettiğiniz şehir ve kategorilerde yeni bir talep açıldığında ya da satıcılar yeni bir ilan eklediğinde size haber veririz."
                           actions={data && <span className="inline-flex items-center text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm">{radars.length} / {data.max} radar</span>} />

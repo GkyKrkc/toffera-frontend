@@ -29,7 +29,7 @@ export default function Footer() {
 
     return (
         <footer className="bg-gray-900 text-gray-300 mt-12 py-10 text-body border-t-4 border-purple-600 w-full">
-            <div className="max-w-[1200px] mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div className="max-w-site mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
                 <div>
                     <h4 className="text-white font-semibold mb-4 text-emph">Kurumsal</h4>
                     <ul className="space-y-2">
@@ -72,7 +72,7 @@ export default function Footer() {
                     </p>
                 </div>
             </div>
-            <div className="max-w-[1200px] mx-auto px-4 mt-8 pt-8 border-t border-gray-800 text-meta text-center text-gray-500">
+            <div className="max-w-site mx-auto px-4 mt-8 pt-8 border-t border-gray-800 text-meta text-center text-gray-500">
                 Copyright © 2026 TeklifMeydanı. Tüm hakları saklıdır.
             </div>
         </footer>

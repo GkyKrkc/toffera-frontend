@@ -292,7 +292,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
         <div className="min-h-screen flex flex-col bg-gray-50">
             <Header />
 
-            <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} ${isLeaf ? "pb-28 lg:pb-12" : "pb-12"} flex-1`}>
+            <main className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} ${isLeaf ? "pb-28 lg:pb-12" : "pb-12"} flex-1`}>
                 {/* 2026-10-15, Gökay: "üstteki mor alan çok yüksek, il sayfası tasarımına
                     uygun hale getirelim" — mor band yerine il sayfasındaki gibi beyaz başlık kartı. */}
                 <section className="mb-4 bg-white rounded-lg shadow-sm px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" aria-labelledby="cs-title">

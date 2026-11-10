@@ -184,6 +184,7 @@ import { normalizeProvinceName } from "@/lib/provinceNames"
 import OfferPlacards, { PLACARDS_ROUND_S } from "@/components/home/OfferPlacards"
 import IntroSlogans, { introTotalS } from "@/components/home/IntroSlogans"
 import useSlogans from "@/hooks/useSlogans"
+import { MapPings, MiniBars, MiniLine, AgentStack, AppDownloadCard, RingIcon, MAP_DEMO, DEMO_PULSE, DEMO_CITIES } from "@/components/home/MapLive.jsx"
 
 // 2026-09-01, Gökay bir "buton tasarımları" showcase HTML'i yükleyip
 // "seçenek 1 deki menüleri harita panelindeki sol taraftaki menülere
@@ -281,7 +282,7 @@ const BUTTON_COLORS = {
     teal: { iconBg: 'bg-teal-500', hoverBg: 'hover:bg-teal-50/50', hoverBorder: 'hover:border-teal-400', hoverText: 'group-hover:text-teal-700', arrowHoverBg: 'group-hover:bg-teal-500' },
 }
 
-function GlassLinkButton({ icon: Icon, color, label, subtitle, onClick }) {
+function GlassLinkButton({ icon: Icon, color, label, subtitle, stat, chart, ring, onClick }) {
     const c = BUTTON_COLORS[color] || BUTTON_COLORS.indigo
     return (
         <button
@@ -290,17 +291,19 @@ function GlassLinkButton({ icon: Icon, color, label, subtitle, onClick }) {
             className={`w-full bg-white ${c.hoverBg} border border-gray-200 ${c.hoverBorder} rounded-2xl py-2 px-3 flex items-center justify-between gap-3 transition-all duration-300 group text-left`}
         >
             <span className="flex items-center gap-2.5 min-w-0">
-                <span className={`w-8 h-8 rounded-lg ${c.iconBg} text-white flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform shrink-0`}>
-                    <Icon size={15} />
-                </span>
+                <RingIcon icon={Icon} color={ring?.color || "purple"} dash={ring?.dash ?? 80} delay={ring?.delay ?? 0} />
                 <span className="min-w-0">
                     <span className={`block text-meta font-bold text-gray-900 ${c.hoverText} leading-tight transition-colors`}>{label}</span>
-                    {subtitle && <span className="block text-label text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
+                    {stat
+                        ? <span className="block text-label text-green-700 font-semibold leading-snug mt-0.5 truncate">{stat}</span>
+                        : subtitle && <span className="block text-label text-gray-500 font-normal leading-snug mt-0.5">{subtitle}</span>}
                 </span>
             </span>
+            {chart || (
             <span className={`w-6 h-6 rounded-full bg-gray-100 ${c.arrowHoverBg} text-gray-500 group-hover:text-white flex items-center justify-center transition-all shrink-0`}>
                 <ArrowRight size={11} className="group-hover:translate-x-0.5 transition-transform" />
             </span>
+            )}
         </button>
     )
 }
@@ -479,6 +482,10 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
 
     // Gerçek platform istatistikleri — bkz. dosya başındaki 2026-08-21 notu.
     const [stats, setStats] = useState(null)
+    // 2026-11-10: harita paneli canlı verisi (mini grafikler + yeni talep baloncuğu).
+    const [livePulse, setPulse] = useState(null)
+    useEffect(() => { if (!MAP_DEMO) api.get("/demands/stats/pulse").then(r => setPulse(r.data)).catch(() => {}) }, [])
+    const pulse = MAP_DEMO ? DEMO_PULSE : livePulse
     useEffect(() => {
         api.get("/demands/stats/summary")
             .then(r => setStats(r.data))
@@ -637,7 +644,7 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                 HomePage.jsx notu) panel artık o zeminden YETERİNCE ayrışıyor
                 — ikisi de açık gri olup birbirine karışmasın diye bu panel
                 BİR TON daha koyu tutuldu. */}
-            <div className="relative z-10 rounded-2xl bg-gray-200 p-3 md:p-4">
+            <div className="relative z-10 rounded-lg bg-gray-200 tm-stripes p-3 md:p-4">
                 <div className="flex flex-col md:flex-row md:items-start gap-4">
                     {/* 2026-09-01, Gökay: "buton genişliklerini biraz azalt harita
                         genişliği biraz daha büyüsün" — sol sütun 260px→210px,
@@ -651,63 +658,41 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                         sağlandı. Denemek için kolayca geri alınabilir —
                         sadece `md:order-2`/`md:order-1` çiftini kaldırmak
                         yeterli. */}
-                    <div className="w-full md:w-[210px] flex-shrink-0 flex flex-col gap-2 order-2">
-                        <GlassLinkButton icon={Sparkles} color="purple" label="Vitrin'i Keşfet" subtitle="Öne çıkan ilanlar" onClick={() => navigate("/vitrin")} />
-                        <GlassLinkButton icon={Building2} color="purple" label="Uzman Bul" subtitle="Onaylı Uzmanlar" onClick={() => navigate("/galeri-emlakci-bul")} />
-                        <GlassLinkButton icon={ShoppingBag} color="purple" label="Talep Pazaryeri" subtitle="Tüm talepleri filtrele" onClick={() => navigate("/market")} />
+                    <div className="w-full md:w-[250px] flex-shrink-0 flex flex-col gap-2 order-2 md:self-stretch">
+                        {/* 2026-11-10: canlı sayı + mini grafik. Küçük sayılar güven vermesin diye
+                            eşiğin altında eski alt yazı ve ok kalır (bkz. MIN_SHOWN notu). */}
+                        <GlassLinkButton icon={Sparkles} color="purple" ring={{ color: "purple", dash: 85, delay: 0 }} label="Vitrin'i Keşfet" subtitle="Öne çıkan ilanlar"
+                            stat={(pulse?.listings?.total ?? 0) >= 10 ? `${pulse.listings.total.toLocaleString("tr-TR")} ilan${pulse.listings.week ? ` · +${pulse.listings.week} yeni` : ""}` : null}
+                            chart={(pulse?.listings?.week ?? 0) >= 3 ? <MiniBars series={pulse.listings.series} /> : null}
+                            onClick={() => navigate("/vitrin")} />
+                        <GlassLinkButton icon={Building2} color="purple" ring={{ color: "indigo", dash: 70, delay: 150 }} label="Uzman Bul" subtitle="Onaylı Uzmanlar"
+                            stat={(pulse?.agents?.total ?? 0) >= 10 ? `${pulse.agents.total.toLocaleString("tr-TR")} onaylı uzman` : null}
+                            chart={(pulse?.agents?.total ?? 0) >= 10 && pulse.agents.initials?.length >= 3 ? <AgentStack initials={pulse.agents.initials} /> : null}
+                            onClick={() => navigate("/galeri-emlakci-bul")} />
+                        <GlassLinkButton icon={ShoppingBag} color="purple" ring={{ color: "green", dash: 90, delay: 300 }} label="Talep Pazaryeri" subtitle="Tüm talepleri filtrele"
+                            stat={(pulse?.demands?.today ?? 0) > 0 ? `Bugün +${pulse.demands.today} talep` : null}
+                            chart={(pulse?.demands?.series || []).reduce((a, v) => a + v, 0) >= 3 ? <MiniLine series={pulse.demands.series} /> : null}
+                            onClick={() => navigate("/market")} />
 
-                        {/* 2026-09-02, Gökay: "dairesel grafikleri geçici olarak
-                            kapatmıştık, şimdi onları tek tek haritadaki
-                            butonların altında sırası ile döndürmeni istiyorum,
-                            önce birinci sıradaki çıkacak, sonra 3 saniye durup
-                            ikincisi gözükecek ... hoş bir efekt ile gözüküp
-                            kaybolsunlar" — bkz. dosya başı Revizyon notu
-                            (statIndex/ringFilled state'i + circleStats dizisi).
-                            key={activeStat.key} her 3 saniyede bir DEĞİŞTİĞİ
-                            için React bu div'i YENİDEN MOUNT ediyor, bu da
-                            aşağıdaki `statCycleFade` keyframe animasyonunun
-                            HER İSTATİSTİK İÇİN baştan (fade-in → bekle →
-                            fade-out) çalışmasını sağlıyor — 3s'lik animasyon
-                            süresi, 3000ms'lik setInterval ile birebir
-                            senkronize. */}
-                        <div className="mt-1 relative h-[64px] overflow-hidden">
-                            <style>{`
-                                @keyframes statCycleFade {
-                                    0%   { opacity: 0; transform: translateY(6px); }
-                                    12%  { opacity: 1; transform: translateY(0); }
-                                    85%  { opacity: 1; transform: translateY(0); }
-                                    100% { opacity: 0; transform: translateY(-6px); }
-                                }
-                            `}</style>
-                            <div
-                                key={activeStat.key}
-                                className="absolute inset-0 flex items-center gap-3 bg-white rounded-2xl px-3"
-                                style={{ animation: "statCycleFade 3s ease-in-out both" }}
-                            >
-                                <div className="relative w-11 h-11 flex-shrink-0">
-                                    <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                                        <path className="text-gray-100 stroke-current" strokeWidth="3.6" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                        <path
-                                            className={`${activeStatColors.bar} stroke-current transition-all duration-[1200ms] ease-out`}
-                                            strokeWidth="3.6"
-                                            strokeDasharray={ringFilled ? `${activeStat.dash}, 100` : "0, 100"}
-                                            fill="none"
-                                            strokeLinecap="round"
-                                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                                        />
-                                    </svg>
-                                    <div className={`absolute inset-0 flex items-center justify-center font-bold text-meta ${activeStatColors.text}`}>{activeStat.value}</div>
-                                </div>
-                                <div className="flex flex-col min-w-0">
-                                    <span className="text-label font-semibold text-gray-500 whitespace-nowrap">{activeStat.label}</span>
-                                    <span className="text-label text-gray-500 whitespace-nowrap">{activeStat.desc}</span>
-                                </div>
-                            </div>
-                        </div>
+                        {/* 2026-11-10, Gökay: "Talep ücreti" dönen istatistik kutusu kaldırıldı;
+                            dairesel animasyon artık butonların ikonlarında (RingIcon). */}
+                        {/* 2026-11-10: mobil uygulama indirme kartı — sağ sütunun altı. */}
+                        <div className="md:mt-auto pt-2"><AppDownloadCard /></div>
                     </div>
 
                     <div className="flex-1 min-w-0 flex flex-col items-center md:items-stretch order-1">
-                        <div ref={mapWrapRef} className="relative w-full max-w-[640px]" onMouseLeave={() => { onHoverCity(null); handleCityMouseLeave() }}>
+                        {/* 2026-11-10, Gökay: "Şehrine göre keşfet" yazısı haritanın üstünde, canlı göstergesiyle. */}
+                        <div className="w-full max-w-[720px] flex items-center gap-2.5 px-1 mb-1">
+                            <span className="relative flex w-2.5 h-2.5 shrink-0" aria-hidden="true">
+                                <span className="absolute inset-0 rounded-full bg-green-500 opacity-60 animate-ping motion-reduce:animate-none" />
+                                <span className="relative w-2.5 h-2.5 rounded-full bg-green-500" />
+                            </span>
+                            <div className="min-w-0">
+                                <h2 className="text-title font-semibold text-gray-900 leading-tight">Şehrine göre keşfet</h2>
+                                <p className="text-meta text-gray-600 mt-0.5">Haritadan bir ile tıkla, o ildeki talepleri gör · <span className="font-semibold text-green-700">canlı</span></p>
+                            </div>
+                        </div>
+                        <div ref={mapWrapRef} className="relative w-full max-w-[720px]" onMouseLeave={() => { onHoverCity(null); handleCityMouseLeave() }}>
                             {/* "Şehrine Göre Keşfet" notu — 2026-09-01, Gökay: "...yazısını
                                 haritanın sağ alt köşesine al" — eskiden sol buton
                                 sütunundaydı (bkz. yukarıdaki Revizyon 25 notu), artık
@@ -747,6 +732,8 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 }}
                             />
 
+                            <MapPings wrapRef={mapWrapRef} cityStats={MAP_DEMO ? DEMO_CITIES : cityStats} recent={pulse?.recent} />
+
                             {/* Hover pop-up — sadece bir il hem hoverBox (gerçek piksel
                                 konumu) HEM de hoveredCity (isim, HomePage'den prop)
                                 üzerinden aynı anda "aktif" görünüyorsa render edilir; bu
@@ -779,10 +766,7 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 </div>
                             )}
                         </div>
-                        {/* 2026-11-09: not haritanın üstüne biniyordu (mobilde okunmuyordu) — artık altında. */}
-                        <div className="w-full max-w-[640px] mt-2 text-center md:text-right">
-                            <p className="text-meta text-gray-500"><span className="font-semibold text-gray-700">Şehrine Göre Keşfet</span> · Haritadan bir ile tıkla, o ildeki talepleri gör.</p>
-                        </div>
+
                     </div>
                 </div>
             </div>

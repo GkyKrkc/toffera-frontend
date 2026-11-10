@@ -248,7 +248,7 @@ export default function Header({
         }
       `}</style>
 
-        <div className="max-w-[1200px] mx-auto px-4">
+        <div className="max-w-site mx-auto px-4">
           <div className="flex items-center h-16">
 
             {/* Logo & Mobil Menü */}

@@ -20,7 +20,7 @@
 //   - "Açık Taleplere Göz At" butonu `/market` (Talep Pazaryeri) sayfasına
 //     yönlendiriyor — CityDemandMap.jsx'teki "Talep Pazaryeri" bağlantısı/
 //     HomePage.jsx'teki "Tüm İlanlar" linkiyle AYNI hedef.
-//   - HomePage.jsx'e, Header'ın max-w-[1200px] kapsayıcısı İÇİNDE,
+//   - HomePage.jsx'e, Header'ın max-w-site kapsayıcısı İÇİNDE,
 //     QuickCreateButtons'ın HEMEN ÜSTÜNE eklendi (bkz. o dosyanın import/
 //     JSX değişikliği).
 // ─────────────────────────────────────────────────────────────

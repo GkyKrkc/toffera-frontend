@@ -379,7 +379,7 @@ export default function OfferDetailPage() {
     return (
         <div className="min-h-screen flex flex-col">
             <Header />
-            <div className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} ${showMobileBar ? "pb-24" : "pb-6"} lg:pb-6 flex-1`}>
+            <div className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} ${showMobileBar ? "pb-24" : "pb-6"} lg:pb-6 flex-1`}>
                 <button onClick={() => navigate(`/market/${demandId}`)}
                         className="mb-4 inline-flex items-center gap-1.5 text-meta font-medium text-gray-500 hover:text-gray-900 transition-colors">
                     <ArrowLeft size={14} /> Talebe dön

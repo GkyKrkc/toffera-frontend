@@ -8,6 +8,8 @@
    Yardımcı renk: turuncu (satıcı tarafı çağrıları) — Tailwind orange-*.
    Yeşil yalnızca başarı/onay durumu için; "kaydet" butonları ana renktir. */
 @theme {
+  /* Sayfa genişliği (2026-11-10, Gökay: 1200 → 1320px, yenisahibi ile aynı seviye). max-w-site */
+  --container-site: 1320px;
   --color-purple-50:  #f5f1ff;
   --color-purple-100: #ece4ff;
   --color-purple-200: #dccdfd;

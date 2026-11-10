@@ -12,7 +12,7 @@ Ortak bileşenler: `src/components/ui/` (Button, Card, PageHeader, EmptyState, f
 - Kart: `<Card>` → beyaz, `rounded-lg`, `shadow-sm`, kenarlık yok. İç boşluk `p-4` (geniş kartta `p-5`).
 - Kart içi bölme: `border-t border-gray-100`.
 - Header → içerik mesafesi her sayfada aynı: masaüstü 100px, mobil 72px (slogan şeridi dahil). Sayfa kökünde `PAGE_TOP_GAP` (ya da `PageMain`) kullan; elle `py-10`/`pt-*` verme.
-- Sayfa genişliği: `PageMain` (1200px) veya `PageGrid` (sol/orta/sağ 12'lik grid). Elle `max-w-[...]` yazma.
+- Sayfa genişliği: `max-w-site` (1320px, index.css `--container-site`; header, footer ve tüm sayfalar aynı). `PageMain` bunu kullanır; elle `max-w-[...]` yazma.
 
 ## Renk
 | Rol | Sınıf |
