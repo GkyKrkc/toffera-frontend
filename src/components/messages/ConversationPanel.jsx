@@ -105,7 +105,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
           <div className="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-gray-800 text-sm truncate">{otherName}</h3>
+                <h3 className="font-bold text-gray-800 text-emph truncate">{otherName}</h3>
                 {isClosed && (
                     <span className="text-meta font-medium text-gray-500 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 flex-shrink-0">
                       Kapandı
@@ -131,15 +131,15 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                   <Loader2 size={20} className="animate-spin" />
                 </div>
             ) : messages.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-center text-xs text-gray-400 px-6">
+                <div className="flex items-center justify-center h-full text-center text-meta text-gray-400 px-6">
                   Henüz mesaj yok. Aşağıdan bir hazır mesaj seçebilir veya kendi mesajınızı yazabilirsiniz.
                 </div>
             ) : messages.map(msg => {
               const mine = msg.sender_id === user?.id
               return (
                   <div key={msg.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                    <div className={`max-w-[75%] rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                        mine ? "bg-purple-600 text-white rounded-br-sm" : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm"
+                    <div className={`max-w-[75%] rounded-lg px-3.5 py-2 text-emph shadow-sm ${
+                        mine ? "bg-purple-700 text-white rounded-br-sm" : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm"
                     } ${msg._optimistic ? "opacity-60" : ""}`}>
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                       <span className={`block text-meta mt-1 ${mine ? "text-purple-200" : "text-gray-400"}`}>
@@ -157,7 +157,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
           {isClosed ? (
               <div className="p-4 border-t border-gray-100 bg-gray-50 flex items-center gap-2.5">
                 <Lock size={14} className="text-gray-400 flex-shrink-0" />
-                <p className="text-xs text-gray-500 font-medium">
+                <p className="text-meta text-gray-500 font-medium">
                   Bu görüşme kapandı, artık mesaj gönderilemez.
                 </p>
               </div>
@@ -187,7 +187,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                       onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend() } }}
                       placeholder="Mesajınızı yazın..."
                       rows={1}
-                      className="flex-1 resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 max-h-24"
+                      className="flex-1 resize-none rounded-lg border border-gray-200 px-3 py-2 text-emph outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-100 max-h-24"
                   />
                   <button
                       onClick={() => handleSend()}

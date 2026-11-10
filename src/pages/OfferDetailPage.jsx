@@ -130,13 +130,13 @@ function Gallery({ images, onZoom }) {
                         <ArrowLeft size={16} className="rotate-180" />
                     </button>
                 </>}
-                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/55 text-white text-label font-medium tabular-nums">{active + 1}/{list.length}</span>
+                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/55 text-white text-label font-medium tabular-nums">{active + 1}/{list.length}</span>
             </div>
             {list.length > 1 && (
                 <div className="grid grid-cols-5 gap-1.5 mt-2">
                     {list.slice(0, 10).map((img, i) => (
                         <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Fotoğraf ${i + 1}`}
-                                className={`aspect-[4/3] rounded overflow-hidden border-2 transition-all ${i === active ? "border-purple-600" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                                className={`aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all ${i === active ? "border-purple-600" : "border-transparent opacity-70 hover:opacity-100"}`}>
                             <img src={getImgSrc(img)} alt="" loading="lazy" className="w-full h-full object-cover" />
                         </button>
                     ))}
@@ -336,7 +336,7 @@ export default function OfferDetailPage() {
             <div className="flex-1 flex items-center justify-center px-4">
                 <div className="max-w-sm w-full bg-white rounded-lg shadow-sm p-6 text-center">
                     <XCircle size={22} className="text-gray-400 mx-auto mb-2" />
-                    <p className="text-[15px] font-semibold text-gray-900">Teklif bulunamadı</p>
+                    <p className="text-emph font-semibold text-gray-900">Teklif bulunamadı</p>
                     <p className="text-body text-gray-500 mt-1">Bu teklif kaldırılmış olabilir ya da görüntüleme yetkiniz yok.</p>
                     <button onClick={() => navigate(`/market/${demandId}`)}
                             className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2.5 rounded-lg text-body font-semibold transition-colors">
@@ -412,7 +412,7 @@ export default function OfferDetailPage() {
                                         </button>
                                     )}
                                 </div>
-                                <h1 className="text-[20px] font-semibold text-gray-900 leading-snug">{title}</h1>
+                                <h1 className="text-page font-semibold text-gray-900 leading-snug">{title}</h1>
                                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-meta text-gray-500">
                                     <span className="inline-flex items-center gap-1.5 tabular-nums"><Hash size={13} className="text-gray-400" />Teklif {offer.id}</span>
                                     {offer.created_at && <span className="inline-flex items-center gap-1.5"><Calendar size={13} className="text-gray-400" />{formatDate(offer.created_at)}</span>}
@@ -423,7 +423,7 @@ export default function OfferDetailPage() {
                                     <Wallet size={18} className="text-gray-500" />
                                     <div>
                                         <p className="text-label text-gray-500">Teklif fiyatı</p>
-                                        <p className="text-[18px] font-semibold text-gray-900 tabular-nums">{formatPrice(offer.price)}</p>
+                                        <p className="text-title font-semibold text-gray-900 tabular-nums">{formatPrice(offer.price)}</p>
                                     </div>
                                 </div>
                                 {isRejected && rejectReasonText && (
@@ -585,7 +585,7 @@ export default function OfferDetailPage() {
                     <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4 self-start">
                         <section className="bg-white rounded-lg shadow-sm p-4">
                             <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-indigo-950 via-purple-900 to-purple-700 flex items-center justify-center font-bold text-white shrink-0">
+                                <div className="w-11 h-11 rounded-lg bg-purple-700 flex items-center justify-center font-bold text-white shrink-0">
                                     {sellerName.charAt(0).toLocaleUpperCase("tr-TR")}
                                 </div>
                                 <div className="min-w-0">

@@ -36,25 +36,25 @@ function PortfolioItemRow({ item, checked, onToggle }) {
 
     return (
         <button type="button" onClick={() => onToggle(item)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded border text-left transition-all ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md border text-left transition-all ${
                     checked ? "border-purple-400 bg-purple-50/60 shadow-sm" : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 }`}>
             <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition-colors ${
-                checked ? "border-purple-600 bg-purple-600" : "border-gray-300 bg-white"
+                checked ? "border-purple-700 bg-purple-700" : "border-gray-300 bg-white"
             }`}>
                 {checked && <div className="w-2 h-2 rounded-full bg-white" />}
             </div>
 
             {img ? (
-                <img src={img} alt={item.title} loading="lazy" className="w-10 h-10 rounded object-cover flex-shrink-0 border border-gray-100" />
+                <img src={img} alt={item.title} loading="lazy" className="w-10 h-10 rounded-md object-cover flex-shrink-0 border border-gray-100" />
             ) : (
-                <div className="w-10 h-10 rounded bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-300 flex-shrink-0">
+                <div className="w-10 h-10 rounded-md bg-gray-50 border border-gray-100 flex items-center justify-center text-gray-300 flex-shrink-0">
                     <Icon size={16} />
                 </div>
             )}
 
             <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-gray-900 truncate">{item.title}</p>
+                <p className="text-meta font-bold text-gray-900 truncate">{item.title}</p>
                 {/* 2026-10-08: yüzdeyi düşüren kriterler (bkz. PortfolioMatcher::vasitaScore) —
                     galerici ilanında neyi tamamlarsa eşleşmenin artacağını görsün. */}
                 {Array.isArray(item.match_breakdown) && item.match_breakdown.some(c => c.earned < c.weight) && (
@@ -74,8 +74,8 @@ function PortfolioItemRow({ item, checked, onToggle }) {
             </div>
 
             <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                <span className={`text-label font-bold px-2 py-0.5 rounded border ${col.bg} ${col.text}`}>%{similarity} eşleşme</span>
-                <span className={`text-label font-bold px-2 py-0.5 rounded border ${status.cls}`}>{status.label}</span>
+                <span className={`text-label font-bold px-2 py-0.5 rounded-md border ${col.bg} ${col.text}`}>%{similarity} eşleşme</span>
+                <span className={`text-label font-bold px-2 py-0.5 rounded-md border ${status.cls}`}>{status.label}</span>
             </div>
         </button>
     )
@@ -217,26 +217,26 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
 
     return (
         <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="relative w-full max-w-md bg-white rounded-xl shadow-2xl max-h-[90vh] flex flex-col">
+            <div className="relative w-full max-w-md bg-white rounded-lg shadow-2xl max-h-[90vh] flex flex-col">
                 <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
-                    <h2 className="text-lg font-bold text-gray-900">{isEdit ? "Teklifi Düzenle" : "Teklif Ver"}</h2>
+                    <h2 className="text-title font-bold text-gray-900">{isEdit ? "Teklifi Düzenle" : "Teklif Ver"}</h2>
                     <button onClick={handleClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
                         <X size={18} />
                     </button>
                 </div>
 
                 {demandLoading || !resolvedDemand ? (
-                    <div className="py-10 text-center text-sm text-gray-400">Yükleniyor...</div>
+                    <div className="py-10 text-center text-emph text-gray-400">Yükleniyor...</div>
                 ) : (
                     <div className="px-6 py-6 overflow-y-auto flex flex-col gap-4">
 
                         {/* Talep özeti */}
-                        <div className="bg-gray-50 rounded p-4">
-                            <p className="text-xs text-gray-400 mb-1">Talep</p>
-                            <h3 className="font-medium text-gray-900 text-sm leading-snug">{resolvedDemand.title}</h3>
-                            {resolvedDemand.district && <p className="text-xs text-gray-400 mt-1">{resolvedDemand.district}</p>}
+                        <div className="bg-gray-50 rounded-lg p-4">
+                            <p className="text-meta text-gray-400 mb-1">Talep</p>
+                            <h3 className="font-medium text-gray-900 text-emph leading-snug">{resolvedDemand.title}</h3>
+                            {resolvedDemand.district && <p className="text-meta text-gray-400 mt-1">{resolvedDemand.district}</p>}
                             {resolvedDemand.max_budget && (
-                                <p className="text-xs text-purple-700 font-medium mt-1">
+                                <p className="text-meta text-purple-700 font-medium mt-1">
                                     Bütçe: {Number(resolvedDemand.max_budget).toLocaleString("tr-TR")} ₺
                                 </p>
                             )}
@@ -245,10 +245,10 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                         {/* Portföy seçimi */}
                         <div className="flex flex-col gap-1.5">
                             <div className="flex items-center justify-between">
-                                <label className="text-sm font-medium text-gray-700 flex items-center gap-1.5">
+                                <label className="text-emph font-medium text-gray-700 flex items-center gap-1.5">
                                     <Package size={14} className="text-gray-400" />
                                     Portföyünüzden Eşleştirin
-                                    <span className="text-gray-400 font-normal text-xs">(opsiyonel)</span>
+                                    <span className="text-gray-400 font-normal text-meta">(opsiyonel)</span>
                                 </label>
                                 {selectedIds.length > 0 && (
                                     <button type="button"
@@ -261,11 +261,11 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
 
                             {portfolioLoading ? (
                                 <div className="flex flex-col gap-2">
-                                    {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded animate-pulse" />)}
+                                    {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-lg animate-pulse" />)}
                                 </div>
                             ) : portfolioItems.length === 0 ? (
-                                <div className="text-center py-4 px-3 bg-gray-50 border border-gray-100 rounded">
-                                    <p className="text-xs text-gray-400">Bu talebe uygun (marka/model eşleşen), satışta olan portföy kaydınız bulunmuyor.</p>
+                                <div className="text-center py-4 px-3 bg-gray-50 border border-gray-100 rounded-lg">
+                                    <p className="text-meta text-gray-400">Bu talebe uygun (marka/model eşleşen), satışta olan portföy kaydınız bulunmuyor.</p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-1.5">
@@ -281,8 +281,8 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
 
                         {/* Fiyat */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium text-gray-700 flex items-center justify-between">
-                                <span>Teklif Fiyatı (₺) <span className="text-gray-400 font-normal text-xs">(opsiyonel)</span></span>
+                            <label className="text-emph font-medium text-gray-700 flex items-center justify-between">
+                                <span>Teklif Fiyatı (₺) <span className="text-gray-400 font-normal text-meta">(opsiyonel)</span></span>
                                 <span className="text-meta text-gray-500 font-normal">
                                     {priceEdited ? "Elle düzenlendi" : selectedIds.length > 0 ? "Portföy fiyatından alındı" : ""}
                                 </span>
@@ -294,14 +294,14 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                     placeholder="Portföyden otomatik dolar veya manuel girin"
                                     value={form.price}
                                     onChange={e => { setForm(f => ({ ...f, price: e.target.value })); setPriceEdited(true) }}
-                                    className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded text-sm font-bold text-gray-900 outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 placeholder:text-gray-400 placeholder:font-normal" />
+                                    className="w-full pl-8 pr-3 py-2.5 border border-gray-300 rounded-lg text-emph font-bold text-gray-900 outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 placeholder:text-gray-400 placeholder:font-normal" />
                             </div>
-                            {errors.price?.[0] && <p className="text-xs text-red-500">{errors.price[0]}</p>}
+                            {errors.price?.[0] && <p className="text-meta text-red-500">{errors.price[0]}</p>}
                         </div>
 
                         {/* Mesaj */}
                         <div className="flex flex-col gap-1">
-                            <label className="text-sm font-medium text-gray-700">
+                            <label className="text-emph font-medium text-gray-700">
                                 Mesajınız <span className="text-gray-400 font-normal">(opsiyonel)</span>
                             </label>
                             <textarea
@@ -309,25 +309,25 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                 onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                                 placeholder="Araç açıklaması portföyden otomatik dolar..."
                                 rows={4}
-                                className="w-full px-3 py-2.5 border border-gray-300 rounded text-sm resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 placeholder:text-gray-400" />
-                            {errors.message && <p className="text-xs text-red-500">{errors.message[0]}</p>}
+                                className="w-full px-3 py-2.5 border border-gray-300 rounded-md text-emph resize-none outline-none focus:ring-2 focus:ring-purple-400 focus:border-purple-400 placeholder:text-gray-400" />
+                            {errors.message && <p className="text-meta text-red-500">{errors.message[0]}</p>}
                         </div>
 
                         {!isEdit && (
-                            <div className="flex items-center gap-2 px-3 py-2 bg-purple-50 border border-purple-100 rounded">
+                            <div className="flex items-center gap-2 px-3 py-2 bg-purple-50 border border-purple-100 rounded-md">
                                 <Send size={13} className="text-purple-500 flex-shrink-0" />
-                                <p className="text-xs text-purple-700">
+                                <p className="text-meta text-purple-700">
                                     Bu ay kalan teklif hakkınız: <span className="font-bold">{remainingOffers}</span>
                                 </p>
                             </div>
                         )}
 
                         <div className="flex gap-3">
-                            <button onClick={handleClose} className="flex-1 py-2.5 rounded text-sm font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors">
+                            <button onClick={handleClose} className="flex-1 py-2.5 rounded-lg text-emph font-medium bg-gray-100 text-gray-800 hover:bg-gray-200 transition-colors">
                                 İptal
                             </button>
                             <button onClick={submit} disabled={loading}
-                                    className="flex-1 py-2.5 rounded text-sm font-medium bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
+                                    className="flex-1 py-2.5 rounded-lg text-emph font-medium bg-purple-700 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                                 {isEdit ? "Teklifi Güncelle" : "Teklifi Gönder"}
                             </button>
