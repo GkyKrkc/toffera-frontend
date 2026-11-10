@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Radar, Bell, BellOff, Mail, Trash2, ChevronDown, ExternalLink, Loader2, MapPin, Tag, Search, SlidersHorizontal, Plus, Image as ImageIcon } from "lucide-react"
+import TopPanel from "@/components/layout/TopPanel.jsx"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import PageMain from "@/components/layout/PageMain.jsx"
@@ -168,14 +169,10 @@ export default function RadarPage() {
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
-            <PageMain maxWidth="max-w-[900px]">
-                <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-                    <div>
-                        <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2"><Radar size={22} className="text-purple-700" /> Radarım</h1>
-                        <p className="text-body text-gray-600 mt-1 max-w-xl">Takip ettiğiniz şehir ve kategorilerde yeni bir talep açıldığında ya da satıcılar yeni bir ilan eklediğinde size haber veririz.</p>
-                    </div>
-                    {data && <span className="text-meta text-gray-500">{radars.length} / {data.max} radar</span>}
-                </div>
+            <PageMain maxWidth="max-w-[1200px]">
+                <TopPanel title="Radarım" icon={Radar}
+                          description="Takip ettiğiniz şehir ve kategorilerde yeni bir talep açıldığında ya da satıcılar yeni bir ilan eklediğinde size haber veririz."
+                          actions={data && <span className="inline-flex items-center text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm">{radars.length} / {data.max} radar</span>} />
 
                 {data === null ? (
                     <div className="space-y-3">{[0, 1].map(i => <div key={i} className="h-32 bg-white rounded-lg shadow-sm animate-pulse" />)}</div>

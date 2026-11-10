@@ -361,7 +361,7 @@ function DemandCategoryTreeWidgetCard({ widget }) {
 // contextValues.checks yoksa (yanlışlıkla context'siz bir sayfaya
 // eklenirse) "dürüst veri" ilkesiyle sessizce render edilmez.
 //
-// Başlık: sayfa "Talep Özeti" (müşteri) ya da "Kayıt Özeti" (uzman/galeri
+// Başlık: sayfa "Talep özeti" (müşteri) ya da "Kayıt Özeti" (uzman/galeri
 // portföy) gibi FARKLI metinler kullanabiliyor ama widget TANIMI (config.
 // title) her iki tarafta da AYNI paylaşılan kayıt — bu yüzden sayfanın
 // verdiği contextValues.summaryTitle, admin'in widget.config.title'ından
@@ -404,7 +404,7 @@ function FormProgressSummaryWidgetCard({ widget, contextValues }) {
     if (!contextValues?.checks?.length) return null
     return (
         <RightPanel
-            summaryTitle={contextValues.summaryTitle || widget.config?.title || widget.title || "Talep Özeti"}
+            summaryTitle={contextValues.summaryTitle || widget.config?.title || widget.title || "Talep özeti"}
             summary={contextValues.summary}
             checks={contextValues.checks}
             tips={contextValues.tips || []}

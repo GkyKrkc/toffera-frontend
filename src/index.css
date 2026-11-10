@@ -62,3 +62,9 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Gri panel deseni (2026-11-10, Gökay "B" seçti): ince beyaz çapraz çizgi.
+   bg-gray-200 ile birlikte kullanılır — il sayfası üst paneli, "Haritada görüntüle". */
+.tm-stripes {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 9px);
+}

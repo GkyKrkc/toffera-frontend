@@ -274,23 +274,16 @@ export default function Header({
                   Dekoratif — erişilebilir ad Link'teki metinden geliyor, SVG
                   aria-hidden. */}
               <Link to="/" onClick={handleLogoClick} className="flex items-center gap-2 sm:gap-2.5 leading-none cursor-pointer min-w-0">
-                <svg width="52" height="52" viewBox="0 0 36 36" className="w-9 h-9 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] flex-shrink-0 drop-shadow-sm" aria-hidden="true" focusable="false">
-                  <defs>
-                    <linearGradient id="tmLogoWhite" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#ffffff" />
-                      <stop offset="1" stopColor="#ede9fe" />
-                    </linearGradient>
-                    <linearGradient id="tmLogoYellow" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#fde047" />
-                      <stop offset="1" stopColor="#eab308" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M17 4 H29 a5 5 0 0 1 5 5 V15 a5 5 0 0 1 -5 5 H28.5 L31 24 L24.5 20 H17 a5 5 0 0 1 -5 -5 V9 a5 5 0 0 1 5 -5 Z" fill="url(#tmLogoYellow)" />
-                  <circle cx="19" cy="12" r="1.4" fill="#4c1d95" />
-                  <circle cx="23" cy="12" r="1.4" fill="#4c1d95" />
-                  <circle cx="27" cy="12" r="1.4" fill="#4c1d95" />
-                  <path d="M7 12.5 H20 a5 5 0 0 1 5 5 V24.5 a5 5 0 0 1 -5 5 H11.5 L5 33.5 L7 29.3 A5 5 0 0 1 2 24.5 V17.5 a5 5 0 0 1 5 -5 Z" fill="url(#tmLogoWhite)" stroke="#581c87" strokeWidth="1.2" strokeLinejoin="round" />
-                  <text x="13.5" y="26.2" fontSize="12" fontWeight="800" fill="#6d28d9" textAnchor="middle" fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif">₺</text>
+                {/* 2026-11-10, Gökay: "eski logoyu daha belirgin ve net hale getir" —
+                    gölge ve renk geçişleri kaldırıldı (düz sarı/beyaz), balonlar biraz
+                    büyüdü, beyaz balonun kenarı kalın koyu mor, ₺ daha büyük ve kalın. */}
+                <svg width="52" height="52" viewBox="0 0 36 36" className="w-9 h-9 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] flex-shrink-0" aria-hidden="true" focusable="false">
+                  <path d="M16 2 H30 a4.5 4.5 0 0 1 4.5 4.5 V14 a4.5 4.5 0 0 1 -4.5 4.5 H29 L31.5 23 L25 18.5 H16 a4.5 4.5 0 0 1 -4.5 -4.5 V6.5 A4.5 4.5 0 0 1 16 2 Z" fill="#facc15" />
+                  <circle cx="18.5" cy="10.2" r="1.7" fill="#3b0764" />
+                  <circle cx="23" cy="10.2" r="1.7" fill="#3b0764" />
+                  <circle cx="27.5" cy="10.2" r="1.7" fill="#3b0764" />
+                  <path d="M6 11 H21 a4.5 4.5 0 0 1 4.5 4.5 V25 a4.5 4.5 0 0 1 -4.5 4.5 H12 L5.5 34 L6.5 29.5 A4.5 4.5 0 0 1 1.5 25 V15.5 A4.5 4.5 0 0 1 6 11 Z" fill="#ffffff" stroke="#2e1065" strokeWidth="2.4" strokeLinejoin="round" paintOrder="stroke" />
+                  <text x="13.5" y="26.8" fontSize="14.5" fontWeight="900" fill="#6d28d9" textAnchor="middle" fontFamily="Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif">₺</text>
                 </svg>
                 <span className="flex flex-col items-start">
                   <span className="text-[19px] sm:text-2xl font-extrabold tracking-tight text-white logo-anim whitespace-nowrap">Teklif Meydanı</span>

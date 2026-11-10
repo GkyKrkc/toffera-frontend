@@ -30,18 +30,18 @@ export default function FormShell({
             <div className="border-b border-gray-200 px-6 pt-5 pb-4 bg-white">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h1 className="text-base sm:text-lg font-bold text-gray-800 tracking-tight flex items-center gap-2">
-                            {Icon && <Icon className="w-5 h-5 text-purple-600" />} {title}
+                        <h1 className="text-emph sm:text-title font-bold text-gray-800 tracking-tight flex items-center gap-2">
+                            {Icon && <Icon className="w-5 h-5 text-purple-700" />} {title}
                         </h1>
                         {subtitle && (
-                            <p className="text-gray-500 text-label sm:text-xs font-medium mt-1 flex items-center gap-1.5">
+                            <p className="text-gray-500 text-label sm:text-meta font-medium mt-1 flex items-center gap-1.5">
                                 <span className="w-1.5 h-1.5 rounded-full bg-purple-500 inline-block" />
                                 {subtitle}
                             </p>
                         )}
                     </div>
                     {badge && (
-                        <span className={`self-start sm:self-center text-label font-semibold px-3 py-1.5 rounded border ${badge.cls}`}>
+                        <span className={`self-start sm:self-center text-label font-semibold px-3 py-1.5 rounded-md border ${badge.cls}`}>
               {badge.label}
             </span>
                     )}
@@ -58,8 +58,8 @@ export default function FormShell({
                         return (
                             <div key={s.step} className="flex flex-col items-center gap-1">
                                 <div className="flex items-center gap-2">
-                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                                        isActive ? "bg-purple-600 text-white shadow-sm ring-4 ring-purple-50"
+                                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold transition-all ${
+                                        isActive ? "bg-purple-700 text-white shadow-sm ring-4 ring-purple-50"
                                             : isPassed ? "bg-green-100 text-green-800"
                                                 : "bg-gray-100 text-gray-400"
                                     }`}>
@@ -83,14 +83,14 @@ export default function FormShell({
                 <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
                     {currentStep > 1 ? (
                         <button type="button" onClick={onPrev}
-                                className="flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded text-xs font-semibold transition-all">
+                                className="flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 hover:border-gray-300 text-gray-600 hover:text-gray-900 rounded-md text-meta font-semibold transition-all">
                             <ArrowLeft size={14} /> Geri Dön
                         </button>
                     ) : <div />}
 
                     {currentStep < lastStep ? (
                         <button type="button" onClick={onNext}
-                                className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded text-xs font-semibold transition-all ml-auto">
+                                className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded-md text-meta font-semibold transition-all ml-auto">
                             Sonraki Adım <ArrowRight size={14} />
                         </button>
                     ) : null}

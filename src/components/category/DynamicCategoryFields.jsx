@@ -294,8 +294,13 @@ export function describeDynamicFieldValue(field, val) {
     }
     if (field.type === "cascade") {
         if (!val || typeof val !== "object") return null
+        // Tek seçenekli otomatik kademe (ör. kategoriden gelen "Otomobil")
+        // ve "Farketmez / Belirtilmemiş" gibi tercih-yok değerleri gösterilmez.
+        const isAuto = l => l.source?.type !== "api" && Array.isArray(l.source?.options) && l.source.options.length === 1
+        const isAny = v => typeof v === "string" && /^farketmez/i.test(v.trim())
         const parts = (field.levels || [])
-            .map(lvl => val[lvl.key])
+            .filter(lvl => !isAuto(lvl))
+            .map(lvl => Array.isArray(val[lvl.key]) ? val[lvl.key].filter(v => !isAny(v)) : (isAny(val[lvl.key]) ? null : val[lvl.key]))
             .filter(v => (Array.isArray(v) ? v.length : v))
             .map(v => Array.isArray(v) ? v.join(", ") : v)
         return parts.length ? parts.join(" / ") : null
@@ -611,7 +616,7 @@ function HelpIcon({ text }) {
                 <Info size={12} />
             </button>
             {open && (
-                <span className="absolute z-30 left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-max max-w-[220px] px-2.5 py-1.5 rounded bg-gray-900 text-white text-meta font-medium leading-snug shadow-lg normal-case tracking-normal">
+                <span className="absolute z-30 left-1/2 -translate-x-1/2 bottom-full mb-1.5 w-max max-w-[220px] px-2.5 py-1.5 rounded-md bg-gray-900 text-white text-meta font-medium leading-snug shadow-lg normal-case tracking-normal">
                     {text}
                     <span className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-4 border-transparent border-t-gray-900" />
                 </span>
@@ -1079,7 +1084,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                         const current = value[p.key] || defaultVal
                         const aktif = durumlar.find(d => d.value === current) || durumlar[0]
                         return (
-                            <div key={p.key} className={`grid items-center rounded py-1.5 transition-colors ${current !== defaultVal ? aktif.bg : i % 2 === 0 ? "bg-gray-50" : "bg-white"}`}
+                            <div key={p.key} className={`grid items-center rounded-md py-1.5 transition-colors ${current !== defaultVal ? aktif.bg : i % 2 === 0 ? "bg-gray-50" : "bg-white"}`}
                                  style={{ gridTemplateColumns: `1fr repeat(${durumlar.length}, 52px)` }}>
                                 <span className={`text-label font-bold pl-2 leading-tight ${current !== defaultVal ? aktif.color : "text-gray-700"}`}>{p.label}</span>
                                 {durumlar.map(d => {
@@ -1111,7 +1116,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                         const count = parts.filter(p => value[p.key] === d.value).length
                         if (!count) return null
                         return (
-                            <div key={d.value} className={`flex items-center gap-1.5 ${d.bg} border ${d.border} px-3 py-1.5 rounded`}>
+                            <div key={d.value} className={`flex items-center gap-1.5 ${d.bg} border ${d.border} px-3 py-1.5 rounded-md`}>
                                 <div className={`w-2 h-2 rounded-full ${d.dot}`} />
                                 <span className={`text-label font-bold ${d.color}`}>{i + 2}. {d.label}: {count} parça</span>
                             </div>
@@ -1257,11 +1262,11 @@ function FileField({ field, val, onChange, err, formId }) {
             {files.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                     {files.map((f, i) => (
-                        <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded">
+                        <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-md">
                             <FileText size={13} className="text-gray-400 flex-shrink-0" />
                             <a href={f.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 text-label font-bold text-gray-700 truncate hover:text-purple-700">{f.name}</a>
                             <span className="text-label text-gray-500 flex-shrink-0">{formatSize(f.size)}</span>
-                            <button type="button" onClick={() => removeAt(i)} className="p-0.5 rounded text-red-500 hover:bg-red-50 flex-shrink-0">
+                            <button type="button" onClick={() => removeAt(i)} className="p-0.5 rounded-md text-red-500 hover:bg-red-50 flex-shrink-0">
                                 <X size={13} />
                             </button>
                         </div>
@@ -1321,7 +1326,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
         const display = field.display || "p"
         if (!content) return null
         if (display === "span") {
-            return <span key={field.key} className="inline-flex items-center gap-1.5 text-xs text-gray-600" style={textStyle}>{iconEl}{content}</span>
+            return <span key={field.key} className="inline-flex items-center gap-1.5 text-meta text-gray-600" style={textStyle}>{iconEl}{content}</span>
         }
         if (display === "badge") {
             return (
@@ -1332,13 +1337,13 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
         }
         if (display === "alert") {
             return (
-                <div key={field.key} className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+                <div key={field.key} className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-meta leading-relaxed">
                     {iconEl}<span style={textStyle}>{content}</span>
                 </div>
             )
         }
         // "p" (paragraf) — varsayılan
-        return <p key={field.key} className="flex items-start gap-1.5 text-xs text-gray-600 leading-relaxed" style={textStyle}>{iconEl}{content}</p>
+        return <p key={field.key} className="flex items-start gap-1.5 text-meta text-gray-600 leading-relaxed" style={textStyle}>{iconEl}{content}</p>
     }
 
     if (field.type === "textarea") {
@@ -1838,7 +1843,7 @@ function FieldGroup({ fields, values, onChange, errors, formId, onAiGenerate, ge
                 <div className="rounded-lg border border-dashed border-gray-300">
                     <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
                             className="w-full flex items-center gap-2 px-4 min-h-[48px] text-left rounded-lg hover:bg-gray-50">
-                        <span className="w-6 h-6 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center text-[15px] font-bold shrink-0">{open ? "−" : "+"}</span>
+                        <span className="w-6 h-6 rounded-full bg-purple-50 text-purple-700 flex items-center justify-center text-emph font-bold shrink-0">{open ? "−" : "+"}</span>
                         <span className="flex-1 min-w-0">
                             <span className="block text-body font-semibold text-gray-900">{open ? "Ek detayları gizle" : `Daha fazla detay ekle (${optional.length})`}</span>
                             <span className="block text-meta text-gray-500">İsteğe bağlı — doldurdukça uygun talepler daha isabetli eşleşir</span>

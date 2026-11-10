@@ -902,11 +902,11 @@ export default function CityDemandsPage() {
                         (harita/özet/talep oluştur/satıcı), kategori menüsü. */}
                     {/* 2026-11-09, Gökay: üstteki reklam alanı kaldırıldı; yerine il adı,
                         ilçe, sayı, eşleştir, arama, sıralama, radar — soldan başlayan tam
-                        genişlik, arka plansız (eskiden orta sütunun üstündeydi). Arama kutusu orta
+                        genişlik; 2026-11-10: zemin ve yükseklik sağdaki "Haritada görüntüle" ile aynı (gray-200, 60px), toplam sayaç kaldırıldı. Arama kutusu orta
                         sütun genişliğinde. Masaüstünde tek satır, alttaki 3/6/3 sütunlarla hizalı:
                         sol = il adı, orta = arama, sağ = eşleştir/sıralama/radar. */}
-                    <div className="mb-4 space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-center">
-                        <section className="flex items-center gap-2 min-w-0 lg:col-span-3 lg:flex-wrap lg:gap-x-2 lg:gap-y-0" aria-labelledby="city-title">
+                    <div className="mb-4 space-y-3 p-3 rounded-lg bg-gray-200 tm-stripes lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-center lg:h-[60px] lg:py-0 lg:px-3">
+                        <section className="flex items-center gap-2 min-w-0 lg:col-span-3" aria-labelledby="city-title">
                             <h1 id="city-title" className="text-title font-semibold text-gray-900 leading-tight flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none shrink sm:max-w-[280px] lg:flex-1 lg:max-w-none">
                                 <MapPin size={16} className="text-purple-700 shrink-0 hidden sm:block" aria-hidden="true" />
                                 <span className="truncate">{il || "Türkiye geneli"}</span><span className="sr-only"> Talepleri</span>
@@ -925,16 +925,11 @@ export default function CityDemandsPage() {
                                 </div>
                             )}
                             <span className="hidden sm:block lg:hidden flex-1" aria-hidden="true" />
-                            {/* 2026-10-13: üst satırın sağı — o anki listenin toplamı (ilçe/kategori/filtre dahil). */}
-                            <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 pr-1 text-meta text-gray-500 whitespace-nowrap lg:order-last lg:basis-full lg:pl-[22px]" aria-live="polite">
-                                <span className="text-emph font-semibold text-gray-900 tabular-nums">{demandsLoading && demands.length === 0 ? "…" : totalCount.toLocaleString("tr-TR")}</span>
-                                {durum === "sonuclanan" ? "sonuçlanan talep" : "aktif talep"}
-                            </span>
                         </section>
                         {/* 2026-10-13, Gökay: arama satırı — arama kutusu ve sıralama (telefonda
                             + kategori çekmecesi düğmesi). Aktif/Sonuçlanan kategori kartında. */}
-                        <div className="flex items-center gap-2 min-w-0 lg:contents">
-                        <div className="relative flex-1 min-w-0 lg:col-span-6">
+                        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0 lg:contents">
+                        <div className="relative basis-full sm:basis-auto flex-1 min-w-0 lg:col-span-6">
                             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                             <input
                                 type="text"
@@ -950,7 +945,7 @@ export default function CityDemandsPage() {
                                 <Loader2 size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-purple-400 animate-spin" />
                             )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0 lg:col-span-3 lg:min-w-0">
+                        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 lg:col-span-3 lg:min-w-0">
                             {canMatchPortfolio && (
                                 <button
                                     type="button"
@@ -970,9 +965,9 @@ export default function CityDemandsPage() {
                                     <span className="whitespace-nowrap hidden sm:inline lg:hidden">{matchMode ? "Kapat" : "Eşleştir"}</span>
                                 </button>
                             )}
-                        <div className="relative flex-shrink-0 lg:flex-1 lg:min-w-0">
+                        <div className="relative flex-1 min-w-0 sm:flex-none lg:flex-1">
                             <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
-                                    className="appearance-none h-9 w-[92px] sm:w-[104px] lg:w-full pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
+                                    className="appearance-none h-9 w-full sm:w-[104px] lg:w-full pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
                                 {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
                             <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -1162,7 +1157,7 @@ export default function CityDemandsPage() {
                                 {!isDesktop && cityStats?.active !== 0 && <CreateDemandButton />}
                                 {/* 2026-10-01: bu ilin talepleri talep haritasında (il seçili açılır). */}
                                 <Link to={il ? `/harita?il=${encodeURIComponent(il)}` : "/harita"}
-                                      className="group h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gray-200 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40">
+                                      className="group h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gray-200 tm-stripes transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40">
                                     {/* Anasayfadaki "Vasıta Arıyorum" satırıyla aynı: harita grisi zemin, beyaz ikon kutusu, hover'da mor. */}
                                     <span className="w-9 h-9 rounded-md bg-white text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
                                         <MapIcon size={18} aria-hidden="true" />

@@ -2,7 +2,7 @@
 // RightPanel.jsx
 // Sağ grid ortak kabuğu (3 kart):
 //   1. Form Tamamlanma  → `checks` dizisinden dairesel grafik + eksikler.
-//   2. Talep Özeti      → iç içeriği `summary` slot'u ile gelir.
+//   2. Talep özeti      → iç içeriği `summary` slot'u ile gelir.
 //   3. Eşleşme İpuçları → `tips` dizisi.
 //
 // checks: [{ ok: bool, label: "...", warn: "..." }]
@@ -50,14 +50,14 @@ function ProgressRing({ pct }) {
                 />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[20px] font-semibold text-gray-900 leading-none tabular-nums">%{pct}</span>
+                <span className="text-page font-semibold text-gray-900 leading-none tabular-nums">%{pct}</span>
                 <span className="text-meta text-gray-500 mt-1">tamamlandı</span>
             </div>
         </div>
     )
 }
 
-export default function RightPanel({ summaryTitle = "Talep Özeti", summary, checks = [], tips = [] }) {
+export default function RightPanel({ summaryTitle = "Talep özeti", summary, checks = [], tips = [] }) {
     const done = checks.filter(c => c.ok).length
     const pct = checks.length ? Math.round(done / checks.length * 100) : 0
     const missing = checks.filter(c => !c.ok)
@@ -101,7 +101,7 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
                 <div className="px-4 pt-4 pb-3 border-b border-gray-100">
                     <h2 className="text-emph font-semibold text-gray-900">{summaryTitle}</h2>
                     <p className="text-label text-gray-500 mt-0.5 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-600 inline-block animate-pulse" aria-hidden="true" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-purple-700 inline-block animate-pulse" aria-hidden="true" />
                         Canlı ön izleme
                     </p>
                 </div>
@@ -112,15 +112,15 @@ export default function RightPanel({ summaryTitle = "Talep Özeti", summary, che
 
             {/* 3. Eşleşme İpuçları */}
             {tips.length > 0 && (
-                <section className="bg-gray-200 rounded-lg overflow-hidden">
+                <section className="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="p-4 space-y-2.5">
                         <h2 className="text-body font-semibold text-gray-900 flex items-center gap-2">
-                            <Lightbulb size={15} className="text-gray-600" aria-hidden="true" /> Eşleşme İpuçları
+                            <Lightbulb size={15} className="text-amber-500" aria-hidden="true" /> Eşleşme ipuçları
                         </h2>
                         {tips.map((tip, i) => (
                             <div key={i} className="flex items-start gap-2.5">
-                                <span className="flex-shrink-0 mt-0.5 text-gray-600" aria-hidden="true">{tip.icon}</span>
-                                <p className="text-meta text-gray-700 leading-relaxed">{tip.text}</p>
+                                <span className="flex-shrink-0 mt-0.5 text-purple-700" aria-hidden="true">{tip.icon}</span>
+                                <p className="text-meta text-gray-600 leading-relaxed">{tip.text}</p>
                             </div>
                         ))}
                     </div>

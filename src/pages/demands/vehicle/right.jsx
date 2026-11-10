@@ -41,28 +41,28 @@ export default function VehicleRight({ condition, maxBudget, duration, features,
 
     const summary = (
         <>
-            <div className="bg-white/80 border border-purple-200/50 rounded px-3.5 py-3">
+            <div className="bg-white/80 border border-purple-200/50 rounded-md px-3.5 py-3">
                 <p className="text-label font-semibold text-purple-800 mb-1">Araç Tipi ve Durum</p>
-                <p className="text-xs font-bold text-gray-800 leading-snug">
+                <p className="text-meta font-bold text-gray-800 leading-snug">
                     {[condition === "sifir" ? "Sıfır" : "2. El", kategoriLabel, cascade.marka, cascade.model].filter(Boolean).join(" · ") || <span className="text-gray-400 font-semibold">Kategori & marka seçin</span>}
                 </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-                <div className="bg-white/80 border border-purple-200/50 rounded px-3 py-2.5">
+                <div className="bg-white/80 border border-purple-200/50 rounded-md px-3 py-2.5">
                     <p className="text-label font-semibold text-purple-800 mb-1">Maks. Bütçe</p>
-                    <p className="text-xs font-bold text-green-800">{maxBudget ? Number(maxBudget).toLocaleString("tr-TR") + " ₺" : <span className="text-gray-400 font-semibold">—</span>}</p>
+                    <p className="text-meta font-bold text-green-800">{maxBudget ? Number(maxBudget).toLocaleString("tr-TR") + " ₺" : <span className="text-gray-400 font-semibold">—</span>}</p>
                 </div>
-                <div className="bg-white/80 border border-purple-200/50 rounded px-3 py-2.5">
+                <div className="bg-white/80 border border-purple-200/50 rounded-md px-3 py-2.5">
                     <p className="text-label font-semibold text-purple-800 mb-1">Süre</p>
-                    <p className="text-xs font-bold text-gray-800">{duration.duration_hours ? duration.duration_hours / 24 + " Gün" : <span className="text-gray-400 font-semibold">—</span>}</p>
+                    <p className="text-meta font-bold text-gray-800">{duration.duration_hours ? duration.duration_hours / 24 + " Gün" : <span className="text-gray-400 font-semibold">—</span>}</p>
                 </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-                {features.yil && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded">{features.yil}</span>}
-                {features.km && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded">{features.km}</span>}
-                {boya_tipi === "Boyasız & Değişensiz" && condition === "ikinci_el" && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded">Boyasız</span>}
-                {boya_tipi === "Ağır Hasar Kaydı Var" && <span className="text-meta font-bold bg-red-100 text-red-950 border border-red-200 px-2.5 py-1 rounded">Ağır Hasarlı</span>}
-                {uploadFile && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded">Ekspertiz Eklendi</span>}
+                {features.yil && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded-md">{features.yil}</span>}
+                {features.km && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded-md">{features.km}</span>}
+                {boya_tipi === "Boyasız & Değişensiz" && condition === "ikinci_el" && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded-md">Boyasız</span>}
+                {boya_tipi === "Ağır Hasar Kaydı Var" && <span className="text-meta font-bold bg-red-100 text-red-950 border border-red-200 px-2.5 py-1 rounded-md">Ağır Hasarlı</span>}
+                {uploadFile && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded-md">Ekspertiz Eklendi</span>}
             </div>
         </>
     )
@@ -70,7 +70,7 @@ export default function VehicleRight({ condition, maxBudget, duration, features,
     return (
         <FormWidgets
             widgets={rightWidgets}
-            contextValues={{ summaryTitle: "Araç Talep Özeti", summary, checks, tips }}
+            contextValues={{ summaryTitle: "Araç talep özeti", summary, checks, tips }}
         />
     )
 }

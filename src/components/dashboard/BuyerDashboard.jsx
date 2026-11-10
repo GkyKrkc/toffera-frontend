@@ -17,6 +17,7 @@
 //   - Boş durum / birincil buton: gradyan + BÜYÜK HARF → purple-700 düz buton.
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
+import StatRing from "@/components/ui/StatRing.jsx"
 import { useNavigate } from "react-router-dom"
 import { FileText, XCircle, ChevronRight, MapPin, Wallet, Eye, Tag } from "lucide-react"
 import api from "@/lib/axios"
@@ -199,18 +200,17 @@ export default function BuyerDashboard() {
     return (
         <div className="space-y-6">
             {/* İstatistikler */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                    { label: "Toplam Talep", value: stats.total },
-                    { label: "Aktif Talep",  value: stats.active },
-                    { label: "Tamamlanan",   value: stats.completed },
-                    { label: "Gelen Teklif", value: stats.offers },
-                ].map((s, i) => (
-                    <div key={i} className="bg-gray-100 rounded-lg p-4">
-                        <p className="text-label font-medium text-gray-500 mb-1.5">{s.label}</p>
-                        <p className="text-[22px] font-semibold leading-none text-gray-900 tabular-nums">{loading ? "—" : s.value}</p>
-                    </div>
-                ))}
+            {/* 2026-11-10: düz sayı kutuları yerine dairesel canlı istatistik (StatRing). */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {(() => {
+                    const pct = (n) => stats.total ? Math.round((n / stats.total) * 100) : 0
+                    return [
+                        { label: "Toplam talep", desc: "Oluşturduğunuz", value: stats.total, percent: stats.total ? 100 : 0, color: "purple" },
+                        { label: "Aktif talep", desc: "Teklif alıyor", value: stats.active, percent: pct(stats.active), color: "green" },
+                        { label: "Tamamlanan", desc: "Sonuçlanan", value: stats.completed, percent: pct(stats.completed), color: "teal" },
+                        { label: "Gelen teklif", desc: "Tüm taleplerinize", value: stats.offers, percent: stats.offers ? 100 : 0, color: "orange" },
+                    ].map(s => <StatRing key={s.label} {...s} value={loading ? null : s.value} />)
+                })()}
             </div>
 
             {/* Talep Listesi */}

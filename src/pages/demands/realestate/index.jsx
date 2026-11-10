@@ -198,7 +198,7 @@ export default function RealEstateDemandPage() {
             <div className="min-h-screen flex flex-col">
                 <Header />
                 <div className="flex items-center justify-center flex-1">
-                    <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-2 border-purple-700 border-t-transparent rounded-full animate-spin" />
                 </div>
             </div>
         )

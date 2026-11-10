@@ -5,6 +5,7 @@ import {
     Layers, Package, Zap,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
+import TopPanel from "@/components/layout/TopPanel.jsx"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
@@ -105,25 +106,12 @@ export default function PricingPage() {
 
             <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
 
-                {/* Breadcrumb + başlık — tam genişlik */}
-                <div className="flex items-center gap-2 text-meta font-bold text-gray-500 mb-2">
-                    <Link to="/dashboard" className="hover:text-purple-700 transition-colors">Panelim</Link>
-                    <ChevronRight size={10} />
-                    <span className="text-gray-700">Abonelik & Kontör</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-                    <div>
-                        <span className="inline-flex items-center gap-1.5 text-label font-semibold text-purple-700 bg-purple-50 border border-purple-100 px-2.5 py-1 rounded-full mb-2">
-                            <ShieldCheck size={9} /> Güvenli ödeme — PayTR
-                        </span>
-                        <h1 className="text-page font-bold text-gray-800">Abonelik & Kontör Paketleri</h1>
-                        <p className="text-gray-400 text-meta font-medium mt-0.5">
-                            {isAgent
-                                ? "Portföyünüzü büyütmek için aylık abonelik paketlerinden birini seçin."
-                                : "Teklif verme hakkı satın almak için kontör paketlerinden birini seçin."}
-                        </p>
-                    </div>
-                </div>
+                {/* 2026-11-10: hesap sayfalarıyla aynı üst panel (TopPanel). */}
+                <TopPanel title="Abonelik & Kontör"
+                          description={isAgent
+                              ? "Portföyünüzü büyütmek için aylık abonelik paketlerinden birini seçin."
+                              : "Teklif verme hakkı satın almak için kontör paketlerinden birini seçin."}
+                          actions={<span className="inline-flex items-center gap-1.5 text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm"><ShieldCheck size={12} className="text-purple-700" /> Güvenli ödeme — PayTR</span>} />
 
                 {loadError && !loading && (
                     <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-meta font-semibold text-red-700">

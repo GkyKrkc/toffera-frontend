@@ -145,9 +145,9 @@ function TipsModal({ tips, onClose }) {
     }, [onClose])
     return (
         <div className="fixed inset-0 z-[80] bg-indigo-950/50 flex items-center justify-center p-4" onClick={onClose}>
-            <div role="dialog" aria-modal="true" aria-labelledby="tips-title" className="bg-white rounded-xl shadow-2xl w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-labelledby="tips-title" className="bg-white rounded-lg shadow-2xl w-full max-w-md" onClick={e => e.stopPropagation()}>
                 <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-                    <h2 id="tips-title" className="text-[15px] font-semibold text-gray-900 flex items-center gap-2"><Lightbulb size={17} className="text-amber-500" /> Püf noktaları</h2>
+                    <h2 id="tips-title" className="text-emph font-semibold text-gray-900 flex items-center gap-2"><Lightbulb size={17} className="text-amber-500" /> Püf noktaları</h2>
                     <button type="button" onClick={onClose} aria-label="Kapat" className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500"><X size={16} /></button>
                 </div>
                 <ol className="p-5 space-y-3">
@@ -187,7 +187,7 @@ function StepColumn({ title, options, value, onPick, mobile = false }) {
         <div className={mobile ? "" : "md:w-[220px] md:shrink-0"}>
             {!mobile && <p className="px-4 h-10 flex items-center text-meta font-semibold text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
             {options == null ? (
-                <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded bg-gray-100 animate-pulse" />)}</div>
+                <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded-md bg-gray-100 animate-pulse" />)}</div>
             ) : options.length === 0 ? (
                 <p className="px-4 py-3 text-meta text-gray-500">Seçenek bulunamadı — formda girebilirsiniz.</p>
             ) : (
@@ -297,7 +297,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                     uygun hale getirelim" — mor band yerine il sayfasındaki gibi beyaz başlık kartı. */}
                 <section className="mb-4 bg-white rounded-lg shadow-sm px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" aria-labelledby="cs-title">
                     <div className="min-w-0 flex-1">
-                        <h1 id="cs-title" className="text-[17px] font-semibold text-gray-900 leading-tight">{copy.title}</h1>
+                        <h1 id="cs-title" className="text-title font-semibold text-gray-900 leading-tight">{copy.title}</h1>
                         <p className="text-body text-gray-500 mt-0.5 truncate">{copy.lead}</p>
                     </div>
                     <Stepper steps={STEPS[mode]} />
@@ -318,7 +318,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                 )}
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <section className="lg:col-span-8 xl:col-span-9 bg-white rounded-xl shadow-sm border border-gray-200/70 min-w-0">
+                    <section className="lg:col-span-8 xl:col-span-9 bg-white rounded-lg shadow-sm border border-gray-200/70 min-w-0">
                         {/* 1) Arama */}
                         <div className="p-5 sm:p-6 border-b border-gray-100">
                             <label htmlFor="cat-search" className="block text-body font-semibold text-gray-900 mb-2">Kategori ara</label>
@@ -372,12 +372,12 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                         return (
                                             <button key={root.id} type="button" onClick={() => choose(0, root)} aria-pressed={active}
                                                     className={`group flex items-center gap-3.5 min-h-[76px] px-4 rounded-lg border text-left transition-all outline-none focus-visible:ring-4 focus-visible:ring-purple-100 ${
-                                                        active ? "border-purple-600 bg-purple-50/50 shadow-sm" : "border-gray-200 bg-white hover:border-purple-300 hover:shadow-sm"}`}>
+                                                        active ? "border-purple-700 bg-purple-50/50 shadow-sm" : "border-gray-200 bg-white hover:border-purple-300 hover:shadow-sm"}`}>
                                                 <span className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? "bg-purple-700 text-white" : "bg-purple-50 text-purple-700 group-hover:bg-purple-100"}`}>
                                                     <CategoryIcon slug={root.slug} icon={root.icon} size={20} />
                                                 </span>
                                                 <span className="flex-1 min-w-0">
-                                                    <span className="block text-[15px] font-semibold text-gray-900 leading-tight">{root.name}</span>
+                                                    <span className="block text-emph font-semibold text-gray-900 leading-tight">{root.name}</span>
                                                     <span className="block text-meta text-gray-500 mt-0.5">
                                                         {subs ? `${leafCount(root)} kategori` : "Tek kategori"}{countOf(root) ? ` · ${countOf(root)} aktif talep` : ""}
                                                     </span>
@@ -419,7 +419,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                                                 on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700 hover:bg-gray-50"}`}>
                                                                         <CategoryIcon slug={ch.slug} icon={ch.icon} size={15} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                         <span className="flex-1 min-w-0 truncate">{ch.name}</span>
-                                                                        {avail && avail[ch.id]?.can_add === false && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-normal">hak dolu</span>}
+                                                                        {avail && avail[ch.id]?.can_add === false && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-md font-normal">hak dolu</span>}
                                                                         {countOf(ch) && <span className="text-label text-gray-400 tabular-nums font-normal">{countOf(ch)}</span>}
                                                                         {ch.children?.length > 0
                                                                             ? <ChevronRight size={14} className={on ? "text-purple-700" : "text-gray-300"} />
@@ -470,7 +470,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                                     className={`w-full min-h-[48px] flex items-center gap-2.5 pl-3.5 pr-3 text-left text-emph border-l-[3px] ${on ? "border-l-purple-700 bg-purple-50 text-purple-900 font-semibold" : "border-l-transparent text-gray-700"}`}>
                                                                 <CategoryIcon slug={ch.slug} icon={ch.icon} size={16} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                 <span className="flex-1 min-w-0 truncate">{ch.name}</span>
-                                                                {full && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">hak dolu</span>}
+                                                                {full && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-md">hak dolu</span>}
                                                                 {countOf(ch) && <span className="text-label text-gray-400 tabular-nums">{countOf(ch)}</span>}
                                                                 {on ? <Check size={15} className="text-purple-700" /> : <ChevronRight size={15} className="text-gray-300" />}
                                                             </button>
@@ -508,7 +508,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
 
                     {/* Yan panel */}
                     <aside className="lg:col-span-4 xl:col-span-3 space-y-4">
-                        <div className="bg-white rounded-xl shadow-sm border border-gray-200/70 p-5">
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 p-5">
                             <h2 className="text-body font-semibold text-gray-900 mb-3">{mode === "demand" ? "Neden Teklif Meydanı?" : "Satıcılar için"}</h2>
                             <ul className="space-y-3.5">
                                 {TRUST[mode].map(t => (
@@ -522,7 +522,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                 ))}
                             </ul>
                         </div>
-                        <div className="bg-white rounded-xl shadow-sm border border-gray-200/70 p-5">
+                        <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 p-5">
                             <h2 className="text-body font-semibold text-gray-900 mb-3 flex items-center gap-2"><Lightbulb size={15} className="text-amber-500" /> Püf noktaları</h2>
                             <ul className="space-y-2.5">
                                 {copy.tips.slice(0, 3).map((t, i) => (

@@ -113,7 +113,7 @@ function SubcategoryPicker({ category, path, search }) {
                     <ArrowLeft size={14} /> {parent.name}
                 </button>
             )}
-            <h1 className="text-[18px] font-semibold text-gray-900">{category.name}: ne arıyorsunuz?</h1>
+            <h1 className="text-title font-semibold text-gray-900">{category.name}: ne arıyorsunuz?</h1>
             <p className="text-body text-gray-500 mt-1">Talebinizi doğru satıcılara iletebilmemiz için bir kategori seçin.</p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
                 {children.map(ch => {
@@ -431,7 +431,7 @@ function GenericDemandPageInner() {
                 <div className="flex-1 flex items-center justify-center px-4">
                     <div className="max-w-sm w-full bg-white rounded-lg shadow-sm p-6 text-center">
                         <AlertCircle size={22} className="text-gray-400 mx-auto mb-2" />
-                        <p className="text-[15px] font-semibold text-gray-900">Kategori bulunamadı</p>
+                        <p className="text-emph font-semibold text-gray-900">Kategori bulunamadı</p>
                         <p className="text-body text-gray-500 mt-1">Bu kategori kaldırılmış ya da geçersiz olabilir.</p>
                         <button onClick={() => navigate("/")}
                                 className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2.5 rounded-lg text-body font-semibold shadow-sm transition-colors">
@@ -617,12 +617,12 @@ function GenericDemandPageInner() {
                                 <input type="text" value={title} onChange={e => handleTitleChange(e.target.value)}
                                        placeholder={`${category.name} arıyorum`}
                                        aria-label="Talep başlığı"
-                                       className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"}`} />
+                                       className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20"}`} />
                                 {errors.title && <p className="text-meta text-red-600 font-medium mb-2">{errors.title}</p>}
                                 <textarea value={desc} onChange={e => handleDescChange(e.target.value)} rows={4}
                                           placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
                                           aria-label="Talep açıklaması"
-                                          className="w-full px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none resize-none transition-colors placeholder:text-gray-400 leading-relaxed" />
+                                          className="w-full px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none resize-none transition-colors placeholder:text-gray-400 leading-relaxed" />
                             </div>
                         )}
 
@@ -652,8 +652,8 @@ function GenericDemandPageInner() {
                 <FormWidgets
                     widgets={category.right_widgets}
                     contextValues={{
-                        summaryTitle: "Talep Özeti",
-                        // "Talep Özeti" + "Form Tamamlanma Oranı" paneli artık
+                        summaryTitle: "Talep özeti",
+                        // "Talep özeti" + "Form Tamamlanma Oranı" paneli artık
                         // hardcoded değil — bir "hazır widget" (form_progress_summary,
                         // bkz. FormWidgets.jsx). İçeriği sayfaya özgü olduğu için
                         // (schema/başlık/bütçe burada hesaplanıyor) contextValues

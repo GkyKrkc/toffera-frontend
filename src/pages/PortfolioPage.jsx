@@ -181,36 +181,8 @@ export default function PortfolioPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
             <main className={`max-w-[1200px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
-                <PanelHeader />
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {isDesktop && (
-                        <aside className="lg:col-span-3 min-w-0" aria-label="Kategoriler">
-                            <div className="space-y-4 lg:sticky lg:top-4">{sidebar}</div>
-                        </aside>
-                    )}
-
-                    <div className="lg:col-span-6 min-w-0">
-                        {/* Başlık satırı — il sayfasıyla aynı dil */}
-                        <section className="mb-3 bg-white rounded-lg shadow-sm px-3 py-2.5 flex items-center gap-2" aria-labelledby="pf-title">
-                            <h1 id="pf-title" className="text-[15px] sm:text-[16px] font-semibold text-gray-900 flex items-center gap-1.5 min-w-0 flex-1 pl-1">
-                                <Package size={16} className="text-purple-700 shrink-0" aria-hidden="true" />
-                                <span className="truncate">{node?.name || "Portföyüm"}</span>
-                            </h1>
-                            <span className="hidden sm:inline-flex items-baseline gap-1 shrink-0 text-meta text-gray-500 whitespace-nowrap">
-                                <span className="text-[15px] font-semibold text-gray-900 tabular-nums">{loading && items.length === 0 ? "…" : total}</span> ilan
-                            </span>
-                            {addState?.ok && (
-                                <Link to={`/portfolio/${categorySlug}/add`}
-                                      className="h-9 shrink-0 inline-flex items-center gap-1.5 px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold shadow-sm">
-                                    <Plus size={14} /> <span className="hidden sm:inline">Bu kategoriye ekle</span><span className="sm:hidden">Ekle</span>
-                                </Link>
-                            )}
-                            {addState && !addState.ok && (
-                                <span className="shrink-0 text-meta font-medium text-amber-800 bg-amber-50 px-2 py-1 rounded-md">{addState.reason}</span>
-                            )}
-                        </section>
-
-                        <div className="mb-4 flex items-center gap-2">
+                <PanelHeader portfolioCount={loading && items.length === 0 ? "…" : total} middle={
+                        <div className="flex items-center gap-2">
                             <div className="relative flex-1 min-w-0">
                                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 <input type="text" value={searchDraft} onChange={e => setSearchDraft(e.target.value)}
@@ -229,6 +201,15 @@ export default function PortfolioPage() {
                                 </button>
                             )}
                         </div>
+                } />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    {isDesktop && (
+                        <aside className="lg:col-span-3 min-w-0" aria-label="Kategoriler">
+                            <div className="space-y-4 lg:sticky lg:top-4">{sidebar}</div>
+                        </aside>
+                    )}
+
+                    <div className="lg:col-span-6 min-w-0">
                         {!isDesktop && <div className="mb-3 bg-white rounded-lg shadow-sm p-1">{statusTabs}</div>}
 
                         {loading && items.length === 0 ? (

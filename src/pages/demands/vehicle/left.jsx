@@ -40,14 +40,14 @@ export default function VehicleLeft({ condition, onConditionChange }) {
                 altına, her satırda 3 logo olacak şekilde tüm marka logoları. */}
             <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3">
-                    <h2 className="text-xs font-semibold text-gray-800">Markalar</h2>
+                    <h2 className="text-meta font-semibold text-gray-800">Markalar</h2>
                 </div>
                 <div className="p-3 grid grid-cols-3 gap-2">
                     {BRAND_LOGOS.map(name => {
                         const hasLogo = !!BRAND_ICON_DATA[name]
                         return (
                             <div key={name}
-                                 className="flex flex-col items-center justify-center gap-1.5 p-2.5 bg-gray-50 hover:bg-purple-50/60 border border-gray-100 hover:border-purple-200 rounded transition-colors">
+                                 className="flex flex-col items-center justify-center gap-1.5 p-2.5 bg-gray-50 hover:bg-purple-50/60 border border-gray-100 hover:border-purple-200 rounded-md transition-colors">
                                 <div className="w-9 h-9 flex items-center justify-center">
                                     {hasLogo
                                         ? <BrandLogo name={name} className="w-9 h-9" />
@@ -64,13 +64,13 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">
                     <Landmark size={15} className="text-gray-700" />
-                    <h2 className="text-xs font-semibold text-gray-800">Taşıt Kredisi Limit Rehberi</h2>
+                    <h2 className="text-meta font-semibold text-gray-800">Taşıt Kredisi Limit Rehberi</h2>
                 </div>
                 <div className="p-4 space-y-3">
-                    <div className="p-3 bg-purple-50/50 rounded border border-purple-100">
+                    <div className="p-3 bg-purple-50/50 rounded-md border border-purple-100">
                         <div className="flex justify-between items-center mb-1">
                             <span className="text-meta font-semibold text-gray-600">Fatura Değeri</span>
-                            <span className="text-xs font-bold text-purple-950">BDDK Azami Limit</span>
+                            <span className="text-meta font-bold text-purple-950">BDDK Azami Limit</span>
                         </div>
                         <p className="text-label text-gray-600 leading-relaxed">
                             Taşıt kredisinde kullanabileceğiniz azami oran ve vade, aracın fatura / kasko değerine göre kademeli olarak belirlenir.
@@ -97,20 +97,20 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             <div className="bg-white rounded-lg overflow-hidden shadow-sm">
                 <div className="border-b border-gray-200 bg-gray-50 px-4 py-3 flex items-center gap-2">
                     <TrendingUp size={15} className="text-green-600" />
-                    <h2 className="text-xs font-semibold text-gray-800">Vasıta Pazar Endeksi</h2>
+                    <h2 className="text-meta font-semibold text-gray-800">Vasıta Pazar Endeksi</h2>
                 </div>
                 <div className="p-4 space-y-3">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-green-50 flex items-center justify-center text-green-600 text-xs font-bold flex-shrink-0">1.</div>
+                        <div className="w-8 h-8 rounded-md bg-green-50 flex items-center justify-center text-green-600 text-meta font-bold flex-shrink-0">1.</div>
                         <div>
-                            <p className="text-xs font-bold text-gray-800">{condition === "sifir" ? "Sıfır Araç Teslim Süreleri" : "2. El Talep Yoğunluğu"}</p>
+                            <p className="text-meta font-bold text-gray-800">{condition === "sifir" ? "Sıfır Araç Teslim Süreleri" : "2. El Talep Yoğunluğu"}</p>
                             <p className="text-meta text-gray-500 font-semibold">{condition === "sifir" ? "Stoktan teslim modellerde bekleme süresi kısaldı." : "Düşük km ve boyasız araç talepleri hızla eşleşiyor."}</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded bg-purple-50 flex items-center justify-center text-purple-600 text-xs font-bold flex-shrink-0">2.</div>
+                        <div className="w-8 h-8 rounded-md bg-purple-50 flex items-center justify-center text-purple-700 text-meta font-bold flex-shrink-0">2.</div>
                         <div>
-                            <p className="text-xs font-bold text-gray-800">Hibrit & Elektrikli Trendi</p>
+                            <p className="text-meta font-bold text-gray-800">Hibrit & Elektrikli Trendi</p>
                             <p className="text-meta text-gray-500 font-semibold">Hibrit ve elektrikli araç talepleri pazarda payını artırıyor.</p>
                         </div>
                     </div>
@@ -121,7 +121,7 @@ export default function VehicleLeft({ condition, onConditionChange }) {
             <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden shadow-sm text-white">
                 <div className="border-b border-gray-800 px-4 py-3 flex items-center gap-2">
                     <HelpCircle size={15} className="text-amber-400" />
-                    <h2 className="text-xs font-semibold">TeklifMeydanı Nasıl Çalışır?</h2>
+                    <h2 className="text-meta font-semibold">TeklifMeydanı Nasıl Çalışır?</h2>
                 </div>
                 <div className="p-4 space-y-3 text-label text-gray-300">
                     <div className="space-y-1">

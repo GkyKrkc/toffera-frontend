@@ -60,11 +60,11 @@ export default function DemandSuccess({
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
 
                 {/* Üst — onay */}
-                <div className="px-6 pt-8 pb-6 text-center border-b border-gray-100 bg-gradient-to-b from-green-50/60 to-white">
+                <div className="px-6 pt-8 pb-6 text-center border-b border-gray-100 bg-green-50/50">
                     <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-100 flex items-center justify-center ring-8 ring-green-50">
                         <CheckCircle2 size={34} className="text-green-600" />
                     </div>
-                    <h1 className="text-lg font-bold text-gray-800 tracking-tight">
+                    <h1 className="text-title font-bold text-gray-800 tracking-tight">
                         {categoryLabel} başarıyla alındı
                     </h1>
                     <p className="text-body text-gray-500 font-medium mt-2 leading-relaxed max-w-sm mx-auto">
@@ -79,16 +79,16 @@ export default function DemandSuccess({
                     {demandNo && (
                         <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-lg px-4 py-3">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded bg-purple-50 flex items-center justify-center flex-shrink-0">
-                                    <Hash size={15} className="text-purple-600" />
+                                <div className="w-8 h-8 rounded-md bg-purple-50 flex items-center justify-center flex-shrink-0">
+                                    <Hash size={15} className="text-purple-700" />
                                 </div>
                                 <div>
                                     <p className="text-meta font-medium text-gray-500">Sistem Talep Numarası</p>
-                                    <p className="text-sm font-bold text-gray-800 tracking-wide">{demandNo}</p>
+                                    <p className="text-emph font-bold text-gray-800">{demandNo}</p>
                                 </div>
                             </div>
                             <button type="button" onClick={copyNo}
-                                    className="flex items-center gap-1 text-meta font-semibold text-purple-700 hover:text-purple-900 px-2.5 py-1.5 rounded hover:bg-purple-50 transition-colors">
+                                    className="flex items-center gap-1 text-meta font-semibold text-purple-700 hover:text-purple-900 px-2.5 py-1.5 rounded-md hover:bg-purple-50 transition-colors">
                                 {copied ? <><Check size={12} /> Kopyalandı</> : <><Copy size={12} /> Kopyala</>}
                             </button>
                         </div>
@@ -104,7 +104,7 @@ export default function DemandSuccess({
                     {info.length > 0 && (
                         <div className="grid grid-cols-2 gap-2">
                             {info.map((it, i) => (
-                                <div key={i} className="bg-gray-50 border border-gray-100 rounded px-3 py-2">
+                                <div key={i} className="bg-gray-50 border border-gray-100 rounded-md px-3 py-2">
                                     <p className="text-meta font-medium text-gray-500 mb-0.5">{it.label}</p>
                                     <p className="text-meta font-bold text-gray-800 truncate">{it.value}</p>
                                 </div>
@@ -133,12 +133,12 @@ export default function DemandSuccess({
                             <span className="text-gray-800 font-bold">{remaining}</span> saniye içinde anasayfaya yönlendirileceksiniz
                         </p>
                         <button type="button" onClick={goNow}
-                                className="flex items-center gap-1.5 text-label font-semibold text-purple-700 hover:text-white hover:bg-purple-700 border border-purple-200 hover:border-purple-700 px-3 py-1.5 rounded transition-all">
+                                className="flex items-center gap-1.5 text-label font-semibold text-purple-700 hover:text-white hover:bg-purple-700 border border-purple-200 hover:border-purple-700 px-3 py-1.5 rounded-md transition-all">
                             Şimdi Git <ArrowRight size={13} />
                         </button>
                     </div>
                     <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-purple-600 rounded-full transition-all duration-1000 ease-linear" style={{ width: pct + "%" }} />
+                        <div className="h-full bg-purple-700 rounded-full transition-all duration-1000 ease-linear" style={{ width: pct + "%" }} />
                     </div>
                 </div>
 

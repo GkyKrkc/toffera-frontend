@@ -49,28 +49,28 @@ export default function RealEstateRight({ condition, maxBudget, duration, featur
 
     const summary = (
         <>
-            <div className="bg-white/80 border border-purple-200/50 rounded px-3.5 py-3">
+            <div className="bg-white/80 border border-purple-200/50 rounded-md px-3.5 py-3">
                 <p className="text-label font-semibold text-purple-800 mb-1">Mülk Tipi ve İşlem</p>
-                <p className="text-xs font-bold text-gray-800 leading-snug">
+                <p className="text-meta font-bold text-gray-800 leading-snug">
                     {[islemLabel, condition === "sifir" ? "Sıfır Proje" : "2. El", katLabel].filter(Boolean).join(" · ") || <span className="text-gray-400 font-semibold">Kategori ve işlem tipi seçin</span>}
                 </p>
             </div>
             <div className="grid grid-cols-2 gap-2">
-                <div className="bg-white/80 border border-purple-200/50 rounded px-3 py-2.5">
+                <div className="bg-white/80 border border-purple-200/50 rounded-md px-3 py-2.5">
                     <p className="text-label font-semibold text-purple-800 mb-1">Maks. Bütçe</p>
-                    <p className="text-xs font-bold text-green-800">{maxBudget ? Number(maxBudget).toLocaleString("tr-TR") + " ₺" : <span className="text-gray-400 font-semibold">—</span>}</p>
+                    <p className="text-meta font-bold text-green-800">{maxBudget ? Number(maxBudget).toLocaleString("tr-TR") + " ₺" : <span className="text-gray-400 font-semibold">—</span>}</p>
                 </div>
-                <div className="bg-white/80 border border-purple-200/50 rounded px-3 py-2.5">
+                <div className="bg-white/80 border border-purple-200/50 rounded-md px-3 py-2.5">
                     <p className="text-label font-semibold text-purple-800 mb-1">Lokasyon</p>
-                    <p className="text-xs font-bold text-gray-800 truncate">{il ? `${il} / ${ilce || "..."}` : <span className="text-gray-400 font-semibold">—</span>}</p>
+                    <p className="text-meta font-bold text-gray-800 truncate">{il ? `${il} / ${ilce || "..."}` : <span className="text-gray-400 font-semibold">—</span>}</p>
                 </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
-                {features.oda_sayisi && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded">{features.oda_sayisi}</span>}
-                {features.metrekare && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded">{features.metrekare} m²</span>}
-                {features.bina_yasi && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded">Bina: {features.bina_yasi}</span>}
-                {mahStr && <span className="text-meta font-bold bg-purple-100 text-purple-950 border border-purple-200 px-2.5 py-1 rounded">{mahStr}</span>}
-                {uploadFile && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded">Belge Eklendi</span>}
+                {features.oda_sayisi && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded-md">{features.oda_sayisi}</span>}
+                {features.metrekare && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded-md">{features.metrekare} m²</span>}
+                {features.bina_yasi && <span className="text-meta font-bold bg-white/80 border border-purple-200 text-gray-700 px-2.5 py-1 rounded-md">Bina: {features.bina_yasi}</span>}
+                {mahStr && <span className="text-meta font-bold bg-purple-100 text-purple-950 border border-purple-200 px-2.5 py-1 rounded-md">{mahStr}</span>}
+                {uploadFile && <span className="text-meta font-bold bg-green-100 text-green-950 border border-green-200 px-2.5 py-1 rounded-md">Belge Eklendi</span>}
             </div>
         </>
     )
@@ -78,7 +78,7 @@ export default function RealEstateRight({ condition, maxBudget, duration, featur
     return (
         <FormWidgets
             widgets={rightWidgets}
-            contextValues={{ summaryTitle: "Gayrimenkul Talep Özeti", summary, checks, tips }}
+            contextValues={{ summaryTitle: "Gayrimenkul talep özeti", summary, checks, tips }}
         />
     )
 }

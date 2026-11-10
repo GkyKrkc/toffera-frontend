@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react"
 import { Link } from "react-router-dom"
 import {
-    Clock, ShieldAlert, ExternalLink, Send, CheckCircle, Award, Package,
+    Clock, ShieldAlert, ExternalLink, Send, CheckCircle, Award, Package, ShieldCheck,
 } from "lucide-react"
 import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
+import TopPanel from "@/components/layout/TopPanel.jsx"
 
 // Paylaşılan panel banner'ı — /dashboard, /account, /settings sayfalarının
 // hepsinde AYNI bileşen kullanılır ki hangi sayfada olursan ol banner'ın
@@ -21,7 +22,9 @@ import api from "@/lib/axios"
 //   (Teklif/Kabul/Kota) çok renkli çerçeveli kutular yerine nötr gri, 11px,
 //   rounded-md; hesap durumu rozetinde anlamı taşıyan renk SADECE küçük
 //   noktada. Admin kartı siyah yerine Anasayfa/ipuçları gri kartı (bg-gray-200).
-export default function PanelHeader() {
+// middle: verilirse panelin orta sütununa açıklama yerine bu gelir (ör. portföyde arama kutusu).
+// portfolioCount: "Portföyüm" düğmesinde ilan sayısı rozeti. extraActions: sağ sütuna ek düğmeler.
+export default function PanelHeader({ middle, portfolioCount, extraActions } = {}) {
     const { user, isAgent, isBuyer, isAdmin, canSell } = useAuth()
     const [agentStats, setAgentStats] = useState(null)
 
@@ -46,66 +49,65 @@ export default function PanelHeader() {
             .catch(() => {})
     }, [isAgent, user?.id])
 
+    // "Portföyüm" düğmesindeki ilan sayısı — portföy sayfası kendi listesinden
+    // verir (portfolioCount), diğer sayfalarda tek kayıtlık istekle toplam alınır.
+    const [ownCount, setOwnCount] = useState(null)
+    useEffect(() => {
+        if (!canSell || portfolioCount != null) return
+        api.get("/my-portfolio", { params: { page: 1, per_page: 1 } })
+            .then(r => setOwnCount(r.data.total ?? (r.data.data || []).length))
+            .catch(() => {})
+    }, [canSell, portfolioCount != null, user?.id])
+    const shownCount = portfolioCount ?? ownCount
+
     const chip = "inline-flex items-center gap-1.5 text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm"
 
     return (
         <>
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div>
-                    <p className="text-meta font-medium text-gray-500 mb-1">
-                        {isAgent ? "Uzman Danışman Paneli" : isBuyer ? "Müşteri Kontrol Paneli" : "Yönetim Merkezi"}
-                    </p>
-                    <h1 className="text-[20px] font-semibold text-gray-900 leading-tight">Merhaba, {user?.name?.split(" ")[0]}</h1>
-                    <p className="text-gray-500 text-body mt-1">
-                        {isAgent ? "Teklifleriniz, güncel portföyünüz ve gelen talep akışını yönetin." :
-                            isBuyer ? "Oluşturduğunuz talepleri ve gelen akredite teklifleri takip edin." :
-                                "TOFFERA sistem kontrol ve operasyon yönetim merkezi."}
-                    </p>
-
-                    {isAgent && agentStats && (
-                        <div className="flex flex-wrap items-center gap-2 mt-3">
-                            <span className={chip}><Send size={12} className="text-gray-400" /> {agentStats.total} Teklif</span>
-                            <span className={chip}><CheckCircle size={12} className="text-gray-400" /> {agentStats.accepted} Kabul</span>
-                            <span className={chip}>
-                                <Award size={12} className="text-gray-400" />
-                                {agentStats.activeSubscription
-                                    ? (agentStats.activeSubscription.offer_quota == null
-                                        ? "Sınırsız Kota"
-                                        : `${agentStats.activeSubscription.offers_remaining}/${agentStats.activeSubscription.offer_quota} Kota`)
-                                    : `${agentStats.creditBalance ?? 0} Kontör`}
-                            </span>
-                        </div>
-                    )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    {user?.status === "pending" && (
+            {/* 2026-11-10: il sayfası üst paneliyle aynı şablon (TopPanel). */}
+            <TopPanel
+                title={`Merhaba, ${user?.name?.split(" ")[0] || ""}`}
+                badge={user?.status === "pending" ? (
+                    <span className={chip}><Clock size={12} className="text-amber-500" /> Onay bekleniyor</span>
+                ) : user?.status === "active" ? (
+                    <span role="img" aria-label="Doğrulanmış hesap" title="Doğrulanmış hesap" className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center"><ShieldCheck size={16} className="text-green-600" aria-hidden="true" /></span>
+                ) : null}
+                description={middle ? middle : isAgent && agentStats ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                        <span className={chip}><Send size={12} className="text-gray-400" /> {agentStats.total} Teklif</span>
+                        <span className={chip}><CheckCircle size={12} className="text-gray-400" /> {agentStats.accepted} Kabul</span>
                         <span className={chip}>
-                            <Clock size={12} className="text-amber-500" /> Onay bekleniyor
+                            <Award size={12} className="text-gray-400" />
+                            {agentStats.activeSubscription
+                                ? (agentStats.activeSubscription.offer_quota == null
+                                    ? "Sınırsız Kota"
+                                    : `${agentStats.activeSubscription.offers_remaining}/${agentStats.activeSubscription.offer_quota} Kota`)
+                                : `${agentStats.creditBalance ?? 0} Kontör`}
                         </span>
-                    )}
-                    {user?.status === "active" && (
-                        <span className={chip}>
-                            <span className="w-1.5 h-1.5 bg-green-500 rounded-full" aria-hidden="true" /> Doğrulanmış hesap
-                        </span>
-                    )}
+                    </span>
+                ) : null}
+                actions={<>
+                    {extraActions}
                     {canSell && (
                         <Link to="/portfolio"
-                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-meta font-semibold transition-colors shadow-sm">
-                            <Package size={14} /> Aktif Stok Portföyüm
+                              className="h-9 inline-flex items-center gap-1.5 px-3 bg-purple-700 hover:bg-purple-800 !text-white rounded-md text-meta font-semibold transition-colors shadow-sm">
+                            <Package size={14} /> Portföyüm
+                            {shownCount != null && (
+                                <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-white/20 rounded-full text-label font-semibold tabular-nums">{shownCount}</span>
+                            )}
                         </Link>
                     )}
-                </div>
-            </div>
+                </>}
+            />
 
             {isAdmin && (
-                <div className="mb-6 bg-gray-200 p-5 rounded-lg">
+                <div className="mb-4 bg-white shadow-sm p-5 rounded-lg">
                     <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                         <div className="space-y-1.5 text-left">
                             <span className="inline-flex items-center gap-1.5 bg-white text-red-600 px-2.5 py-1 rounded-md text-label font-semibold shadow-sm">
                                 <ShieldAlert size={12} /> Sistem Yöneticisi
                             </span>
-                            <h2 className="text-[15px] font-semibold text-gray-900">Yönetim ve Filament Konsolu</h2>
+                            <h2 className="text-emph font-semibold text-gray-900">Yönetim ve Filament Konsolu</h2>
                             <p className="text-gray-600 text-meta max-w-lg">
                                 Kullanıcı onayları, acente başvuruları ve sistem ayarları için Filament kontrol merkezine geçiş yapın.
                             </p>
