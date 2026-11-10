@@ -71,3 +71,9 @@ Kart içinde ortalı: gri ikon kutusu, `text-emph font-semibold` başlık, `text
 ## Boşluk
 - Bölümler arası `gap-4` / `space-y-4` (sıkı yerde `gap-3`). Grid aralığı `gap-4` ya da `gap-6`.
 - Mobil kenar boşluğu `px-4` (PageMain hallediyor).
+
+## Üst panel — `<TopPanel title badge description actions>` (layout/TopPanel.jsx)
+İl sayfası ve hesap menüsündeki tüm sayfaların en üst satırı: gri `bg-gray-200` + `tm-stripes` (ince beyaz çapraz çizgi, index.css), masaüstünde 60px, alttaki 3/6/3 sütunlarla hizalı. Sol: başlık (önünde rozet/ikon), orta: açıklama ya da arama kutusu, sağ: düğmeler. Hesap sayfaları `PanelHeader` üzerinden kullanır (doğrulanmış hesap = yeşil ShieldCheck rozeti, "Portföyüm" düğmesinde ilan sayısı). "Haritada görüntüle" gibi 60px gri butonlar da `tm-stripes` alır.
+
+## İstatistik — `<StatRing value percent label desc color>` (ui/StatRing.jsx)
+Düz sayı kutusu yerine dairesel halka (anasayfa harita panelindeki gibi): halka dolar, sayı sayarak artar.
