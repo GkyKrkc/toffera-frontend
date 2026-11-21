@@ -18,7 +18,7 @@ import Basemap from "./Basemap"
 
 const pinIcon = L.divIcon({
     className: "",
-    html: `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 0C6.7 0 0 6.6 0 14.8 0 26 15 40 15 40s15-14 15-25.2C30 6.6 23.3 0 15 0z" fill="#7e22ce"/><circle cx="15" cy="14.5" r="5.5" fill="#fff"/></svg>`,
+    html: `<svg width="30" height="40" viewBox="0 0 30 40" aria-hidden="true"><path d="M15 0C6.7 0 0 6.6 0 14.8 0 26 15 40 15 40s15-14 15-25.2C30 6.6 23.3 0 15 0z" fill="#111111"/><circle cx="15" cy="14.5" r="5.5" fill="#fff"/></svg>`,
     iconSize: [30, 40],
     iconAnchor: [15, 40],
 })

@@ -227,7 +227,7 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
                     onClick={e => { e.stopPropagation(); navigate(`/market/${d.id}`) }}
                     className={`text-label font-semibold px-3 py-1.5 rounded-md whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
                         isAgent && !outcome
-                            ? "bg-purple-700 text-white hover:bg-purple-800"
+                            ? "bg-brand text-ink hover:bg-brand-hover"
                             : "bg-white text-gray-700 border border-gray-300 hover:border-gray-400 hover:text-gray-900"
                     }`}
                 >

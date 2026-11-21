@@ -60,7 +60,7 @@ export default function LegalReconsentGate() {
 
                 <div className="px-5 pb-5">
                     <button onClick={handleAccept} disabled={submitting}
-                            className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white py-2.5 rounded-lg text-meta font-semibold transition-all">
+                            className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink py-2.5 rounded-lg text-meta font-semibold transition-all">
                         {submitting && <Loader2 size={14} className="animate-spin" />}
                         {submitting ? "İşleniyor..." : "Okudum, Kabul Ediyorum"}
                     </button>

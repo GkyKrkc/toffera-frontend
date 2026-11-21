@@ -8,9 +8,9 @@ const BASE =
 
 const STYLES = {
     variant: {
-        primary:   "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
-        default:   "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
-        hero:      "bg-purple-700 text-white hover:bg-purple-800 shadow-sm",
+        primary:   "bg-brand text-ink hover:bg-brand-hover shadow-sm",
+        default:   "bg-brand text-ink hover:bg-brand-hover shadow-sm",
+        hero:      "bg-brand text-ink hover:bg-brand-hover shadow-sm",
         secondary: "bg-white border border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-700",
         outline:   "bg-white border border-gray-300 text-gray-700 hover:border-purple-300 hover:text-purple-700",
         soft:      "bg-purple-50 text-purple-700 hover:bg-purple-100",

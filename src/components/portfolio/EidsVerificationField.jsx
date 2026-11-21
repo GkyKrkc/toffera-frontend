@@ -86,7 +86,7 @@ export default function EidsVerificationField({ type, code, onCodeChange, verifi
                     </button>
                 ) : (
                     <button type="button" onClick={handleVerify} disabled={loading}
-                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white rounded-lg text-meta font-semibold transition-all">
+                            className="flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink rounded-lg text-meta font-semibold transition-all">
                         {loading ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Doğrula
                     </button>
                 )}

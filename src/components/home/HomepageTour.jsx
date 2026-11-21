@@ -41,40 +41,59 @@ import { driver } from "driver.js"
 import "driver.js/dist/driver.css"
 import api from "@/lib/axios"
 
-const TOUR_SEEN_KEY = "tm_homepage_tour_seen"
+const TOUR_SEEN_KEY = "tm_homepage_tour_seen_v2"
 
+// 2026-11-17 (Gökay onayı — yeni gelen sistemi anlasın): tur sitenin FİKRİYLE başlar,
+// Almak/Satmak kartını ve "nasıl çalışır" şeridini gösterir. `optional` adımlar sayfada
+// yoksa (şerit kapatılmış, kart telefonda vb.) atlanır; tur yalnızca zorunlular varsa başlar.
+// Anahtar v2: eski turu görmüş tarayıcılar yeni turu bir kez görür.
 const STEPS = [
     {
-        element: '[data-tour="header-account"]',
         popover: {
-            title: "Giriş / Üyelik",
-            description: "Buradan hesabınıza giriş yapabilir ya da ücretsiz üye olup talep/teklif vermeye başlayabilirsiniz.",
+            title: "Teklif Meydanı'na hoş geldiniz",
+            description: "Burada ilan aramazsınız: ne istediğinizi yazarsınız, bireysel satıcılar ile onaylı galeri ve emlak ofisleri size teklif verir. Ücretsizdir, bütçeniz gizli kalır. Kısaca gösterelim.",
+        },
+    },
+    {
+        element: '[data-tour="intent-card"]',
+        popover: {
+            title: "Buradan başlayın",
+            description: "Almak istediğiniz şeyin kategorisini seçin, ne aradığınızı yazın; talebiniz ücretsiz yayınlansın.",
+            side: "right",
+        },
+    },
+    {
+        element: '[data-tour="how-strip"]',
+        optional: true,
+        popover: {
+            title: "Üç adımda",
+            description: "Talebinizi yazarsınız, bireysel ve uzman satıcılar teklif verir, en iyisini seçip satıcının belirttiği süre boyunca opsiyonla ayırırsınız.",
             side: "bottom",
-            align: "end",
         },
     },
     {
         element: '[data-tour="city-map"]',
         popover: {
-            title: "Şehrine Göre Keşfet",
-            description: "Türkiye haritasında bir ile gelerek o ildeki güncel talep hareketliliğini ve istatistikleri görebilirsiniz.",
+            title: "Canlı talep haritası",
+            description: "Hangi ilde ne arandığını anlık görün; bir ile tıklayınca o ilin taleplerine gidersiniz.",
             side: "top",
-        },
-    },
-    {
-        element: '[data-tour="category-tabs"]',
-        popover: {
-            title: "Kategoriler",
-            description: "Aşağıdaki talep listesini ana kategorilere göre filtreleyebilirsiniz.",
-            side: "bottom",
         },
     },
     {
         element: '[data-tour="demand-list"]',
         popover: {
-            title: "Güncel Talepler",
-            description: "Kullanıcıların oluşturduğu talepler burada anlık olarak listelenir — ilgilendiğiniz bir talebe teklif verebilirsiniz.",
+            title: "Alıcıların talepleri",
+            description: "Kullanıcıların açtığı talepler burada listelenir. Satıcıysanız uygun olanlara teklif verebilirsiniz.",
             side: "top",
+        },
+    },
+    {
+        element: '[data-tour="header-account"]',
+        popover: {
+            title: "Giriş / üyelik",
+            description: "Talep bırakmak ya da teklif vermek için ücretsiz üye olun.",
+            side: "bottom",
+            align: "end",
         },
     },
 ]
@@ -96,7 +115,7 @@ export default function HomepageTour() {
                 const tryStart = () => {
                     if (cancelled || startedRef.current) return
                     attempts += 1
-                    const allPresent = STEPS.every(s => document.querySelector(s.element))
+                    const allPresent = STEPS.every(s => !s.element || s.optional || document.querySelector(s.element))
                     // 2026-10-07: anasayfa sloganları (IntroSlogans.jsx) oynarken
                     // tur ekranı karartıp onları kapatıyordu — ilk gelen kişi
                     // önce sloganları görsün, tur bitişlerini beklesin.
@@ -116,7 +135,7 @@ export default function HomepageTour() {
                             nextBtnText: "İleri",
                             prevBtnText: "Geri",
                             doneBtnText: "Bitir",
-                            steps: STEPS,
+                            steps: STEPS.filter(s => !s.element || document.querySelector(s.element)).map(({ optional, ...st }) => st),
                         }).drive()
                     } else if (attempts < 20) {
                         setTimeout(tryStart, 250)

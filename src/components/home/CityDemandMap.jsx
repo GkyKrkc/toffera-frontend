@@ -184,7 +184,7 @@ import { normalizeProvinceName } from "@/lib/provinceNames"
 import OfferPlacards, { PLACARDS_ROUND_S } from "@/components/home/OfferPlacards"
 import IntroSlogans, { introTotalS } from "@/components/home/IntroSlogans"
 import useSlogans from "@/hooks/useSlogans"
-import { MapPings, MiniBars, MiniLine, AgentStack, AppDownloadCard, RingIcon, MAP_DEMO, DEMO_PULSE, DEMO_CITIES } from "@/components/home/MapLive.jsx"
+import { MapPings, MapExtras, MiniBars, MiniLine, AgentStack, AppDownloadCard, RingIcon, MAP_DEMO, DEMO_PULSE, DEMO_CITIES } from "@/components/home/MapLive.jsx"
 
 // 2026-09-01, Gökay bir "buton tasarımları" showcase HTML'i yükleyip
 // "seçenek 1 deki menüleri harita panelindeki sol taraftaki menülere
@@ -278,7 +278,7 @@ import { MapPings, MiniBars, MiniLine, AgentStack, AppDownloadCard, RingIcon, MA
 //     bu bileşende artık kullanılmıyor.
 const BUTTON_COLORS = {
     indigo: { iconBg: 'bg-indigo-500', hoverBg: 'hover:bg-indigo-50/50', hoverBorder: 'hover:border-indigo-400', hoverText: 'group-hover:text-indigo-700', arrowHoverBg: 'group-hover:bg-indigo-500' },
-    purple: { iconBg: 'bg-purple-500', hoverBg: 'hover:bg-purple-50/50', hoverBorder: 'hover:border-purple-400', hoverText: 'group-hover:text-purple-700', arrowHoverBg: 'group-hover:bg-purple-500' },
+    purple: { iconBg: 'bg-purple-500', hoverBg: 'hover:bg-purple-50/50', hoverBorder: 'hover:border-purple-400', hoverText: 'group-hover:text-purple-700', arrowHoverBg: 'group-hover:bg-brand' },
     teal: { iconBg: 'bg-teal-500', hoverBg: 'hover:bg-teal-50/50', hoverBorder: 'hover:border-teal-400', hoverText: 'group-hover:text-teal-700', arrowHoverBg: 'group-hover:bg-teal-500' },
 }
 
@@ -388,7 +388,14 @@ function useCountUp(target, duration = 900) {
     return display
 }
 
-const MAP_IDLE_COLOR = "#9ca3af"
+// 2026-11-10, Gökay: monokrom harita — açık gri zemin, talebi olan iller
+// talep yoğunluğuna göre koyulaşan gri tonlarla (bkz. densityShade).
+// 2026-11-17, Gökay "B'yi uygulayalım" (harita önerileri): talebi olmayan iller açık gri,
+// talebi olan iller bir ton koyu (MAP_LIVE_COLOR); zemin noktalı + harita altında gölge (.tm-map).
+const MAP_LIVE_COLOR = "#c4c9d1"
+// 2026-11-17, Gökay: "tüm illerin rengi talep ili renginde olsun" — tek ton, koyu gri.
+const MAP_IDLE_COLOR = MAP_LIVE_COLOR
+const DENSITY_SHADES = ["#d1d5db", "#9ca3af", "#6b7280", "#4b5563", "#1f2937"]
 const MAP_HOVER_COLOR = "#facc15"
 
 // 2026-09-02, Gökay: "dairesel grafikleri ... tek tek ... döndür" isteği
@@ -435,7 +442,11 @@ const CIRCLE_STATS_COLORS = {
 // AYRI bir ortamda rasterize edilip görsel olarak kontrol edildi (aynı
 // yöntem, bkz. bir önceki revizyonun "olmadı, yarım çıktı" hatasından
 // sonraki doğrulama süreci).
-const MAP_VIEWBOX = { top: 0, left: 139, width: 1050, height: 453 }
+// DİKKAT: turkey-map-react viewBox'ı "top left width height" sırasıyla yazar — yani `top` YATAY
+// (x), `left` DİKEY (y) başlangıçtır. İl çizimleri x 22–1029, y 144–588 aralığında.
+// 2026-11-17, Gökay: "harita biraz sola gelsin, yüksekliği küçülsün" — x 10'dan (sola yaslı,
+// 12 birim pay), y 134–594 (alt/üst ~6 birim pay).
+const MAP_VIEWBOX = { top: 10, left: 134, width: 1035, height: 460 }
 
 // turkey-map-react'in onHover/onClick callback'i il adını KENDİ veri
 // setindeki biçimiyle veriyor — bu, sistemin geri kalanının (useTurkiyeLocation
@@ -486,6 +497,17 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
     const [livePulse, setPulse] = useState(null)
     useEffect(() => { if (!MAP_DEMO) api.get("/demands/stats/pulse").then(r => setPulse(r.data)).catch(() => {}) }, [])
     const pulse = MAP_DEMO ? DEMO_PULSE : livePulse
+    // İl talep sayısına göre gri ton (en çok talep olan il en koyu).
+    const densityStats = MAP_DEMO ? DEMO_CITIES : cityStats
+    const densityMax = Math.max(1, ...Object.values(densityStats || {}).map(v => v?.total ?? 0))
+    // Yoğunluk tonlaması şimdilik kapalı (tek ton harita); açmak için true yap.
+    const DENSITY_ON = false
+    const densityShade = name => {
+        if (!DENSITY_ON) return (densityStats?.[name]?.total ?? 0) > 0 ? MAP_LIVE_COLOR : null
+        const n = densityStats?.[name]?.total ?? 0
+        if (!n) return null
+        return DENSITY_SHADES[Math.min(DENSITY_SHADES.length - 1, Math.floor((n / densityMax) * DENSITY_SHADES.length))]
+    }
     useEffect(() => {
         api.get("/demands/stats/summary")
             .then(r => setStats(r.data))
@@ -644,7 +666,7 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                 HomePage.jsx notu) panel artık o zeminden YETERİNCE ayrışıyor
                 — ikisi de açık gri olup birbirine karışmasın diye bu panel
                 BİR TON daha koyu tutuldu. */}
-            <div className="relative z-10 rounded-lg bg-gray-200 tm-stripes p-3 md:p-4">
+            <div data-map-panel className="relative z-10 rounded-lg bg-white shadow-sm p-3 md:p-4">
                 <div className="flex flex-col md:flex-row md:items-start gap-4">
                     {/* 2026-09-01, Gökay: "buton genişliklerini biraz azalt harita
                         genişliği biraz daha büyüsün" — sol sütun 260px→210px,
@@ -661,15 +683,15 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                     <div className="w-full md:w-[250px] flex-shrink-0 flex flex-col gap-2 order-2 md:self-stretch">
                         {/* 2026-11-10: canlı sayı + mini grafik. Küçük sayılar güven vermesin diye
                             eşiğin altında eski alt yazı ve ok kalır (bkz. MIN_SHOWN notu). */}
-                        <GlassLinkButton icon={Sparkles} color="purple" ring={{ color: "purple", dash: 85, delay: 0 }} label="Vitrin'i Keşfet" subtitle="Öne çıkan ilanlar"
+                        <GlassLinkButton icon={Sparkles} color="purple" ring={{ color: "purple", dash: 85, delay: 0 }} label="Vitrin'i Keşfet" subtitle="Satıştaki ilanlar"
                             stat={(pulse?.listings?.total ?? 0) >= 10 ? `${pulse.listings.total.toLocaleString("tr-TR")} ilan${pulse.listings.week ? ` · +${pulse.listings.week} yeni` : ""}` : null}
                             chart={(pulse?.listings?.week ?? 0) >= 3 ? <MiniBars series={pulse.listings.series} /> : null}
                             onClick={() => navigate("/vitrin")} />
-                        <GlassLinkButton icon={Building2} color="purple" ring={{ color: "indigo", dash: 70, delay: 150 }} label="Uzman Bul" subtitle="Onaylı Uzmanlar"
+                        <GlassLinkButton icon={Building2} color="purple" ring={{ color: "indigo", dash: 70, delay: 150 }} label="Uzman Bul" subtitle="Onaylı galeri ve emlakçılar"
                             stat={(pulse?.agents?.total ?? 0) >= 10 ? `${pulse.agents.total.toLocaleString("tr-TR")} onaylı uzman` : null}
                             chart={(pulse?.agents?.total ?? 0) >= 10 && pulse.agents.initials?.length >= 3 ? <AgentStack initials={pulse.agents.initials} /> : null}
                             onClick={() => navigate("/galeri-emlakci-bul")} />
-                        <GlassLinkButton icon={ShoppingBag} color="purple" ring={{ color: "green", dash: 90, delay: 300 }} label="Talep Pazaryeri" subtitle="Tüm talepleri filtrele"
+                        <GlassLinkButton icon={ShoppingBag} color="purple" ring={{ color: "green", dash: 90, delay: 300 }} label="Talep Pazaryeri" subtitle="Alıcıların talepleri"
                             stat={(pulse?.demands?.today ?? 0) > 0 ? `Bugün +${pulse.demands.today} talep` : null}
                             chart={(pulse?.demands?.series || []).reduce((a, v) => a + v, 0) >= 3 ? <MiniLine series={pulse.demands.series} /> : null}
                             onClick={() => navigate("/market")} />
@@ -688,11 +710,20 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 <span className="relative w-2.5 h-2.5 rounded-full bg-green-500" />
                             </span>
                             <div className="min-w-0">
-                                <h2 className="text-title font-semibold text-gray-900 leading-tight">Şehrine göre keşfet</h2>
-                                <p className="text-meta text-gray-600 mt-0.5">Haritadan bir ile tıkla, o ildeki talepleri gör · <span className="font-semibold text-green-700">canlı</span></p>
+                                <h2 className="text-title font-semibold text-gray-900 leading-tight">Canlı talep haritası</h2>
+                                <p className="text-meta text-gray-600 mt-0.5">Türkiye genelindeki talepleri anında gör, ile tıkla.</p>
                             </div>
                         </div>
-                        <div ref={mapWrapRef} className="relative w-full max-w-[720px]" onMouseLeave={() => { onHoverCity(null); handleCityMouseLeave() }}>
+                        <div ref={mapWrapRef} className="tm-map relative w-full max-w-[720px]" onMouseLeave={() => { onHoverCity(null); handleCityMouseLeave() }}>
+                            {/* 2026-11-17 (harita önerisi B): zemin, gölge, il kenarları, açıklama. */}
+                            <style>{`
+                                /* 2026-11-17, Gökay: "arka taraftaki noktalı gri alanı kaldır" — zemin deseni ve ışık halkası kaldırıldı. */
+                                .tm-map svg#svg-turkiye-haritasi { position:relative; z-index:1; filter:drop-shadow(0 6px 7px rgba(65,71,93,.22)) }
+                                .tm-map svg path { stroke:#fff !important; stroke-width:.9px !important; transition:fill .15s }
+                                .tm-map svg path:hover { stroke:#111 !important; stroke-width:1.3px !important }
+                                .tm-map svg path.tm-mine { stroke:#111 !important; stroke-width:1.6px !important; stroke-dasharray:4 3 }
+                            `}</style>
+                            {/* 2026-11-17, Gökay: açıklama kutusu ("talep olan il · yeni talep") kaldırıldı. */}
                             {/* "Şehrine Göre Keşfet" notu — 2026-09-01, Gökay: "...yazısını
                                 haritanın sağ alt köşesine al" — eskiden sol buton
                                 sütunundaydı (bkz. yukarıdaki Revizyon 25 notu), artık
@@ -707,32 +738,41 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 onClick={({ name }) => navigate(`/talepler/il/${encodeURIComponent(normalizeProvinceName(name))}`)}
                                 cityWrapper={(cityComponent, city) => {
                                     const isUserCity = !!userCity && normalizeProvinceName(city.name) === userCity
+                                    const shade = densityShade(normalizeProvinceName(city.name))
                                     const originalOnMouseLeave = cityComponent.props.onMouseLeave
                                     const chainedProps = {
                                         onMouseEnter: (e) => { cityComponent.props.onMouseEnter?.(e); handleCityMouseEnter(e) },
                                         onMouseLeave: (e) => {
                                             if (isUserCity) {
-                                                // Kütüphanenin kendi onMouseLeave'i fill'i GLOBAL
-                                                // idleColor'a sıfırlıyor — kullanıcının kendi ili
-                                                // için bunu eziyoruz ki hover bitince vurgu kalıcı
-                                                // kalsın (bkz. dosya başı Revizyon 10 notu).
-                                                e.target.style.fill = MAP_HOVER_COLOR
+                                                // 2026-11-17 (C): kullanıcının ili artık sarı dolgu yerine
+                                                // kesik çizgili kenar (.tm-mine) + "Sizin iliniz" etiketiyle
+                                                // işaretli — hover bitince normal tonuna döner.
+                                                originalOnMouseLeave?.(e)
+                                                if (shade) e.target.style.fill = shade
                                             } else {
                                                 originalOnMouseLeave?.(e)
+                                                // Kütüphane fill'i idleColor'a sıfırlıyor — yoğunluk tonunu geri koy.
+                                                if (shade) e.target.style.fill = shade
                                             }
                                             handleCityMouseLeave()
                                         },
                                     }
-                                    if (!isUserCity) return cloneElement(cityComponent, chainedProps)
+                                    if (!isUserCity && !shade) return cloneElement(cityComponent, chainedProps)
+                                    if (!isUserCity) {
+                                        const p0 = cityComponent.props.children
+                                        return cloneElement(cityComponent, chainedProps, cloneElement(p0, { style: { ...p0.props.style, fill: shade } }))
+                                    }
                                     const path = cityComponent.props.children
                                     const highlightedPath = cloneElement(path, {
-                                        style: { ...path.props.style, fill: MAP_HOVER_COLOR },
+                                        className: `${path.props.className || ""} tm-mine`.trim(),
+                                        style: shade ? { ...path.props.style, fill: shade } : path.props.style,
                                     })
                                     return cloneElement(cityComponent, chainedProps, highlightedPath)
                                 }}
                             />
 
-                            <MapPings wrapRef={mapWrapRef} cityStats={MAP_DEMO ? DEMO_CITIES : cityStats} recent={pulse?.recent} />
+                            <MapPings wrapRef={mapWrapRef} cityStats={densityStats} recent={pulse?.recent} />
+                            <MapExtras wrapRef={mapWrapRef} cityStats={densityStats} userCity={userCity} />
 
                             {/* Hover pop-up — sadece bir il hem hoverBox (gerçek piksel
                                 konumu) HEM de hoveredCity (isim, HomePage'den prop)
@@ -742,27 +782,24 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                 ihtimaline karşı bir güvenlik. */}
                             {popupStyle && hoveredCity && (
                                 <div
-                                    className="absolute z-20 pointer-events-none bg-white/95 backdrop-blur-sm border border-gray-200 rounded-lg shadow-lg px-3 py-2.5 transition-[left,top] duration-150 ease-out"
+                                    className="absolute z-20 pointer-events-none bg-white rounded-lg shadow-[0_12px_28px_-10px_rgba(0,0,0,.4)] px-3 py-2.5 transition-[left,top] duration-150 ease-out"
                                     style={{ left: popupStyle.left, top: popupStyle.top, width: HOVER_POPUP_WIDTH }}
                                 >
-                                    <div className="flex items-center gap-1.5 mb-2">
-                                        <MapPin size={14} className="text-purple-600 flex-shrink-0" />
-                                        <span className="font-bold text-gray-800 text-body truncate">{hoveredCity}</span>
+                                    {/* 2026-11-17 (C): widget dilinde bilgi kartı. */}
+                                    <div className="flex items-center gap-2">
+                                        <span className="w-6 h-6 rounded-md bg-header text-brand flex items-center justify-center shrink-0"><MapPin size={13} aria-hidden="true" /></span>
+                                        <span className="font-bold text-gray-900 text-body truncate">{hoveredCity}</span>
+                                        {hoveredCity === userCity && <span className="ml-auto shrink-0 rounded-full bg-brand text-ink text-[10px] font-bold px-1.5">Sizin iliniz</span>}
                                     </div>
-                                    <ul className="flex flex-col gap-1">
-                                        <li className="flex items-center justify-between text-label">
-                                            <span className="text-gray-500">Toplam Talep</span>
-                                            <span className="font-bold text-gray-800">{popupStats?.total ?? 0}</span>
-                                        </li>
-                                        <li className="flex items-center justify-between text-label">
-                                            <span className="text-gray-500">Bugün Eklenen</span>
-                                            <span className="font-bold text-gray-800">{popupStats?.today_added ?? 0}</span>
-                                        </li>
-                                        <li className="flex items-center justify-between text-label">
-                                            <span className="text-gray-500">Bugün Tamamlanan</span>
-                                            <span className="font-bold text-gray-800">{popupStats?.today_completed ?? 0}</span>
-                                        </li>
-                                    </ul>
+                                    <dl className="mt-2 grid grid-cols-3 gap-1">
+                                        {[["Açık talep", popupStats?.total ?? 0], ["Bugün", popupStats?.today_added ?? 0], ["Tamamlanan", popupStats?.today_completed ?? 0]].map(([l, v]) => (
+                                            <div key={l} className="rounded-md bg-gray-100 px-1.5 py-1 text-center">
+                                                <dd className="text-body font-bold text-gray-900 tabular-nums leading-tight">{v}</dd>
+                                                <dt className="text-[10px] text-gray-500 leading-tight">{l}</dt>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <p className="mt-1.5 text-label font-semibold text-header">Tıklayın: {hoveredCity} talepleri →</p>
                                 </div>
                             )}
                         </div>

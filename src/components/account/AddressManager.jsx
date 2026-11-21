@@ -90,7 +90,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                         <button key={t} type="button" onClick={() => setTitle(t)}
                                 className={`px-3 py-1.5 rounded-md text-label font-bold border transition-all ${
                                     title === t
-                                        ? "bg-purple-700 text-white border-purple-700"
+                                        ? "bg-brand text-ink border-brand-hover"
                                         : "bg-white text-gray-600 border-gray-200 hover:border-purple-300"
                                 }`}>
                             {t}
@@ -128,7 +128,7 @@ function AddressForm({ initial, onSave, onCancel }) {
             {/* Varsayılan toggle */}
             <label className="flex items-center gap-2.5 cursor-pointer group">
                 <div onClick={() => setIsDefault(v => !v)}
-                     className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${isDefault ? "bg-purple-700" : "bg-gray-200"}`}>
+                     className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${isDefault ? "bg-brand" : "bg-gray-200"}`}>
                     <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-[3px] transition-all shadow-sm ${isDefault ? "left-[19px]" : "left-[3px]"}`} />
                 </div>
                 <span className="text-meta font-bold text-gray-600 group-hover:text-gray-900 transition-colors">
@@ -143,7 +143,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                     İptal
                 </button>
                 <button onClick={handleSave} disabled={saving} type="button"
-                        className="flex-1 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph flex items-center justify-center gap-2 transition-all">
+                        className="flex-1 h-10 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink rounded-lg font-semibold text-emph flex items-center justify-center gap-2 transition-all">
                     {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                     {saving ? "Kaydediliyor..." : "Kaydet"}
                 </button>
@@ -312,7 +312,7 @@ export default function AddressManager() {
                 </div>
                 {!showForm && addresses.length < 5 && (
                     <button onClick={() => { setEditing(null); setShowForm(true) }}
-                            className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded-md font-bold text-label transition-all">
+                            className="flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-3 py-2 rounded-md font-bold text-label transition-all">
                         <Plus size={13} /> Adres Ekle
                     </button>
                 )}

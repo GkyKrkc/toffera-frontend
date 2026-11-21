@@ -35,7 +35,8 @@ const WORD_STAGGER = 0.07 // kelimeler arası gecikme (sn)
 // Vurgu renkleri — [ana, koyu, parıltı]. Anahtarlar backend
 // SiteSetting::SLOGAN_COLORS ve admin SloganEditor ile AYNI olmalı.
 export const SLOGAN_COLORS = {
-    gold:   ["#f59e0b", "#d97706", "#fde68a"],
+    // 2026-11-13: "gold" sitenin sarısına çekildi (brand #facc15 / koyu #a16207 / açık #fef08a).
+    gold:   ["#eab308", "#a16207", "#fef08a"],
     purple: ["#8b5cf6", "#6d28d9", "#ddd6fe"],
     green:  ["#10b981", "#047857", "#a7f3d0"],
     blue:   ["#3b82f6", "#1d4ed8", "#bfdbfe"],
@@ -79,7 +80,7 @@ function parse(text) {
 function SegmentLink({ href, children }) {
     // Kelimeler inline-block olduğu için `underline` onlara geçmiyor — alt
     // çizgi kelimelerin kendisinde (tm-intro-linkword), hover'da koyulaşır.
-    const cls = "group pointer-events-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-purple-500/50"
+    const cls = "group pointer-events-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-header/40"
     return href.startsWith("/")
         ? <Link to={href} className={cls}>{children}</Link>
         : <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>{children}</a>
@@ -93,13 +94,13 @@ function Slide({ slide, leaving, strip }) {
         <div className={`flex ${strip ? "flex-row items-center justify-center gap-2.5" : "flex-col items-center"} text-center px-4 transition-all ease-in ${leaving ? "opacity-0 -translate-y-2 blur-[3px]" : "opacity-100"}`}
              style={{ transitionDuration: `${OUT_MS}ms` }}>
             {slide.eyebrow && (
-                <span className={`tm-intro-eyebrow font-semibold tracking-[0.1em] text-purple-700/90 ${strip ? "hidden md:inline text-label shrink-0 pr-2.5 border-r border-purple-200" : "text-label sm:text-label mb-1"}`}>
+                <span className={`tm-intro-eyebrow font-semibold tracking-[0.1em] text-header ${strip ? "hidden md:inline text-label shrink-0 pr-2.5 border-r border-brand" : "text-label sm:text-label mb-1"}`}>
                     {slide.eyebrow}
                 </span>
             )}
             <p className={strip
-                ? "text-body sm:text-emph font-extrabold tracking-tight leading-[1.25] text-indigo-950"
-                : "text-[15px] sm:text-[19px] lg:text-[22px] font-extrabold tracking-tight leading-[1.25] text-indigo-950 max-w-[680px]"}>
+                ? "text-body sm:text-emph font-extrabold tracking-tight leading-[1.25] text-ink"
+                : "text-[15px] sm:text-[19px] lg:text-[22px] font-extrabold tracking-tight leading-[1.25] text-ink max-w-[680px]"}>
                 {segments.map((seg, si) => {
                     // Vurgulu ifadede parıltı, ifadenin son kelimesi belirdikten
                     // hemen sonra kelime kelime soldan sağa geçer.
@@ -107,7 +108,7 @@ function Slide({ slide, leaving, strip }) {
                     const words = seg.words.map((w, wi) => {
                         const delay = (wordIndex++) * WORD_STAGGER
                         return (
-                            <span key={wi} className={`tm-intro-word inline-block${seg.hl ? " tm-intro-gold" : ""}${seg.href ? " border-b-2 border-purple-300 group-hover:border-purple-600 transition-colors" : ""}`}
+                            <span key={wi} className={`tm-intro-word inline-block${seg.hl ? " tm-intro-gold" : ""}${seg.href ? " border-b-2 border-brand group-hover:border-ink transition-colors" : ""}`}
                                   style={seg.hl
                                       ? { animationDelay: `${delay}s, ${shineDelay + wi * 0.09}s`, backgroundImage: gradient }
                                       : { animationDelay: `${delay}s` }}>

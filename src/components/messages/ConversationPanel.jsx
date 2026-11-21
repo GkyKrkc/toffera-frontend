@@ -139,10 +139,10 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
               return (
                   <div key={msg.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[75%] rounded-lg px-3.5 py-2 text-emph shadow-sm ${
-                        mine ? "bg-purple-700 text-white rounded-br-sm" : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm"
+                        mine ? "bg-brand text-ink rounded-br-sm" : "bg-white text-gray-800 border border-gray-100 rounded-bl-sm"
                     } ${msg._optimistic ? "opacity-60" : ""}`}>
                       <p className="whitespace-pre-wrap break-words">{msg.body}</p>
-                      <span className={`block text-meta mt-1 ${mine ? "text-purple-200" : "text-gray-400"}`}>
+                      <span className={`block text-meta mt-1 ${mine ? "text-ink/60" : "text-gray-400"}`}>
                     {new Date(msg.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                     </div>
@@ -192,7 +192,7 @@ export default function ConversationPanel({ conversationId, conversationMeta, on
                   <button
                       onClick={() => handleSend()}
                       disabled={sending || !body.trim()}
-                      className="p-2.5 rounded-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white transition-colors flex-shrink-0"
+                      className="p-2.5 rounded-full bg-brand hover:bg-brand-hover disabled:opacity-40 text-ink transition-colors flex-shrink-0"
                   >
                     <Send size={16} />
                   </button>

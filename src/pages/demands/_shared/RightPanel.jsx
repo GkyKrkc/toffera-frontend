@@ -24,10 +24,10 @@
 //   ortada yüzde, yanında "x/y tamam" ve SADECE eksik kalan maddeler (hepsi
 //   tamamsa "gönderilmeye hazır" notu). Tek vurgu rengi purple-700.
 // ─────────────────────────────────────────────────────────────
-import { CheckCircle2, Circle, Lightbulb } from "lucide-react"
+import { CheckCircle2, Lightbulb, ListChecks, Check } from "lucide-react"
 
-const RING_SIZE = 96
-const RING_STROKE = 9
+const RING_SIZE = 64
+const RING_STROKE = 6
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
 
@@ -40,18 +40,17 @@ function ProgressRing({ pct }) {
             role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Form tamamlanma oranı"
         >
             <svg width={RING_SIZE} height={RING_SIZE} viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`} className="-rotate-90" aria-hidden="true">
-                <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_RADIUS} fill="none" strokeWidth={RING_STROKE} className="stroke-gray-200" />
+                <circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_RADIUS} fill="none" strokeWidth={RING_STROKE} className="stroke-gray-100" />
                 <circle
                     cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_RADIUS} fill="none" strokeWidth={RING_STROKE}
                     strokeLinecap="round"
                     strokeDasharray={RING_CIRCUMFERENCE}
                     strokeDashoffset={offset}
-                    className="stroke-purple-700 transition-[stroke-dashoffset] duration-700 ease-out"
+                    className={`${pct === 100 ? "stroke-header" : "stroke-brand-hover"} transition-[stroke-dashoffset] duration-700 ease-out`}
                 />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-page font-semibold text-gray-900 leading-none tabular-nums">%{pct}</span>
-                <span className="text-meta text-gray-500 mt-1">tamamlandı</span>
+                <span className="text-emph font-extrabold text-gray-900 leading-none tabular-nums">%{pct}</span>
             </div>
         </div>
     )
@@ -60,39 +59,41 @@ function ProgressRing({ pct }) {
 export default function RightPanel({ summaryTitle = "Talep özeti", summary, checks = [], tips = [] }) {
     const done = checks.filter(c => c.ok).length
     const pct = checks.length ? Math.round(done / checks.length * 100) : 0
-    const missing = checks.filter(c => !c.ok)
 
     return (
         <>
-            {/* 1. Form Tamamlanma — dairesel grafik */}
+            {/* 1. Form Tamamlanma — 2026-11-13, Gökay: "W22 widget gibi yap" (Widget
+                Kütüphanesi · Profil tamamlama): sarı ikonlu başlık, yüzde halkası ve
+                yanında maddeler (tamamlanan yeşil + üstü çizili, eksik kalın). */}
             {checks.length > 0 && (
-                // Aynı gün Gökay: "sağ taraftaki form tamamlama title başlığını
-                // kaldır" — görünür başlık kalktı, ekran okuyucu için aria-label.
                 <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-label="Form tamamlanma">
-                    <div className="p-4 flex items-center gap-4">
-                        <ProgressRing pct={pct} />
-                        <div className="min-w-0">
-                            <p className="text-body font-semibold text-gray-900 tabular-nums">{done} / {checks.length} adım tamam</p>
-                            <p className="text-meta text-gray-500 leading-relaxed mt-0.5">
-                                {pct === 100 ? "Talebiniz gönderilmeye hazır." : "Eksikleri tamamladıkça isabetli teklif şansınız artar."}
-                            </p>
+                    <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+                        <h2 className="flex items-center gap-2 text-emph font-semibold text-gray-900">
+                            <span className="w-7 h-7 rounded-md bg-brand text-ink flex items-center justify-center shrink-0">
+                                <ListChecks size={14} strokeWidth={2.25} aria-hidden="true" />
+                            </span>
+                            {pct === 100 ? "Talebiniz hazır" : "Talebinizi tamamlayın"}
+                        </h2>
+                        <span className="text-label text-gray-500 tabular-nums">{done}/{checks.length}</span>
+                    </header>
+                    <div className="px-3.5 pb-3.5">
+                        <div className="flex items-start gap-3">
+                            <ProgressRing pct={pct} />
+                            <ul className="flex-1 min-w-0 space-y-1 pt-0.5" aria-label="Adımlar">
+                                {checks.map((c, i) => (
+                                    <li key={i} className={`flex items-start gap-1.5 text-label leading-snug ${c.ok ? "text-gray-400 line-through" : "text-gray-800 font-semibold"}`}>
+                                        <span className={`mt-px w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${c.ok ? "bg-green-600 text-white" : "border-2 border-gray-300"}`} aria-hidden="true">
+                                            {c.ok && <Check size={8} strokeWidth={4} />}
+                                        </span>
+                                        <span className="min-w-0">{c.ok ? (c.label || c.warn) : (c.warn || c.label)}</span>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                    </div>
-                    {missing.length > 0 && (
-                        <ul className="px-4 pb-4 space-y-2" aria-label="Eksik kalanlar">
-                            {missing.map((item, i) => (
-                                <li key={i} className="flex items-center gap-2.5 text-meta text-gray-600">
-                                    <Circle size={14} className="text-gray-300 flex-shrink-0" aria-hidden="true" />
-                                    <span className="min-w-0">{item.warn}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    {missing.length === 0 && (
-                        <p className="px-4 pb-4 flex items-center gap-2 text-meta font-medium text-purple-700">
-                            <CheckCircle2 size={14} aria-hidden="true" /> Tüm zorunlu bilgiler girildi
+                        <p className={`mt-2.5 text-label ${pct === 100 ? "flex items-center gap-1.5 font-semibold text-green-700" : "text-gray-500"}`}>
+                            {pct === 100 ? <><CheckCircle2 size={13} aria-hidden="true" /> Tüm bilgiler girildi, gönderebilirsiniz.</> : "Eksikleri tamamladıkça daha çok ve isabetli teklif alırsınız."}
                         </p>
-                    )}
+                    </div>
                 </section>
             )}
 
@@ -101,7 +102,7 @@ export default function RightPanel({ summaryTitle = "Talep özeti", summary, che
                 <div className="px-4 pt-4 pb-3 border-b border-gray-100">
                     <h2 className="text-emph font-semibold text-gray-900">{summaryTitle}</h2>
                     <p className="text-label text-gray-500 mt-0.5 flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-purple-700 inline-block animate-pulse" aria-hidden="true" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-brand inline-block animate-pulse" aria-hidden="true" />
                         Canlı ön izleme
                     </p>
                 </div>

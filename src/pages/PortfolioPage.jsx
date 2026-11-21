@@ -155,13 +155,13 @@ export default function PortfolioPage() {
     const sidebar = (
         <>
             {/* Yeni ilan: kategori seçim sayfası (/ilan-ver → /portfolio/:slug/add) */}
-            <Link to="/ilan-ver" className="group w-full min-h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-950 via-purple-900 to-purple-700 !text-white shadow-sm">
-                <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0"><Plus size={18} /></span>
+            <Link to="/ilan-ver" className="group w-full min-h-[60px] flex items-center gap-3 px-4 rounded-lg bg-brand !text-ink shadow-sm">
+                <span className="w-9 h-9 rounded-md bg-black/10 flex items-center justify-center shrink-0"><Plus size={18} /></span>
                 <span className="flex-1 min-w-0">
                     <span className="block text-emph font-semibold leading-tight">Yeni İlan Ekle</span>
-                    <span className="block text-meta text-purple-100 truncate mt-0.5">Kategori seçin, satmak istediğinizi ekleyin</span>
+                    <span className="block text-meta text-ink/70 truncate mt-0.5">Kategori seçin, satmak istediğinizi ekleyin</span>
                 </span>
-                <ChevronRight size={16} className="text-purple-200 group-hover:text-white shrink-0" />
+                <ChevronRight size={16} className="text-ink/60 group-hover:text-ink shrink-0" />
             </Link>
             <div className="bg-white rounded-lg shadow-sm p-2">{statusTabs}</div>
             {allowedIds ? (
@@ -170,7 +170,7 @@ export default function PortfolioPage() {
             ) : <div className="h-40 bg-white rounded-lg shadow-sm animate-pulse" />}
             {!isDesktop && (
                 <button type="button" onClick={closeDrawer}
-                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 text-white text-body font-semibold shadow-md">
+                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-brand text-ink text-body font-semibold shadow-md">
                     {total} ilanı göster
                 </button>
             )}
@@ -228,8 +228,8 @@ export default function PortfolioPage() {
                                         : "Portföyünüze ilan ekleyin; eşleşen alıcı talepleri size bildirilsin ve teklif verirken ilanınızı seçin."}
                                 </p>
                                 {addState?.ok
-                                    ? <Link to={`/portfolio/${categorySlug}/add`} className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={15} /> Bu kategoriye ilan ekle</Link>
-                                    : <Link to="/ilan-ver" className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={15} /> Kategori seçip ilan ekle</Link>}
+                                    ? <Link to={`/portfolio/${categorySlug}/add`} className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold"><Plus size={15} /> Bu kategoriye ilan ekle</Link>
+                                    : <Link to="/ilan-ver" className="mt-5 inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold"><Plus size={15} /> Kategori seçip ilan ekle</Link>}
                             </div>
                         ) : (
                             <ul className="flex flex-col">

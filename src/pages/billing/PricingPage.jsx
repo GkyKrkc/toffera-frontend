@@ -169,7 +169,7 @@ export default function PricingPage() {
                                         return (
                                             <div key={plan.code}
                                                  className={`bg-white border rounded-lg shadow-sm overflow-hidden flex flex-col ${palette.border}`}>
-                                                <div className={`h-[3px] ${palette.featured ? "bg-purple-700" : ""}`} />
+                                                <div className={`h-[3px] ${palette.featured ? "bg-brand" : ""}`} />
                                                 <div className="p-5 flex-1 flex flex-col">
                                                     <div className={`w-10 h-10 rounded-md flex items-center justify-center mb-3 ${ICON_BOX}`}>
                                                         <Package size={18} />
@@ -201,7 +201,7 @@ export default function PricingPage() {
                                                         className={`w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold transition-all ${
                                                             isCurrent
                                                                 ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                                                                : "bg-purple-700 hover:bg-purple-800 text-white shadow-sm"
+                                                                : "bg-brand hover:bg-brand-hover text-ink shadow-sm"
                                                         }`}
                                                     >
                                                         {buyingCode === plan.code
@@ -257,7 +257,7 @@ export default function PricingPage() {
                                         return (
                                             <div key={pack.code}
                                                  className={`bg-white border rounded-lg shadow-sm overflow-hidden flex flex-col ${palette.border}`}>
-                                                <div className={`h-[3px] ${palette.featured ? "bg-purple-700" : ""}`} />
+                                                <div className={`h-[3px] ${palette.featured ? "bg-brand" : ""}`} />
                                                 <div className="p-5 flex-1 flex flex-col text-center">
                                                     <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-3 mx-auto ${ICON_BOX}`}>
                                                         <Zap size={20} />
@@ -275,7 +275,7 @@ export default function PricingPage() {
                                                             ? setMethodModal({ type: "credit_pack", code: pack.code })
                                                             : handleBuy("credit_pack", pack.code)}
                                                         disabled={buyingCode === pack.code}
-                                                        className="mt-auto w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold text-white bg-purple-700 hover:bg-purple-800 transition-all shadow-sm"
+                                                        className="mt-auto w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold text-ink bg-brand hover:bg-brand-hover transition-all shadow-sm"
                                                     >
                                                         {buyingCode === pack.code
                                                             ? <><Loader2 size={13} className="animate-spin" /> Yönlendiriliyor...</>

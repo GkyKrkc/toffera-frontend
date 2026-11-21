@@ -69,6 +69,7 @@ import DynamicCategoryFields, { dynamicFieldHasValue, isSectionWizard, isFieldVi
 import Header from "@/components/layout/Header"
 import { useAuth } from "@/store/AuthContext"
 import ListingLocationField from "@/components/map/ListingLocationField"
+import ParcelLookupWidget from "@/components/widgets/ParcelLookupWidget.jsx"
 
 // EİDS (Elektronik İlan Doğrulama Sistemi) — 2026-08-19, Gökay: "hazır
 // modüller içine bunu eklememişsin". VehicleFormPage.jsx/RealEstateFormPage.jsx
@@ -334,6 +335,28 @@ export default function PortfolioCategoryFormPage() {
 
     const setFeature = (key, value) => setForm(f => ({ ...f, features: { ...f.features, [key]: value } }))
 
+    // 2026-11-16 (W70 Tapu bilgisiyle getir): TKGM sonucu ilana aktarılır — features.tapu_bilgisi
+    // (herkese gösterilmez, bkz. PortfolioItem::visibleFeatures), konum parsel merkezine, ve
+    // formda uyan alanlar doldurulur: alan/metrekare sayı alanı (min_/max_ hariç) ve seçenekleri
+    // arasında nitelikle aynı adı taşıyan seçim alanı (ör. "Tarla").
+    const isRealEstate = ["emlak", "gayrimenkul"].includes(category?.root_slug)
+    const applyParcel = r => {
+        const n = s => String(s || "").toLocaleLowerCase("tr-TR").trim()
+        const filled = []
+        const patch = { tapu_bilgisi: { il: r.il, ilce: r.ilce, mahalle: r.mahalle, mahalle_id: r.mahalle_id, ada: r.ada, parsel: r.parsel, alan_m2: r.alan_m2, nitelik: r.nitelik, mevkii: r.mevkii, pafta: r.pafta, center: r.center, polygon: r.polygon } }
+        ;(schema || []).forEach(f => {
+            if (!f.key || form.features?.[f.key] != null && form.features?.[f.key] !== "") return
+            const k = n(`${f.key} ${f.label}`)
+            if (f.type === "number" && r.alan_m2 && /metrekare|m²|m2|alan/.test(k) && !/(^|_)(min|max)_/.test(f.key)) { patch[f.key] = Math.round(r.alan_m2); filled.push(f.label) }
+            if ((f.type === "select" || f.type === "radio") && r.nitelik) {
+                const o = (f.options || []).find(x => n(x && typeof x === "object" ? x.label : x) === n(r.nitelik))
+                if (o) { patch[f.key] = o && typeof o === "object" ? (o.value ?? o.label) : o; filled.push(f.label) }
+            }
+        })
+        setForm(f => ({ ...f, features: { ...f.features, ...patch }, ...(r.center ? { lat: r.center[0], lng: r.center[1] } : {}) }))
+        toast({ message: `Tapu bilgisi eklendi${r.center ? ", konum parsele yerleştirildi" : ""}${filled.length ? ` · doldurulan: ${filled.join(", ")}` : ""}.` })
+    }
+
     // Seçim sayfasından gelen değerler (2026-10-15, lib/selectionSteps.js) —
     // GenericDemandPage'deki AYNI URL ön-doldurma: alan key'i = sorgu adı,
     // kademeli alan JSON. Sadece yeni kayıtta.
@@ -465,7 +488,7 @@ export default function PortfolioCategoryFormPage() {
                         <p className="text-emph font-bold text-gray-700">Kayıt bulunamadı</p>
                         <p className="text-meta text-gray-400 mt-1">Bu kategori/kayıt kaldırılmış ya da erişiminiz olmayabilir.</p>
                         <button onClick={() => navigate("/portfolio")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-meta font-semibold transition-all">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-4 py-2 rounded-lg text-meta font-semibold transition-all">
                             Portföye Dön
                         </button>
                     </div>
@@ -507,7 +530,7 @@ export default function PortfolioCategoryFormPage() {
                                     </span>
                                 </span>
                                 {created.matching > 0 && (
-                                    <Link to={`/market?kategori=${rootSlug}`} className="shrink-0 h-9 inline-flex items-center px-3 rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold">Talepleri gör</Link>
+                                    <Link to={`/market?kategori=${rootSlug}`} className="shrink-0 h-9 inline-flex items-center px-3 rounded-md bg-brand hover:bg-brand-hover !text-ink text-meta font-semibold">Talepleri gör</Link>
                                 )}
                             </div>
                         )}
@@ -515,7 +538,7 @@ export default function PortfolioCategoryFormPage() {
                             <Link to={`/portfolio/${categorySlug}`} className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">Portföyüme dön</Link>
                             <button type="button" onClick={() => navigate(`/portfolio/${categorySlug}/add`, { replace: true, state: { copyFrom: form.features && Object.fromEntries(Object.entries(form.features).filter(([k]) => !/foto|eksper_raporu_dosya|plaka/i.test(k))) } })}
                                     className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700"><Copy size={14} /> Benzerini ekle</button>
-                            <Link to="/ilan-ver" className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold"><Plus size={14} /> Yeni ilan</Link>
+                            <Link to="/ilan-ver" className="h-10 inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold"><Plus size={14} /> Yeni ilan</Link>
                         </div>
                     </section>
                 </main>
@@ -541,7 +564,7 @@ export default function PortfolioCategoryFormPage() {
                 </h1>
                 <div className="mt-3 mb-5 flex items-center gap-3" aria-label={`Zorunlu alanların %${progress}'i dolu`}>
                     <div className="flex-1 h-1.5 rounded-full bg-gray-200 overflow-hidden">
-                        <div className="h-full bg-purple-700 rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
+                        <div className="h-full bg-brand rounded-full transition-all duration-300" style={{ width: `${progress}%` }} />
                     </div>
                     <span className="text-meta text-gray-500 tabular-nums shrink-0">{requiredDone}/{requiredVisible.length} zorunlu alan</span>
                 </div>
@@ -583,6 +606,11 @@ export default function PortfolioCategoryFormPage() {
                                     <ChevronDown size={11} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                                 </div>
                             </div>
+                        )}
+
+                        {isRealEstate && (!wizardStepInfo.isWizard || wizardStepInfo.currentStep === 1) && (
+                            <ParcelLookupWidget onApply={applyParcel} applied={form.features?.tapu_bilgisi || null}
+                                                province={form.features?.il || form.features?.konum?.il} />
                         )}
 
                         {schema.length > 0 && (
@@ -630,7 +658,7 @@ export default function PortfolioCategoryFormPage() {
                                         <ArrowLeft size={14} /> {wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 ? "Geri" : "Vazgeç"}
                                     </button>
                                     <button type="button" onClick={validateAndSubmit} disabled={saving || limitReached || (hasEidsField && !isEdit && !eidsVerified)}
-                                            className="flex-1 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white min-h-[44px] rounded-lg text-body font-semibold shadow-sm">
+                                            className="flex-1 flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink min-h-[44px] rounded-lg text-body font-semibold shadow-sm">
                                         {saving
                                             ? <><Loader2 size={15} className="animate-spin" /> Kaydediliyor...</>
                                             : <><CheckCircle size={15} /> {isEdit ? "Değişiklikleri kaydet" : "İlanı yayınla"}</>}

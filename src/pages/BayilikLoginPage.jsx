@@ -130,7 +130,7 @@ export default function BayilikLoginPage() {
         <div className="min-h-screen flex items-center justify-center p-4">
             <div className="w-full max-w-md">
                 <div className="flex flex-col items-center mb-6">
-                    <div className="w-14 h-14 rounded-lg bg-purple-700 flex items-center justify-center shadow-sm mb-3">
+                    <div className="w-14 h-14 rounded-lg bg-brand flex items-center justify-center shadow-sm mb-3">
                         <Landmark size={26} className="text-white" />
                     </div>
                     <h1 className="text-page font-bold text-gray-900">Teklif Meydanı Bayilik</h1>
@@ -172,7 +172,7 @@ export default function BayilikLoginPage() {
                                 type="button"
                                 disabled={!isPhoneValid || loading || !csrfReady}
                                 onClick={sendOtp}
-                                className="w-full h-10 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-ink text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 {loading ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
                                 Kod Gönder
@@ -215,7 +215,7 @@ export default function BayilikLoginPage() {
                             <button
                                 type="submit"
                                 disabled={!otpComplete || !csrfReady}
-                                className="w-full h-10 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="w-full h-10 rounded-lg bg-brand hover:bg-brand-hover text-ink text-emph font-semibold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 <ShieldCheck size={16} />
                                 Giriş Yap

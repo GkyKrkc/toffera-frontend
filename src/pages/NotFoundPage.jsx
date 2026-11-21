@@ -30,7 +30,7 @@ export default function NotFoundPage() {
                     <div className="flex items-center justify-center gap-3">
                         <Link
                             to="/"
-                            className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 h-10 rounded-lg font-semibold text-emph transition-opacity"
+                            className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-ink px-5 h-10 rounded-lg font-semibold text-emph transition-opacity"
                         >
                             <Home size={16} /> Anasayfaya Dön
                         </Link>

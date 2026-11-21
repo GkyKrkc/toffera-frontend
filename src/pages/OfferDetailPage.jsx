@@ -34,6 +34,8 @@ import VehicleDamageMap from "@/components/category/VehicleDamageMap"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 import AdSlot from "@/components/ads/AdSlot.jsx"
 import { startConversation } from "@/hooks/useMessages.js"
+import { OfferWidgets } from "@/components/widgets/Placed.jsx"
+import { optionDaysOf, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
 
 const formatPrice = val => (val ? Number(val).toLocaleString("tr-TR") + " ₺" : "—")
 const formatDate = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "")
@@ -339,7 +341,7 @@ export default function OfferDetailPage() {
                     <p className="text-emph font-semibold text-gray-900">Teklif bulunamadı</p>
                     <p className="text-body text-gray-500 mt-1">Bu teklif kaldırılmış olabilir ya da görüntüleme yetkiniz yok.</p>
                     <button onClick={() => navigate(`/market/${demandId}`)}
-                            className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2.5 rounded-lg text-body font-semibold transition-colors">
+                            className="mt-4 inline-flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-4 py-2.5 rounded-lg text-body font-semibold transition-colors">
                         <ArrowLeft size={14} /> Talebe dön
                     </button>
                 </div>
@@ -424,6 +426,7 @@ export default function OfferDetailPage() {
                                     <div>
                                         <p className="text-label text-gray-500">Teklif fiyatı</p>
                                         <p className="text-title font-semibold text-gray-900 tabular-nums">{formatPrice(offer.price)}</p>
+                                        <OptionDaysChip offer={offer} className="mt-1" />
                                     </div>
                                 </div>
                                 {isRejected && rejectReasonText && (
@@ -585,7 +588,7 @@ export default function OfferDetailPage() {
                     <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4 self-start">
                         <section className="bg-white rounded-lg shadow-sm p-4">
                             <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-lg bg-purple-700 flex items-center justify-center font-bold text-white shrink-0">
+                                <div className="w-11 h-11 rounded-lg bg-brand flex items-center justify-center font-bold text-ink shrink-0">
                                     {sellerName.charAt(0).toLocaleUpperCase("tr-TR")}
                                 </div>
                                 <div className="min-w-0">
@@ -598,7 +601,7 @@ export default function OfferDetailPage() {
                             </div>
                             {sellerPhone && (
                                 <a href={`tel:${String(sellerPhone).replace(/[^\d+]/g, "")}`}
-                                   className="mt-2 flex items-center justify-center gap-2 min-h-[42px] rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-body font-semibold transition-colors">
+                                   className="mt-2 flex items-center justify-center gap-2 min-h-[42px] rounded-lg bg-brand hover:bg-brand-hover text-ink text-body font-semibold transition-colors">
                                     <Phone size={14} /> {isOwner ? "Satıcıyı ara" : "Alıcıyı ara"}: {sellerPhone}
                                 </a>
                             )}
@@ -623,7 +626,7 @@ export default function OfferDetailPage() {
                                                     <span className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-green-50"><CheckCircle size={16} className="text-green-600" /></span>
                                                     <span className="min-w-0">
                                                         <span className="block text-body font-semibold text-gray-900">Teklifi kabul et</span>
-                                                        <span className="block text-meta text-gray-500">Ürün 7 gün sizin için opsiyonlanır</span>
+                                                        <span className="block text-meta text-gray-500">Ürün {optionDaysOf(offer)} gün sizin için opsiyonlanır</span>
                                                     </span>
                                                 </button>
                                             )}
@@ -652,7 +655,7 @@ export default function OfferDetailPage() {
                                             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
                                                 <p className="text-body font-semibold text-amber-900 mb-1">Emin misiniz?</p>
                                                 <p className="text-meta text-amber-900 leading-relaxed">
-                                                    Kabul ettiğinizde ürün <strong>7 gün</strong> boyunca sizin için opsiyonlanır, bu talebe gelen diğer teklifler elenir ve satıcıyla iletişim bilgileri karşılıklı paylaşılır. Satış gerçekleşirse bu süre içinde "Satışı onayla" deyin; vazgeçerseniz talebiniz yeniden yayına girer.
+                                                    Kabul ettiğinizde ürün <strong>{optionDaysOf(offer)} gün</strong> (satıcının belirlediği süre) boyunca sizin için opsiyonlanır, bu talebe gelen diğer teklifler elenir ve satıcıyla iletişim bilgileri karşılıklı paylaşılır. Satış gerçekleşirse bu süre içinde "Satışı onayla" deyin; vazgeçerseniz talebiniz yeniden yayına girer.
                                                 </p>
                                             </div>
                                             <div className="flex gap-2">
@@ -703,6 +706,10 @@ export default function OfferDetailPage() {
                             </section>
                         )}
 
+                        {/* 2026-11-17: W17 opsiyon sayacı (alıcı, aktif opsiyon) + W36 ekspertiz (vasıta) + W47 güvenli alışveriş. */}
+                        <OfferWidgets offer={offer} isOwner={isOwner} busy={!!processing}
+                                      isVehicle={String(demand?.category?.slug || demand?.category_root_slug || "").startsWith("vasita")}
+                                      onConfirm={handleConfirmSale} onEnd={() => setConfirm("end-option")} />
                         {isAccepted && (isOwner || isAgent) && (
                             <section className={`rounded-lg shadow-sm p-4 ${isSaleConfirmed ? "bg-green-50 border border-green-200" : "bg-white"}`}>
                                 <h2 className={`text-body font-semibold mb-2 flex items-center gap-2 ${isSaleConfirmed ? "text-green-800" : "text-gray-900"}`}><Award size={15} /> Satış süreci</h2>

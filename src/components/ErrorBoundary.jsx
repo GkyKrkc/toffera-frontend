@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component {
           <div className="flex items-center justify-center gap-3">
             <button
               onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-700 to-indigo-600 hover:opacity-90 text-white px-5 py-2.5 rounded-lg font-bold text-sm transition-opacity"
+              className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-ink px-5 py-2.5 rounded-lg font-bold text-sm transition-opacity"
             >
               <RefreshCw size={16} /> Sayfayı Yenile
             </button>

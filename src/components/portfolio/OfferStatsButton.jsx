@@ -35,7 +35,7 @@ export default function OfferStatsButton({ item, accent = "purple" }) {
         : "relative w-7 h-7 rounded-md bg-gray-50 border border-gray-200 flex items-center justify-center text-gray-500 hover:bg-purple-50 hover:border-purple-200 hover:text-purple-700 transition-colors"
     const badgeCls = accent === "amber"
         ? "absolute -top-1 -right-1 w-3.5 h-3.5 bg-amber-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center"
-        : "absolute -top-1 -right-1 w-3.5 h-3.5 bg-purple-700 text-white text-[8px] font-bold rounded-full flex items-center justify-center"
+        : "absolute -top-1 -right-1 w-3.5 h-3.5 bg-brand text-ink text-[8px] font-bold rounded-full flex items-center justify-center"
 
     return (
         <div className="relative flex-shrink-0" ref={ref}>

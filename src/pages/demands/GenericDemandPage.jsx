@@ -25,7 +25,7 @@
 import { useState, useEffect, useMemo } from "react"
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import {
-    Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles, ChevronRight, ArrowLeft, Tag, History,
+    Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles, ChevronRight, ArrowLeft, Tag,
 } from "lucide-react"
 import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
@@ -37,7 +37,7 @@ import FormWidgets from "@/components/category/FormWidgets"
 import Header from "@/components/layout/Header"
 import BuyIntentMenu from "@/components/home/BuyIntentMenu"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
-import { draftAgeText } from "@/lib/demandDraft"
+import DraftResumeWidget from "@/components/widgets/DraftResumeWidget.jsx"
 
 // 2026-09-29, Gökay: "talep sayfasının tasarımı ana sayfadaki style yapısı
 // ile uyumlu olsun — sol taraftaki butonlar, orta sayfadaki formlar, fontlar
@@ -113,21 +113,22 @@ function SubcategoryPicker({ category, path, search }) {
                     <ArrowLeft size={14} /> {parent.name}
                 </button>
             )}
-            <h1 className="text-title font-semibold text-gray-900">{category.name}: ne arıyorsunuz?</h1>
-            <p className="text-body text-gray-500 mt-1">Talebinizi doğru satıcılara iletebilmemiz için bir kategori seçin.</p>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+            {/* 2026-11-10, Gökay: anasayfadaki "Ne arıyorsunuz?" kutucuklarıyla aynı görünüm (çerçeveli, ortalı başlık). */}
+            <h1 className="text-title font-semibold text-gray-900 text-center">{category.name}: ne arıyorsunuz?</h1>
+            <p className="text-body text-gray-500 mt-1 text-center">Talebinizi doğru satıcılara iletebilmemiz için bir kategori seçin.</p>
+            <ul className={`grid grid-cols-1 sm:grid-cols-2 ${children.length > 2 && children.length !== 4 ? "lg:grid-cols-3" : ""} gap-3 mt-5`}>
                 {children.map(ch => {
                     const sub = (ch.children || []).map(c => c.name)
                     return (
                         <li key={ch.id}>
                             <button type="button" onClick={() => go(ch.slug)}
-                                    className="w-full min-h-[64px] flex items-center gap-3 p-4 bg-white rounded-lg text-left hover:border-purple-300 hover:shadow-sm transition-all group outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
-                                <span className="w-10 h-10 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                                    <CategoryIcon slug={ch.slug} icon={ch.icon} size={17} fallback={Tag} />
+                                    className="w-full h-full min-h-[64px] flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-200 text-left hover:border-purple-300 hover:bg-purple-50/40 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
+                                <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-700 group-hover:bg-brand group-hover:text-ink flex items-center justify-center shrink-0 transition-colors">
+                                    <CategoryIcon slug={ch.slug} icon={ch.icon} size={16} fallback={Tag} />
                                 </span>
                                 <span className="flex-1 min-w-0">
-                                    <span className="block text-emph font-semibold text-gray-900">{ch.name}</span>
-                                    <span className="block text-meta text-gray-500 truncate">
+                                    <span className="block text-body font-semibold text-gray-900 truncate">{ch.name}</span>
+                                    <span className="block text-label text-gray-500 truncate">
                                         {sub.length ? sub.join(", ") : "Talep formunu doldurun"}
                                     </span>
                                 </span>
@@ -434,7 +435,7 @@ function GenericDemandPageInner() {
                         <p className="text-emph font-semibold text-gray-900">Kategori bulunamadı</p>
                         <p className="text-body text-gray-500 mt-1">Bu kategori kaldırılmış ya da geçersiz olabilir.</p>
                         <button onClick={() => navigate("/")}
-                                className="mt-4 inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2.5 rounded-lg text-body font-semibold shadow-sm transition-colors">
+                                className="mt-4 inline-flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-4 py-2.5 rounded-lg text-body font-semibold shadow-sm transition-colors">
                             Anasayfaya Dön
                         </button>
                     </div>
@@ -550,33 +551,13 @@ function GenericDemandPageInner() {
 
                     {/* 2026-10-07, Gökay: yarım kalan talep taslağı (bkz. lib/demandDraft.js) —
                         giriş/kayıt sonrası ya da sayfaya sonradan dönülünce. */}
+                    {/* 2026-11-16, Gökay: yarım kalan taslak artık ilan önizlemeli bir widget
+                        (W67, DraftResumeWidget). Geniş ekranda sağ panelin en üstünde; sağ panel
+                        formun altına düştüğü ekranlarda (xl altı) burada, kısa haliyle. */}
                     {pendingDraft && (
-                        <div className="px-6 pt-5">
-                            <div role="status" className="flex flex-col gap-3 bg-purple-50 border border-purple-200 rounded-lg p-4">
-                                <div className="flex items-start gap-3 min-w-0">
-                                    <span className="w-9 h-9 rounded-md bg-white text-purple-700 border border-purple-200 flex items-center justify-center flex-shrink-0">
-                                        <History size={16} aria-hidden="true" />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <p className="text-body font-semibold text-gray-900">Yarım kalan talebinize devam etmek ister misiniz?</p>
-                                        <p className="text-meta text-gray-600 mt-0.5 leading-relaxed">
-                                            <span className="font-medium text-gray-700">{pendingDraft.title?.trim() || `${category.name} talebi`}</span>
-                                            {" · "}{draftAgeText(pendingDraft.savedAt)} kaydedildi
-                                            {pendingDraft.pendingAction === "ai" && isAuthenticated && " · başlık ve açıklama yapay zeka ile oluşturulacak"}
-                                        </p>
-                                    </div>
-                                </div>
-                                <div className="flex gap-2 sm:pl-12">
-                                    <button type="button" onClick={handleContinueDraft}
-                                            className="flex-1 sm:flex-none min-h-[40px] px-4 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-body font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
-                                        Kaldığım yerden devam et
-                                    </button>
-                                    <button type="button" onClick={discardDraft}
-                                            className="flex-1 sm:flex-none min-h-[40px] px-4 bg-white border border-gray-300 hover:border-gray-400 text-gray-700 rounded-lg text-body font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
-                                        Yeni başla
-                                    </button>
-                                </div>
-                            </div>
+                        <div className="px-6 pt-5 xl:hidden">
+                            <DraftResumeWidget compact draft={pendingDraft} schema={schema} category={category}
+                                               onContinue={handleContinueDraft} onDiscard={discardDraft} />
                         </div>
                     )}
 
@@ -617,12 +598,12 @@ function GenericDemandPageInner() {
                                 <input type="text" value={title} onChange={e => handleTitleChange(e.target.value)}
                                        placeholder={`${category.name} arıyorum`}
                                        aria-label="Talep başlığı"
-                                       className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20"}`} />
+                                       className={`w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 mb-2 ${errors.title ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"}`} />
                                 {errors.title && <p className="text-meta text-red-600 font-medium mb-2">{errors.title}</p>}
                                 <textarea value={desc} onChange={e => handleDescChange(e.target.value)} rows={4}
                                           placeholder="Aradığınız ürün/hizmet hakkında ek detay ekleyin (opsiyonel)..."
                                           aria-label="Talep açıklaması"
-                                          className="w-full px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none resize-none transition-colors placeholder:text-gray-400 leading-relaxed" />
+                                          className="w-full px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none resize-none transition-colors placeholder:text-gray-400 leading-relaxed" />
                             </div>
                         )}
 
@@ -631,7 +612,7 @@ function GenericDemandPageInner() {
                         {isLastWizardStep && (
                             <div className="pt-5 border-t border-gray-100">
                                 <button type="button" onClick={validateAndSubmit} disabled={submitting}
-                                        className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 disabled:cursor-not-allowed text-white py-3 rounded-lg text-body font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
+                                        className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-ink py-3 rounded-lg text-body font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
                                     {submitting
                                         ? <><Loader2 size={15} className="animate-spin" /> Talep gönderiliyor...</>
                                         : <><Send size={15} /> Talebi Onaylı Satıcılara Gönder</>}
@@ -648,7 +629,14 @@ function GenericDemandPageInner() {
                 </>
             }
             right={
-                category.right_widgets?.length > 0 &&
+                (pendingDraft || category.right_widgets?.length > 0) && <>
+                {pendingDraft && (
+                    <div className="hidden xl:block">
+                        <DraftResumeWidget draft={pendingDraft} schema={schema} category={category}
+                                           onContinue={handleContinueDraft} onDiscard={discardDraft} />
+                    </div>
+                )}
+                {category.right_widgets?.length > 0 &&
                 <FormWidgets
                     widgets={category.right_widgets}
                     contextValues={{
@@ -676,7 +664,8 @@ function GenericDemandPageInner() {
                             { icon: <Sparkles size={14} />, text: "Ne kadar çok alan doldurursanız, size o kadar isabetli teklifler gelir." },
                         ],
                     }}
-                />
+                />}
+                </>
             }
         />
     )

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { PanelSideWidgets } from "@/components/widgets/Placed.jsx"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/store/AuthContext"
 import Header from "@/components/layout/Header"
@@ -244,7 +245,7 @@ function ConversationRow({ conv, onOpen }) {
                 <p className="text-meta text-gray-500 truncate mt-0.5">{conv.last_message || "Henüz mesaj yok"}</p>
             </div>
             {conv.unread_count > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-purple-700 text-white text-meta font-semibold rounded-full flex-shrink-0 mt-1">
+                <span className="min-w-[18px] h-[18px] px-1 flex items-center justify-center bg-brand text-ink text-meta font-semibold rounded-full flex-shrink-0 mt-1">
                     {conv.unread_count > 9 ? "9+" : conv.unread_count}
                 </span>
             )}
@@ -427,7 +428,7 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                                         aria-current={p === meta.current_page ? "page" : undefined}
                                         className={`min-w-[30px] px-2 py-1 rounded-md text-meta font-semibold tabular-nums transition-colors ${
                                             p === meta.current_page
-                                                ? "bg-purple-700 text-white"
+                                                ? "bg-brand text-ink"
                                                 : "bg-white border border-gray-300 text-gray-700 hover:border-gray-400"
                                         }`}>
                                     {p}
@@ -531,15 +532,15 @@ export default function DashboardPage() {
                     <div className="md:col-span-1 space-y-2">
                         {isAgent ? (
                             <button type="button" onClick={() => navigate("/market")}
-                                    className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
-                                <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+                                    className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-brand hover:bg-brand-hover text-ink text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
+                                <span className="w-9 h-9 rounded-md bg-black/10 flex items-center justify-center shrink-0">
                                     <Store size={17} aria-hidden="true" />
                                 </span>
                                 <span className="flex-1 min-w-0">
                                     <span className="block text-emph font-semibold leading-tight truncate">Talep Pazaryeri</span>
-                                    <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Açık taleplere teklif verin</span>
+                                    <span className="block text-label text-ink/70 leading-snug mt-0.5 truncate">Açık taleplere teklif verin</span>
                                 </span>
-                                <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
+                                <ChevronRight size={16} className="text-ink/70 shrink-0" aria-hidden="true" />
                             </button>
                         ) : !isAdmin && (
                             <CreateDemandButton />
@@ -563,7 +564,7 @@ export default function DashboardPage() {
                                         <Icon size={14} aria-hidden="true" className={active ? "text-purple-600" : "text-gray-400"} />
                                         <span className="flex-1 min-w-0 truncate text-meta font-bold">{tab.label}</span>
                                         {badge > 0 && (
-                                            <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-purple-700 text-white text-label font-semibold rounded-full flex-shrink-0 tabular-nums">
+                                            <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-brand text-ink text-label font-semibold rounded-full flex-shrink-0 tabular-nums">
                                                 {badge > 99 ? "99+" : badge}
                                             </span>
                                         )}
@@ -572,12 +573,8 @@ export default function DashboardPage() {
                             })}
                         </nav>
 
-                        <div className="flex items-start gap-2.5 px-4 py-3 bg-purple-50 border border-purple-100 rounded-lg hidden md:flex">
-                            <Lightbulb size={13} className="text-purple-500 mt-0.5 flex-shrink-0" aria-hidden="true" />
-                            <p className="text-meta text-purple-700 font-semibold leading-relaxed">
-                                Panel sekmelerinden hesap durumunuzu, bildirim akışını ve güvenli işlem rehberini takip edebilirsiniz.
-                            </p>
-                        </div>
+                        {/* 2026-11-17: widget'lar (W40/W20/W43, uzman W38/W39/W49) — eski ipucu kutusunun yerine. */}
+                        <div className="hidden md:block"><PanelSideWidgets /></div>
                     </div>
 
                     {/* Orta kart — overflow-hidden YOK: boş durumdaki "Ücretsiz Talep

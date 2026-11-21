@@ -112,7 +112,7 @@ export default function UpgradeToAgentPage() {
 
                         {error && <p className="text-body text-red-600 font-medium">{error}</p>}
                         <button type="button" onClick={submit} disabled={sending || !groups?.length}
-                                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white text-emph font-semibold">
+                                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-lg bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink text-emph font-semibold">
                             {sending ? <Loader2 size={16} className="animate-spin" /> : <BadgeCheck size={16} />} Başvuruyu gönder
                         </button>
                     </section>

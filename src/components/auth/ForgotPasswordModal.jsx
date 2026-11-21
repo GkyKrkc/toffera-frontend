@@ -251,7 +251,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </div>
                             </div>
                             <button onClick={sendPhoneOtp} disabled={loading || phone.length !== 10}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                             </button>
                             <button onClick={() => setMethod(null)} className="text-meta font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
@@ -271,7 +271,7 @@ export default function ForgotPasswordModal({ onClose }) {
                             <PasswordField label="Yeni Şifre" value={password} onChange={setPassword} show={showPass} onToggleShow={() => setShowPass(v => !v)} error={errors.password?.[0]} placeholder="En az 6 karakter" />
                             <PasswordField label="Yeni Şifre (Tekrar)" value={passwordConfirm} onChange={setPasswordConfirm} show={showPassConfirm} onToggleShow={() => setShowPassConfirm(v => !v)} placeholder="Şifrenizi tekrar girin" />
                             <button onClick={submitPhoneReset} disabled={loading || code.some(d => !d) || !password || !passwordConfirm}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Şifreyi Değiştir
                             </button>
                         </div>
@@ -290,7 +290,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </div>
                             </div>
                             <button onClick={sendEmailCode} disabled={loading || !email}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                             </button>
                             <button onClick={() => setMethod(null)} className="text-meta font-medium text-gray-600 hover:text-gray-900 flex items-center justify-center gap-1">
@@ -316,7 +316,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </p>
                             </div>
                             <button onClick={submitEmailCode} disabled={loading || code.some(d => !d) || !password || !passwordConfirm}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading ? <RefreshCw size={14} className="animate-spin" /> : <ChevronRight size={14} />} Devam Et
                             </button>
                         </div>
@@ -343,7 +343,7 @@ export default function ForgotPasswordModal({ onClose }) {
                             )}
                             {errors.otp && <p className="text-meta font-medium text-red-600 text-center">{errors.otp[0]}</p>}
                             <button onClick={confirmEmailSms} disabled={loading || smsCode.some(d => !d)}
-                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                    className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                 {loading && <RefreshCw size={14} className="animate-spin" />} Şifreyi Değiştir
                             </button>
                             <button onClick={resendEmailSms} className="text-meta font-medium text-gray-600 hover:text-purple-700 flex items-center justify-center gap-1 min-h-[36px]">
@@ -365,7 +365,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 </p>
                             </div>
                             <button onClick={onClose}
-                                    className="flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-6 rounded-lg text-emph font-semibold transition-colors">
+                                    className="flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover text-ink px-6 rounded-lg text-emph font-semibold transition-colors">
                                 Giriş Yap
                             </button>
                         </div>

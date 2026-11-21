@@ -61,7 +61,7 @@ export function EmptyState({ icon: Icon, title, text, action }) {
     )
 }
 
-export const primaryBtn = "inline-flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-lg text-meta font-semibold shadow-sm transition-colors"
+export const primaryBtn = "inline-flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-4 py-2 rounded-lg text-meta font-semibold shadow-sm transition-colors"
 
 function DemandRow({ demand, onCancel, onView }) {
     const status = STATUS_MAP[demand.status] || { label: demand.status, cls: "bg-gray-100 text-gray-500" }

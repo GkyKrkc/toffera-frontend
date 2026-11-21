@@ -29,7 +29,7 @@ function Switch({ checked, onChange, label, icon: Icon, disabled }) {
     return (
         <button type="button" role="switch" aria-checked={checked} onClick={onChange} disabled={disabled}
                 className="inline-flex items-center gap-2 text-meta font-medium text-gray-700 disabled:opacity-50">
-            <span className={`relative w-8 h-[18px] rounded-full transition-colors ${checked ? "bg-purple-700" : "bg-gray-300"}`}>
+            <span className={`relative w-8 h-[18px] rounded-full transition-colors ${checked ? "bg-brand" : "bg-gray-300"}`}>
                 <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${checked ? "left-[16px]" : "left-[2px]"}`} />
             </span>
             {Icon && <Icon size={13} className="text-gray-400" aria-hidden="true" />}{label}
@@ -186,11 +186,11 @@ export default function RadarPage() {
                                 "Başlıktaki “Radara ekle” düğmesine basın.",
                                 "Bu seçime uyan yeni bir talep ya da ilan geldiğinde bildirim alın; isterseniz günde bir e-posta özeti de gelsin.",
                             ].map((t, i) => (
-                                <li key={i} className="flex gap-3"><span className="w-6 h-6 shrink-0 rounded-full bg-purple-700 text-white text-meta font-bold flex items-center justify-center">{i + 1}</span>{t}</li>
+                                <li key={i} className="flex gap-3"><span className="w-6 h-6 shrink-0 rounded-full bg-brand text-ink text-meta font-bold flex items-center justify-center">{i + 1}</span>{t}</li>
                             ))}
                         </ol>
                         <div className="mt-6 flex flex-wrap gap-2">
-                            <Link to="/market" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">
+                            <Link to="/market" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold">
                                 <Plus size={15} /> Talepleri takip et
                             </Link>
                             <Link to="/vitrin" className="inline-flex items-center gap-1.5 h-10 px-4 rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">

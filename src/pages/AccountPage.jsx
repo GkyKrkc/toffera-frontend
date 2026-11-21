@@ -15,6 +15,7 @@ import { useToast } from "@/components/ui/Toast"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import AddressManager from "@/components/account/AddressManager"
 import api from "@/lib/axios"
+import { AccountWidgets } from "@/components/widgets/Placed.jsx"
 
 // ── Tab tanımları ─────────────────────────────────────────────
 const TABS_BUYER = [
@@ -95,7 +96,7 @@ function ProfileTab({ user, onUpdate }) {
 
             {/* Avatar + rol */}
             <div className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="w-14 h-14 bg-purple-700 rounded-lg flex items-center justify-center text-white font-bold text-title flex-shrink-0">
+                <div className="w-14 h-14 bg-brand rounded-lg flex items-center justify-center text-ink font-bold text-title flex-shrink-0">
                     {user?.name?.charAt(0) || "?"}
                 </div>
                 <div>
@@ -147,7 +148,7 @@ function ProfileTab({ user, onUpdate }) {
 
             {edited && (
                 <button onClick={handleSave} disabled={saving}
-                        className="w-full flex items-center justify-center gap-2 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph transition-all">
+                        className="w-full flex items-center justify-center gap-2 h-10 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink rounded-lg font-semibold text-emph transition-all">
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle size={14} />}
                     {saving ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
                 </button>
@@ -424,7 +425,7 @@ function DealerApplicationTab() {
             </div>
 
             <button onClick={handleSubmit} disabled={submitting}
-                    className="w-full flex items-center justify-center gap-2 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph transition-all">
+                    className="w-full flex items-center justify-center gap-2 h-10 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink rounded-lg font-semibold text-emph transition-all">
                 {submitting ? <Loader2 size={14} className="animate-spin" /> : <Landmark size={14} />}
                 {submitting ? "Gönderiliyor..." : "Başvuruyu Gönder"}
             </button>
@@ -497,7 +498,7 @@ export default function AccountPage() {
                         {/* Mobil: özet kart */}
                         <div className="mt-4 bg-white rounded-lg shadow-sm p-4 hidden md:block">
                             <div className="flex flex-col items-center text-center gap-2">
-                                <div className="w-11 h-11 bg-purple-700 rounded-lg flex items-center justify-center text-white font-bold text-emph">
+                                <div className="w-11 h-11 bg-brand rounded-lg flex items-center justify-center text-ink font-bold text-emph">
                                     {userData?.name?.charAt(0) || "?"}
                                 </div>
                                 <div>
@@ -510,6 +511,8 @@ export default function AccountPage() {
 
                     {/* Sağ içerik */}
                     <div className="md:col-span-3">
+                        {/* 2026-11-17: W22 Profil tamamlama + W24 Uzman ol / W23 Güven puanı (örnek veri). */}
+                        {activeTab === "profile" && <AccountWidgets />}
                         <div className="bg-white rounded-lg shadow-sm p-5">
                             {activeTab === "profile"   && <ProfileTab user={userData} onUpdate={setUserData} />}
                             {activeTab === "wallet"    && <WalletTab user={userData} />}
@@ -519,7 +522,7 @@ export default function AccountPage() {
                                 <div className="py-4">
                                     <h2 className="text-[15px] font-semibold text-gray-900">Bölge Takibi artık Radar</h2>
                                     <p className="text-body text-gray-600 mt-1 max-w-lg">Takip ettiğiniz bölgeler Radar'a aktarıldı. Radar ile il ve ilçenin yanında kategori, filtre ve arama da takip edebilir, günlük e-posta özeti alabilirsiniz.</p>
-                                    <Link to="/radarim" className="mt-4 inline-flex items-center h-10 px-4 rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">Radarıma git</Link>
+                                    <Link to="/radarim" className="mt-4 inline-flex items-center h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold">Radarıma git</Link>
                                 </div>
                             )}
                             {activeTab === "dealer"    && <DealerApplicationTab />}

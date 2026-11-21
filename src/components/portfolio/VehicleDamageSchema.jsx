@@ -20,7 +20,7 @@ const PARCALAR = [
 const DURUMLAR = [
     { value: "orijinal",     label: "Orj.",  color: "text-gray-500",   bg: "bg-gray-100",   dot: "bg-gray-400"   },
     { value: "lokal_boyali", label: "Lokal", color: "text-amber-700",  bg: "bg-amber-50",   dot: "bg-amber-400"  },
-    { value: "boyali",       label: "Boya",  color: "text-purple-700", bg: "bg-purple-50",  dot: "bg-purple-700" },
+    { value: "boyali",       label: "Boya",  color: "text-purple-700", bg: "bg-purple-50",  dot: "bg-brand" },
     { value: "degisen",      label: "Değ.",  color: "text-red-700",    bg: "bg-red-50",     dot: "bg-red-600"    },
 ]
 
@@ -105,7 +105,7 @@ export default function VehicleDamageSchema({ value = {}, onChange }) {
                 <div className="mt-3 flex flex-wrap gap-2 pt-3 border-t border-gray-100">
                     {boyaliSayisi > 0 && (
                         <div className="flex items-center gap-1.5 bg-purple-50 border border-purple-100 px-3 py-1.5 rounded-md">
-                            <div className="w-2 h-2 rounded-full bg-purple-700" />
+                            <div className="w-2 h-2 rounded-full bg-brand" />
                             <span className="text-label font-bold text-purple-800">1. Boya: {boyaliSayisi} parça</span>
                         </div>
                     )}

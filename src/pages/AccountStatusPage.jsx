@@ -195,7 +195,7 @@ export default function AccountStatusPage() {
                                         })}
                                         <p className="text-meta text-gray-500 font-medium">* işaretli belgeler zorunludur.</p>
                                         <button onClick={uploadDocuments} disabled={loading}
-                                                className="w-full flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 py-2.5 rounded text-meta font-semibold transition-all mt-1">
+                                                className="w-full flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-5 py-2.5 rounded text-meta font-semibold transition-all mt-1">
                                             {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder
                                         </button>
                                     </div>

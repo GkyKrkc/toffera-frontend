@@ -10,7 +10,7 @@ export default function RadarPromo() {
         <Link to={isAuthenticated ? "/radarim" : "/market"}
               className="group block bg-white rounded-lg shadow-sm p-4 hover:shadow-md transition-shadow">
             <span className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 group-hover:bg-purple-700 group-hover:text-white transition-colors">
+                <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 group-hover:bg-brand group-hover:text-ink transition-colors">
                     <Radar size={20} aria-hidden="true" />
                 </span>
                 <span className="flex-1 min-w-0">

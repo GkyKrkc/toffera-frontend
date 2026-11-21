@@ -40,7 +40,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
     ChevronDown, ChevronLeft, ChevronRight, WifiOff, Filter, X,
     Home, Car, Key, CarFront, Tag, Sparkles, Search, Loader2,
-    Sparkle, MapPin, Clock, MessageSquare, Map as MapIcon, Store, CheckCircle2, Mail, MailOpen, SlidersHorizontal } from "lucide-react"
+    Sparkle, MapPin, Clock, MessageSquare, Map as MapIcon, Store, CheckCircle2, SlidersHorizontal } from "lucide-react"
 import { CreateDemandButton } from "@/components/home/BuyIntentMenu"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
@@ -56,6 +56,8 @@ import { usePageTitle } from "@/hooks/usePageTitle"
 import { useAuth } from "@/store/AuthContext"
 import useMediaQuery from "@/hooks/useMediaQuery"
 import MobileDrawer from "@/components/layout/MobileDrawer"
+import { CityDistrictsWidget } from "@/components/widgets/Placed.jsx"
+import StatusSwitchWidget from "@/components/widgets/StatusSwitchWidget.jsx"
 
 const SITE_URL = "https://teklifmeydani.com"
 
@@ -151,6 +153,7 @@ const SORT_OPTIONS = [
     { value: "latest", label: "En Yeni" },
     { value: "oldest", label: "En Eski" },
     { value: "most_offers", label: "En Fazla Teklif" },
+    { value: "ending", label: "Süresi Yaklaşan" }, // 2026-11-17 (acil talepler)
     { value: "budget_desc", label: "Bütçe: Yüksek → Düşük" },
     { value: "budget_asc", label: "Bütçe: Düşük → Yüksek" },
 ]
@@ -332,6 +335,9 @@ export default function CityDemandsPage() {
     const [sort, setSort] = useState(() => searchParams.get("sort") || "latest")
     // 2026-10-02: "" = aktif talepler, "sonuclanan" = kapanmış talepler (sonuç özetiyle).
     const [durum, setDurum] = useState(() => searchParams.get("durum") === "sonuclanan" ? "sonuclanan" : "")
+    // 2026-11-17: anasayfa hızlı erişim — ?son=48s|7g (son 48 saat / 1 hafta), ?acil=1 (süresi 48 saatte dolacak).
+    const [son, setSon] = useState(() => ["48s", "7g"].includes(searchParams.get("son")) ? searchParams.get("son") : "")
+    const [acil, setAcil] = useState(() => searchParams.get("acil") === "1")
     // 2026-10-13: ilçe filtresi (backend GET /demands?ilce= zaten destekliyor).
     const [ilce, setIlce] = useState(() => searchParams.get("ilce") || "")
 
@@ -443,6 +449,8 @@ export default function CityDemandsPage() {
             params: {
                 il, per_page: 24, sort, page,
                 ...(durum ? { durum } : {}),
+                ...(son ? { son } : {}),
+                ...(acil ? { acil: 1 } : {}),
                 ...(ilce ? { ilce } : {}),
                 ...(effectiveCategorySlug ? { category: effectiveCategorySlug } : {}),
                 ...(minBudget ? { min_budget: minBudget } : {}),
@@ -475,7 +483,8 @@ export default function CityDemandsPage() {
     // hatalı bir kopya riski taşırdı. Bu yüzden sayfadaki her talep için
     // (o talebe teklif verirken görünen) AYNI istek paralel atılır, en iyi
     // eşleşen portföy öğesi + yüzdesi alınır.
-    const [matchMode, setMatchMode] = useState(false)
+    // 2026-11-13: anasayfa "Tüm eşleşmeleri gör" → ?eslesme=1 ile açık gelir (aşağıdaki effect ilk yüklemede tarar).
+    const [matchMode, setMatchMode] = useState(() => searchParams.get("eslesme") === "1")
     const [matching, setMatching] = useState(false)
     const [matchData, setMatchData] = useState({}) // { [demandId]: { percent, title } }
 
@@ -604,7 +613,7 @@ export default function CityDemandsPage() {
         }
         setPage(1)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [il, effectiveCategorySlug, sort, minBudget, maxBudget, dynamicFilters, search, durum, ilce])
+    }, [il, effectiveCategorySlug, sort, minBudget, maxBudget, dynamicFilters, search, durum, ilce, son, acil])
 
     const isInitialFetchRun = useRef(true)
     useEffect(() => {
@@ -623,6 +632,8 @@ export default function CityDemandsPage() {
             if (search) next.set("ara", search)
             if (sort && sort !== "latest") next.set("sort", sort)
             if (durum) next.set("durum", durum)
+            if (son) next.set("son", son)
+            if (acil) next.set("acil", "1")
             if (ilce) next.set("ilce", ilce)
             if (page > 1) next.set("sayfa", String(page))
             if (Object.keys(dynamicFilters).length > 0) next.set("f", JSON.stringify(dynamicFilters))
@@ -631,7 +642,7 @@ export default function CityDemandsPage() {
 
         return () => clearTimeout(id)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [il, effectiveCategorySlug, selectedCategory, selectedSubCategory, selectedLeafCategory, sort, minBudget, maxBudget, dynamicFilters, search, page, durum, ilce])
+    }, [il, effectiveCategorySlug, selectedCategory, selectedSubCategory, selectedLeafCategory, sort, minBudget, maxBudget, dynamicFilters, search, page, durum, ilce, son, acil])
 
     const handleCategoryTabClick = (slug) => {
         setSelectedCategory(slug)
@@ -715,16 +726,9 @@ export default function CityDemandsPage() {
     const mobileFilterCount = [effectiveCategorySlug, ilce, minBudget || maxBudget, Object.keys(dynamicFilters).length > 0].filter(Boolean).length
 
     // Aktif / Sonuçlanan — kategori kartının üstünde; telefonda listenin üstünde de.
+    // 2026-11-17: W73 StatusSwitchWidget — iki seçim kutusu (sayı + alt yazı) ve sonuçlanma oranı çubuğu.
     const durumTabs = (
-        <div className="grid grid-cols-2 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="Talep durumu">
-            {[["", "Aktif", cityStats?.active, MailOpen], ["sonuclanan", "Sonuçlanan", cityStats?.closed, Mail]].map(([v, label, n, Icon]) => (
-                <button key={label} type="button" role="tab" aria-selected={durum === v} onClick={() => setDurum(v)}
-                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded transition-colors ${durum === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
-                    <Icon size={13} aria-hidden="true" className={durum === v ? "text-purple-700" : "text-gray-500"} />
-                    {label}{typeof n === "number" && <span className={`text-label tabular-nums ${durum === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
-                </button>
-            ))}
-        </div>
+        <StatusSwitchWidget value={durum} onChange={setDurum} active={cityStats?.active} closed={cityStats?.closed} todayAdded={cityStats?.today_added} />
     )
 
     // Sol sütun içeriği — masaüstünde sütunda, telefonda çekmecede (tek render).
@@ -817,13 +821,13 @@ export default function CityDemandsPage() {
                                     <input
                                         type="number" placeholder="Min" value={minBudgetDraft}
                                         onChange={e => setMinBudgetDraft(e.target.value)}
-                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
+                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
                                     />
                                     <span className="text-gray-300 text-meta flex-shrink-0">—</span>
                                     <input
                                         type="number" placeholder="Maks" value={maxBudgetDraft}
                                         onChange={e => setMaxBudgetDraft(e.target.value)}
-                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
+                                        className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
                                     />
                                 </div>
                             </CollapsibleSection>}
@@ -843,7 +847,7 @@ export default function CityDemandsPage() {
                             <button
                                 type="button"
                                 onClick={applyFilters}
-                                className="w-full mt-3 min-h-[40px] flex items-center justify-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white py-2.5 rounded-lg text-meta font-semibold transition-colors shadow-sm"
+                                className="w-full mt-3 min-h-[40px] flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-hover text-ink py-2.5 rounded-lg text-meta font-semibold transition-colors shadow-sm"
                             >
                                 <Filter size={14} /> Filtreyi Uygula
                             </button>
@@ -872,7 +876,7 @@ export default function CityDemandsPage() {
             )}
             {!isDesktop && (
                 <button type="button" onClick={() => setDrawerOpen(false)}
-                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-body font-semibold shadow-md">
+                        className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-brand hover:bg-brand-hover text-ink text-body font-semibold shadow-md">
                     {demandsLoading ? "Yükleniyor…" : `${totalCount.toLocaleString("tr-TR")} talebi göster`}
                 </button>
             )}
@@ -916,7 +920,7 @@ export default function CityDemandsPage() {
                             {districtOptions.length > 0 && (
                                 <div className="relative min-w-0 w-[106px] sm:w-[180px] lg:w-[120px] shrink-0">
                                     <select value={isNational ? "" : ilce} onChange={e => isNational ? goToCity(e.target.value) : setIlce(e.target.value)} aria-label={isNational ? "İl" : "İlçe"}
-                                            className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-body text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
+                                            className="appearance-none w-full h-9 pl-2.5 pr-7 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer truncate">
                                         <option value="">{isNational ? "Tüm iller" : "Tüm ilçeler"}</option>
                                         {districtOptions.map(([name, n]) => <option key={name} value={name}>{name}{durum ? "" : ` (${n})`}</option>)}
                                         {!isNational && ilce && !districtOptions.some(([name]) => name === ilce) && <option value={ilce}>{ilce}</option>}
@@ -955,7 +959,7 @@ export default function CityDemandsPage() {
                                     aria-label={matchMode ? "Eşleştirmeyi kapat" : "Portföyümle eşleştir"}
                                     className={`flex-shrink-0 h-9 flex items-center gap-1.5 px-2.5 rounded-md text-meta font-semibold border transition-colors disabled:opacity-60 ${
                                         matchMode
-                                            ? "bg-purple-700 border-purple-700 text-white"
+                                            ? "bg-brand border-brand-hover text-ink"
                                             : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"
                                     }`}
                                 >
@@ -967,7 +971,7 @@ export default function CityDemandsPage() {
                             )}
                         <div className="relative flex-1 min-w-0 sm:flex-none lg:flex-1">
                             <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sıralama"
-                                    className="appearance-none h-9 w-full sm:w-[104px] lg:w-full pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
+                                    className="appearance-none h-9 w-full sm:w-[104px] lg:w-full pl-2.5 pr-7 bg-white shadow-sm border border-transparent hover:border-gray-300 rounded-md text-meta text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-colors truncate">
                                 {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                             </select>
                             <ChevronDown size={13} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -982,7 +986,7 @@ export default function CityDemandsPage() {
                             <button type="button" onClick={() => setDrawerOpen(true)} aria-haspopup="dialog" aria-label="Kategoriler ve filtreler"
                                     className="relative h-9 shrink-0 flex items-center gap-1.5 px-2.5 rounded-md bg-white shadow-sm text-meta font-semibold text-gray-800">
                                 <SlidersHorizontal size={14} className="text-purple-700" aria-hidden="true" /> Kategori
-                                {mobileFilterCount > 0 && <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-purple-700 text-white text-[10px] flex items-center justify-center">{mobileFilterCount}</span>}
+                                {mobileFilterCount > 0 && <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-brand text-ink text-[10px] flex items-center justify-center">{mobileFilterCount}</span>}
                             </button>
                         )}
                         </div>
@@ -1009,6 +1013,13 @@ export default function CityDemandsPage() {
                                     portföyümle eşleştir ve filtre tek satıra güzelce sığsın" —
                                     Aktif/Sonuçlanan sol menünün üstüne taşındı; eşleştir ve
                                     sıralama küçültüldü. Arama kutusu aşağıda kendi satırında. */}
+                                {/* 2026-11-17: hızlı erişimden gelen süzgeç rozetleri (kaldırılabilir). */}
+                                {(son || acil) && (
+                                    <div className="mb-3 flex flex-wrap gap-1.5">
+                                        {son && <button type="button" onClick={() => setSon("")} className="h-8 px-3 rounded-full bg-ink text-brand text-meta font-semibold flex items-center gap-1.5">{son === "48s" ? "Son 48 saat" : "Son 1 hafta"} <span aria-hidden="true">×</span><span className="sr-only">süzgecini kaldır</span></button>}
+                                        {acil && <button type="button" onClick={() => setAcil(false)} className="h-8 px-3 rounded-full bg-ink text-brand text-meta font-semibold flex items-center gap-1.5">Acil · süresi 48 saatte doluyor <span aria-hidden="true">×</span><span className="sr-only">süzgecini kaldır</span></button>}
+                                    </div>
+                                )}
                                 {/* 2026-10-13: telefonda Aktif/Sonuçlanan listenin hemen üstünde de var —
                                     sadece çekmecede kalınca "Sonuçlanan" hiç görülmüyordu. */}
                                 {!isDesktop && <div className="mb-3 bg-white rounded-lg shadow-sm p-1">{durumTabs}</div>}
@@ -1155,11 +1166,13 @@ export default function CityDemandsPage() {
                             <div className="space-y-4 lg:sticky lg:top-4">
                                 {/* Telefonda talep oluşturma düğmesi sol sütunla çekmeceye gitti; burada da görünsün. */}
                                 {!isDesktop && cityStats?.active !== 0 && <CreateDemandButton />}
+                                {/* 2026-11-17: W29 ilçelere göre talepler (yalnızca il sayfasında, en az 2 ilçe). */}
+                                <CityDistrictsWidget il={il} />
                                 {/* 2026-10-01: bu ilin talepleri talep haritasında (il seçili açılır). */}
                                 <Link to={il ? `/harita?il=${encodeURIComponent(il)}` : "/harita"}
                                       className="group h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gray-200 tm-stripes transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40">
                                     {/* Anasayfadaki "Vasıta Arıyorum" satırıyla aynı: harita grisi zemin, beyaz ikon kutusu, hover'da mor. */}
-                                    <span className="w-9 h-9 rounded-md bg-white text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                    <span className="w-9 h-9 rounded-md bg-white text-gray-700 group-hover:bg-brand group-hover:text-ink flex items-center justify-center shrink-0 transition-colors">
                                         <MapIcon size={18} aria-hidden="true" />
                                     </span>
                                     <span className="flex-1 min-w-0">
@@ -1333,7 +1346,7 @@ function Pagination({ page, totalPages, totalCount, onChange }) {
                                 aria-current={p === page ? "page" : undefined}
                                 className={`w-9 h-9 flex items-center justify-center rounded-md text-body font-semibold tabular-nums transition-colors ${
                                     p === page
-                                        ? "bg-purple-700 text-white"
+                                        ? "bg-brand text-ink"
                                         : "border border-gray-300 bg-white text-gray-700 hover:border-gray-400"
                                 }`}
                             >

@@ -99,16 +99,26 @@
 //   bekle" şartı OLMADIĞI için `BASE_DELAY` YİNE ESKİ değerine (4.9s) GERİ
 //   DÖNDÜRÜLDÜ.
 // ─────────────────────────────────────────────────────────────
+// 2026-11-13, Gökay: "pankart animasyonlarını tasarıma uygun hale getirelim" — eski
+// çok renkli (mavi/mor/yeşil/pembe…) pankartlar sitenin sarı-siyah-arduvaz düzenine
+// çevrildi: 4 stil sırayla (sarı/siyah yazı, arduvaz/beyaz, siyah/sarı, beyaz/siyah).
+// Konum, eğim, süre ve gecikmeler (hareket) aynı.
+const STYLES = {
+    yellow: "bg-brand text-ink",
+    slate:  "bg-header text-white",
+    ink:    "bg-ink text-brand",
+    white:  "bg-white text-ink ring-1 ring-gray-200",
+}
 const PLACARDS = [
-    { text: "300₺",    bg: "bg-blue-500",    left: "3%",  tilt: -25, clearance: 61, duration: 7.2, delay: 0.0 },
-    { text: "Kiralık",  bg: "bg-indigo-500",  left: "14%", tilt: 0,   clearance: 60, duration: 8.0, delay: 1.2 },
-    { text: "Kabul :)", bg: "bg-emerald-500", left: "25%", tilt: -32, clearance: 66, duration: 7.8, delay: 2.4 },
-    { text: "500₺",    bg: "bg-violet-500",  left: "36%", tilt: 28,  clearance: 57, duration: 6.9, delay: 3.6 },
-    { text: "Satılık",  bg: "bg-orange-500",  left: "47%", tilt: 0,   clearance: 63, duration: 8.6, delay: 4.8 },
-    { text: "Red :(",  bg: "bg-rose-500",    left: "58%", tilt: 35,  clearance: 66, duration: 7.4, delay: 6.0 },
-    { text: "750₺",    bg: "bg-amber-500",   left: "69%", tilt: -30, clearance: 61, duration: 9.1, delay: 7.2 },
-    { text: "Takas",    bg: "bg-cyan-500",    left: "80%", tilt: 0,   clearance: 58, duration: 7.7, delay: 8.4 },
-    { text: "1.250₺",  bg: "bg-teal-500",    left: "91%", tilt: -35, clearance: 59, duration: 8.3, delay: 9.6 },
+    { text: "300₺",    bg: STYLES.yellow, left: "3%",  tilt: -25, clearance: 61, duration: 7.2, delay: 0.0 },
+    { text: "Kiralık",  bg: STYLES.slate,  left: "14%", tilt: 0,   clearance: 60, duration: 8.0, delay: 1.2 },
+    { text: "Kabul :)", bg: STYLES.ink,    left: "25%", tilt: -32, clearance: 66, duration: 7.8, delay: 2.4 },
+    { text: "500₺",    bg: STYLES.white,  left: "36%", tilt: 28,  clearance: 57, duration: 6.9, delay: 3.6 },
+    { text: "Satılık",  bg: STYLES.yellow, left: "47%", tilt: 0,   clearance: 63, duration: 8.6, delay: 4.8 },
+    { text: "Red :(",  bg: STYLES.slate,  left: "58%", tilt: 35,  clearance: 66, duration: 7.4, delay: 6.0 },
+    { text: "750₺",    bg: STYLES.ink,    left: "69%", tilt: -30, clearance: 61, duration: 9.1, delay: 7.2 },
+    { text: "Takas",    bg: STYLES.white,  left: "80%", tilt: 0,   clearance: 58, duration: 7.7, delay: 8.4 },
+    { text: "1.250₺",  bg: STYLES.yellow, left: "91%", tilt: -35, clearance: 59, duration: 8.3, delay: 9.6 },
 ]
 
 // bkz. dosya başı Revizyon 9 notu — QuickCreateButtons.jsx'teki "Talep
@@ -162,10 +172,10 @@ export default function OfferPlacards({ baseDelay = BASE_DELAY, once = false }) 
                         className="flex flex-col items-center"
                         style={{ transform: `rotate(${p.tilt}deg)`, transformOrigin: "bottom center" }}
                     >
-                        <div className={`${p.bg} text-white text-label font-extrabold px-3 py-1.5 rounded-md shadow-lg whitespace-nowrap`}>
+                        <div className={`${p.bg} text-label font-extrabold px-3 py-1.5 rounded-md shadow-lg whitespace-nowrap`}>
                             {p.text}
                         </div>
-                        <div className="w-[3px] h-10 bg-black/40 rounded-full" />
+                        <div className="w-[3px] h-10 bg-header/60 rounded-full" />
                     </div>
                 </div>
             ))}

@@ -193,7 +193,7 @@ export default function RealEstateForm(props) {
                     {/* Yayınla */}
                     <div className="pt-4 border-t border-gray-100">
                         <button type="button" onClick={onSubmit} disabled={submitting}
-                                className="w-full flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-50 text-white py-3.5 rounded-md text-meta font-semibold transition-all shadow-sm">
+                                className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink py-3.5 rounded-md text-meta font-semibold transition-all shadow-sm">
                             {submitting
                                 ? <><Loader2 size={15} className="animate-spin" /> Gayrimenkul Talebi Gönderiliyor...</>
                                 : <><CheckCircle size={15} /> Talebi Onaylı Gayrimenkul Profesyonellerine Gönder</>

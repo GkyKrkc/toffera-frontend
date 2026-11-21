@@ -10,17 +10,29 @@
 @theme {
   /* Sayfa genişliği (2026-11-10, Gökay: 1200 → 1320px, yenisahibi ile aynı seviye). max-w-site */
   --container-site: 1320px;
-  --color-purple-50:  #f5f1ff;
-  --color-purple-100: #ece4ff;
-  --color-purple-200: #dccdfd;
-  --color-purple-300: #c2a8fa;
-  --color-purple-400: #9f75f3;
-  --color-purple-500: #7c3aed;
-  --color-purple-600: #6d28d9;
-  --color-purple-700: #5b21b6;
-  --color-purple-800: #4c1d95;
-  --color-purple-900: #3b1a7a;
-  --color-purple-950: #24104f;
+  /* 2026-11-10, Gökay: ana renkler SARI + SİYAH (B seçeneği). Eski "purple-*"
+     sınıfları korunup tonları yeniden eşlendi: açık tonlar (50–400) sarı
+     zeminler, koyu tonlar (600–950) siyah yazı/ikon. Dolu ana butonlar
+     bg-brand (sarı) + text-ink (siyah). Eski mor hal: purple-50 #f5f1ff …
+     purple-700 #5b21b6 … purple-950 #24104f. */
+  --color-purple-50:  #fefce8;
+  --color-purple-100: #fef9c3;
+  --color-purple-200: #fef08a;
+  --color-purple-300: #fde047;
+  --color-purple-400: #facc15;
+  --color-purple-500: #eab308;
+  --color-purple-600: #262626;
+  --color-purple-700: #171717;
+  --color-purple-800: #0a0a0a;
+  --color-purple-900: #0a0a0a;
+  --color-purple-950: #000000;
+  --color-brand: #facc15;
+  --color-brand-hover: #eab308;
+  --color-brand-soft: #fef9c3;
+  --color-ink: #111111;
+  /* Header zemini (2026-11-10, Gökay: arduvaz, beyaz yazı) — bg-header */
+  --color-header: #41475d;
+  --color-header-line: #363b4e;
 
   /* Yazı basamakları (2026-11-09, bkz. frontend/DESIGN.md) — text-label …
      text-page. Arada değer (12.5px, 15px) kullanılmaz. Küçük basamaklarda
@@ -51,6 +63,7 @@
    2026-10-01, Gökay: "arka alanı biraz daha gri yapalım" — #f9fafb → #f1f3f6.
    Beyaz, kenarlıksız kartlar zeminden daha net ayrılıyor; daha koyu tonda
    (#e9ecf1) zemin üstündeki "harita grisi" (#e5e7eb) kutular kayboluyordu. */
+/* 2026-11-10: header altındaki ışık efekti denendi, Gökay kaldırttı — düz zemin. */
 body {
   margin: 0;
   background-color: #f1f3f6;
@@ -69,4 +82,26 @@ body {
    bg-gray-200 ile birlikte kullanılır — il sayfası üst paneli, "Haritada görüntüle". */
 .tm-stripes {
   background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 9px);
+}
+
+/* Sarı (bg-brand) zemin üstünde yazı her zaman siyah — elle yazılmış
+   text-white kalırsa da okunur kalsın diye güvenlik kuralı (katmansız CSS,
+   Tailwind utility'lerinden önceliklidir). */
+.bg-brand, .bg-brand .text-white, .bg-brand.text-white,
+[class*="hover:bg-brand"]:hover, .group:hover [class*="group-hover:bg-brand"] { color: var(--color-ink); }
+.bg-brand [class*="text-white/"], .bg-brand [class*="text-purple-1"], .bg-brand [class*="text-purple-2"], .bg-brand [class*="text-purple-3"] { color: color-mix(in srgb, var(--color-ink) 70%, transparent); }
+.bg-brand [class*="bg-white/"] { background-color: rgb(0 0 0 / .08); }
+
+/* Anasayfa haritası (turkey-map-react) il sınırları — gri haritada beyaz çizgi. */
+#turkiye g[data-iladi] path { stroke: #ffffff !important; }
+
+/* Odak rengi (2026-11-11, Gökay): form alanlarında odak çerçevesi header'ın
+   arduvaz rengi + hafif hale (sarı beyaz zeminde zayıf kalıyordu). Katmansız
+   kural olduğu için alanlardaki focus:border-purple-* / focus:ring-* sınıflarını ezer. */
+:focus-visible { outline-color: var(--color-header); }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus, textarea:focus {
+  border-color: var(--color-header) !important;
+  box-shadow: 0 0 0 3px rgb(65 71 93 / .15) !important;
+  outline: none;
 }

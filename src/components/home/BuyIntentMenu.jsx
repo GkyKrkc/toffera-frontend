@@ -247,16 +247,16 @@ export function AddPortfolioButton() {
   return (
     <Link
       to="/ilan-ver"
-      className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 !text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
+      className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-brand hover:bg-brand-hover !text-ink text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
     >
-      <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+      <span className="w-9 h-9 rounded-md bg-black/10 flex items-center justify-center shrink-0">
         <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
       </span>
       <span className="flex-1 min-w-0">
         <span className="block text-emph font-semibold leading-tight truncate">Portföye İlan Ekle</span>
-        <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Eşleşen talepleri yakalayın</span>
+        <span className="block text-label text-ink/70 leading-snug mt-0.5 truncate">Eşleşen talepleri yakalayın</span>
       </span>
-      <ChevronRight size={16} className="text-white/80 shrink-0" aria-hidden="true" />
+      <ChevronRight size={16} className="text-ink/70 shrink-0" aria-hidden="true" />
     </Link>
   )
 }
@@ -317,20 +317,20 @@ function CreateDemandButtonInner() {
         // ailesinden hafif bir indigo-700 → purple-700 geçiş: sitenin tek
         // vurgu rengiyle (sekme çizgisi, "Teklif Ver", adım çubuğu) aynı
         // ailede kalıp header'la bütünleşiyor. Düz mora tam dönüş için:
-        // "bg-purple-700 hover:bg-purple-800".
-        className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-gradient-to-r from-indigo-800 to-purple-700 hover:from-indigo-900 hover:to-purple-800 text-white text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
+        // "bg-brand hover:bg-brand-hover".
+        className="w-full h-[60px] flex items-center gap-3 px-4 rounded-lg bg-brand hover:bg-brand-hover text-ink text-left shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500"
       >
-        <span className="w-9 h-9 rounded-md bg-white/15 flex items-center justify-center shrink-0">
+        <span className="w-9 h-9 rounded-md bg-black/10 flex items-center justify-center shrink-0">
           <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
         </span>
         <span className="flex-1 min-w-0">
           {/* 2026-09-29, Gökay: "Ücretsiz Talep Oluştur yazsın" */}
           <span className="block text-emph font-semibold leading-tight truncate">Ücretsiz Talep Oluştur</span>
-          <span className="block text-label text-white/75 leading-snug mt-0.5 truncate">Ne aradığınızı yazın, teklifler gelsin</span>
+          <span className="block text-label text-ink/70 leading-snug mt-0.5 truncate">Ne aradığınızı yazın, teklifler gelsin</span>
         </span>
         <ChevronDown
           size={16}
-          className={`text-white/80 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`text-ink/70 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
       </button>
@@ -362,7 +362,7 @@ function CreateDemandButtonInner() {
                   onClick={() => go(cat.slug)}
                   className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-gray-50 focus-visible:bg-gray-50 outline-none group transition-colors"
                 >
-                  <span className="w-7 h-7 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center transition-colors shrink-0">
+                  <span className="w-7 h-7 rounded-md bg-gray-100 text-gray-700 group-hover:bg-brand group-hover:text-ink flex items-center justify-center transition-colors shrink-0">
                     <CategoryIcon slug={cat.slug} icon={cat.icon} size={13} fallback={Tag} />
                   </span>
                   <span className="flex-1 min-w-0 text-body font-medium text-gray-800 truncate">{cat.name}</span>
@@ -384,7 +384,7 @@ function CreateDemandButtonInner() {
 
 // Seçenek ikonu — lucide bileşeni, admin'in dinamik ikonu (lazy, Suspense)
 // ya da "fa-car" (sol menüyle aynı Font Awesome araba) olabilir.
-function OptionIcon({ icon: Icon }) {
+export function OptionIcon({ icon: Icon }) {
   const cls = "text-gray-500 group-hover/opt:text-purple-700 transition-colors shrink-0"
   if (Icon === "fa-car") return <CarIcon size={14} className={cls} />
   if (!Icon) return null
@@ -402,10 +402,11 @@ export default function BuyIntentMenu() {
   return isAgent ? <AddPortfolioButton /> : <BuyIntentMenuInner />
 }
 
-function BuyIntentMenuInner() {
-  const navigate = useNavigate()
+// Talep kısayollarının alt seçenekleri (Vasıta: Sıfır/2. El/Kiralık …,
+// Gayrimenkul: Satılık/Kiralık/Devremülk) ve talep sayıları — eski menü ile
+// anasayfa IntentCard.jsx aynı veriyi kullansın diye ortak (2026-11-11).
+export function useIntentOptions() {
   const [intentOptions, setIntentOptions] = useState({})
-  const [openId, setOpenId] = useState(null)
 
   useEffect(() => {
     let alive = true
@@ -438,6 +439,14 @@ function BuyIntentMenuInner() {
     return () => { alive = false }
   }, [])
 
+  return intentOptions
+}
+
+function BuyIntentMenuInner() {
+  const navigate = useNavigate()
+  const intentOptions = useIntentOptions()
+  const [openId, setOpenId] = useState(null)
+
   const handleRowClick = (item) => {
     const opts = intentOptions[item.id]?.options || []
     if (opts.length === 0) {
@@ -467,7 +476,7 @@ function BuyIntentMenuInner() {
                   className="w-full px-4 py-3 flex items-center gap-3 text-left bg-white hover:bg-gray-50 transition-colors group outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-500/40"
                 >
                   <span className={`w-9 h-9 rounded-md flex items-center justify-center transition-colors shrink-0 ${
-                    isOpen ? "bg-purple-700 text-white" : "bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white"
+                    isOpen ? "bg-brand text-ink" : "bg-gray-100 text-gray-700 group-hover:bg-brand group-hover:text-ink"
                   }`}>
                     <CategoryIcon slug={item.iconSlug} size={15} />
                   </span>

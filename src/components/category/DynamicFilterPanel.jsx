@@ -44,7 +44,7 @@ const FILTERABLE_TYPES = ["select", "radio", "checkbox", "multiselect", "number"
 // zaten CityStatsSidePanel'in istatistik satırlarında kullanılan AYNI
 // "dotted" deseni, buradaki tüm filtre input/select'lerine de uygulandı —
 // solid border yerine border-dotted, odaklanınca (focus) mor renge dönüyor.
-const FIELD_BORDER = "border border-gray-300 hover:border-gray-400 focus:border-purple-600"
+const FIELD_BORDER = "border border-gray-300 hover:border-gray-400 focus:border-purple-500"
 
 // Sol sidebar'daki her bölüm (Konum, Fiyat, Renk, Araç Durumu, ...) için
 // ORTAK katlanabilir kabuk — başlık + chevron + (açıkken) içerik, altında

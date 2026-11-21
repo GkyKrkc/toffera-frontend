@@ -160,7 +160,7 @@ function ListingPopupCard({ listing, href }) {
                 )}
                 {listing.approx && <p className="text-label text-gray-400 mt-1">Yaklaşık konum (satıcının adresi)</p>}
                 {href && (
-                    <Link to={href} className="mt-2.5 flex items-center justify-center min-h-[36px] rounded-md bg-purple-700 hover:bg-purple-800 !text-white text-meta font-semibold transition-colors">
+                    <Link to={href} className="mt-2.5 flex items-center justify-center min-h-[36px] rounded-md bg-brand hover:bg-brand-hover !text-ink text-meta font-semibold transition-colors">
                         İlanı incele
                     </Link>
                 )}
@@ -325,12 +325,12 @@ export default function PropertyMap({
             map.addLayer({
                 id: "nb-selected", type: "line", source: "neighborhoods",
                 filter: ["==", ["get", "short"], ""],
-                paint: { "line-color": "#581c87", "line-width": 2.6 },
+                paint: { "line-color": "#111111", "line-width": 2.6 },
             }, before)
             map.addLayer({
                 id: "nb-label", type: "symbol", source: "neighborhoods", minzoom: 12,
                 layout: { "text-field": ["coalesce", ["get", "short"], ["get", "name"]], "text-font": ["Noto Sans Regular"], "text-size": 11, "text-max-width": 8 },
-                paint: { "text-color": "#581c87", "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
+                paint: { "text-color": "#111111", "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
             })
 
             // ── Hover: seviyeye göre (seçim yoksa il, il seçiliyse ilçe, ilçe seçiliyse mahalle)

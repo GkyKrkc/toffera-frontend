@@ -260,7 +260,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
 
                                         <button onClick={e => { e.stopPropagation(); toggleSelect(img.id) }}
                                                 className={`absolute top-1.5 left-1.5 w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                                                    checked ? "bg-purple-700 border-purple-700" : "bg-white/80 border-gray-300 hover:bg-white"
+                                                    checked ? "bg-brand border-brand-hover" : "bg-white/80 border-gray-300 hover:bg-white"
                                                 }`}>
                                             {checked && <CheckSquare size={12} className="text-white" />}
                                         </button>

@@ -171,7 +171,7 @@ function Stepper({ steps }) {
             {steps.map((s, i) => (
                 <li key={s} className="flex items-center gap-2 min-w-0">
                     <span className={`flex items-center gap-1.5 min-w-0 ${i === 0 ? "text-gray-900" : "text-gray-400"}`} aria-current={i === 0 ? "step" : undefined}>
-                        <span className={`w-5 h-5 rounded-full text-label font-semibold flex items-center justify-center shrink-0 ${i === 0 ? "bg-purple-700 text-white" : "bg-gray-100 text-gray-500"}`}>{i + 1}</span>
+                        <span className={`w-5 h-5 rounded-full text-label font-semibold flex items-center justify-center shrink-0 ${i === 0 ? "bg-brand text-ink" : "bg-gray-100 text-gray-500"}`}>{i + 1}</span>
                         <span className={`text-meta font-medium truncate ${i === 0 ? "" : "hidden xl:inline"}`}>{s}</span>
                     </span>
                     {i < steps.length - 1 && <span className="w-4 xl:w-6 h-px bg-gray-200 shrink-0" aria-hidden="true" />}
@@ -289,7 +289,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
     }, [path.length, steps.panels.length])
 
     return (
-        <div className="min-h-screen flex flex-col bg-gray-50">
+        <div className="min-h-screen flex flex-col">
             <Header />
 
             <main className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} ${isLeaf ? "pb-28 lg:pb-12" : "pb-12"} flex-1`}>
@@ -373,7 +373,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                             <button key={root.id} type="button" onClick={() => choose(0, root)} aria-pressed={active}
                                                     className={`group flex items-center gap-3.5 min-h-[76px] px-4 rounded-lg border text-left transition-all outline-none focus-visible:ring-4 focus-visible:ring-purple-100 ${
                                                         active ? "border-purple-700 bg-purple-50/50 shadow-sm" : "border-gray-200 bg-white hover:border-purple-300 hover:shadow-sm"}`}>
-                                                <span className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? "bg-purple-700 text-white" : "bg-purple-50 text-purple-700 group-hover:bg-purple-100"}`}>
+                                                <span className={`w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-colors ${active ? "bg-brand text-ink" : "bg-purple-50 text-purple-700 group-hover:bg-purple-100"}`}>
                                                     <CategoryIcon slug={root.slug} icon={root.icon} size={20} />
                                                 </span>
                                                 <span className="flex-1 min-w-0">
@@ -500,7 +500,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                 </p>
                             </div>
                             <button type="button" disabled={!canContinue} onClick={() => goToLeaf(selected)}
-                                    className="shrink-0 inline-flex items-center gap-1.5 h-11 px-4 sm:px-5 rounded-lg bg-purple-700 hover:bg-purple-800 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-white text-[13.5px] font-semibold transition-colors">
+                                    className="shrink-0 inline-flex items-center gap-1.5 h-11 px-4 sm:px-5 rounded-lg bg-brand hover:bg-brand-hover disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed text-ink text-[13.5px] font-semibold transition-colors">
                                 <span className="hidden sm:inline">{copy.next}</span><span className="sm:hidden">Devam et</span> <ArrowRight size={15} />
                             </button>
                         </div>

@@ -35,7 +35,7 @@ export default function PaymentResultPage({ status = "success" }) {
                     </p>
 
                     <Link to={isSuccess ? "/abonelik" : "/abonelik"}
-                          className="inline-flex items-center gap-2 bg-purple-700 hover:bg-purple-800 text-white px-5 h-10 rounded-lg text-emph font-semibold transition-colors shadow-sm">
+                          className="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-ink px-5 h-10 rounded-lg text-emph font-semibold transition-colors shadow-sm">
                         {isSuccess ? "Abonelik & Kontör Sayfama Dön" : "Tekrar Dene"} <ArrowRight size={13} />
                     </Link>
                 </div>

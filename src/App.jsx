@@ -24,6 +24,7 @@ const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
 const RadarPage = lazy(() => import("./pages/RadarPage.jsx"))
+const WidgetLibraryPage = lazy(() => import("./pages/WidgetLibraryPage.jsx"))
 const UpgradeToAgentPage = lazy(() => import("./pages/UpgradeToAgentPage.jsx"))
 // 2026-10-14: Portföyüm il sayfası tasarımında tek sayfa (PortfolioPage) — eski
 // PortfolioRedirect / PortfolioCategoryPage dosyaları artık bağlı değil.
@@ -88,6 +89,8 @@ export default function App() {
                     {/* 2026-10-13: Pazaryeri artık il sayfasıyla aynı tasarım (CityDemandsPage, Türkiye geneli modu). */}
                     <Route path="/market" element={<CityDemandsPage />} />
                     <Route path="/market/:id" element={<DemandDetailPage />} />
+                    {/* 2026-11-13: Widget Kütüphanesi — giriş gerekmez, erişim kodu sorar (bkz. WidgetLibraryPage.jsx) */}
+                    <Route path="/widget" element={<WidgetLibraryPage />} />
                     <Route path="/odeme/basarili" element={<PaymentResultPage status="success" />} />
                     <Route path="/odeme/basarisiz" element={<PaymentResultPage status="fail" />} />
                     <Route path="/bayilik" element={<BayilikLoginPage />} />
@@ -135,6 +138,7 @@ export default function App() {
                         Emlak'ı "gayrimenkul" slug'ıyla arıyorlardı. Eski adresler
                         (paylaşılmış linkler) admin şemasıyla çalışan genel forma
                         yönlendiriliyor. */}
+                    <Route path="/demands/create" element={<Navigate to="/talep-olustur" replace />} />
                     <Route path="/demands/create/vehicle" element={<Navigate to="/demands/create/vasita" replace />} />
                     <Route path="/demands/create/new-vehicle" element={<Navigate to="/demands/create/vasita" replace />} />
                     <Route path="/demands/create/used-vehicle" element={<Navigate to="/demands/create/vasita" replace />} />

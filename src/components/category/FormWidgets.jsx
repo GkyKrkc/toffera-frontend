@@ -177,7 +177,7 @@ function Block({ block, containerIsDark }) {
             const isInternal = (block.link_url || "").startsWith("/")
             const cls = block.style === "outline"
                 ? "border border-purple-400 text-purple-700 hover:bg-purple-50"
-                : "bg-purple-700 hover:bg-purple-800 text-white"
+                : "bg-brand hover:bg-brand-hover text-ink"
             const btnBody = <span className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-label font-semibold transition-colors ${cls}`}>{block.label || "Detaylı Bilgi"}</span>
             if (!block.link_url) return btnBody
             return isInternal

@@ -90,7 +90,7 @@ export default function PanelHeader({ middle, portfolioCount, extraActions } = {
                     {extraActions}
                     {canSell && (
                         <Link to="/portfolio"
-                              className="h-9 inline-flex items-center gap-1.5 px-3 bg-purple-700 hover:bg-purple-800 !text-white rounded-md text-meta font-semibold transition-colors shadow-sm">
+                              className="h-9 inline-flex items-center gap-1.5 px-3 bg-brand hover:bg-brand-hover !text-ink rounded-md text-meta font-semibold transition-colors shadow-sm">
                             <Package size={14} /> Portföyüm
                             {shownCount != null && (
                                 <span className="min-w-[20px] h-[20px] px-1.5 flex items-center justify-center bg-white/20 rounded-full text-label font-semibold tabular-nums">{shownCount}</span>
@@ -113,7 +113,7 @@ export default function PanelHeader({ middle, portfolioCount, extraActions } = {
                             </p>
                         </div>
                         <a href="/admin" target="_blank" rel="noopener noreferrer"
-                           className="inline-flex items-center gap-2 px-4 py-2.5 bg-purple-700 hover:bg-purple-800 text-white font-semibold text-meta rounded-lg transition-colors shadow-sm w-full md:w-auto justify-center">
+                           className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand hover:bg-brand-hover text-ink font-semibold text-meta rounded-lg transition-colors shadow-sm w-full md:w-auto justify-center">
                             <ExternalLink size={14} /> Admin Panele Git
                         </a>
                     </div>

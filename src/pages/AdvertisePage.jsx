@@ -19,6 +19,7 @@ import { usePageTitle } from "@/hooks/usePageTitle"
 import { useAuth } from "@/store/AuthContext"
 import { TURKEY_PROVINCE_CENTERS } from "@/data/turkeyProvinceCenters"
 import api from "@/lib/axios"
+import { AdPlacementsWidget } from "@/components/widgets/Placed.jsx"
 
 const TURKEY_PROVINCES = Object.keys(TURKEY_PROVINCE_CENTERS)
 
@@ -100,17 +101,17 @@ export default function AdvertisePage() {
     }
 
     return (
-        <div className="min-h-screen flex flex-col bg-gray-50">
+        <div className="min-h-screen flex flex-col">
             <Header />
             <main className={`max-w-[1000px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-12 flex-1`}>
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Tanıtım */}
                     <section className="lg:col-span-5 space-y-4">
-                        <div className="rounded-lg p-6 bg-gradient-to-br from-indigo-950 via-purple-900 to-purple-700 text-white shadow-sm relative overflow-hidden">
-                            <span aria-hidden="true" className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-yellow-300/15" />
-                            <p className="text-meta font-semibold text-yellow-300">Reklam ver</p>
+                        <div className="rounded-lg p-6 bg-brand text-ink shadow-sm relative overflow-hidden">
+                            <span aria-hidden="true" className="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-white/25" />
+                            <p className="text-meta font-semibold text-ink/70">Reklam ver</p>
                             <h1 className="text-[24px] font-extrabold leading-tight mt-2">İşletmenizi, alıcılar tam ararken gösterin</h1>
-                            <p className="text-body text-purple-100 mt-3 leading-relaxed">
+                            <p className="text-body text-ink/75 mt-3 leading-relaxed">
                                 Teklif Meydanı'nda alıcılar ne almak istediklerini yazar, satıcılar teklif verir. Reklamınız bu sayfalarda,
                                 ilinizdeki alıcılara görünür.
                             </p>
@@ -126,6 +127,8 @@ export default function AdvertisePage() {
                                 </div>
                             ))}
                         </div>
+                        {/* 2026-11-17: W45 reklam alanları özeti. */}
+                        <AdPlacementsWidget />
                     </section>
 
                     {/* Form */}
@@ -136,7 +139,7 @@ export default function AdvertisePage() {
                                     <CheckCircle2 size={44} className="text-emerald-500 mx-auto" />
                                     <h2 className="text-[18px] font-semibold text-gray-900 mt-3">Teşekkürler!</h2>
                                     <p className="text-body text-gray-600 mt-1.5 max-w-sm mx-auto">{done}</p>
-                                    <Link to="/" className="inline-flex mt-6 min-h-[42px] items-center px-5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-body font-semibold transition-colors">
+                                    <Link to="/" className="inline-flex mt-6 min-h-[42px] items-center px-5 rounded-lg bg-brand hover:bg-brand-hover text-ink text-body font-semibold transition-colors">
                                         Anasayfaya dön
                                     </Link>
                                 </div>
@@ -237,7 +240,7 @@ export default function AdvertisePage() {
                                     {errors.form && <p className="text-body font-medium text-red-600">{errors.form}</p>}
 
                                     <button type="submit" disabled={sending}
-                                            className="w-full flex items-center justify-center gap-2 min-h-[46px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg text-[13.5px] font-semibold shadow-sm transition-colors">
+                                            className="w-full flex items-center justify-center gap-2 min-h-[46px] bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink rounded-lg text-[13.5px] font-semibold shadow-sm transition-colors">
                                         {sending ? <><Loader2 size={15} className="animate-spin" /> Gönderiliyor...</> : <><Send size={15} /> Başvuruyu gönder</>}
                                     </button>
                                 </form>

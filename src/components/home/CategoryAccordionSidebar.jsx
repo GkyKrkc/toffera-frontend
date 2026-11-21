@@ -145,13 +145,10 @@ import { getCategories } from "@/lib/apiCache"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 
 // Kök kategoriye göre renk (eski taslaktaki gibi: Emlak sarı, Vasıta indigo).
-const CATEGORY_COLORS = {
-  emlak:   { icon: "text-[#eab308]", hoverBg: "hover:bg-[#facc15]/10", activeBg: "bg-[#facc15]/15" },
-  vasita:  { icon: "text-indigo-500", hoverBg: "hover:bg-indigo-50/70", activeBg: "bg-indigo-50" },
-  default: { icon: "text-purple-600", hoverBg: "hover:bg-purple-50/70", activeBg: "bg-purple-50" },
-}
-const colorsFor = (rootSlug) =>
-  CATEGORY_COLORS[rootSlug === "gayrimenkul" ? "emlak" : rootSlug] || CATEGORY_COLORS.default
+// 2026-11-13, Gökay: "tüm talepler menüsünü bütünlük açısından bu tasarıma uyarla"
+// (anasayfa widget'ları / Rafine kart dili). Kategori başına renkler (indigo/mor)
+// kaldırıldı: kök kategoride arduvaz kutu + sarı ikon, seçili satır açık sarı,
+// sayılar küçük rozet. Anasayfa ve Portföy sayfası aynı bileşeni kullanır.
 
 const activeOnly = (nodes) => (nodes || []).filter(n => n.is_active !== false)
 
@@ -166,26 +163,34 @@ function Node({ node, level, rootSlug, selected, onSelect, expanded, onToggle, c
   const hasChildren = children.length > 0
   const isOpen = !!expanded[node.slug]
   const isActive = selected === node.slug
-  const colors = colorsFor(rootSlug)
   const count = countFor ? countFor(node) : (node.demand_count ?? 0)
 
   return (
     <li>
       <div
-        className={`flex items-center gap-1 pr-2 transition-colors ${isActive ? colors.activeBg : colors.hoverBg}`}
-        style={{ paddingLeft: level === 0 ? 8 : 8 + level * 16 }}
+        className={`flex items-center gap-1 pr-2 transition-colors ${isActive ? "bg-brand-soft" : "hover:bg-gray-50"}`}
+        style={{ paddingLeft: level === 0 ? 6 : 8 + level * 16 }}
       >
         <button
           type="button"
           onClick={() => onSelect(isActive ? "" : node.slug)}
           aria-pressed={isActive}
-          className={`flex-1 min-w-0 flex items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-purple-400 rounded ${level === 0 ? "min-h-[44px] pl-2" : "min-h-[38px] pl-2"}`}
+          className={`group/n flex-1 min-w-0 flex items-center gap-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header/40 rounded ${level === 0 ? "min-h-[44px] pl-2" : "min-h-[36px] pl-2"}`}
         >
-          <CategoryIcon slug={node.slug} icon={node.icon} size={level === 0 ? 18 : 14} className={`${colors.icon} shrink-0`} />
-          <span className={`truncate ${level === 0 ? "text-body font-semibold text-gray-900" : "text-body font-medium text-gray-700"} ${isActive ? "!text-gray-900" : ""}`}>
+          {level === 0 ? (
+            <span className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 transition-colors ${
+              isActive ? "bg-brand text-ink" : "bg-header text-brand group-hover/n:bg-ink"}`}>
+              <CategoryIcon slug={node.slug} icon={node.icon} size={14} />
+            </span>
+          ) : (
+            <CategoryIcon slug={node.slug} icon={node.icon} size={13} className={`shrink-0 ${isActive ? "text-ink" : "text-gray-400 group-hover/n:text-gray-700"}`} />
+          )}
+          <span className={`truncate ${level === 0 ? "text-body font-semibold text-gray-900" : "text-body font-medium text-gray-700"} ${isActive ? "!text-ink font-semibold" : ""}`}>
             {node.name}
           </span>
-          {count > 0 && <span className="ml-auto text-meta tabular-nums text-gray-600">({count})</span>}
+          {count > 0 && (
+            <span className={`ml-auto shrink-0 rounded-full px-1.5 text-label font-semibold tabular-nums ${isActive ? "bg-ink text-brand" : "bg-gray-100 text-gray-600"}`}>{count}</span>
+          )}
         </button>
         {hasChildren ? (
           <button
@@ -193,7 +198,7 @@ function Node({ node, level, rootSlug, selected, onSelect, expanded, onToggle, c
             onClick={() => onToggle(node.slug)}
             aria-expanded={isOpen}
             aria-label={`${node.name} alt kategorileri ${isOpen ? "gizle" : "göster"}`}
-            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+            className="w-8 h-8 shrink-0 flex items-center justify-center rounded-md text-gray-400 hover:text-ink hover:bg-gray-100"
           >
             <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
           </button>
@@ -254,15 +259,20 @@ export default function CategoryAccordionSidebar({ selected = "", onSelect = () 
 
   return (
     <aside className="w-full bg-white rounded-lg shadow-sm flex-shrink-0 overflow-hidden font-sans" aria-label={ariaLabel}>
+      {/* Başlık = "Tümü" seçimi (widget başlıklarıyla aynı: sarı ikon kutusu + başlık). */}
       <button
         type="button"
         onClick={() => onSelect("")}
         aria-pressed={!selected}
-        className={`w-full min-h-[44px] flex items-center gap-3 px-4 text-left border-b border-gray-100 transition-colors ${!selected ? "bg-purple-50" : "hover:bg-gray-50"}`}
+        className={`w-full min-h-[48px] flex items-center gap-2 px-3.5 text-left border-b border-gray-100 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header/40 ${!selected ? "bg-brand-soft" : "hover:bg-gray-50"}`}
       >
-        <LayoutList size={18} className="text-purple-700 shrink-0" aria-hidden="true" />
-        <span className="text-body font-semibold text-gray-900">{allLabel}</span>
-        {total > 0 && <span className="ml-auto text-meta tabular-nums text-gray-600">({total})</span>}
+        <span className="w-7 h-7 rounded-md bg-brand text-ink flex items-center justify-center shrink-0">
+          <LayoutList size={14} strokeWidth={2.25} aria-hidden="true" />
+        </span>
+        <span className="text-emph font-semibold text-gray-900">{allLabel}</span>
+        {total > 0 && (
+          <span className={`ml-auto shrink-0 rounded-full px-2 py-px text-label font-bold tabular-nums ${!selected ? "bg-ink text-brand" : "bg-gray-100 text-gray-600"}`}>{total}</span>
+        )}
       </button>
 
       {tree === null ? (

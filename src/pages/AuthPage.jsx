@@ -72,7 +72,7 @@ function StepBar({ current, steps }) {
                 <div key={i} className="flex items-center flex-1 last:flex-none">
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold flex-shrink-0 transition-all ${
                         i < current ? "bg-green-100 text-green-800" :
-                            i === current ? "bg-purple-700 text-white ring-4 ring-purple-50" :
+                            i === current ? "bg-brand text-ink ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
                     }`}>
                         {i < current ? <CheckCircle size={12} className="stroke-[3]" /> : i + 1}
@@ -180,7 +180,7 @@ function SocialButton({ icon, label, soon, onClick, disabled, ariaLabel }) {
     return (
         <button type="button" onClick={off ? undefined : onClick} disabled={off} aria-label={ariaLabel || label}
                 title={soon ? `${label} ile giriş yakında aktif olacak` : ariaLabel}
-                className="relative w-full h-11 flex items-center justify-center gap-1.5 sm:gap-2 px-1 sm:px-2 bg-white border border-[#dadce0] rounded-lg text-body sm:text-emph font-medium text-[#3c4043] transition-colors hover:bg-[#f8faff] hover:border-[#c6d4f5] focus-visible:outline-2 focus-visible:outline-purple-600 disabled:hover:bg-white disabled:hover:border-[#dadce0] disabled:cursor-not-allowed">
+                className="relative w-full h-11 flex items-center justify-center gap-1.5 sm:gap-2 px-1 sm:px-2 bg-white border border-[#dadce0] rounded-lg text-body sm:text-emph font-medium text-[#3c4043] transition-colors hover:bg-[#f8faff] hover:border-[#c6d4f5] focus-visible:outline-2 focus-visible:outline-purple-500 disabled:hover:bg-white disabled:hover:border-[#dadce0] disabled:cursor-not-allowed">
             <span className={`flex items-center ${off ? "opacity-50" : ""}`}>{icon}</span>
             <span className={`truncate ${off ? "text-gray-400" : ""}`}>{label}</span>
             {soon && <span className="absolute -top-2 right-1.5 text-meta font-semibold text-gray-600 bg-gray-100 border border-white rounded px-1.5 leading-4">Yakında</span>}
@@ -626,13 +626,13 @@ export default function AuthPage() {
                     {/* Arka plan: ev maketi + anahtar fotoğrafı (Unsplash Lisansı — ticari
                         kullanım serbest, atıf gerekmiyor; public/images/auth-panel.*).
                         Üstte marka moru koyulaştırma: yazı okunur, fotoğraf altta görünür. */}
-                    <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden flex-col justify-between text-white p-10 bg-indigo-950">
+                    <aside className="hidden lg:flex lg:col-span-5 relative overflow-hidden flex-col justify-between text-white p-10 bg-black">
                         <picture className="absolute inset-0">
                             <source srcSet="/images/auth-panel.webp" type="image/webp" />
                             <img src="/images/auth-panel.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"
                                  className="absolute inset-0 w-full h-full object-cover" />
                         </picture>
-                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-indigo-950/95 via-purple-950/80 to-purple-900/35" />
+                        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/90 via-black/70 to-black/30" />
                         <div className="relative">
                             <p className="text-body font-medium text-white/80">Teklif Meydanı</p>
                             <h2 className="text-[26px] font-semibold leading-snug mt-2">
@@ -720,7 +720,7 @@ export default function AuthPage() {
                                         {loginErrors.password && <p className="text-meta font-medium text-red-600">{loginErrors.password[0]}</p>}
                                     </div>
                                     <button onClick={handlePasswordLogin} disabled={loginLoading}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
                                 </div>
@@ -731,7 +731,7 @@ export default function AuthPage() {
                                 <div className="flex flex-col gap-4">
                                     <PhoneInput value={loginPhone} onChange={setLoginPhone} error={loginErrors.phone?.[0]} id="sms-phone" />
                                     <button onClick={sendLoginOtp} disabled={loginLoading || loginPhone.length !== 10 || !loginPhone.startsWith("5")}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Kod Gönder
                                     </button>
                                 </div>
@@ -767,7 +767,7 @@ export default function AuthPage() {
                                     )}
                                     {loginErrors.otp && <p className="text-meta font-medium text-red-600 text-center">{loginErrors.otp[0]}</p>}
                                     <button onClick={verifyLoginOtp} disabled={loginLoading || loginOtp.some(d => !d)}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {loginLoading && <RefreshCw size={14} className="animate-spin" />} Giriş Yap
                                     </button>
                                     <div className="flex items-center justify-between text-meta font-medium">
@@ -903,7 +903,7 @@ export default function AuthPage() {
                                     />
 
                                     <button onClick={regGoogleFlow ? handleGoogleSetPhone : handleRegister} disabled={regLoading}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {regLoading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
 
@@ -952,7 +952,7 @@ export default function AuthPage() {
                                         </div>
                                     )}
                                     <button onClick={verifyRegisterOtp} disabled={regLoading || regOtp.some(d => !d)}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {regLoading ? <RefreshCw size={14} className="animate-spin" /> : <CheckCircle size={14} />} Doğrula
                                     </button>
                                     <div className="flex justify-between text-meta font-medium">

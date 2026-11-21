@@ -59,7 +59,7 @@ export default function FormShell({
                             <div key={s.step} className="flex flex-col items-center gap-1">
                                 <div className="flex items-center gap-2">
                                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold transition-all ${
-                                        isActive ? "bg-purple-700 text-white shadow-sm ring-4 ring-purple-50"
+                                        isActive ? "bg-brand text-ink shadow-sm ring-4 ring-purple-50"
                                             : isPassed ? "bg-green-100 text-green-800"
                                                 : "bg-gray-100 text-gray-400"
                                     }`}>
@@ -90,7 +90,7 @@ export default function FormShell({
 
                     {currentStep < lastStep ? (
                         <button type="button" onClick={onNext}
-                                className="flex items-center gap-1.5 bg-purple-700 hover:bg-purple-800 text-white px-5 py-2.5 rounded-md text-meta font-semibold transition-all ml-auto">
+                                className="flex items-center gap-1.5 bg-brand hover:bg-brand-hover text-ink px-5 py-2.5 rounded-md text-meta font-semibold transition-all ml-auto">
                             Sonraki Adım <ArrowRight size={14} />
                         </button>
                     ) : null}

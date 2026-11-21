@@ -133,12 +133,12 @@ export default function DemandSuccess({
                             <span className="text-gray-800 font-bold">{remaining}</span> saniye içinde anasayfaya yönlendirileceksiniz
                         </p>
                         <button type="button" onClick={goNow}
-                                className="flex items-center gap-1.5 text-label font-semibold text-purple-700 hover:text-white hover:bg-purple-700 border border-purple-200 hover:border-purple-700 px-3 py-1.5 rounded-md transition-all">
+                                className="flex items-center gap-1.5 text-label font-semibold text-purple-700 hover:text-ink hover:bg-brand border border-purple-200 hover:border-brand-hover px-3 py-1.5 rounded-md transition-all">
                             Şimdi Git <ArrowRight size={13} />
                         </button>
                     </div>
                     <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-purple-700 rounded-full transition-all duration-1000 ease-linear" style={{ width: pct + "%" }} />
+                        <div className="h-full bg-brand rounded-full transition-all duration-1000 ease-linear" style={{ width: pct + "%" }} />
                     </div>
                 </div>
 

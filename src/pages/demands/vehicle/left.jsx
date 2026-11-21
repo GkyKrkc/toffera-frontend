@@ -7,7 +7,7 @@ import BrandLogo, { BRAND_ICON_DATA } from "./brandIcons"
 import LeftPanel from "@/pages/demands/_shared/LeftPanel"
 
 const VEHICLE_CONDITIONS = [
-    { id: "sifir", label: "Sıfır Araç", icon: Store, color: "#7e22ce", desc: "Plaza & yetkili bayi teklifleri" },
+    { id: "sifir", label: "Sıfır Araç", icon: Store, color: "#ca8a04", desc: "Plaza & yetkili bayi teklifleri" },
     { id: "ikinci_el", label: "2. El Araç", icon: RotateCcw, color: "#94a3b8", desc: "Galeri & vasıta danışmanları" },
 ]
 

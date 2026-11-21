@@ -21,7 +21,7 @@ import DocumentUploadModal from "@/components/portfolio/DocumentUploadModal"
 // — çağıran sayfanın showGallery/showDocs state'i tutmasına gerek yok,
 // sadece images/documents verisini ve onChange callback'lerini veriyor.
 const ACCENT = {
-    purple: { bar: "bg-purple-700", text: "text-purple-700 hover:text-purple-800", dashedHover: "hover:border-purple-300 hover:bg-purple-50/30" },
+    purple: { bar: "bg-brand", text: "text-purple-700 hover:text-purple-800", dashedHover: "hover:border-purple-300 hover:bg-purple-50/30" },
     amber:  { bar: "bg-amber-500",  text: "text-amber-700 hover:text-amber-800",   dashedHover: "hover:border-amber-300 hover:bg-amber-50/30" },
     indigo: { bar: "bg-indigo-600", text: "text-indigo-700 hover:text-indigo-800", dashedHover: "hover:border-indigo-300 hover:bg-indigo-50/30" },
 }

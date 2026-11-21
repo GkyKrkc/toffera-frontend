@@ -27,7 +27,7 @@ function styleFor(count, max, visible) {
         // İlanı/işletmesi olmayan il şeffaf — eskiden açık gri %85 ile tüm
         // Türkiye beyaz bir sisle kaplanıyordu.
         ? { color: "#94a3b8", weight: 1, fillColor: colorFor(count, max), fillOpacity: count ? 0.55 : 0, opacity: 0.7 }
-        : { color: "#6b21a8", weight: 1, fillOpacity: 0, opacity: 0.25, dashArray: "3 4" }
+        : { color: "#111111", weight: 1, fillOpacity: 0, opacity: 0.25, dashArray: "3 4" }
 }
 
 function escapeHtml(s) {
@@ -70,7 +70,7 @@ export default function ProvinceLayer({ geojson, counts, visible, onSelect, unit
 
     const onEachFeature = (feature, l) => {
         l.on({
-            mouseover: () => { if (stateRef.current.visible) l.setStyle({ weight: 2, color: "#4c1d95" }) },
+            mouseover: () => { if (stateRef.current.visible) l.setStyle({ weight: 2, color: "#000000" }) },
             mouseout: () => {
                 const { counts: c, max: m, visible: v } = stateRef.current
                 l.setStyle(styleFor(c?.[feature.properties.name] || 0, m, v))

@@ -11,6 +11,7 @@ import { X, Send, TrendingUp, Package, Car, Building2, Loader2 } from "lucide-re
 import { useToast } from "@/components/ui/Toast.jsx"
 import { useAuth } from "@/store/AuthContext.jsx"
 import api from "@/lib/axios.js"
+import OptionDaysSelect, { DEFAULT_OPTION_DAYS, optionDaysOf } from "@/components/market/OptionDaysSelect.jsx"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -40,7 +41,7 @@ function PortfolioItemRow({ item, checked, onToggle }) {
                     checked ? "border-purple-400 bg-purple-50/60 shadow-sm" : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 }`}>
             <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition-colors ${
-                checked ? "border-purple-700 bg-purple-700" : "border-gray-300 bg-white"
+                checked ? "border-brand-hover bg-brand" : "border-gray-300 bg-white"
             }`}>
                 {checked && <div className="w-2 h-2 rounded-full bg-white" />}
             </div>
@@ -87,7 +88,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     const toast = useToast()
     const isEdit = !!offer
 
-    const [form, setForm] = useState({ price: "", message: "" })
+    const [form, setForm] = useState({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
     const [priceEdited, setPriceEdited] = useState(false)
     const [errors, setErrors] = useState({})
     const [loading, setLoading] = useState(false)
@@ -115,11 +116,11 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     useEffect(() => {
         if (!open) return
         if (isEdit) {
-            setForm({ price: String(offer.price ?? ""), message: offer.message || "" })
+            setForm({ price: String(offer.price ?? ""), message: offer.message || "", option_days: optionDaysOf(offer) })
             setPriceEdited(true)
             setSelectedIds(offer.portfolio_item_id ? [offer.portfolio_item_id] : [])
         } else {
-            setForm({ price: "", message: "" })
+            setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
             setPriceEdited(false)
             setSelectedIds([])
         }
@@ -167,7 +168,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     }
 
     const handleClose = () => {
-        setForm({ price: "", message: "" })
+        setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
         setErrors({})
         setSelectedIds([])
         setPriceEdited(false)
@@ -299,6 +300,9 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                             {errors.price?.[0] && <p className="text-meta text-red-500">{errors.price[0]}</p>}
                         </div>
 
+                        {/* 2026-11-17: satıcı teklifin kaç gün opsiyonlu olduğunu belirler. */}
+                        <OptionDaysSelect value={form.option_days} onChange={d => setForm(f => ({ ...f, option_days: d }))} />
+
                         {/* Mesaj */}
                         <div className="flex flex-col gap-1">
                             <label className="text-emph font-medium text-gray-700">
@@ -327,7 +331,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                 İptal
                             </button>
                             <button onClick={submit} disabled={loading}
-                                    className="flex-1 py-2.5 rounded-lg text-emph font-medium bg-purple-700 text-white hover:bg-purple-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
+                                    className="flex-1 py-2.5 rounded-lg text-emph font-medium bg-brand text-ink hover:bg-brand disabled:opacity-50 transition-colors flex items-center justify-center gap-2">
                                 {loading ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                                 {isEdit ? "Teklifi Güncelle" : "Teklifi Gönder"}
                             </button>

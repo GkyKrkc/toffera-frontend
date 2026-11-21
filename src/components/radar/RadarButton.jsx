@@ -61,7 +61,7 @@ export default function RadarButton({ criteria, compact = false, className = "" 
         <button type="button" onClick={onClick} disabled={saving} key={key}
                 title={criteria?.target === "listings" ? "Bu seçime uyan yeni ilanlar gelince haber verelim" : "Bu seçime uyan yeni talepler gelince haber verelim"}
                 aria-label="Radara ekle"
-                className={`${base} bg-purple-700 hover:bg-purple-800 text-white shadow-sm disabled:opacity-60`}>
+                className={`${base} bg-brand hover:bg-brand-hover text-ink shadow-sm disabled:opacity-60`}>
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Radar size={14} aria-hidden="true" />}
             <span className={compact ? "hidden sm:inline" : ""}>Radara ekle</span>
         </button>

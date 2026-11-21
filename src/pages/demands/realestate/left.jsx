@@ -6,7 +6,7 @@ import { Building, Building2, Landmark, TrendingUp, HelpCircle } from "lucide-re
 import LeftPanel from "@/pages/demands/_shared/LeftPanel"
 
 const REALESTATE_CONDITIONS = [
-    { id: "sifir", label: "Sıfır Proje", icon: Building2, color: "#7e22ce", desc: "İnşaat firması & yeni proje" },
+    { id: "sifir", label: "Sıfır Proje", icon: Building2, color: "#ca8a04", desc: "İnşaat firması & yeni proje" },
     { id: "ikinci_el", label: "2.El", icon: Building, color: "#94a3b8", desc: "Emlak ofisi & bireysel" },
 ]
 

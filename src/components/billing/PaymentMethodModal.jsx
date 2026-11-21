@@ -137,7 +137,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                            className="w-full mt-1 border border-gray-200 rounded-lg px-2.5 py-2 text-meta focus:outline-none focus:border-purple-400" />
                                 </div>
                                 <button onClick={handleSubmitHavale} disabled={submitting || !selectedBankId}
-                                        className="w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold text-white bg-purple-700 hover:bg-purple-800 disabled:opacity-60 transition-colors">
+                                        className="w-full flex items-center justify-center gap-2 h-10 rounded-lg text-emph font-semibold text-ink bg-brand hover:bg-brand-hover disabled:opacity-60 transition-colors">
                                     {submitting ? <><Loader2 size={13} className="animate-spin" /> Oluşturuluyor...</> : "Ödeme Talebi Oluştur"}
                                 </button>
                             </div>

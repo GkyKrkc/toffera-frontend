@@ -11,12 +11,15 @@ import Footer from "@/components/layout/Footer"
 import { HOME_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import FormWidgets from "@/components/category/FormWidgets"
 import PageGrid from "@/components/layout/PageGrid"
-import RadarPromo from "@/components/radar/RadarPromo"
 import MobileDrawer from "@/components/layout/MobileDrawer"
 import useMediaQuery from "@/hooks/useMediaQuery"
 import CityDemandMap from "@/components/home/CityDemandMap"
 import CategoryAccordionSidebar from "@/components/home/CategoryAccordionSidebar"
-import BuyIntentMenu, { CreateDemandButton } from "@/components/home/BuyIntentMenu"
+import { CreateDemandButton } from "@/components/home/BuyIntentMenu"
+import IntentCategoryCard from "@/components/widgets/IntentCategoryCard.jsx"
+import HomeAttention from "@/components/widgets/AttentionWidgets.jsx"
+import HowItWorksStrip from "@/components/widgets/HowItWorksStrip.jsx"
+import { RadarWidget, AgentMatchesWidget } from "@/components/home/HomeWidgets.jsx"
 import HomepageTour from "@/components/home/HomepageTour"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import DemandRow from "@/components/demand/DemandRow.jsx"
@@ -473,7 +476,7 @@ export default function HomePage() {
                     <button
                         onClick={() => checkGateCode(gateOtp.join(""))}
                         disabled={gateOtp.some(d => !d)}
-                        className="w-full bg-purple-700 hover:bg-purple-800 disabled:opacity-40 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5"
+                        className="w-full bg-brand hover:bg-brand-hover disabled:opacity-40 text-ink font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-purple-500/30 transform hover:-translate-y-0.5"
                     >
                         Giriş Yap
                     </button>
@@ -675,9 +678,20 @@ export default function HomePage() {
                                     hemen ardından "geri al sevmedim" dendi — <CategoryAccordionSidebar />
                                     TEKRAR buraya kondu, CityDemandsPage.jsx de kendi eski
                                     (CategorySidebarMenu) haline döndü. */}
-                                <BuyIntentMenu />
-                                <CategoryAccordionSidebar selected={selectedCategory} onSelect={handleCategoryTabClick} />
-                                <RadarPromo />
+                                {/* 2026-11-11, Gökay: "Almak / Satmak istiyorum" sekmeli arduvaz kart (IntentCard). */}
+                                {/* 2026-11-13, Gökay: "bunu anasayfaya uyarlayalım" — W65 birleşik kart, W01 (IntentCard)
+                                    + W02 (CategoryAccordionSidebar) yerine. Satır = listeyi süzer, + = talep/ilan. */}
+                                {/* 2026-11-16: alıcıya o anki en önemli durum (opsiyon bitiyor / yeni teklif) — W68/W69. */}
+                                <HomeAttention stacked />
+                                {/* 2026-11-17, Gökay: sol menü yalnızca "Almak istiyorum" (talep oluşturma) — W74.
+                                    Uzman hesabı talep oluşturmadığı için uzmana W65'in satış hali gösterilir. */}
+                                <IntentCategoryCard buyOnly={!isAgent} selected={selectedCategory} onSelect={handleCategoryTabClick} />
+                                {/* 2026-11-13: kişisel widget (veri yoksa görünmez) — bkz. HomeWidgets.jsx.
+                                    Aynı gün Gökay: Taleplerim (W03), En çok aranan (W06), Şehrinde bugün (W07),
+                                    Son anlaşmalar (W08), Öne çıkan uzmanlar (W09) "şimdilik anasayfadan kaldıralım"
+                                    — Widget Kütüphanesi'nde (/widget) duruyorlar. */}
+                                <AgentMatchesWidget />
+                                <RadarWidget />
                                 {/* 2026-10-07: sponsorlu alan (300×250) — bkz. AdSlot.jsx */}
                                 <AdSlot placement="home_sidebar" variant="box" il={adCity} />
                             </div>
@@ -736,7 +750,8 @@ export default function HomePage() {
                         {/* 2026-11-09: telefonda asıl iş (talep oluştur) haritadan önce. Üstteki
                             boşluğa çekiliyor; altındaki 100px slogan/pankart alanı (bkz.
                             CityDemandMap — haritanın üstüne yükselirler). */}
-                        {!isDesktop && <div className="mb-[100px]"><BuyIntentMenu /></div>}
+                        {!isDesktop && <HomeAttention className="mb-4" />}
+                        {!isDesktop && <div className="mb-[100px]"><IntentCategoryCard buyOnly={!isAgent} selected={selectedCategory} onSelect={handleCategoryTabClick} /></div>}
 
                         <div data-tour="city-map">
                             <CityDemandMap
@@ -745,6 +760,13 @@ export default function HomePage() {
                                 cityStats={cityStats}
                             />
                         </div>
+
+                        {/* 2026-11-13: telefonda kişisel widget haritanın altında (masaüstünde sol sütunda). */}
+                        {!isDesktop && (
+                            <div className="mt-4 empty:hidden">
+                                <AgentMatchesWidget />
+                            </div>
+                        )}
 
                         {/* Telefon/tablet: talep oluşturma butonları sol sütun yerine
                             burada, haritanın ALTINDA (üstündeki alan sloganlar ve
@@ -779,6 +801,9 @@ export default function HomePage() {
                             nötr gri + ok. Ekran okuyucular için tablist/tab/aria-selected,
                             klavye için focus-visible halkası eklendi; mobilde yatay kayan
                             şeridin kaydırma çubuğu gizlendi (hide-scrollbar). */}
+                        {/* 2026-11-17, Gökay onayı: yeni gelen sistemi anlasın — W72 tek satırlık "nasıl çalışır". */}
+                        <HowItWorksStrip className="mb-5" />
+
                         <div data-tour="category-tabs" className="mb-3 flex items-end gap-6 border-b border-gray-200">
                             <div role="tablist" aria-label="Talep kategorileri" className="flex items-end gap-6 overflow-x-auto hide-scrollbar min-w-0">
                                 {[{ id: "all", slug: "", name: "Tümü" }, ...categoryTabs].map(cat => {
@@ -891,7 +916,7 @@ export default function HomePage() {
                                                 <li key={q.slug}>
                                                     <Link to={`/demands/create/${q.slug}`}
                                                           className="group h-full flex items-center gap-3 p-3 rounded-lg border border-gray-200 hover:border-purple-300 hover:bg-purple-50/40 transition-colors">
-                                                        <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-700 group-hover:bg-purple-700 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                                                        <span className="w-9 h-9 rounded-md bg-gray-100 text-gray-700 group-hover:bg-brand group-hover:text-ink flex items-center justify-center shrink-0 transition-colors">
                                                             <CategoryIcon slug={q.slug} icon={q.icon} size={16} />
                                                         </span>
                                                         <span className="min-w-0">

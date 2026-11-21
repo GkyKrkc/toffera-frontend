@@ -8,6 +8,7 @@
 // bileşenleriyle birebir aynı (kullanıcı bu tasarımı onaylamıştı).
 // ─────────────────────────────────────────────────────────────
 import { useAuth } from "@/store/AuthContext"
+import { VitrinPromoWidget } from "@/components/widgets/Placed.jsx"
 import RadarButton from "@/components/radar/RadarButton.jsx"
 import { useState, useEffect, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
@@ -29,7 +30,7 @@ import {
     User, MessageSquare, ShoppingBag, Package,
     ChevronRight, Heart, MapPin, X,
     LayoutGrid, List, Filter, Star, Phone, ShieldCheck, ChevronLeft,
-    ChevronDown, ArrowLeft, Map as MapIcon,
+    ChevronDown, ArrowLeft, Map as MapIcon, Camera, Calendar, Hash, FileText, ListChecks, Car,
 } from 'lucide-react';
 
 // Faz 5 (dinamik mimari yol haritası — Vitrin'i tam kategori-bağımsız yap):
@@ -57,6 +58,32 @@ function derivePortfolioDisplay(item, categoryTree = []) {
     const category = categoryNode?.name || item.type || "Portföy"
     const CategoryIcon = categoryNode?.icon ? fieldIconComponent(categoryNode.icon) : null
     return { title, location, price, category, CategoryIcon }
+}
+
+// 2026-11-17, Gökay: "temsili resimler ekle" — fotoğrafı olmayan ilanlarda kategoriye uygun
+// temsili fotoğraf (Unsplash, ücretsiz lisans; images.unsplash.com'dan doğrudan). İlanın kendi
+// fotoğrafıyla karışmasın diye üzerinde "Temsili görsel" etiketi gösterilir. Kök kategori
+// bilinmiyorsa (ör. ileride eklenen kategoriler) eskisi gibi kategori ikonu.
+const U = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=70`
+const SAMPLE_IMAGES = {
+    vasita: ["1617704548623-340376564e68", "1560958089-b8a1929cea89", "1584345604476-8ec5e12e42dd"].map(U),
+    emlak: ["1600596542815-ffad4c1539a9", "1600607687920-4e2a09cf159d", "1600566753190-17f0baa2a6c3", "1512917774080-9991f1c4c750"].map(U),
+}
+function sampleImage(item) {
+    const root = item?.type === "gayrimenkul" ? "emlak" : item?.type
+    const list = SAMPLE_IMAGES[root]
+    return list ? list[Number(item?.id || 0) % list.length] : null
+}
+
+// 2026-11-17, Gökay (ekli tasarım örneği): kartta tarih etiketi — "Bugün", "Dün", "12 Kas".
+function shortDate(iso) {
+    if (!iso) return ""
+    const d = new Date(iso), now = new Date()
+    const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+    const diff = Math.round((day(now) - day(d)) / 86400000)
+    if (diff === 0) return "Bugün"
+    if (diff === 1) return "Dün"
+    return d.toLocaleDateString("tr-TR", { day: "numeric", month: "short" })
 }
 
 export default function VitrinPage() {
@@ -99,8 +126,35 @@ export default function VitrinPage() {
     const [filterSchema, setFilterSchema] = useState([]);
     const [filterValues, setFilterValues] = useState({});
 
+    // 2026-11-13: ?kategori=<slug> (anasayfa W65 "Tüm Satış İlanları") — ağaç gelince
+    // kök → Kategori, yaprak → Kategori + Alt Kategori olarak seçilip liste süzülür.
+    // Ara seviye (yaprak olmayan alt kategori) Vitrin'de süzülemediği için kökü seçer.
+    const initialKat = searchParams.get("kategori");
+    const pendingLeaf = useRef(null);
     useEffect(() => {
-        getCategories().then(data => setCategoryTree(data || [])).catch(() => {});
+        getCategories().then(data => {
+            const tree = data || [];
+            setCategoryTree(tree);
+            if (!initialKat) return;
+            const path = (function walk(nodes, acc) {
+                for (const n of nodes || []) {
+                    const p = [...acc, n];
+                    if (n.slug === initialKat) return p;
+                    const hit = walk(n.children, p);
+                    if (hit) return hit;
+                }
+                return null;
+            })(tree, []);
+            if (!path) { fetchPortfolio(); return; }
+            const root = path[0], node = path[path.length - 1];
+            const leaf = path.length > 1 && !node.children?.length ? node.slug : "";
+            pendingLeaf.current = leaf;
+            setSelectedType(root.slug);
+            const params = { type: root.slug, ...(leaf ? { category: leaf } : {}) };
+            setAppliedFilter(params);
+            fetchPortfolio(params);
+        }).catch(() => { if (initialKat) fetchPortfolio(); });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     // selectedType'ın (vasita/gayrimenkul) altındaki TÜM yaprak kategoriler
@@ -119,7 +173,8 @@ export default function VitrinPage() {
     })()
 
     useEffect(() => {
-        setSelectedLeafSlug("")
+        setSelectedLeafSlug(pendingLeaf.current || "")
+        pendingLeaf.current = null
         setFilterSchema([])
         setFilterValues({})
     }, [selectedType])
@@ -167,6 +222,7 @@ export default function VitrinPage() {
 
     // İlk açılış: filtre yok → tüm Türkiye geneli.
     useEffect(() => {
+        if (initialKat) return; // ?kategori= varsa ilk çekim ağaç gelince (yukarıda)
         fetchPortfolio();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -222,6 +278,10 @@ export default function VitrinPage() {
                         widget bağlanmamışsa left/right null geçilir, PageGrid
                         o kolonu hiç render etmez — sayfa eskisi gibi tam
                         genişlik kalır. */}
+                    {selectedItem ? (
+                        <VitrinDetail item={selectedItem} categoryTree={categoryTree} isAgent={isAgent} navigate={navigate}
+                                      activeImageIndex={activeImageIndex} setActiveImageIndex={setActiveImageIndex} onBack={closeItem} />
+                    ) : (
                     <PageGrid
                         left={pageWidgets.left_widgets.length ? <FormWidgets widgets={pageWidgets.left_widgets} /> : null}
                         right={pageWidgets.right_widgets.length ? <FormWidgets widgets={pageWidgets.right_widgets} /> : null}
@@ -298,10 +358,12 @@ export default function VitrinPage() {
 
                                     <button
                                         onClick={handleFilterClick}
-                                        className="w-full mt-3 flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-4 rounded-lg text-emph font-semibold transition-colors shadow-sm"
+                                        className="w-full mt-3 flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover text-ink px-4 rounded-lg text-emph font-semibold transition-colors shadow-sm"
                                     >
                                         <Filter size={14} /> Filtrele
                                     </button>
+                                    {/* 2026-11-17: W30 satıcıya Vitrin'e çık çağrısı. */}
+                                    {isAgent && <div className="mt-4"><VitrinPromoWidget /></div>}
                                 </div>
 
                                 {/* SAĞ: VİTRİN */}
@@ -364,6 +426,7 @@ export default function VitrinPage() {
                                                 onClick={() => {
                                                     setSelectedItem(item);
                                                     setActiveImageIndex(0);
+                                                    window.scrollTo({ top: 0, behavior: "smooth" });
                                                     // Liste endpoint'i (/portfolio/featured) yalnızca cover_url döndürüyor.
                                                     // Modal'da diğer fotoğrafların gözükmesi için ilanın tam detayını
                                                     // ayrıca çekip selectedItem'ı güncelliyoruz.
@@ -373,31 +436,38 @@ export default function VitrinPage() {
                                                 }}
                                                 role="button" tabIndex={0}
                                                 onKeyDown={e => { if (e.key === "Enter") e.currentTarget.click() }}
-                                                className={`bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden flex group cursor-pointer relative focus-visible:outline-2 focus-visible:outline-purple-600 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
+                                                className={`bg-white rounded-lg border border-gray-200 hover:border-ink hover:shadow-lg transition-all duration-300 overflow-hidden flex group cursor-pointer relative h-full focus-visible:outline-2 focus-visible:outline-header ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row'}`}
                                             >
 
                                                 <div className={`bg-gray-100 relative overflow-hidden flex-shrink-0 ${viewMode === 'grid' ? 'w-full aspect-[4/3]' : 'w-full sm:w-56 h-40 sm:h-36'}`}>
                                                     {item.cover_url ? (
-                                                        <img src={item.cover_url} alt={title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                                                        <img src={item.cover_url} alt={title} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                                    ) : sampleImage(item) ? (
+                                                        <>
+                                                            <img src={sampleImage(item)} alt="" loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                                                            <span className="absolute bottom-2 left-2 bg-black/55 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">Temsili görsel</span>
+                                                        </>
                                                     ) : (
                                                         <div className="w-full h-full flex items-center justify-center bg-gray-100">
                                                             {CategoryIcon ? <CategoryIcon size={24} className="text-gray-300" /> : <Package size={24} className="text-gray-300" />}
                                                         </div>
                                                     )}
+                                                    {/* Kategori etiketi (ekli tasarım: fotoğrafın sol üstü). */}
+                                                    <span className="absolute top-2 left-2 bg-white/95 px-2 py-0.5 text-label font-bold text-gray-800 rounded-md shadow-sm">{item.category_name || category}</span>
                                                 </div>
 
                                                 <div className={`p-3 flex flex-1 ${viewMode === 'grid' ? 'flex-col' : 'flex-col sm:flex-row sm:items-center'}`}>
                                                     <div className={`${viewMode === 'grid' ? '' : 'flex-1 pr-4'}`}>
-                                                        <h3 className={`text-body text-gray-900 font-medium leading-snug mb-1.5 ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-2 sm:text-[15px] sm:font-semibold'}`}>
+                                                        <h3 className={`text-body text-gray-900 font-semibold leading-snug mb-2 group-hover:underline ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-2 sm:text-[15px]'}`} title={title}>
                                                             {title}
                                                         </h3>
                                                     </div>
 
-                                                    <div className={`${viewMode === 'grid' ? 'mt-auto' : 'sm:text-right mt-2 sm:mt-0 flex flex-row sm:flex-col justify-between items-center sm:items-end'}`}>
-                                                        <p className={`text-gray-900 font-semibold tabular-nums ${viewMode === 'grid' ? 'text-[15px] mb-1' : 'text-lg sm:mb-2'}`}>{price}</p>
-                                                        <div className={`flex items-center text-gray-500 gap-1 text-meta`}>
-                                                            <MapPin size={12} className="text-gray-400 flex-shrink-0" />
-                                                            <span className="truncate">{location}</span>
+                                                    <div className={`${viewMode === 'grid' ? 'mt-auto' : 'sm:text-right mt-2 sm:mt-0 flex flex-col sm:items-end sm:min-w-[180px]'}`}>
+                                                        <p className={`text-gray-900 font-extrabold tracking-tight tabular-nums ${viewMode === 'grid' ? 'text-[17px] mb-2' : 'text-lg mb-2'}`}>{price}</p>
+                                                        <div className="flex items-center justify-between gap-2 text-label font-medium text-gray-500 pt-2 border-t border-gray-100 w-full">
+                                                            <span className="flex items-center gap-1 min-w-0"><MapPin size={12} className="text-gray-400 flex-shrink-0" /><span className="truncate">{location}</span></span>
+                                                            {item.created_at && <span className="shrink-0">{shortDate(item.created_at)}</span>}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -409,151 +479,164 @@ export default function VitrinPage() {
                             </div>
                         }
                     />
+                    )}
                 </main>
             </div>
-
-            {/* İLAN DETAY MODAL */}
-            {selectedItem && (() => {
-                const { title, location, price, category, CategoryIcon } = derivePortfolioDisplay(selectedItem, categoryTree)
-                const gallery = selectedItem.images?.length
-                    ? selectedItem.images
-                    : (selectedItem.cover_url ? [{ id: "cover", url: selectedItem.cover_url }] : [])
-                const activeImg = gallery[activeImageIndex]?.url || gallery[0]?.url
-                const goToPrevImage = () => setActiveImageIndex(prev => (prev === 0 ? gallery.length - 1 : prev - 1))
-                const goToNextImage = () => setActiveImageIndex(prev => (prev === gallery.length - 1 ? 0 : prev + 1))
-
-                return (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6">
-                        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={closeItem}></div>
-                        <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col md:flex-row z-10">
-                            <button onClick={closeItem} aria-label="Kapat" className="absolute top-3 right-3 z-20 bg-black/50 text-white hover:bg-red-500 rounded-full p-1.5 transition-colors"><X size={20} /></button>
-
-                            {/* Sol: Fotoğraf Galerisi */}
-                            <div className="w-full md:w-[55%] bg-gray-100 flex flex-col h-64 md:h-[520px] border-r border-gray-200">
-                                <div className="relative flex-1 min-h-0 bg-black group/slider">
-                                    {activeImg ? (
-                                        <img src={activeImg} alt={title} className="w-full h-full object-contain transition-all duration-300" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center bg-gray-900">
-                                            {CategoryIcon ? <CategoryIcon size={40} className="text-gray-600" /> : <Package size={40} className="text-gray-600" />}
-                                        </div>
-                                    )}
-                                    {gallery.length > 1 && (
-                                        <>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); goToPrevImage(); }}
-                                                className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white p-1.5 rounded-full text-black opacity-0 group-hover/slider:opacity-100 transition-all shadow-md"><ChevronLeft size={20}/></button>
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); goToNextImage(); }}
-                                                className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white p-1.5 rounded-full text-black opacity-0 group-hover/slider:opacity-100 transition-all shadow-md"><ChevronRight size={20}/></button>
-                                        </>
-                                    )}
-                                </div>
-                                {gallery.length > 1 && (
-                                    <div className="flex-shrink-0 flex gap-2 p-2 overflow-x-auto hide-scrollbar bg-gray-200 border-t border-gray-300">
-                                        {gallery.slice(0, 8).map((img, i) => (
-                                            <img
-                                                key={img.id ?? i}
-                                                onClick={() => setActiveImageIndex(i)}
-                                                src={img.url}
-                                                className={`flex-shrink-0 w-12 h-12 object-cover rounded-lg cursor-pointer border-2 transition-all duration-200 ${activeImageIndex === i ? 'border-purple-600 scale-105' : 'border-transparent hover:border-gray-400 opacity-70 hover:opacity-100'}`}
-                                                alt={`thumbnail-${i}`}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Sağ: İlan Detayları — 2026-09-30: sabit/sahte bilgiler
-                                ("124 favori", "38 kişi inceliyor", her ilanda "İkinci El /
-                                Mülk Sahibi / Bugün") ve hiçbir şey yapmayan butonlar
-                                (indirim, mesaj, telefon, favori) kaldırıldı. Özellikler
-                                ilanın kendi kategori formundan (agent_schema) geliyor. */}
-                            <div className="w-full md:w-[45%] flex flex-col bg-white md:h-[520px] overflow-hidden">
-                                <div className="p-5 flex-1 flex flex-col min-h-0 overflow-y-auto">
-                                    <span className="self-start text-meta font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5 mb-2">{selectedItem.category_name || category}</span>
-                                    <h2 className="text-[18px] font-semibold text-gray-900 leading-snug pr-8">{title}</h2>
-                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-gray-500 mt-1.5">
-                                        {location && <span className="flex items-center gap-1"><MapPin size={12} className="text-gray-400" />{location}</span>}
-                                        <span className="tabular-nums">İlan no {selectedItem.id}</span>
-                                        {selectedItem.created_at && <span>{new Date(selectedItem.created_at).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</span>}
-                                    </div>
-                                    <ShareButtons className="mt-2 -ml-1.5" url={`${window.location.origin}/vitrin?ilan=${selectedItem.id}`}
-                                                  title={`${title} — Teklif Meydanı Vitrin`} />
-
-                                    <p className="text-[24px] font-semibold text-gray-900 tabular-nums mt-3 mb-4">{price}</p>
-
-                                    {(() => {
-                                        const specs = (selectedItem.agent_schema || [])
-                                            .filter(f => f.key !== "konum")
-                                            .map(f => {
-                                                const raw = (selectedItem.features || {})[f.key]
-                                                if (f.type === "toggle") return raw ? { label: f.label, value: "Evet" } : null
-                                                const value = describeDynamicFieldValue(f, raw)
-                                                return value ? { label: f.label, value } : null
-                                            })
-                                            .filter(Boolean)
-                                        if (!specs.length) return null
-                                        return (
-                                            <dl className="grid grid-cols-2 gap-2 mb-4">
-                                                {specs.map(sp => (
-                                                    <div key={sp.label} className="bg-gray-50 rounded-md px-3 py-2">
-                                                        <dt className="text-label text-gray-500">{sp.label}</dt>
-                                                        <dd className="text-body font-semibold text-gray-900 mt-0.5 break-words">{sp.value}</dd>
-                                                    </div>
-                                                ))}
-                                            </dl>
-                                        )
-                                    })()}
-
-                                    {selectedItem.description && (
-                                        <div className="mb-4">
-                                            <h3 className="text-body font-semibold text-gray-900 mb-1">Açıklama</h3>
-                                            <p className="text-body text-gray-700 leading-relaxed whitespace-pre-line">{selectedItem.description}</p>
-                                        </div>
-                                    )}
-
-                                    {(selectedItem.component_schema || [])
-                                        .filter(f => f.display_mode === "visual_car" && f.key)
-                                        .map(f => (
-                                            <div key={f.key} className="mb-4">
-                                                <h3 className="text-body font-semibold text-gray-900 mb-1.5">{f.label || "Hasar durumu"}</h3>
-                                                <VehicleDamageMap
-                                                    parts={f.parts || []}
-                                                    statuses={f.statuses || []}
-                                                    value={(selectedItem.features || {})[f.key] || {}}
-                                                    onSet={() => {}}
-                                                    readOnly
-                                                />
-                                            </div>
-                                        ))}
-
-                                    <div className="mt-auto flex items-center gap-3 bg-gray-50 rounded-lg p-3">
-                                        <div className="w-9 h-9 bg-gray-200 rounded-full flex items-center justify-center text-gray-700 font-semibold text-meta flex-shrink-0">
-                                            {(selectedItem.agent_name || "TM").split(" ").map(w => w[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="font-semibold text-gray-900 text-body truncate">{selectedItem.agent_name || "Onaylı satıcı"}</p>
-                                            <p className="text-meta text-green-700 flex items-center gap-1"><ShieldCheck size={12} /> Onaylı satıcı · moderasyondan geçmiş ilan</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                {/* Uzman hesabı talep oluşturmaz (2026-10-15). */}
-                                {!isAgent && <div className="p-4 border-t border-gray-100 shrink-0">
-                                    <button type="button"
-                                            onClick={() => navigate(selectedItem.category_slug ? `/demands/create/${selectedItem.category_slug}` : "/demands/create/gayrimenkul")}
-                                            className="w-full min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white rounded-lg font-semibold text-emph transition-colors">
-                                        Buna benzer bir talep oluştur
-                                    </button>
-                                    <p className="text-meta text-gray-500 text-center mt-2">Talebinizi oluşturun; bu satıcı dahil onaylı satıcılar size teklif göndersin.</p>
-                                </div>}
-                            </div>
-                        </div>
-                    </div>
-                )
-            })()}
 
             <Footer />
         </div>
     );
+}
+
+// ── İlan detayı (2026-11-17, Gökay: ekli tasarım örneğindeki gibi — modal yerine sayfa gövdesi) ──
+// Üstte Geri dön + konum yolu; solda başlık, büyük fotoğraf (sayaç, önceki/sonraki), küçük
+// resimler, açıklama ve hasar haritası; sağda fiyat kartı (konum/tarih/ilan no + özellikler
+// tablosu) ve satıcı kartı. Sahte bilgi/çalışmayan düğme yok (2026-09-30 kuralı): görüntülenme
+// sayısı, telefon ve mesaj düğmesi eklenmedi — satıcıya talep üzerinden ulaşılır.
+function VitrinDetail({ item, categoryTree, isAgent, navigate, activeImageIndex, setActiveImageIndex, onBack }) {
+    const { title, location, price, category, CategoryIcon } = derivePortfolioDisplay(item, categoryTree)
+    const sample = sampleImage(item)
+    const gallery = item.images?.length ? item.images : item.cover_url ? [{ id: "cover", url: item.cover_url }] : sample ? [{ id: "sample", url: sample, sample: true }] : []
+    const idx = Math.min(activeImageIndex, Math.max(0, gallery.length - 1))
+    const activeImg = gallery[idx]?.url
+    const go = d => setActiveImageIndex(i => (i + d + gallery.length) % gallery.length)
+    const specs = (item.agent_schema || []).filter(f => f.key !== "konum").map(f => {
+        const raw = (item.features || {})[f.key]
+        if (f.type === "toggle") return raw ? { label: f.label, value: "Evet" } : null
+        const value = describeDynamicFieldValue(f, raw)
+        return value ? { label: f.label, value } : null
+    }).filter(Boolean)
+    const damage = (item.component_schema || []).filter(f => f.display_mode === "visual_car" && f.key)
+    const catName = item.category_name || category
+    const initials = (item.agent_name || "TM").split(" ").map(w => w[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")
+
+    return (
+        <article className="bg-white rounded-lg shadow-sm p-4 sm:p-6" aria-label={title}>
+            <div className="flex items-center gap-3 text-meta text-gray-500 mb-5 pb-4 border-b border-gray-100 min-w-0">
+                <button type="button" onClick={onBack} className="shrink-0 flex items-center gap-1 font-semibold text-gray-700 hover:text-ink bg-gray-100 hover:bg-gray-200 px-3 h-8 rounded-md transition-colors">
+                    <ArrowLeft size={14} aria-hidden="true" /> Geri dön
+                </button>
+                <nav aria-label="Konum" className="hidden sm:flex items-center gap-1.5 min-w-0">
+                    <button type="button" onClick={onBack} className="hover:text-ink">Vitrin</button>
+                    <ChevronRight size={13} aria-hidden="true" />
+                    <span>{catName}</span>
+                    <ChevronRight size={13} aria-hidden="true" />
+                    <span className="text-gray-900 font-medium truncate">{title}</span>
+                </nav>
+            </div>
+
+            <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
+                {/* Sol: başlık, galeri, açıklama */}
+                <div className="flex-1 min-w-0">
+                    <h1 className="text-page font-bold text-gray-900 leading-tight mb-4">{title}</h1>
+
+                    <div className="relative rounded-lg overflow-hidden bg-gray-100 border border-gray-200 aspect-[4/3] mb-3 group/g">
+                        {activeImg ? (
+                            <img src={activeImg} alt={title} className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                                {CategoryIcon ? <CategoryIcon size={44} className="text-gray-300" /> : <Package size={44} className="text-gray-300" />}
+                            </div>
+                        )}
+                        {gallery.length > 1 && (
+                            <>
+                                <button type="button" onClick={() => go(-1)} aria-label="Önceki fotoğraf" className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-ink flex items-center justify-center shadow opacity-0 group-hover/g:opacity-100 focus-visible:opacity-100 transition-opacity"><ChevronLeft size={18} /></button>
+                                <button type="button" onClick={() => go(1)} aria-label="Sonraki fotoğraf" className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 hover:bg-white text-ink flex items-center justify-center shadow opacity-0 group-hover/g:opacity-100 focus-visible:opacity-100 transition-opacity"><ChevronRight size={18} /></button>
+                            </>
+                        )}
+                        {gallery[idx]?.sample && (
+                            <span className="absolute top-3 left-3 bg-black/60 text-white text-meta font-semibold px-2.5 py-1 rounded-md">Temsili görsel · satıcı fotoğraf eklemedi</span>
+                        )}
+                        {gallery.length > 0 && (
+                            <span className="absolute bottom-3 right-3 bg-black/60 text-white px-2.5 py-1 rounded-md text-meta flex items-center gap-1.5 tabular-nums">
+                                <Camera size={14} aria-hidden="true" /> {idx + 1} / {gallery.length}
+                            </span>
+                        )}
+                    </div>
+
+                    {gallery.length > 1 && (
+                        <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1 mb-6">
+                            {gallery.map((img, i) => (
+                                <button key={img.id ?? i} type="button" onClick={() => setActiveImageIndex(i)} aria-label={`${i + 1}. fotoğraf`}
+                                        className={`w-24 h-16 sm:w-28 sm:h-20 rounded-md overflow-hidden shrink-0 border-2 transition-all ${i === idx ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {item.description && (
+                        <section className="bg-gray-50 rounded-lg p-5 mt-2">
+                            <h2 className="text-emph font-bold text-gray-900 mb-3 flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-md bg-header text-white flex items-center justify-center"><FileText size={14} aria-hidden="true" /></span> İlan açıklaması
+                            </h2>
+                            <p className="text-body text-gray-700 leading-relaxed whitespace-pre-line">{item.description}</p>
+                        </section>
+                    )}
+
+                    {damage.map(f => (
+                        <section key={f.key} className="bg-gray-50 rounded-lg p-5 mt-4">
+                            <h2 className="text-emph font-bold text-gray-900 mb-3 flex items-center gap-2">
+                                <span className="w-7 h-7 rounded-md bg-header text-white flex items-center justify-center"><Car size={14} aria-hidden="true" /></span> {f.label || "Hasar durumu"}
+                            </h2>
+                            <VehicleDamageMap parts={f.parts || []} statuses={f.statuses || []} value={(item.features || {})[f.key] || {}} onSet={() => {}} readOnly />
+                        </section>
+                    ))}
+                </div>
+
+                {/* Sağ: fiyat + özellikler, satıcı */}
+                <div className="w-full lg:w-80 xl:w-96 shrink-0 flex flex-col gap-4">
+                    <section className="border border-gray-200 rounded-lg p-5">
+                        <p className="text-[28px] font-extrabold text-gray-900 tabular-nums tracking-tight pb-4 mb-4 border-b border-gray-100">{price}</p>
+                        <ul className="flex flex-col gap-2.5 text-body text-gray-600">
+                            {location && location !== "—" && <li className="flex items-center gap-2"><MapPin size={15} className="text-gray-400" aria-hidden="true" /><span className="font-medium text-gray-900">{location}</span></li>}
+                            {item.created_at && <li className="flex items-center gap-2"><Calendar size={15} className="text-gray-400" aria-hidden="true" /><span className="font-medium text-gray-900">İlan tarihi:</span> {new Date(item.created_at).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}</li>}
+                            <li className="flex items-center gap-2"><Hash size={15} className="text-gray-400" aria-hidden="true" /><span className="font-medium text-gray-900">İlan no:</span> <span className="tabular-nums">{item.id}</span></li>
+                        </ul>
+                        <ShareButtons className="mt-3 -ml-1.5" url={`${window.location.origin}/vitrin?ilan=${item.id}`} title={`${title} — Teklif Meydanı Vitrin`} />
+
+                        {specs.length > 0 && (
+                            <>
+                                <h2 className="mt-4 pt-4 border-t border-gray-100 mb-2 text-emph font-bold text-gray-900 flex items-center gap-2">
+                                    <ListChecks size={16} className="text-gray-500" aria-hidden="true" /> İlan özellikleri
+                                </h2>
+                                <dl className="flex flex-col">
+                                    {specs.map(sp => (
+                                        <div key={sp.label} className="flex justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
+                                            <dt className="text-meta text-gray-500">{sp.label}</dt>
+                                            <dd className="text-meta font-semibold text-gray-900 text-right break-words">{sp.value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </>
+                        )}
+                    </section>
+
+                    <section className="bg-gray-50 rounded-lg p-5">
+                        <div className="flex items-center gap-3 mb-4">
+                            <span className="w-12 h-12 rounded-full bg-header text-brand flex items-center justify-center font-extrabold text-title shrink-0">{initials}</span>
+                            <div className="min-w-0">
+                                <p className="font-bold text-gray-900 text-emph truncate">{item.agent_name || "Onaylı satıcı"}</p>
+                                <span className="mt-1 inline-flex items-center gap-1 text-label font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-md">
+                                    <ShieldCheck size={12} aria-hidden="true" /> Onaylı satıcı
+                                </span>
+                            </div>
+                        </div>
+                        <p className="text-meta text-gray-500 text-center bg-white py-2 rounded-md mb-4">İlan moderasyondan geçti</p>
+                        {/* Uzman hesabı talep oluşturmaz (2026-10-15). */}
+                        {!isAgent && (
+                            <>
+                                <button type="button"
+                                        onClick={() => navigate(item.category_slug ? `/demands/create/${item.category_slug}` : "/talep-olustur")}
+                                        className="w-full min-h-[46px] bg-brand hover:bg-brand-hover text-ink font-bold rounded-lg flex items-center justify-center gap-2 transition-colors">
+                                    Buna benzer bir talep oluştur
+                                </button>
+                                <p className="text-meta text-gray-500 text-center mt-2 leading-relaxed">Talebinizi oluşturun; bu satıcı dahil onaylı satıcılar size teklif göndersin.</p>
+                            </>
+                        )}
+                    </section>
+                </div>
+            </div>
+        </article>
+    )
 }

@@ -64,7 +64,7 @@ function DocumentRow({ doc, checked, onToggle, onDelete, onPreview, deleting }) 
         }`}>
             <button type="button" onClick={() => onToggle(doc.id)}
                     className={`w-5 h-5 rounded flex items-center justify-center flex-shrink-0 border transition-colors ${
-                        checked ? "bg-purple-700 border-purple-700" : "bg-white border-gray-300 hover:border-gray-400"
+                        checked ? "bg-brand border-brand-hover" : "bg-white border-gray-300 hover:border-gray-400"
                     }`}>
                 {checked && <CheckSquare size={12} className="text-white" />}
             </button>

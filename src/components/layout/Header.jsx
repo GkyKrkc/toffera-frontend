@@ -231,7 +231,7 @@ export default function Header({
       >
         İçeriğe geç
       </a>
-      <header className="bg-gradient-to-r from-indigo-950 via-purple-900 to-purple-700 border-b border-indigo-950 sticky top-0 z-50 shadow-md">
+      <header className="bg-header border-b border-header-line sticky top-0 z-50 shadow-md">
         {/* Logo titreme animasyonu — sadece burada kullanılıyor */}
         <style>{`
         @keyframes logoPulseShake {
@@ -259,7 +259,7 @@ export default function Header({
             <div className="flex items-center gap-2 sm:gap-3 lg:w-64 flex-shrink-0 min-w-0">
               {showCategoryMenuToggle && (
                   <button
-                      className="lg:hidden w-9 h-9 -ml-1.5 flex items-center justify-center text-white hover:bg-white/20 rounded-full transition-colors"
+                      className="lg:hidden w-9 h-9 -ml-1.5 flex items-center justify-center text-white hover:bg-white/15 rounded-full transition-colors"
                       onClick={onMobileMenuToggle}
                       aria-label={isMobileMenuOpen ? "Menüyü kapat" : "Kategori menüsünü aç"}
                       aria-expanded={!!isMobileMenuOpen}
@@ -279,15 +279,15 @@ export default function Header({
                     büyüdü, beyaz balonun kenarı kalın koyu mor, ₺ daha büyük ve kalın. */}
                 <svg width="52" height="52" viewBox="0 0 36 36" className="w-9 h-9 sm:w-11 sm:h-11 lg:w-[52px] lg:h-[52px] flex-shrink-0" aria-hidden="true" focusable="false">
                   <path d="M16 2 H30 a4.5 4.5 0 0 1 4.5 4.5 V14 a4.5 4.5 0 0 1 -4.5 4.5 H29 L31.5 23 L25 18.5 H16 a4.5 4.5 0 0 1 -4.5 -4.5 V6.5 A4.5 4.5 0 0 1 16 2 Z" fill="#facc15" />
-                  <circle cx="18.5" cy="10.2" r="1.7" fill="#3b0764" />
-                  <circle cx="23" cy="10.2" r="1.7" fill="#3b0764" />
-                  <circle cx="27.5" cy="10.2" r="1.7" fill="#3b0764" />
-                  <path d="M6 11 H21 a4.5 4.5 0 0 1 4.5 4.5 V25 a4.5 4.5 0 0 1 -4.5 4.5 H12 L5.5 34 L6.5 29.5 A4.5 4.5 0 0 1 1.5 25 V15.5 A4.5 4.5 0 0 1 6 11 Z" fill="#ffffff" stroke="#2e1065" strokeWidth="2.4" strokeLinejoin="round" paintOrder="stroke" />
-                  <text x="13.5" y="26.8" fontSize="14.5" fontWeight="900" fill="#6d28d9" textAnchor="middle" fontFamily="Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif">₺</text>
+                  <circle cx="18.5" cy="10.2" r="1.7" fill="#111111" />
+                  <circle cx="23" cy="10.2" r="1.7" fill="#111111" />
+                  <circle cx="27.5" cy="10.2" r="1.7" fill="#111111" />
+                  <path d="M6 11 H21 a4.5 4.5 0 0 1 4.5 4.5 V25 a4.5 4.5 0 0 1 -4.5 4.5 H12 L5.5 34 L6.5 29.5 A4.5 4.5 0 0 1 1.5 25 V15.5 A4.5 4.5 0 0 1 6 11 Z" fill="#ffffff" stroke="#111111" strokeWidth="2.4" strokeLinejoin="round" paintOrder="stroke" />
+                  <text x="13.5" y="26.8" fontSize="14.5" fontWeight="900" fill="#111111" textAnchor="middle" fontFamily="Inter, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif">₺</text>
                 </svg>
                 <span className="flex flex-col items-start">
                   <span className="text-[19px] sm:text-2xl font-extrabold tracking-tight text-white logo-anim whitespace-nowrap">Teklif Meydanı</span>
-                  <span className="text-[9px] sm:text-[10px] font-medium text-purple-200 tracking-widest uppercase whitespace-nowrap">Güvenli Alışveriş</span>
+                  <span className="text-[9px] sm:text-[10px] font-medium text-slate-300 tracking-widest uppercase whitespace-nowrap">Güvenli Alışveriş</span>
                 </span>
               </Link>
             </div>
@@ -326,7 +326,7 @@ export default function Header({
               <button
                   onClick={handleCloseSite}
                   title="Siteyi kapat (erişim kodu ekranını yeniden göster)"
-                  className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/20 transition-colors"
+                  className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/15 transition-colors"
               >
                 <Lock size={18} />
               </button>
@@ -341,9 +341,9 @@ export default function Header({
                         Eşik artık "sm" (640px) — telefonlarda metin yerine
                         aşağıdaki tek ikon her zaman görünür kalıyor. */}
                     <div data-tour="header-account" className="hidden lg:flex items-center gap-4 text-emph font-medium text-white whitespace-nowrap">
-                      <Link to="/login" className="hover:text-purple-200 transition-colors">Giriş Yap</Link>
-                      <span className="text-purple-400">|</span>
-                      <Link to="/register" className="hover:text-purple-200 transition-colors">Üye Ol</Link>
+                      <Link to="/login" className="hover:text-yellow-300 transition-colors">Giriş Yap</Link>
+                      <span className="text-white/40">|</span>
+                      <Link to="/register" className="hover:text-yellow-300 transition-colors">Üye Ol</Link>
                     </div>
                     {/* <640px (telefonlar): metin linkler sığmadığı için
                         tek bir "Giriş Yap" ikonu — header'da HER ZAMAN
@@ -351,7 +351,7 @@ export default function Header({
                     <Link
                         to="/login"
                         title="Giriş Yap"
-                        className="lg:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors"
+                        className="lg:hidden p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors"
                     >
                       <User size={20} />
                     </Link>
@@ -364,7 +364,7 @@ export default function Header({
                     {/* Radar (2026-10-13) — kayıtlı takipler */}
                     {/* Telefonda header'a sığmıyor — orada hesap menüsündeki "Radarım" kullanılır. */}
                     <Link to="/radarim" aria-label="Radarım" title="Radarım"
-                          className="hidden sm:inline-flex p-1.5 rounded-full transition-colors hover:bg-white/20">
+                          className="hidden sm:inline-flex p-1.5 rounded-full transition-colors hover:bg-white/15">
                       <Radar size={20} />
                     </Link>
 
@@ -375,7 +375,7 @@ export default function Header({
                           aria-haspopup="true"
                           aria-expanded={isMessagesOpen}
                           aria-label={unreadMessages > 0 ? `Mesajlar (${unreadMessages} okunmamış)` : "Mesajlar"}
-                          className={`p-1.5 rounded-full transition-colors relative ${isMessagesOpen ? "bg-white/20" : "hover:bg-white/20"}`}
+                          className={`p-1.5 rounded-full transition-colors relative ${isMessagesOpen ? "bg-white/15" : "hover:bg-white/15"}`}
                       >
                         <MessageSquare size={20} />
                         {unreadMessages > 0 && (
@@ -444,7 +444,7 @@ export default function Header({
                           aria-haspopup="true"
                           aria-expanded={isNotificationsOpen}
                           aria-label={unread > 0 ? `Bildirimler (${unread} okunmamış)` : "Bildirimler"}
-                          className={`p-1.5 rounded-full transition-colors relative ${isNotificationsOpen ? "bg-white/20" : "hover:bg-white/20"}`}
+                          className={`p-1.5 rounded-full transition-colors relative ${isNotificationsOpen ? "bg-white/15" : "hover:bg-white/15"}`}
                       >
                         {unread > 0 && <span className="absolute inset-1.5 rounded-full bg-purple-300 opacity-75 animate-ping z-0"></span>}
                         <Bell size={20} className="relative z-10" />
@@ -526,7 +526,7 @@ export default function Header({
                           aria-haspopup="true"
                           aria-expanded={isAccountOpen}
                           aria-label={`Hesap menüsü — ${roleInfo.label}`}
-                          className={`flex items-center gap-2 border border-white/20 py-1.5 px-3 rounded-full transition-all ${isAccountOpen ? "bg-white/20" : "bg-white/10 hover:bg-white/20"}`}
+                          className={`flex items-center gap-2 border border-white/20 py-1.5 px-3 rounded-full transition-all ${isAccountOpen ? "bg-white/15" : "bg-white/10 hover:bg-white/15"}`}
                       >
                         <div className="w-6 h-6 rounded-full bg-white text-purple-700 flex items-center justify-center font-bold text-label uppercase shadow-sm">
                           {avatarInitials || <User size={13} />}
@@ -621,7 +621,7 @@ export default function Header({
 
               {!isAuthenticated && (
                   <>
-                    <button onClick={() => navigate("/ilan-ver")} className="hidden lg:flex whitespace-nowrap items-center gap-2 bg-white hover:bg-gray-100 text-purple-700 px-5 py-2 rounded-full font-bold text-emph transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <button onClick={() => navigate("/ilan-ver")} className="hidden lg:flex whitespace-nowrap items-center gap-2 bg-brand hover:bg-brand-hover text-ink px-5 py-2 rounded-full font-bold text-emph transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
                       <PlusCircle size={18} />
                       <span>Ücretsiz İlan Ver</span>
                     </button>
@@ -631,7 +631,7 @@ export default function Header({
                     <button
                         onClick={() => navigate("/ilan-ver")}
                         title="Ücretsiz İlan Ver"
-                        className="lg:hidden p-1.5 rounded-full bg-white text-purple-700 shadow-md"
+                        className="lg:hidden p-1.5 rounded-full bg-brand text-ink shadow-md"
                     >
                       <PlusCircle size={20} />
                     </button>

@@ -688,7 +688,7 @@ function formatTRPhone(d) {
 //     (WCAG 1.3.1 görsel ilişki). Aç/kapa ve × butonlarına erişilebilir ad.
 function fieldInputClass(hasError) {
     return `w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 ${
-        hasError ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20"
+        hasError ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
     }`
 }
 
@@ -704,7 +704,7 @@ function ChipGroup({ options, isSelected, onToggle }) {
                     <button key={o.value} type="button" onClick={() => onToggle(o.value)}
                             aria-pressed={sel}
                             className={`min-h-[32px] px-3 py-1.5 rounded-md text-meta font-medium border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${
-                                sel ? "bg-purple-700 text-white border-purple-700"
+                                sel ? "bg-brand text-ink border-brand-hover"
                                     : "bg-white text-gray-700 border-gray-300 hover:border-gray-400 hover:bg-gray-50"
                             }`}>
                         {o.label}
@@ -1424,7 +1424,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 <button type="button" onClick={() => onChange(field.key, !val)}
                         role="switch" aria-checked={!!val} aria-label={field.label}
                         className="p-[3px] -m-[3px] rounded-full flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
-                    <span className={`block w-8 h-[18px] rounded-full transition-colors relative ${val ? "bg-purple-700" : "bg-gray-300"}`}>
+                    <span className={`block w-8 h-[18px] rounded-full transition-colors relative ${val ? "bg-brand" : "bg-gray-300"}`}>
                         <span className={`absolute top-0.5 w-3.5 h-3.5 bg-white rounded-full transition-all ${val ? "left-[16px]" : "left-0.5"}`} />
                     </span>
                 </button>
@@ -1626,7 +1626,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         return (
                             <button key={p.hrs} type="button" onClick={() => onChange(field.key, p.hrs)}
                                     aria-pressed={sel}
-                                    className={`flex-1 min-h-[32px] py-1.5 rounded-md text-meta font-medium border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${sel ? "bg-purple-700 text-white border-purple-700" : "bg-white text-gray-700 border-gray-300 hover:border-gray-400 hover:bg-gray-50"}`}>
+                                    className={`flex-1 min-h-[32px] py-1.5 rounded-md text-meta font-medium border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 ${sel ? "bg-brand text-ink border-brand-hover" : "bg-white text-gray-700 border-gray-300 hover:border-gray-400 hover:bg-gray-50"}`}>
                                 {p.label}
                             </button>
                         )
@@ -1765,7 +1765,7 @@ function StepBar({ groups, safeStep, onStepClick }) {
                         >
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className={`w-[22px] h-[22px] rounded-full flex items-center justify-center text-label font-bold flex-shrink-0 transition-all ${
-                                    isActive ? "bg-purple-700 text-white ring-4 ring-purple-100"
+                                    isActive ? "bg-brand text-ink ring-4 ring-purple-100"
                                         : isPassed ? "bg-purple-50 text-purple-700"
                                             : "bg-white text-gray-400 border border-gray-300"
                                 }`}>
@@ -2005,7 +2005,7 @@ export default function DynamicCategoryFields({ schema = [], values = {}, onChan
                 ) : <div />}
                 {safeStep < groups.length ? (
                     <button type="button" onClick={goNext}
-                            className="flex items-center gap-1.5 min-h-[40px] bg-purple-700 hover:bg-purple-800 text-white px-5 py-2 rounded-lg text-meta font-semibold shadow-sm transition-colors ml-auto">
+                            className="flex items-center gap-1.5 min-h-[40px] bg-brand hover:bg-brand-hover text-ink px-5 py-2 rounded-lg text-meta font-semibold shadow-sm transition-colors ml-auto">
                         Sonraki <ArrowRight size={14} />
                     </button>
                 ) : null}

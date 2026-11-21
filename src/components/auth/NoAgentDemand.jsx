@@ -27,7 +27,7 @@ export default function NoAgentDemand({ children }) {
                         Talepler bireysel alıcılar içindir. Uzman hesabınızla alıcıların taleplerine teklif verebilir, portföyünüze ilan ekleyebilirsiniz.
                     </p>
                     <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <Link to="/market" className="h-10 inline-flex items-center justify-center rounded-lg bg-purple-700 hover:bg-purple-800 !text-white text-body font-semibold">Talepleri gör</Link>
+                        <Link to="/market" className="h-10 inline-flex items-center justify-center rounded-lg bg-brand hover:bg-brand-hover !text-ink text-body font-semibold">Talepleri gör</Link>
                         <Link to="/portfolio" className="h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 hover:border-gray-400 text-body font-semibold text-gray-700">Portföyüme git</Link>
                     </div>
                 </section>

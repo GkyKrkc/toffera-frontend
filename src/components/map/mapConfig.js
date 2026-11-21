@@ -43,7 +43,7 @@ export const SUPERCLUSTER_OPTIONS = {
 }
 
 // Choropleth renk skalası (açıktan koyuya, sitenin mor aksanı).
-export const CHOROPLETH_COLORS = ["#f3f4f6", "#ddd6fe", "#c4b5fd", "#a78bfa", "#8b5cf6", "#7c3aed", "#5b21b6"]
+export const CHOROPLETH_COLORS = ["#f3f4f6", "#fef9c3", "#fef08a", "#fde047", "#facc15", "#eab308", "#a16207"]
 
 // ── Emlak haritası v2 (2026-09-30, Gökay'ın yenisahibi referansı) ──────
 // Bölgeler ortalama fiyata göre boyanır: ucuz → yeşil, orta → sarı,
@@ -55,7 +55,7 @@ export const PRICE_COLORS = ["#4ade80", "#a3e635", "#facc15", "#fb923c", "#ef444
 export const BORDER = {
     province: "#334155",   // il: koyu lacivert-gri, kalın
     district: "#2563eb",   // ilçe: mavi
-    neighborhood: "#9333ea", // mahalle: mor
+    neighborhood: "#a16207", // mahalle: koyu sarı
     selected: "#0f172a",
 }
 
@@ -65,4 +65,4 @@ export const SATELLITE = {
 }
 
 // Talep yoğunluğu renkleri (az → çok) — fiyat skalasından ayrı, marka moru.
-export const DEMAND_COLORS = ["#ece4ff", "#c2a8fa", "#9f75f3", "#6d28d9", "#5b21b6"]
+export const DEMAND_COLORS = ["#fef9c3", "#fde047", "#facc15", "#eab308", "#a16207"]

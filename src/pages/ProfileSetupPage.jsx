@@ -41,7 +41,7 @@ function StepBar({ current, steps }) {
                 <div key={i} className="flex items-center flex-1 last:flex-none">
                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-meta font-bold flex-shrink-0 transition-all ${
                         i < current ? "bg-green-100 text-green-800" :
-                            i === current ? "bg-purple-700 text-white ring-4 ring-purple-50" :
+                            i === current ? "bg-brand text-ink ring-4 ring-purple-50" :
                                 "bg-gray-100 text-gray-400"
                     }`}>
                         {i < current ? <CheckCircle size={12} className="stroke-[3]" /> : i + 1}
@@ -209,7 +209,7 @@ export default function ProfileSetupPage() {
                                     {errors.address && <p className="text-meta font-medium text-red-600 flex items-center gap-1"><AlertCircle size={13}/>{errors.address[0]}</p>}
 
                                     <button onClick={handleSetAddress} disabled={loading || !loc.selectedProvince || !loc.selectedDistrict}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {loading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
                                 </div>
@@ -242,7 +242,7 @@ export default function ProfileSetupPage() {
                                                                 <Icon size={18} className={sel ? "text-purple-700" : "text-gray-500"} />
                                                             </span>
                                                             <span className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${sel ? "border-purple-600" : "border-gray-300"}`} aria-hidden="true">
-                                                                {sel && <span className="w-2.5 h-2.5 rounded-full bg-purple-700" />}
+                                                                {sel && <span className="w-2.5 h-2.5 rounded-full bg-brand" />}
                                                             </span>
                                                         </div>
                                                         <p className="text-emph font-semibold text-gray-900">{group.name}</p>
@@ -281,7 +281,7 @@ export default function ProfileSetupPage() {
                                     )}
 
                                     <button onClick={handleSetType} disabled={loading || !selectedGroupId || (selectedGroup?.kind === "commercial" && !companyName.trim())}
-                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                            className="w-full flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                         {loading && <RefreshCw size={14} className="animate-spin" />} Devam Et <ChevronRight size={14} />
                                     </button>
                                 </div>
@@ -330,7 +330,7 @@ export default function ProfileSetupPage() {
                                             Geri
                                         </button>
                                         <button onClick={uploadDocuments} disabled={loading}
-                                                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-5 rounded-lg text-emph font-semibold transition-colors">
+                                                className="flex-1 flex items-center justify-center gap-1.5 min-h-[44px] bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-5 rounded-lg text-emph font-semibold transition-colors">
                                             {loading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />} Gönder
                                         </button>
                                     </div>
@@ -358,17 +358,17 @@ export default function ProfileSetupPage() {
                                         ona dönmek — eskiden kayıt sonrası taslak kayboluyordu. */}
                                     {!isAgent && (demandDraftPath() ? (
                                         <button type="button" onClick={() => navigate(demandDraftPath(), { replace: true })}
-                                                className="min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-6 rounded-lg text-emph font-semibold transition-colors">
+                                                className="min-h-[44px] bg-brand hover:bg-brand-hover text-ink px-6 rounded-lg text-emph font-semibold transition-colors">
                                             Yarım kalan talebinize devam edin
                                         </button>
                                     ) : (
                                         <button type="button" onClick={() => navigate("/demands/create/emlak", { replace: true })}
-                                                className="min-h-[44px] bg-purple-700 hover:bg-purple-800 text-white px-6 rounded-lg text-emph font-semibold transition-colors">
+                                                className="min-h-[44px] bg-brand hover:bg-brand-hover text-ink px-6 rounded-lg text-emph font-semibold transition-colors">
                                             Ücretsiz talep oluştur
                                         </button>
                                     ))}
                                     <button onClick={() => navigate("/", { replace: true })}
-                                            className={`flex items-center justify-center gap-1.5 min-h-[44px] px-6 rounded-lg text-emph font-semibold transition-colors ${isAgent ? "bg-purple-700 hover:bg-purple-800 text-white" : "border border-gray-300 hover:border-gray-400 text-gray-700"}`}>
+                                            className={`flex items-center justify-center gap-1.5 min-h-[44px] px-6 rounded-lg text-emph font-semibold transition-colors ${isAgent ? "bg-brand hover:bg-brand-hover text-ink" : "border border-gray-300 hover:border-gray-400 text-gray-700"}`}>
                                         {isAgent ? "Tamam" : "Ana sayfaya git"}
                                     </button>
                                 </div>

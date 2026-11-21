@@ -17,6 +17,7 @@ import Footer from "@/components/layout/Footer"
 import Breadcrumb from "@/components/ui/Breadcrumb"
 import { getCompanyInfo } from "@/lib/apiCache"
 import { Phone, Mail, MapPin, Loader2 } from "lucide-react"
+import { SupportConnected } from "@/components/widgets/Placed.jsx"
 
 export default function ContactPage() {
     usePageTitle("İletişim")
@@ -73,6 +74,8 @@ export default function ContactPage() {
                             ))}
                         </div>
                     )}
+                    {/* 2026-11-17: W46 yardım (SSS + destek e-postası site ayarlarından). */}
+                    <div className="mt-4"><SupportConnected /></div>
                 </main>
             </div>
             <Footer />

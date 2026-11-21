@@ -14,7 +14,7 @@ function SelectBox({ label, value, onChange, options, loading, disabled, placeho
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     disabled={disabled || loading}
-                    className="w-full appearance-none min-h-[36px] pl-3 pr-8 py-2 border border-gray-300 hover:border-gray-400 rounded-md text-meta bg-white outline-none focus:border-purple-600 focus:ring-2 focus:ring-purple-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-gray-900"
+                    className="w-full appearance-none min-h-[36px] pl-3 pr-8 py-2 border border-gray-300 hover:border-gray-400 rounded-md text-meta bg-white outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer text-gray-900"
                 >
                     <option value="">{loading ? "Yükleniyor..." : placeholder}</option>
                     {options.map(opt => (

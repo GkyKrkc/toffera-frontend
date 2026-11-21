@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/Toast"
 import api from "@/lib/axios"
 import { fetchLegalDocuments } from "@/lib/legalDocuments.js"
 import LegalDocumentModal from "@/components/legal/LegalDocumentModal.jsx"
+import { SettingsWidgets } from "@/components/widgets/Placed.jsx"
 
 // NOT: Gizlilik ve hesap işlemleri uç noktaları (/user/privacy, /user/deactivate,
 // /user/account) backend'de henüz mevcut olmayabilir — bu iki sekme arayüzü
@@ -138,7 +139,7 @@ function NotificationTab() {
             </div>
 
             <button onClick={handleSave} disabled={saving}
-                    className="mt-4 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-4 h-10 rounded-lg font-semibold text-emph transition-all">
+                    className="mt-4 flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-4 h-10 rounded-lg font-semibold text-emph transition-all">
                 {saving ? <Loader2 size={13} className="animate-spin" /> : null}
                 {saving ? "Kaydediliyor..." : "Tercihleri Kaydet"}
             </button>
@@ -316,7 +317,7 @@ function PrivacyTab() {
             </div>
 
             <button onClick={handleSave} disabled={saving}
-                    className="mt-3 flex items-center justify-center gap-2 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white px-4 h-10 rounded-lg font-semibold text-emph transition-all">
+                    className="mt-3 flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink px-4 h-10 rounded-lg font-semibold text-emph transition-all">
                 {saving ? <Loader2 size={13} className="animate-spin" /> : null}
                 {saving ? "Kaydediliyor..." : "Ayarları Kaydet"}
             </button>
@@ -468,6 +469,8 @@ export default function SettingsPage() {
 
                     {/* Sağ içerik */}
                     <div className="md:col-span-3">
+                        {/* 2026-11-17: W25 Bildirim kanalları + W26 Hesap güvenliği. */}
+                        {activeTab === "notifications" && <SettingsWidgets />}
                         <div className={`bg-white rounded-lg border shadow-sm p-5 ${activeTab === "account" ? "border-red-100" : "border-gray-200"}`}>
                             {activeTab === "notifications" && <NotificationTab />}
                             {activeTab === "legal"         && <LegalDocumentsTab />}

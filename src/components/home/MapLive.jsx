@@ -45,6 +45,36 @@ function timeAgo(iso) {
 
 // İllerin harita üzerindeki merkezleri (wrapper'a göre px) — SVG ölçeklendiği
 // için yeniden boyutlanmada tekrar ölçülür.
+// 2026-11-17, Gökay: "noktalar tam il merkezinde gözüksün, kayma var" — eskiden ilin dış
+// kutusunun ortası alınıyordu; girintili/kıyı illerinde (İstanbul, Muğla, Sinop…) nokta kenara
+// ya da il dışına düşüyordu. Artık ilin şeklinin İÇİNDE, kenarlara en uzak nokta bulunur
+// (ızgara + inceltme; isPointInFill ile içerde mi kontrolü). SVG koordinatında bir kez hesaplanır
+// (labelCache), ekrana çevirme her ölçümde getScreenCTM ile yapılır.
+const labelCache = new Map()
+function labelPoint(path) {
+    const svg = path.ownerSVGElement
+    const b = path.getBBox()
+    if (!svg || !b.width) return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    const len = path.getTotalLength()
+    const N = Math.min(400, Math.max(80, Math.round(len / 3)))
+    const edge = Array.from({ length: N }, (_, i) => path.getPointAtLength((i * len) / N))
+    const pt = svg.createSVGPoint()
+    const inside = (x, y) => { pt.x = x; pt.y = y; try { return path.isPointInFill(pt) } catch { return true } }
+    const dist = (x, y) => { let m = Infinity; for (const e of edge) { const d = (e.x - x) ** 2 + (e.y - y) ** 2; if (d < m) m = d } return m }
+    let best = null, bd = -1
+    const scan = (x0, y0, w, h, G) => {
+        for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {
+            const x = x0 + ((i + 0.5) * w) / G, y = y0 + ((j + 0.5) * h) / G
+            if (!inside(x, y)) continue
+            const d = dist(x, y)
+            if (d > bd) { bd = d; best = { x, y } }
+        }
+    }
+    scan(b.x, b.y, b.width, b.height, 16)
+    if (best) { const w = b.width / 8, h = b.height / 8; scan(best.x - w, best.y - h, 2 * w, 2 * h, 10) }
+    return best || { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+}
+
 function useCityCenters(wrapRef) {
     const [centers, setCenters] = useState({})
     useEffect(() => {
@@ -56,7 +86,15 @@ function useCityCenters(wrapRef) {
             el.querySelectorAll("g[data-iladi]").forEach(g => {
                 const r = g.getBoundingClientRect()
                 if (!r.width) return
-                next[normalizeProvinceName(g.getAttribute("data-iladi"))] = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 }
+                const name = normalizeProvinceName(g.getAttribute("data-iladi"))
+                const path = g.querySelector("path")
+                let p = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 }
+                if (path?.getScreenCTM) {
+                    if (!labelCache.has(name)) labelCache.set(name, labelPoint(path))
+                    const lp = labelCache.get(name), m = path.getScreenCTM()
+                    if (m) { const sp = new DOMPoint(lp.x, lp.y).matrixTransform(m); p = { x: sp.x - base.left, y: sp.y - base.top } }
+                }
+                next[name] = p
             })
             setCenters(next)
         }
@@ -71,6 +109,26 @@ function useCityCenters(wrapRef) {
         return () => { clearInterval(iv); ro.disconnect() }
     }, [wrapRef])
     return centers
+}
+
+/**
+ * 2026-11-17, Gökay "C'yi uygulayalım" (harita önerileri): harita üstü bilgi katmanı —
+ * deniz adları ve kullanıcının ili için "Sizin iliniz" etiketi (kenarı CityDemandMap'te
+ * .tm-mine ile kesik çizgili). Tıklamaları engellemez. (Sayı rozetleri 2026-11-17 kaldırıldı.)
+ */
+export function MapExtras({ wrapRef, cityStats, userCity }) {
+    const centers = useCityCenters(wrapRef)
+    const mine = userCity && centers[userCity]
+    return (
+        <div className="absolute inset-0 pointer-events-none z-10" aria-hidden="true">
+            {/* 2026-11-17, Gökay: deniz adları (Karadeniz / Ege / Akdeniz) kaldırıldı. */}
+            {/* 2026-11-17, Gökay: il talep sayısı rozetleri (İstanbul 30 vb.) haritada gösterilmesin — kaldırıldı. */}
+            {mine && (
+                <span className="absolute -translate-x-1/2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-ink shadow whitespace-nowrap"
+                      style={{ left: mine.x, top: mine.y + 9 }}>Sizin iliniz</span>
+            )}
+        </div>
+    )
 }
 
 export function MapPings({ wrapRef, cityStats, recent }) {
@@ -92,14 +150,16 @@ export function MapPings({ wrapRef, cityStats, recent }) {
     // Baloncuk ilin üstünde; kenarlara taşmasın diye yatayda kelepçelenir,
     // sivri uç ise her zaman ilin tam üstünü gösterir.
     const TIP_HALF = 160
+    // Haritanın üst kenarına yakın illerde (İstanbul, Karadeniz) baloncuk noktanın altında açılır.
+    const below = !!pos && pos.y < 60
     const tipX = pos ? Math.min(Math.max(pos.x, TIP_HALF), Math.max(TIP_HALF, w - TIP_HALF)) : 0
 
     return (
         <div className="absolute inset-0 pointer-events-none z-10" aria-hidden="true">
             <style>{`
                 @keyframes tmQuake { 0% { transform: scale(1); opacity: .95 } 100% { transform: scale(5.5); opacity: 0 } }
-                @keyframes tmFlashDot { 0%, 55% { background-color: #facc15 } 100% { background-color: #6b21a8 } }
-                @keyframes tmFlashHalo { 0%, 55% { background-color: rgba(250, 204, 21, .35) } 100% { background-color: rgba(147, 51, 234, .2) } }
+                @keyframes tmFlashDot { 0%, 55% { background-color: #facc15 } 100% { background-color: #111111 } }
+                @keyframes tmFlashHalo { 0%, 55% { background-color: rgba(250, 204, 21, .35) } 100% { background-color: rgba(17, 17, 17, .12) } }
                 @keyframes tmTip { 0% { opacity: 0; transform: translateY(6px) } 10%, 88% { opacity: 1; transform: translateY(0) } 100% { opacity: 0; transform: translateY(-4px) } }
             `}</style>
             {cities.map(([name, s]) => {
@@ -109,26 +169,28 @@ export function MapPings({ wrapRef, cityStats, recent }) {
                 return (
                     <span key={name} className="absolute" style={{ left: c.x, top: c.y, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }}>
                         {/* Sabit halkalar (her il) */}
-                        <span key={active ? `h1-${idx}` : "h1"} className="absolute rounded-full bg-purple-600/10" style={{ inset: -size * 0.9, animation: active ? "tmFlashHalo 3.2s ease-out both" : undefined }} />
-                        <span key={active ? `h2-${idx}` : "h2"} className="absolute rounded-full bg-purple-600/20" style={{ inset: -size * 0.45, animation: active ? "tmFlashHalo 3.2s ease-out both" : undefined }} />
+                        <span key={active ? `h1-${idx}` : "h1"} className="absolute rounded-full bg-black/5" style={{ inset: -size * 0.9, animation: active ? "tmFlashHalo 3.2s ease-out both" : undefined }} />
+                        <span key={active ? `h2-${idx}` : "h2"} className="absolute rounded-full bg-black/10" style={{ inset: -size * 0.45, animation: active ? "tmFlashHalo 3.2s ease-out both" : undefined }} />
                         {/* Richter dalgaları — sadece yeni talep gelen ilde, baloncukla aynı anda.
                             Sarı parlama (renk değişimi) "hareketi azalt" açıkken de gösterilir; dalgalar gösterilmez. */}
                         {active && !reduced() && [0, 0.6, 1.2].map(d => (
                             <span key={`${idx}-${d}`} className="absolute inset-0 rounded-full border-[2.5px] border-yellow-400 bg-yellow-300/20"
                                   style={{ animation: `tmQuake 1.8s ease-out ${d}s 2 both` }} />
                         ))}
-                        <span key={active ? `d-${idx}` : "d"} className="absolute inset-0 rounded-full ring-2 ring-white/70 bg-purple-700"
+                        <span key={active ? `d-${idx}` : "d"} className="absolute inset-0 rounded-full ring-2 ring-white bg-ink"
                               style={{ animation: active ? "tmFlashDot 3.2s ease-out both" : undefined }} />
                     </span>
                 )
             })}
             {cur && pos && (
-                <div key={`${cur.il}-${idx}`} className="absolute" style={{ left: tipX, top: pos.y - 14, transform: "translate(-50%, -100%)" }}>
+                <div key={`${cur.il}-${idx}`} className="absolute" style={below
+                        ? { left: tipX, top: pos.y + 16, transform: "translate(-50%, 0)" }
+                        : { left: tipX, top: pos.y - 14, transform: "translate(-50%, -100%)" }}>
                     <div style={{ animation: reduced() ? "none" : "tmTip 4.5s ease-in-out both" }}>
-                        <div className="bg-white rounded-lg shadow-lg px-3 py-1.5 text-meta text-gray-900 whitespace-nowrap max-w-[360px] truncate">
-                            <b>{cur.il}</b> · Yeni talep: <span className="text-purple-700 font-semibold">{cur.title}</span> <span className="text-gray-400">· {timeAgo(cur.created_at)}</span>
+                        <div className="bg-brand rounded-lg shadow-lg px-3 py-1.5 text-meta text-ink whitespace-nowrap max-w-[360px] truncate">
+                            <b>{cur.il}</b> · Yeni talep: <span className="font-semibold">{cur.title}</span> <span className="text-ink/60">· {timeAgo(cur.created_at)}</span>
                         </div>
-                        <span className="absolute w-2.5 h-2.5 bg-white rotate-45 -bottom-1 shadow-[2px_2px_3px_rgba(0,0,0,.06)]" style={{ left: `calc(50% + ${pos.x - tipX}px)`, marginLeft: -5 }} />
+                        <span className={`absolute w-2.5 h-2.5 bg-brand rotate-45 ${below ? "-top-1" : "-bottom-1 shadow-[2px_2px_3px_rgba(0,0,0,.06)]"}`} style={{ left: `calc(50% + ${pos.x - tipX}px)`, marginLeft: -5 }} />
                     </div>
                 </div>
             )}
@@ -138,7 +200,7 @@ export function MapPings({ wrapRef, cityStats, recent }) {
 
 // Butonların sol ikonu: anasayfa istatistik halkası gibi dolarak çizilen
 // dairesel halka, ortada ikon (2026-11-10, Gökay).
-const RING_COLORS = { purple: "text-purple-500", indigo: "text-indigo-500", green: "text-green-500", teal: "text-teal-500", orange: "text-orange-500" }
+const RING_COLORS = { purple: "text-brand", indigo: "text-indigo-500", green: "text-green-500", teal: "text-teal-500", orange: "text-orange-500" }
 const RING_ICON = { purple: "text-purple-700", indigo: "text-indigo-700", green: "text-green-700", teal: "text-teal-700", orange: "text-orange-700" }
 const RING_D = "M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
 export function RingIcon({ icon: Icon, color = "purple", dash = 80, delay = 0 }) {
@@ -171,7 +233,7 @@ export function MiniBars({ series }) {
         <svg width="52" height="24" viewBox="0 0 52 24" className="shrink-0" aria-hidden="true">
             {series.map((v, i) => {
                 const h = Math.max(2, Math.round((v / max) * 22))
-                return <rect key={i} x={i * 7.5} y={24 - (on ? h : 2)} width="5" height={on ? h : 2} rx="1.5" fill="#7c3aed" opacity={0.35 + i * 0.1}
+                return <rect key={i} x={i * 7.5} y={24 - (on ? h : 2)} width="5" height={on ? h : 2} rx="1.5" fill="#facc15" opacity={0.55 + i * 0.075}
                              style={{ transition: `all 700ms ease-out ${i * 70}ms` }} />
             })}
         </svg>
@@ -231,7 +293,7 @@ const PlayIcon = <svg width="15" height="16" viewBox="0 0 24 26" aria-hidden="tr
 
 export function AppDownloadCard() {
     return (
-        <section className="bg-white rounded-lg shadow-sm p-3" aria-label="Mobil uygulama">
+        <section className="bg-white rounded-lg border border-gray-200 p-3" aria-label="Mobil uygulama">
             <div className="flex items-center gap-2.5 mb-2.5">
                 <span className="w-8 h-8 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><Smartphone size={16} aria-hidden="true" /></span>
                 <span className="min-w-0">

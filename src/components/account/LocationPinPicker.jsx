@@ -127,7 +127,7 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
                         İptal
                     </button>
                     <button onClick={handleSave} disabled={saving || !position} type="button"
-                            className="flex-1 h-10 bg-purple-700 hover:bg-purple-800 disabled:opacity-60 text-white rounded-lg font-semibold text-emph flex items-center justify-center gap-2 transition-all">
+                            className="flex-1 h-10 bg-brand hover:bg-brand-hover disabled:opacity-60 text-ink rounded-lg font-semibold text-emph flex items-center justify-center gap-2 transition-all">
                         {saving ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                         {saving ? "Kaydediliyor..." : "Konumu Kaydet"}
                     </button>

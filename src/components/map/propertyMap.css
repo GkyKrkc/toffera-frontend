@@ -79,7 +79,7 @@
 /* Klavye erişimi: Leaflet marker'ları odaklanabilir (keyboard: true). */
 .leaflet-marker-icon:focus-visible .pm-cluster,
 .leaflet-marker-icon:focus-visible .pm-price {
-    outline: 2px solid #7e22ce;
+    outline: 2px solid #eab308;
     outline-offset: 2px;
 }
 
@@ -128,7 +128,7 @@
 .pm-mk:focus-visible { outline: none; }
 .pm-mk:focus-visible .pm-cluster,
 .pm-mk:focus-visible .pm-price-ml {
-    outline: 2px solid #7e22ce;
+    outline: 2px solid #eab308;
     outline-offset: 2px;
 }
 .pm-price-ml {
@@ -205,11 +205,11 @@
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    background: #5b21b6;
+    background: #111111;
     color: #fff;
     font: 700 13px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 4px rgba(91, 33, 182, 0.22), 0 2px 8px rgba(15, 23, 42, 0.3);
+    box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.45), 0 2px 8px rgba(15, 23, 42, 0.3);
     transition: transform 120ms ease, background-color 120ms ease;
 }
 .pm-mk:hover .pm-bubble, .pm-bubble--active { background: #3b1a7a; transform: scale(1.08); }
