@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { useToast } from "@/components/ui/Toast.jsx"
 import { useAuth } from "@/store/AuthContext.jsx"
 import api from "@/lib/axios.js"
-import echo, { updateEchoToken } from "@/lib/echo.js"
+import { loadEcho, echoNow } from "@/lib/echoLazy.js"
 
 // 2026-08-24, Gökay: "Türkiye geneline aç" öncesi denetim — bu dosyadaki
 // renkli (%c) console.log çağrıları WebSocket/Echo bağlantı akışını takip
@@ -243,7 +243,18 @@ function onGenericNotification(notification) {
 function startEchoListeners(user) {
     if (!user?.id) return
     if (activeUserId === user.id) return // zaten başlatılmış
+    activeUserId = user.id
 
+    // Giriş anında geçmişi bir kez çek (canlı bağlantıyı beklemeden)
+    fetchNotifications({ silent: true })
+
+    loadEcho().then(({ default: echo, updateEchoToken }) => {
+        if (activeUserId !== user.id) return // bu arada çıkış yapıldı
+        attachEcho(echo, updateEchoToken, user)
+    }).catch(e => console.error("[Toffera] Echo yüklenemedi:", e))
+}
+
+function attachEcho(echo, updateEchoToken, user) {
     const token = localStorage.getItem("token")
     if (token) updateEchoToken(token)
 
@@ -291,18 +302,14 @@ function startEchoListeners(user) {
     echo.channel("demands").listen(".demand.status.changed", (data) => {
         window.dispatchEvent(new CustomEvent("toffera:demand-status-changed", { detail: data }))
     })
-
-    activeUserId = user.id
-
-    // Giriş anında geçmişi bir kez çek
-    fetchNotifications({ silent: true })
 }
 
 function stopEchoListeners() {
     if (!activeUserId) return
     try {
-        echo.leave(`user.${activeUserId}`)
-        echo.leave("demands")
+        const echo = echoNow()
+        echo?.leave(`user.${activeUserId}`)
+        echo?.leave("demands")
     } catch {}
     activeUserId = null
     state = { items: [], unread: 0, loading: false, loaded: false }

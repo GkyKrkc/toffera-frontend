@@ -1054,7 +1054,7 @@ export default function CityDemandsPage() {
                                 <ul className="flex flex-col relative">
                                     {(demandsLoading && demands.length === 0) || (matchMode && matching && demands.length === 0) ? (
                                         [...Array(6)].map((_, i) => (
-                                            <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 animate-pulse" aria-hidden="true">
+                                            <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 skeleton" aria-hidden="true">
                                                 <div className="w-9 h-9 rounded-md bg-gray-100 shrink-0" />
                                                 <div className="flex-1 space-y-2"><div className="h-3 w-1/2 bg-gray-100 rounded" /><div className="h-2.5 w-1/4 bg-gray-100 rounded" /></div>
                                                 <div className="w-16 h-7 rounded-md bg-gray-100 shrink-0" />

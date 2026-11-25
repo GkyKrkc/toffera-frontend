@@ -121,7 +121,7 @@ export default function PricingPage() {
 
                 {loading ? (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        {[1, 2, 3].map(i => <div key={i} className="h-64 bg-white border border-gray-200 rounded-lg animate-pulse" />)}
+                        {[1, 2, 3].map(i => <div key={i} className="h-64 bg-white border border-gray-200 rounded-lg skeleton" />)}
                     </div>
                 ) : (
                     <>

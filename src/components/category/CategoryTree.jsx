@@ -92,7 +92,7 @@ export default function CategoryTree({ title = "Almak İstiyorum" }) {
             <ul className="flex flex-col">
                 {loading ? (
                     [...Array(3)].map((_, i) => (
-                        <li key={i} className="h-10 bg-gray-50 animate-pulse border-b border-gray-100" />
+                        <li key={i} className="h-10 bg-gray-50 skeleton border-b border-gray-100" />
                     ))
                 ) : categories.length === 0 ? (
                     <li className="p-3 text-label text-gray-400 text-center">Kategori bulunamadı</li>

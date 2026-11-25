@@ -22,6 +22,8 @@ import "./index.css"
 import App from "./App.jsx"
 import { ErrorBoundary } from "./components/ErrorBoundary.jsx"
 
+// açılış çubuğu: ana kod indi ve çalışıyor (%40) — bkz. index.html #tm-boot, lib/bootSplash.js
+try { window.__tmBoot?.set(40) } catch { /* yok say */ }
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary>

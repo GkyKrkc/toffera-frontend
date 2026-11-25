@@ -262,7 +262,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
 
                             {portfolioLoading ? (
                                 <div className="flex flex-col gap-2">
-                                    {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-lg animate-pulse" />)}
+                                    {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-lg skeleton" />)}
                                 </div>
                             ) : portfolioItems.length === 0 ? (
                                 <div className="text-center py-4 px-3 bg-gray-50 border border-gray-100 rounded-lg">

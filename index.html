@@ -64,26 +64,70 @@
          durur, yerine geçmez (arama motorları içeriği yine görür). Yapay bekleme süresi YOK. -->
     <div id="root"></div>
     <div id="tm-boot" role="status" aria-live="polite" aria-label="Teklif Meydanı yükleniyor">
-      <div class="tmb-logo" aria-hidden="true"><span class="tmb-a">Teklif</span> <span class="tmb-b">Meydanı</span></div>
-      <p class="tmb-sub" aria-hidden="true">Ne aradığını yaz, teklifler ayağına gelsin.</p>
-      <div class="tmb-bar" aria-hidden="true"><span></span></div>
+      <div class="tmb-stage" aria-hidden="true">
+        <div class="tmb-logo"><span class="tmb-a">Teklif</span> <span class="tmb-b">Meydanı</span></div>
+      </div>
+      <div class="tmb-lines" aria-hidden="true">
+        <p class="tmb-sub tmb-s0">Ne aradığını yaz, teklifler ayağına gelsin.</p>
+        <p class="tmb-sub tmb-s1">Bir şeyleri tersine çevirmenin vakti gelmedi mi?</p>
+        <p class="tmb-sub tmb-s2">Artık güç sende!</p>
+      </div>
+      <div class="tmb-bar" aria-hidden="true"><span id="tmb-fill"></span></div>
     </div>
     <style>
-      #tm-boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#41475d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:0;animation:tmbIn .25s ease-out .28s forwards;transition:opacity .35s ease,visibility .35s}
-      #tm-boot.tmb-out{opacity:0!important;visibility:hidden;animation:none}
-      .tmb-logo{font-size:38px;font-weight:900;letter-spacing:-.8px;color:#fff;animation:tmbUp .6s cubic-bezier(.22,1,.36,1) .3s both}
+      /* İlk kareden itibaren tam ekran ve opak: altındaki ham sayfa hiç görünmez. */
+      #tm-boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 24px;background:#41475d;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .25s ease,visibility .25s}
+      #tm-boot.tmb-out{opacity:0;visibility:hidden}
+      .tmb-stage{perspective:700px}
+      .tmb-logo{position:relative;font-size:38px;font-weight:900;letter-spacing:-.8px;color:#fff;animation:tmbUp .6s cubic-bezier(.22,1,.36,1) both}
       .tmb-b{color:#facc15}
-      .tmb-sub{margin:0;font-size:14px;color:rgba(255,255,255,.72);animation:tmbUp .6s cubic-bezier(.22,1,.36,1) .45s both}
-      .tmb-bar{position:relative;margin-top:18px;width:140px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
-      .tmb-bar span{position:absolute;top:0;bottom:0;width:40%;border-radius:2px;background:#facc15;animation:tmbRun .9s ease-in-out infinite}
-      @keyframes tmbIn{to{opacity:1}}
+      .tmb-lines{position:relative;height:22px;width:100%;max-width:420px;text-align:center}
+      .tmb-sub{position:absolute;left:0;right:0;margin:0;font-size:15px;font-weight:600;color:rgba(255,255,255,.78)}
+      .tmb-s0{animation:tmbUp .6s cubic-bezier(.22,1,.36,1) .12s both}
+      .tmb-s1,.tmb-s2{opacity:0}
+      .tmb-bar{margin-top:16px;width:160px;height:4px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+      #tmb-fill{display:block;height:100%;width:0;border-radius:2px;background:#facc15;transition:width .4s cubic-bezier(.22,1,.36,1)}
+      /* İlk ziyaret tanıtımı (yalnızca anasayfaya ilk gelişte): ters logo → soru → düzelir → "Artık güç sende!" */
+      .tmb-intro .tmb-s0{display:none}
+      .tmb-intro .tmb-logo{transform:rotateX(180deg);animation:tmbIn .5s ease both,tmbFlip 1s cubic-bezier(.34,1.56,.64,1) 3.25s both}
+      .tmb-intro .tmb-logo::after{content:"";position:absolute;inset:-14px -22px;border-radius:18px;background:radial-gradient(closest-side,rgba(250,204,21,.45),transparent);opacity:0;animation:tmbGlow .9s ease-out 3.7s both;pointer-events:none}
+      .tmb-intro .tmb-s1{animation:tmbLine .55s ease .45s both,tmbOut .35s ease 3.2s forwards}
+      .tmb-intro .tmb-s2{color:#facc15;font-size:17px;font-weight:800;animation:tmbLine .55s cubic-bezier(.22,1,.36,1) 3.9s both}
       @keyframes tmbUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-      @keyframes tmbRun{from{left:-40%}to{left:100%}}
-      @media (prefers-reduced-motion:reduce){#tm-boot,.tmb-logo,.tmb-sub{animation-duration:.01s}.tmb-bar span{animation:none;left:30%}}
+      @keyframes tmbIn{from{opacity:0}to{opacity:1}}
+      @keyframes tmbFlip{from{transform:rotateX(180deg)}to{transform:rotateX(0)}}
+      @keyframes tmbGlow{0%{opacity:0;transform:scale(.8)}40%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+      @keyframes tmbLine{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+      @keyframes tmbOut{to{opacity:0;transform:translateY(-8px)}}
+      @media (prefers-reduced-motion:reduce){.tmb-logo,.tmb-sub,.tmb-intro .tmb-logo,.tmb-intro .tmb-logo::after{animation-duration:.01s!important}#tmb-fill{transition:none}}
     </style>
     <script>
-      // Güvenlik: bir hata yüzünden BootDone hiç çalışmazsa açılış 10 sn sonra kendiliğinden kalkar.
-      setTimeout(function(){var b=document.getElementById("tm-boot");if(b){b.className="tmb-out";setTimeout(function(){b.remove()},400)}},10000);
+      // Açılış: ilerleme çubuğu (sayfa %15 → ana kod %40 → çizildi %70 → veriler %100) ve anasayfaya
+      // İLK kez gelen ziyaretçiye ~3,5 sn'lik tanıtım. Logo, hem tanıtım bitince hem de sayfa+veriler
+      // yüklenince kalkar (lib/bootSplash.js). Süre sınırı yok; yalnızca takılan bir istek için 20 sn sigorta.
+      (function(){
+        var boot=document.getElementById("tm-boot"),fill=document.getElementById("tmb-fill"),p=0,cap=60,introMs=0,intro=false;
+        function set(v){p=Math.max(p,Math.min(100,v));if(fill)fill.style.width=p+"%"}
+        try{
+          var bot=/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)||navigator.webdriver;
+          if(location.pathname==="/"&&!bot&&!localStorage.getItem("tm_intro_v1")){
+            localStorage.setItem("tm_intro_v1","1");
+            boot.className="tmb-intro";intro=true;
+            introMs=matchMedia("(prefers-reduced-motion: reduce)").matches?1200:6000;
+          }
+        }catch(e){}
+        // 2026-11-25, Gökay: logo yalnızca tarayıcı açıldıktan sonraki İLK girişte. Aynı oturumda yenileme,
+        // yeni sekme ya da site içi gezinmede gösterilmez (dosyalar önbellekte, sayfa zaten hızlı açılır).
+        // Oturum çerezi tarayıcı kapanınca silinir.
+        var seen=/(?:^|; )tm_boot=1/.test(document.cookie);
+        document.cookie="tm_boot=1; path=/; SameSite=Lax";
+        if(seen&&!intro){boot.remove();window.__tmBoot={set:function(){},cap:function(){},introDone:Promise.resolve()};return}
+        var introDone=new Promise(function(r){setTimeout(r,introMs)});
+        window.__tmBoot={set:set,cap:function(c){cap=Math.max(cap,c)},introDone:introDone};
+        set(15);
+        var iv=setInterval(function(){if(p>=100){clearInterval(iv);return}if(p<cap)set(p+(cap-p)*0.08+0.3)},120);
+        setTimeout(function(){var b=document.getElementById("tm-boot");if(b){set(100);b.className+=" tmb-out";setTimeout(function(){b.remove()},500)}},20000);
+      })();
     </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>

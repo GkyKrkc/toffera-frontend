@@ -110,7 +110,7 @@ export default function CategoryTilesWidget({ mode = "buy", title }) {
 
             {tiles === null ? (
                 <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2.5" aria-hidden="true">
-                    {[0, 1, 2, 3].map(i => <div key={i} className="h-[104px] rounded-lg bg-gray-100 animate-pulse" />)}
+                    {[0, 1, 2, 3].map(i => <div key={i} className="h-[104px] rounded-lg bg-gray-100 skeleton" />)}
                 </div>
             ) : (
                 <div key={crumbs.join("/")} className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-2.5">

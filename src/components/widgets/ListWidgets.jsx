@@ -55,7 +55,7 @@ const Head = ({ icon: Icon, tone = "brand", title, children }) => (
 const Skeleton = () => (
     <ul className="divide-y divide-gray-100" aria-hidden="true">
         {[0, 1, 2].map(i => (
-            <li key={i} className="flex items-center gap-3 px-3.5 py-3 animate-pulse">
+            <li key={i} className="flex items-center gap-3 px-3.5 py-3 skeleton">
                 <span className="w-9 h-9 rounded-md bg-gray-100" /><span className="flex-1 space-y-2"><span className="block h-3 w-1/2 bg-gray-100 rounded" /><span className="block h-2.5 w-1/3 bg-gray-100 rounded" /></span>
             </li>
         ))}
@@ -311,7 +311,7 @@ export function AllDemandsWidget({ demo = false, perPage = 20, showAds = true, a
             <ul aria-busy={list === null || refreshing} className={`flex flex-col relative transition-opacity duration-200 ${refreshing && list ? "opacity-50 pointer-events-none" : ""}`}>
                 {list === null ? (
                     [...Array(5)].map((_, i) => (
-                        <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 animate-pulse" aria-hidden="true">
+                        <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 skeleton" aria-hidden="true">
                             <div className="w-9 h-9 rounded-md bg-gray-100 flex-shrink-0" />
                             <div className="flex-1 space-y-2"><div className="h-3 w-1/2 bg-gray-100 rounded" /><div className="h-2.5 w-1/4 bg-gray-100 rounded" /></div>
                             <div className="w-16 h-7 rounded-md bg-gray-100 flex-shrink-0" />

@@ -105,3 +105,34 @@ select:focus, textarea:focus {
   box-shadow: 0 0 0 3px rgb(65 71 93 / .15) !important;
   outline: none;
 }
+
+/* ── Yükleme iskeleti: shimmer (2026-11-25, Gökay) ──────────────────────────
+   Sitedeki tüm yükleme iskeletleri aynı efekti kullanır: soldan sağa geçen yumuşak
+   ışık şeridi (eskiden animate-pulse ile yanıp sönme). Şerit hem gri kutularda hem
+   beyaz kartlarda görünür (gri kenarlı, beyaz merkezli). Hareketi azalt açıksa durur. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg,
+    rgba(229, 231, 235, 0) 0%,
+    rgba(229, 231, 235, 0.55) 35%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(229, 231, 235, 0.55) 65%,
+    rgba(229, 231, 235, 0) 100%);
+  animation: tm-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes tm-shimmer {
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after { animation: none; transform: none; opacity: 0.35; }
+}

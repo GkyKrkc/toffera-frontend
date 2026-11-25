@@ -23,8 +23,48 @@ function staticLucideIcons(dir) {
 }
 const ICONS = staticLucideIcons(path.resolve(__dirname, "./src"))
 
+// 2026-11-25 (ilk açılış): giriş adresine göre o sayfanın kod dosyalarını ana kodla AYNI ANDA
+// indirmeye başlat (modulepreload). Eskiden zincirliydi: HTML → index.js → sayfa → parçaları
+// (3–4 tur). Yalnızca girilen adrese uyan sayfa önden yüklenir; diğer sayfalara trafik yok.
+const ROUTE_PRELOAD = [
+  ["^/$", "src/pages/HomePage.jsx"],
+  ["^/demands/create/", "src/pages/demands/GenericDemandPage.jsx"],
+  ["^/market/[0-9]+/?$", "src/pages/DemandDetailPage.jsx"],
+  ["^/(market/?$|talepler/il/)", "src/pages/CityDemandsPage.jsx"],
+]
+function routePreload() {
+  return {
+    name: "tm-route-preload",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        const bundle = ctx.bundle
+        if (!bundle) return html
+        const chunks = Object.values(bundle).filter(c => c.type === "chunk")
+        const entry = chunks.find(c => c.isEntry)
+        const skip = new Set([entry?.fileName, ...(entry?.imports || [])])
+        const deps = file => {
+          const out = new Set(), stack = [file]
+          while (stack.length) {
+            const f = stack.pop(); if (out.has(f) || skip.has(f)) continue
+            out.add(f); (bundle[f]?.imports || []).forEach(i => stack.push(i))
+          }
+          return [...out]
+        }
+        const map = ROUTE_PRELOAD.map(([re, src]) => {
+          const c = chunks.find(ch => ch.facadeModuleId && ch.facadeModuleId.replace(/\\/g, "/").endsWith(src))
+          return c ? [re, deps(c.fileName).map(f => "/" + f)] : null
+        }).filter(Boolean)
+        const script = `<script>(function(){try{var m=${JSON.stringify(map)},p=location.pathname;for(var i=0;i<m.length;i++){if(new RegExp(m[i][0]).test(p)){m[i][1].forEach(function(h){var l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href=h;document.head.appendChild(l)});break}}}catch(e){}})()</script>`
+        return html.replace(/<head>/, "<head>\n" + script)
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), routePreload()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

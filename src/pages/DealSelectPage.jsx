@@ -73,7 +73,7 @@ export default function DealSelectPage({ mode = "buy" }) {
 
                         <div className="relative -mt-3 bg-white rounded-t-xl p-5">
                             {found === undefined ? (
-                                <div className="grid grid-cols-2 gap-3" aria-hidden="true">{[0, 1].map(i => <div key={i} className="h-28 rounded-lg bg-gray-100 animate-pulse" />)}</div>
+                                <div className="grid grid-cols-2 gap-3" aria-hidden="true">{[0, 1].map(i => <div key={i} className="h-28 rounded-lg bg-gray-100 skeleton" />)}</div>
                             ) : (
                                 <ul className={`grid gap-3 ${deals.length >= 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2"}`}>
                                     {deals.map(d => {

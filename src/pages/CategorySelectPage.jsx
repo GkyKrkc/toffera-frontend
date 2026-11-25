@@ -187,7 +187,7 @@ function StepColumn({ title, options, value, onPick, mobile = false }) {
         <div className={mobile ? "" : "md:w-[220px] md:shrink-0"}>
             {!mobile && <p className="px-4 h-10 flex items-center text-meta font-semibold text-gray-500 bg-gray-50 border-b border-gray-200 truncate">{title}</p>}
             {options == null ? (
-                <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded-md bg-gray-100 animate-pulse" />)}</div>
+                <div className="p-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-7 rounded-md bg-gray-100 skeleton" />)}</div>
             ) : options.length === 0 ? (
                 <p className="px-4 py-3 text-meta text-gray-500">Seçenek bulunamadı — formda girebilirsiniz.</p>
             ) : (
@@ -360,7 +360,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
 
                             {shownTree === null ? (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3" aria-hidden="true">
-                                    {[0, 1].map(i => <div key={i} className="h-[76px] rounded-lg bg-gray-100 animate-pulse" />)}
+                                    {[0, 1].map(i => <div key={i} className="h-[76px] rounded-lg bg-gray-100 skeleton" />)}
                                 </div>
                             ) : failed || !shownTree.length ? (
                                 <p className="text-body text-gray-500">Kategoriler şu an yüklenemedi, lütfen sayfayı yenileyin.</p>

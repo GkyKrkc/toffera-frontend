@@ -238,7 +238,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
 
                     {fetchingImages ? (
                         <div className="grid grid-cols-3 gap-2">
-                            {[1, 2, 3].map(i => <div key={i} className="aspect-square rounded-lg bg-gray-100 animate-pulse" />)}
+                            {[1, 2, 3].map(i => <div key={i} className="aspect-square rounded-lg bg-gray-100 skeleton" />)}
                         </div>
                     ) : images.length === 0 ? (
                         <div className="text-center py-10">

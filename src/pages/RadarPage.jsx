@@ -175,7 +175,7 @@ export default function RadarPage() {
                           actions={data && <span className="inline-flex items-center text-label font-medium px-2.5 py-1 rounded-md bg-white text-gray-700 shadow-sm">{radars.length} / {data.max} radar</span>} />
 
                 {data === null ? (
-                    <div className="space-y-3">{[0, 1].map(i => <div key={i} className="h-32 bg-white rounded-lg shadow-sm animate-pulse" />)}</div>
+                    <div className="space-y-3">{[0, 1].map(i => <div key={i} className="h-32 bg-white rounded-lg shadow-sm skeleton" />)}</div>
                 ) : radars.length === 0 ? (
                     <section className="bg-white rounded-lg shadow-sm p-6 sm:p-8">
                         <div className="w-12 h-12 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center mb-4"><Radar size={22} /></div>

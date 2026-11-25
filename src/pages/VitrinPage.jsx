@@ -410,7 +410,7 @@ export default function VitrinPage() {
                                 <div className={viewMode === 'grid' ? "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3" : "flex flex-col gap-3"}>
                                     {portfolioLoading ? (
                                         [...Array(12)].map((_, i) => (
-                                            <div key={i} className={`bg-white rounded-lg shadow-sm overflow-hidden animate-pulse ${viewMode === 'grid' ? 'h-56' : 'h-32'}`}><div className={`bg-gray-100 ${viewMode === 'grid' ? 'h-32' : 'h-full w-56'}`} /></div>
+                                            <div key={i} className={`bg-white rounded-lg shadow-sm overflow-hidden skeleton ${viewMode === 'grid' ? 'h-56' : 'h-32'}`}><div className={`bg-gray-100 ${viewMode === 'grid' ? 'h-32' : 'h-full w-56'}`} /></div>
                                         ))
                                     ) : portfolioItems.length === 0 ? (
                                         <div className="col-span-full flex flex-col items-center justify-center py-16 px-4 text-center bg-white rounded-lg shadow-sm">

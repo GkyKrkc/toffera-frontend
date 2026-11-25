@@ -209,7 +209,7 @@ export function CityTodayWidget({ defaultCity, demo = false }) {
             ) : stat ? (
                 <p className="text-meta text-gray-500 py-1">Bu ilde henüz açık talep yok. İlk talebi siz oluşturun.</p>
             ) : (
-                <div className="space-y-2" aria-hidden="true">{[0, 1, 2].map(k => <div key={k} className="h-2 bg-gray-100 rounded animate-pulse" />)}</div>
+                <div className="space-y-2" aria-hidden="true">{[0, 1, 2].map(k => <div key={k} className="h-2 bg-gray-100 rounded skeleton" />)}</div>
             )}
             <Link to={`/talepler/il/${encodeURIComponent(il)}`}
                   className="mt-3 h-9 rounded-md border border-gray-200 hover:bg-gray-50 flex items-center justify-center gap-1.5 text-meta font-semibold !text-ink transition-colors">

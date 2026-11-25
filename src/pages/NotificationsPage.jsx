@@ -227,7 +227,7 @@ export default function NotificationsPage() {
                         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                             {loading ? (
                                 <div className="p-4 space-y-2">
-                                    {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded animate-pulse" />)}
+                                    {[1, 2, 3, 4].map(i => <div key={i} className="h-16 bg-gray-100 rounded skeleton" />)}
                                 </div>
                             ) : items.length === 0 ? (
                                 <div className="text-center py-16 px-4">

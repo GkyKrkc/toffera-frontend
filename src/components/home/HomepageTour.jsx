@@ -37,8 +37,7 @@
 // düşülüyor.
 // ─────────────────────────────────────────────────────────────
 import { useEffect, useRef } from "react"
-import { driver } from "driver.js"
-import "driver.js/dist/driver.css"
+// 2026-11-25: driver.js yalnızca tur gerçekten başlarken yüklenir (ilk açılışı ağırlaştırmasın)
 import api from "@/lib/axios"
 
 const TOUR_SEEN_KEY = "tm_homepage_tour_seen_v2"
@@ -130,13 +129,16 @@ export default function HomepageTour() {
                     if (allPresent) {
                         startedRef.current = true
                         localStorage.setItem(TOUR_SEEN_KEY, "1")
-                        driver({
-                            showProgress: true,
-                            nextBtnText: "İleri",
-                            prevBtnText: "Geri",
-                            doneBtnText: "Bitir",
-                            steps: STEPS.filter(s => !s.element || document.querySelector(s.element)).map(({ optional, ...st }) => st),
-                        }).drive()
+                        Promise.all([import("driver.js"), import("driver.js/dist/driver.css")]).then(([{ driver }]) => {
+                            if (cancelled) return
+                            driver({
+                                showProgress: true,
+                                nextBtnText: "İleri",
+                                prevBtnText: "Geri",
+                                doneBtnText: "Bitir",
+                                steps: STEPS.filter(s => !s.element || document.querySelector(s.element)).map(({ optional, ...st }) => st),
+                            }).drive()
+                        }).catch(() => {})
                     } else if (attempts < 20) {
                         setTimeout(tryStart, 250)
                     }

@@ -307,7 +307,7 @@ function PortfolioStatsWidgetCard({ widget, categoryId }) {
     if (!categoryId && !portfolioType) return null
 
     if (!counts) {
-        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] skeleton" />
     }
 
     const accent = STAT_COLOR_ACCENTS[widget.config?.color] || STAT_COLOR_ACCENTS.purple
@@ -463,7 +463,7 @@ function VehiclePriceBenchmarkWidgetCard({ widget, contextValues }) {
     const text = widget.config?.text || widget.text || `${marka}${model ? " " + model : ""} — son satışlara göre`
 
     if (!data) {
-        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] skeleton" />
     }
 
     return (
@@ -514,7 +514,7 @@ function RealEstatePriceBenchmarkWidgetCard({ widget, categoryId, contextValues 
     const text = widget.config?.text || widget.text || [emlakTipi, ilce, il].filter(Boolean).join(" — ")
 
     if (!data) {
-        return <div className="bg-white rounded-lg shadow-sm h-[132px] animate-pulse" />
+        return <div className="bg-white rounded-lg shadow-sm h-[132px] skeleton" />
     }
 
     return (

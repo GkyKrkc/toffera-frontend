@@ -346,8 +346,8 @@ function CreateDemandButtonInner() {
         <p className="px-4 pt-2.5 pb-1.5 text-label font-medium text-gray-500">Hangi kategoride arıyorsunuz?</p>
         {roots === null ? (
           <div className="px-4 pb-3 space-y-2" aria-hidden="true">
-            <div className="h-8 bg-gray-100 rounded animate-pulse" />
-            <div className="h-8 bg-gray-100 rounded animate-pulse" />
+            <div className="h-8 bg-gray-100 rounded skeleton" />
+            <div className="h-8 bg-gray-100 rounded skeleton" />
           </div>
         ) : failed || roots.length === 0 ? (
           <p className="px-4 pb-3 text-meta text-gray-500">Kategoriler şu an yüklenemedi, lütfen tekrar deneyin.</p>

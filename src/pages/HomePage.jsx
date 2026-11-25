@@ -5,7 +5,7 @@ import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
 import { getCategories } from "@/lib/apiCache"
 import { usePageTitle } from "@/hooks/usePageTitle"
-import echo from "@/lib/echo"
+import { loadEcho } from "@/lib/echoLazy"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import { HOME_TOP_GAP } from "@/components/layout/PageMain.jsx"
@@ -368,13 +368,18 @@ export default function HomePage() {
     }, []);
 
     useEffect(() => {
-        const channel = echo.channel("demands");
-
-        channel.listen(".demand.published", handlePublished);
-        channel.listen(".demand.status.changed", handleStatusChanged);
-        channel.listen(".demand.offer.count.changed", handleOfferCount);
+        let channel = null, off = false;
+        loadEcho().then(({ default: echo }) => {
+            if (off) return;
+            channel = echo.channel("demands");
+            channel.listen(".demand.published", handlePublished);
+            channel.listen(".demand.status.changed", handleStatusChanged);
+            channel.listen(".demand.offer.count.changed", handleOfferCount);
+        }).catch(() => {});
 
         return () => {
+            off = true;
+            if (!channel) return;
             channel.stopListening(".demand.published", handlePublished);
             channel.stopListening(".demand.status.changed", handleStatusChanged);
             channel.stopListening(".demand.offer.count.changed", handleOfferCount);
@@ -872,7 +877,7 @@ export default function HomePage() {
                                 // taklit ediyor — ikon kutusu + iki metin çizgisi + buton —
                                 // veri gelince içerik "zıplamasın".
                                 [...Array(6)].map((_, i) => (
-                                    <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 animate-pulse" aria-hidden="true">
+                                    <li key={i} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 skeleton" aria-hidden="true">
                                         <div className="w-9 h-9 rounded-md bg-gray-100 flex-shrink-0" />
                                         <div className="flex-1 space-y-2">
                                             <div className="h-3 w-1/2 bg-gray-100 rounded" />

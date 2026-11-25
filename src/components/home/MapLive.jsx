@@ -50,6 +50,11 @@ function timeAgo(iso) {
 // ya da il dışına düşüyordu. Artık ilin şeklinin İÇİNDE, kenarlara en uzak nokta bulunur
 // (ızgara + inceltme; isPointInFill ile içerde mi kontrolü). SVG koordinatında bir kez hesaplanır
 // (labelCache), ekrana çevirme her ölçümde getScreenCTM ile yapılır.
+// 2026-11-25: aşağıdaki labelPoint her açılışta 81 il için ~1,7 sn ana iş parçacığını kilitliyordu
+// (getPointAtLength). Harita şekli sabit olduğu için noktalar bir kez hesaplanıp buraya yazıldı
+// (SVG koordinatı, anahtar: data-iladi). Tabloda olmayan il için labelPoint yedek olarak çalışır.
+const LABEL_POINTS = {"Bursa":[190.4,290.6],"Aydın":[125.4,440.3],"Çanakkale":[84.9,276.6],"Erzincan":[700.5,326.8],"Düzce":[309.5,238.1],"Çorum":[486.7,276.3],"Elazığ":[715.4,397.8],"Manisa":[150.5,376.3],"Gaziantep":[636.1,503.7],"Isparta":[288.3,457.6],"Edirne":[87.3,163],"Siirt":[882.4,437.4],"Karabük":[378.4,225.9],"Rize":[806.3,235.1],"Van":[968.8,408.1],"Osmaniye":[571.4,496.2],"Burdur":[230.9,463.3],"Hakkâri":[972.1,457],"Bitlis":[871.9,404],"Erzurum":[838.7,298.1],"Konya":[363.1,415.9],"Artvin":[864.9,213],"Afyonkarahisar":[269.5,385],"Amasya":[540.3,258.5],"Ordu":[639.2,252.3],"Bayburt":[771.4,281],"Gümüşhane":[733.4,279.4],"Kırıkkale":[431.6,321],"Zonguldak":[343.5,217.5],"Sinop":[500.6,196.2],"Denizli":[193.8,435.5],"Şırnak":[904.1,465.5],"Mardin":[814.8,474.6],"Kırşehir":[458.1,350.4],"Muş":[850.8,372.4],"Iğdır":[979.2,295.3],"Ankara":[379.2,303.3],"Çankırı":[422.2,258.1],"İstanbul":[165.7,205],"Sivas":[618.6,332],"Tunceli":[728.4,357.1],"Mersin":[427.6,532.4],"Bartın":[373.3,196.3],"Tekirdağ":[102.2,219],"Yozgat":[523.5,330.5],"Balıkesir":[131.4,308],"Bolu":[347.4,254.2],"Kayseri":[536.3,399.8],"Aksaray":[448.1,414.7],"Bingöl":[804.8,365],"Şanlıurfa":[736.9,491.4],"Uşak":[204.3,390.4],"Hatay":[562.8,555.6],"Kastamonu":[439.6,201.5],"Bilecik":[249.1,288.8],"Samsun":[546.5,223.4],"Trabzon":[737.7,246.9],"Kars":[919.5,266.1],"Diyarbakır":[785.5,433.3],"Sakarya":[274.2,249.6],"Kocaeli":[248.8,232.6],"Niğde":[486.6,441.9],"Kütahya":[216.9,340.6],"Muğla":[156.6,489],"Ağrı":[920.4,314.8],"Nevşehir":[484.2,390.8],"Adıyaman":[658.1,460.2],"Kırklareli":[119.1,173.6],"Kilis":[617.3,522.6],"Yalova":[206.3,252.5],"İzmir":[95.7,403.9],"Ardahan":[905.2,214.1],"Giresun":[684.9,276.6],"Eskişehir":[286.8,323.6],"Karaman":[407,492.7],"Adana":[523.5,483.6],"Antalya":[236.6,516.7],"Batman":[841.7,451.1],"Malatya":[657.8,396.9],"Kahramanmaraş":[604.8,445.7],"Tokat":[572.5,289.3]}
+
 const labelCache = new Map()
 function labelPoint(path) {
     const svg = path.ownerSVGElement
@@ -90,7 +95,10 @@ function useCityCenters(wrapRef) {
                 const path = g.querySelector("path")
                 let p = { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2 }
                 if (path?.getScreenCTM) {
-                    if (!labelCache.has(name)) labelCache.set(name, labelPoint(path))
+                    if (!labelCache.has(name)) {
+                        const fixed = LABEL_POINTS[g.getAttribute("data-iladi")]
+                        labelCache.set(name, fixed ? { x: fixed[0], y: fixed[1] } : labelPoint(path))
+                    }
                     const lp = labelCache.get(name), m = path.getScreenCTM()
                     if (m) { const sp = new DOMPoint(lp.x, lp.y).matrixTransform(m); p = { x: sp.x - base.left, y: sp.y - base.top } }
                 }

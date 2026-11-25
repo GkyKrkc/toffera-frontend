@@ -170,7 +170,7 @@ export default function AdSlot({ placement, variant = "box", il, category, class
     const sizeCls = SIZE[variant] || BANNER
     let content
     if (ad === undefined) {
-        content = <div className={`${sizeCls} rounded-lg bg-gray-100 animate-pulse`} />
+        content = <div className={`${sizeCls} rounded-lg bg-gray-100 skeleton`} />
     } else if (!ad) {
         content = <HousePromo variant={variant} placement={placement} il={il} />
     } else {

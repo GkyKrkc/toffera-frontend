@@ -178,7 +178,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
 
                 {loading ? (
                     <div className="p-4 space-y-2">
-                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-md animate-pulse" />)}
+                        {[1, 2, 3].map(i => <div key={i} className="h-14 bg-gray-100 rounded-md skeleton" />)}
                     </div>
                 ) : filtered.length === 0 ? (
                     <EmptyState

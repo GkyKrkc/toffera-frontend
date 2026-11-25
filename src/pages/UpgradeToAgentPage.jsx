@@ -68,7 +68,7 @@ export default function UpgradeToAgentPage() {
                         <div>
                             <p className="text-body font-semibold text-gray-900 mb-2">1. Hesap türünüz</p>
                             {groups === null ? (
-                                <div className="grid sm:grid-cols-2 gap-2">{[0, 1].map(i => <div key={i} className="h-20 rounded-lg bg-gray-100 animate-pulse" />)}</div>
+                                <div className="grid sm:grid-cols-2 gap-2">{[0, 1].map(i => <div key={i} className="h-20 rounded-lg bg-gray-100 skeleton" />)}</div>
                             ) : groups.length === 0 ? (
                                 <p className="text-body text-gray-500">Şu an başvuruya açık uzman hesap türü yok. <Link to="/iletisim" className="text-purple-700 hover:underline">Bize ulaşın</Link>.</p>
                             ) : (

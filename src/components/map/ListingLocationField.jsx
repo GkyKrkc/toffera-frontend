@@ -28,7 +28,7 @@ function StoreLocationNotice() {
         return () => { cancelled = true }
     }, [])
 
-    if (state.loading) return <div className="h-16 rounded-lg bg-gray-50 animate-pulse" aria-hidden="true" />
+    if (state.loading) return <div className="h-16 rounded-lg bg-gray-50 skeleton" aria-hidden="true" />
 
     const a = state.address
     const hasPin = a && a.lat != null && a.lng != null

@@ -277,7 +277,7 @@ export default function CategoryAccordionSidebar({ selected = "", onSelect = () 
 
       {tree === null ? (
         <div className="p-3 space-y-2" aria-hidden="true">
-          {[...Array(4)].map((_, i) => <div key={i} className="h-8 rounded bg-gray-100 animate-pulse" />)}
+          {[...Array(4)].map((_, i) => <div key={i} className="h-8 rounded bg-gray-100 skeleton" />)}
         </div>
       ) : tree.length === 0 ? (
         <p className="px-4 py-4 text-meta text-gray-500">Kategoriler yüklenemedi.</p>

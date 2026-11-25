@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react"
+import { bootRouteReady } from "./lib/bootSplash.js"
 import { Routes, Route, Navigate, useParams } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
@@ -227,13 +228,8 @@ function DemandCreateRedirect() {
 
 // 2026-11-25: açılış logosunu (index.html #tm-boot) ilk sayfa gerçekten çizilince kaldırır.
 // Suspense içinde durduğu için sayfa kodu inene kadar çalışmaz; yani logo yükleme bitince solar.
+// 2026-11-25: artık ilk verileri de bekler (açık istekler bitince ya da en geç 2,5 sn) — bkz. lib/bootSplash.js
 function BootDone() {
-    useEffect(() => {
-        const b = document.getElementById("tm-boot")
-        if (!b) return
-        b.className = "tmb-out"
-        const t = setTimeout(() => b.remove(), 400)
-        return () => clearTimeout(t)
-    }, [])
+    useEffect(() => { bootRouteReady() }, [])
     return null
 }

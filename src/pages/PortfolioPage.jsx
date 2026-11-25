@@ -167,7 +167,7 @@ export default function PortfolioPage() {
             {allowedIds ? (
                 <CategoryAccordionSidebar selected={categorySlug} onSelect={selectCategory} countFor={countFor}
                                           allowedIds={allowedIds} allLabel="Tüm İlanlarım" ariaLabel="Portföy kategorileri" />
-            ) : <div className="h-40 bg-white rounded-lg shadow-sm animate-pulse" />}
+            ) : <div className="h-40 bg-white rounded-lg shadow-sm skeleton" />}
             {!isDesktop && (
                 <button type="button" onClick={closeDrawer}
                         className="sticky bottom-0 w-full min-h-[44px] rounded-lg bg-brand text-ink text-body font-semibold shadow-md">
@@ -214,7 +214,7 @@ export default function PortfolioPage() {
 
                         {loading && items.length === 0 ? (
                             <ul className="space-y-2" aria-hidden="true">
-                                {[0, 1, 2].map(i => <li key={i} className="h-[68px] bg-white rounded-md border border-gray-200 animate-pulse" />)}
+                                {[0, 1, 2].map(i => <li key={i} className="h-[68px] bg-white rounded-md border border-gray-200 skeleton" />)}
                             </ul>
                         ) : items.length === 0 ? (
                             <div className="bg-white rounded-lg shadow-sm px-6 py-10 text-center">
@@ -310,7 +310,7 @@ function maxCategoryLimit(limits) {
 
 // Hak kartı — bireysel: ana kategori başına 1 ilan; uzman: paket/kategori limitleri.
 function QuotaCard({ summary }) {
-    if (!summary) return <div className="h-48 bg-white rounded-lg shadow-sm animate-pulse" />
+    if (!summary) return <div className="h-48 bg-white rounded-lg shadow-sm skeleton" />
     const roots = summary.roots || []
 
     if (summary.is_individual) {

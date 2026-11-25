@@ -168,7 +168,7 @@ export default function DealersMapPage() {
                             )}
                         </div>
                         {summaryLoading ? (
-                            <div className="p-4 space-y-2">{[...Array(6)].map((_, i) => <div key={i} className="h-8 bg-gray-100 rounded animate-pulse" />)}</div>
+                            <div className="p-4 space-y-2">{[...Array(6)].map((_, i) => <div key={i} className="h-8 bg-gray-100 rounded skeleton" />)}</div>
                         ) : cityList.length === 0 ? (
                             <p className="p-4 text-body text-gray-500">Henüz kayıtlı işletme yok.</p>
                         ) : (

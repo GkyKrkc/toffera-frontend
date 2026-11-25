@@ -96,7 +96,7 @@ function MarketInsightsWidget() {
                 <span className="text-label text-gray-500">{state.city || "Türkiye"} · fiyatlar son 6 ay</span>
             </div>
             {state.loading ? (
-                <div className="p-4 space-y-2" aria-hidden="true">{[...Array(3)].map((_, i) => <div key={i} className="h-9 rounded bg-gray-100 animate-pulse" />)}</div>
+                <div className="p-4 space-y-2" aria-hidden="true">{[...Array(3)].map((_, i) => <div key={i} className="h-9 rounded bg-gray-100 skeleton" />)}</div>
             ) : (
                 <div className="divide-y divide-gray-100">
                     {state.data.map(g => {
@@ -286,7 +286,7 @@ function MessagesTab({ onOpenConversation }) {
 
             {loading ? (
                 <div className="p-5 space-y-2">
-                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md animate-pulse" />)}
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md skeleton" />)}
                 </div>
             ) : list.length === 0 ? (
                 <EmptyState
@@ -388,7 +388,7 @@ function NotificationsTab({ navigate, onUnreadChange }) {
 
             {loading ? (
                 <div className="p-5 space-y-2">
-                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md animate-pulse" />)}
+                    {[1, 2, 3].map(i => <div key={i} className="h-16 bg-gray-100 rounded-md skeleton" />)}
                 </div>
             ) : items.length === 0 ? (
                 <EmptyState

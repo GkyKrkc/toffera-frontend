@@ -322,7 +322,7 @@ export default function IntentCategoryCard({ selected: selectedProp, onSelect: o
                     {mode === "sell" && <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-brand text-ink flex items-center justify-center"><Plus size={9} strokeWidth={3.5} aria-hidden="true" /></span>{c.plus}</span>}
                 </p>}
                 {tree === null ? (
-                    <div className="px-3.5 pb-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-8 rounded bg-gray-100 animate-pulse" />)}</div>
+                    <div className="px-3.5 pb-3 space-y-2" aria-hidden="true">{[0, 1, 2, 3].map(i => <div key={i} className="h-8 rounded bg-gray-100 skeleton" />)}</div>
                 ) : tree.length === 0 ? (
                     <p className="px-3.5 py-3 text-meta text-gray-500">Kategoriler yüklenemedi.</p>
                 ) : (
