@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react"
+import { lazy, Suspense, useEffect } from "react"
 import { Routes, Route, Navigate, useParams } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
@@ -78,6 +78,7 @@ export default function App() {
             <ToastProvider>
                 <LegalReconsentGate />
                 <Suspense fallback={<RouteFallback />}>
+                    <BootDone />
                 <Routes>
                     {/* ── Herkese açık sayfalar ── */}
                     <Route path="/" element={<HomePage />} />
@@ -222,4 +223,17 @@ export default function App() {
 function DemandCreateRedirect() {
     const { slug } = useParams()
     return <Navigate to={`/demands/create/${slug}`} replace />
+}
+
+// 2026-11-25: açılış logosunu (index.html #tm-boot) ilk sayfa gerçekten çizilince kaldırır.
+// Suspense içinde durduğu için sayfa kodu inene kadar çalışmaz; yani logo yükleme bitince solar.
+function BootDone() {
+    useEffect(() => {
+        const b = document.getElementById("tm-boot")
+        if (!b) return
+        b.className = "tmb-out"
+        const t = setTimeout(() => b.remove(), 400)
+        return () => clearTimeout(t)
+    }, [])
+    return null
 }
