@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react"
-import { Routes, Route, Navigate } from "react-router-dom"
+import { Routes, Route, Navigate, useParams } from "react-router-dom"
 import { AuthProvider } from "./store/AuthContext.jsx"
 import { ToastProvider } from "./components/ui/Toast.jsx"
 import RequireAuth from "./components/auth/RequireAuth.jsx"
@@ -31,6 +31,7 @@ const UpgradeToAgentPage = lazy(() => import("./pages/UpgradeToAgentPage.jsx"))
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage.jsx"))
 const PortfolioCategoryFormPage = lazy(() => import("./pages/portfolio/PortfolioCategoryFormPage.jsx"))
 const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.jsx"))
+const DealSelectPage = lazy(() => import("./pages/DealSelectPage.jsx"))
 const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
 const OfferDetailPage = lazy(() => import("./pages/OfferDetailPage.jsx"))
 const PricingPage = lazy(() => import("./pages/billing/PricingPage.jsx"))
@@ -110,6 +111,10 @@ export default function App() {
                     {/* 2026-10-09: adım adım kategori seçimi — talep (alıcı) ve ilan (satıcı) için ortak sayfa */}
                     <Route path="/talep-olustur" element={<NoAgentDemand><CategorySelectPage mode="demand" /></NoAgentDemand>} />
                     <Route path="/ilan-ver" element={<CategorySelectPage key="portfolio" mode="portfolio" />} />
+                    {/* 2026-11-25: menüde tür (Daire, Otomobil), burada işlem (Satılık/Kiralık · Sıfır/2. El) — bkz. DealSelectPage.jsx */}
+                    {/* 2026-11-25, Gökay: talep için ara işlem sayfası kaldırıldı — işlem seçimi (Satılık/Kiralık) formun ilk adımında. Eski bağlantılar forma yönlenir. */}
+                    <Route path="/talep-olustur/islem/:slug" element={<DemandCreateRedirect />} />
+                    <Route path="/ilan-ver/islem/:slug" element={<DealSelectPage key="sell" mode="sell" />} />
                     <Route path="/yasal-metinler" element={<LegalPage />} />
                     <Route path="/guvenli-eticaret" element={
                         <ComingSoonPage
@@ -211,4 +216,10 @@ export default function App() {
             </ToastProvider>
         </AuthProvider>
     )
+}
+
+// /talep-olustur/islem/:slug → /demands/create/:slug (ara sayfa yerine doğrudan form)
+function DemandCreateRedirect() {
+    const { slug } = useParams()
+    return <Navigate to={`/demands/create/${slug}`} replace />
 }

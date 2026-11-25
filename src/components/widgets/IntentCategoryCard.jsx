@@ -23,10 +23,23 @@
 //            Kural HER kademede çalışır (ör. Emlak → Satılık → Konut: Daire/Müstakil/Villa/
 //            Rezidans ortak form 23 — formun ilk seçim sorusu "Sıfır / 2. El" olursa
 //            Konut'un altında önce o seçenekler gelir).
+//   ÖNCE TÜR, SONRA İŞLEM (2026-11-25, Gökay: "satılık ve kiralık kategorilerinin altında daire,
+//            arsa, tarla vs hep tekrar ediyor … daire, arsa olsa ve daha sonradan açılan panelden
+//            satılık kiralık seçilse daha mantıklı"; Vasıta da aynı sıraya alındı, 13 Kasım'daki
+//            "önce Sıfır/2. El/Kiralık" kararının yerine). YALNIZCA GÖRÜNÜM: gerçek ağaç ve
+//            kategoriler (gayrimenkul-satilik-daire …) değişmez; menü aynı adlı yaprakları tek
+//            "tür" satırında birleştirir (viewChildren). Vasıta'da işlem = ara katman sorusunun
+//            seçenekleri (?arac_kateg=…).
+//   İŞLEM AYRI SAYFADA (2026-11-25, Gökay: "hepsinin altında satılık kiralık yazıyor, saçma
+//            olmuş; tıklandığında açılan 2. sayfada bu seçim yapılsın") — menüde panel YOK:
+//            Almak: tür satırı /talep-olustur/islem/<slug> (DealSelectPage) açar.
+//            Satmak: satır tüm işlemleri birlikte süzer (category=a,b — backend virgül kabul
+//            eder), "+" /ilan-ver/islem/<slug> açar. Tek işlemli tür (Devremülk) doğrudan gider.
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ShoppingBag, Tag, Plus, ChevronDown, LayoutList, ShieldCheck, ArrowRight, ListChecks, Star, Compass, Zap, Clock, CalendarDays, Building2, Sparkles, Car, Key, Palmtree } from "lucide-react"
 import { getCategories } from "@/lib/apiCache"
+import api from "@/lib/axios"
 import { useAuth } from "@/store/AuthContext"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 
@@ -64,7 +77,7 @@ const createUrl = (mode, n) => mode === "buy" ? `/demands/create/${n.slug}` : is
 
 // Kökün alt kategorilerinin ortak ilk seçim sorusu (yoksa null).
 const optPairs = f => (f.options || []).map(o => o && typeof o === "object" ? { value: String(o.value ?? o.label), label: String(o.label ?? o.value) } : { value: String(o), label: String(o) })
-function splitFieldOf(root) {
+export function splitFieldOf(root) {
     const kids = activeOnly(root.children)
     if (kids.length < 2 || !kids.every(isLeaf)) return null
     // Yalnızca formun EN İLK sorusu (sistem alanları hariç) bir seçim sorusuysa — ör. Vasıta
@@ -78,48 +91,61 @@ function splitFieldOf(root) {
     return { key: f0.key, options: optPairs(f0) }
 }
 const OPT_ICONS = [[/sıfır/, Sparkles], [/2\.?\s*el/, Car], [/kiral/, Key], [/devre/, Palmtree]]
-const optIcon = l => OPT_ICONS.find(([re]) => re.test(l.toLocaleLowerCase("tr-TR")))?.[1] || Tag
+export const optIcon = l => OPT_ICONS.find(([re]) => re.test(l.toLocaleLowerCase("tr-TR")))?.[1] || Tag
 
-/** Almak sekmesi ara katmanı: Sıfır / 2. El / Kiralık → yaprak kategoriler (?key=value ile). */
-function SplitNodes({ root, split, expanded, toggle, navigate, level = 0 }) {
-    const kids = activeOnly(root.children)
-    return (
-        <ul className="border-l border-gray-100" style={{ marginLeft: level === 0 ? LINE_X.root : LINE_X.child }}>
-            {split.options.map(o => {
-                const k = `${root.slug}:${o.value}`, open = !!expanded[k], Icon = optIcon(o.label)
-                return (
-                    <li key={o.value}>
-                        <button type="button" onClick={() => toggle(k)} aria-expanded={open}
-                                className="group/o w-full min-h-[38px] flex items-center gap-2 pl-2 pr-2 text-left hover:bg-gray-50 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header/40">
-                            <span className="w-6 h-6 rounded-md bg-brand-soft text-ink flex items-center justify-center shrink-0 group-hover/o:bg-brand transition-colors"><Icon size={13} aria-hidden="true" /></span>
-                            <span className="flex-1 text-body font-semibold text-gray-800">{o.label}</span>
-                            <ChevronDown size={14} className={`text-gray-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-                        </button>
-                        {open && (
-                            <ul className="border-l border-gray-100" style={{ marginLeft: LINE_X.option }}>
-                                {kids.map(c => (
-                                    <li key={c.id}>
-                                        <button type="button" onClick={() => navigate(`/demands/create/${c.slug}?${encodeURIComponent(split.key)}=${encodeURIComponent(o.value)}`)}
-                                                title={`${o.label} · ${c.name} için talep oluştur`}
-                                                className="group/l w-full min-h-[34px] flex items-center gap-2 pl-2 pr-2 text-left hover:bg-brand-soft transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header/40">
-                                            <CategoryIcon slug={c.slug} icon={c.icon} size={13} className="shrink-0 text-gray-400 group-hover/l:text-ink" />
-                                            <span className="flex-1 truncate text-body font-medium text-gray-700 group-hover/l:text-ink">{c.name}</span>
-                                            <ArrowRight size={13} className="shrink-0 text-gray-300 group-hover/l:text-ink" aria-hidden="true" />
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </li>
-                )
-            })}
-        </ul>
-    )
+// Bir kökün altı "işlem" dallarıysa (Satılık / Kiralık …) ve dallardaki yaprak adları
+// büyük ölçüde aynıysa, yaprakları ada göre birleştirip tür satırları üretir.
+const leavesOf = n => isLeaf(n) ? [n] : activeOnly(n.children).flatMap(leavesOf)
+export function dealGroups(root) {
+    const deals = activeOnly(root.children)
+    if (deals.length < 2 || deals.some(isLeaf)) return null
+    const byName = new Map()
+    // 2026-11-25: eşleştirme önce kategori kodundan (slug) — "gayrimenkul-satilik-daire" ile
+    // "gayrimenkul-kiralik-daire" ikisi de "daire"; admin'de ad değişse de eşleşme bozulmaz.
+    // Kod işlem dalının koduyla başlamıyorsa eskisi gibi ada göre eşleşir.
+    const keyOf = (d, l) => (l.slug && d.slug && l.slug.startsWith(`${d.slug}-`))
+        ? `s:${l.slug.slice(d.slug.length + 1).replace(/^(konut|isyeri|is-yeri)-/, "")}`
+        : `n:${l.name.toLocaleLowerCase("tr-TR")}`
+    deals.forEach(d => leavesOf(d).forEach(l => {
+        const k = keyOf(d, l)
+        if (!byName.has(k)) byName.set(k, { name: l.name, leaves: [] })
+        byName.get(k).leaves.push({ label: d.name, leaf: l })
+    }))
+    const shared = [...byName.values()].filter(g => g.leaves.length > 1).length
+    return shared >= Math.ceil(byName.size / 2) ? [...byName.values()] : null
+}
+/** Menüde gösterilen tür satırları. Her satırda `deals`: [{ label, slug, to, count }]. */
+export function viewChildren(root, mode) {
+    const groups = dealGroups(root)
+    if (groups) return groups.map(g => ({
+        id: `v:${root.slug}:${g.name}`, name: g.name, slug: g.leaves[0].leaf.slug, icon: g.leaves[0].leaf.icon,
+        demand_count: g.leaves.reduce((a, x) => a + (x.leaf.demand_count ?? 0), 0), children: [],
+        deals: g.leaves.map(x => ({ label: x.label, slug: x.leaf.slug, count: x.leaf.demand_count ?? 0, to: createUrl(mode, x.leaf) })),
+    }))
+    const split = mode === "buy" ? splitFieldOf(root) : null
+    if (split) return activeOnly(root.children).map(c => ({
+        ...c, deals: split.options.map(o => ({ label: o.label, slug: c.slug, to: `/demands/create/${c.slug}?${encodeURIComponent(split.key)}=${encodeURIComponent(o.value)}` })),
+    }))
+    return null
+}
+
+/** İşlem seçim sayfasının adresi (DealSelectPage). */
+export const dealPageUrl = (mode, node) => `${mode === "buy" ? "/talep-olustur" : "/ilan-ver"}/islem/${node.slug}`
+
+/** Ağaçta `slug` ile anılan tür satırını bulur (DealSelectPage için): { root, node } | null. */
+export function findDealNode(tree, slug, mode) {
+    for (const root of activeOnly(tree)) {
+        const kids = viewChildren(root, mode) || []
+        const node = kids.find(k => k.deals && (k.slug === slug || k.deals.some(d => d.slug === slug)))
+        if (node) return { root, node }
+    }
+    return null
 }
 
 function Node({ node, level, mode, selected, onSelect, expanded, toggle, onCreate, navigate }) {
-    const split = mode === "buy" ? splitFieldOf(node) : null
-    const kids = activeOnly(node.children)
+    const view = viewChildren(node, mode)
+    if (node.deals) return <DealNode node={node} mode={mode} selected={selected} onSelect={onSelect} navigate={navigate} />
+    const kids = view || activeOnly(node.children)
     const open = !!expanded[node.slug]
     const active = mode === "sell" && selected === node.slug
     const count = countOf(node, mode)
@@ -155,12 +181,41 @@ function Node({ node, level, mode, selected, onSelect, expanded, toggle, onCreat
                     </button>
                 ) : <span className="w-7 shrink-0" aria-hidden="true" />}
             </div>
-            {split && open && <SplitNodes root={node} split={split} expanded={expanded} toggle={toggle} navigate={navigate} level={level} />}
-            {!split && kids.length > 0 && open && (
+            {kids.length > 0 && open && (
                 <ul className="border-l border-gray-100" style={{ marginLeft: level === 0 ? LINE_X.root : LINE_X.child }}>
                     {kids.map(c => <Node key={c.id} node={c} level={level + 1} mode={mode} selected={selected} onSelect={onSelect} expanded={expanded} toggle={toggle} onCreate={onCreate} navigate={navigate} />)}
                 </ul>
             )}
+        </li>
+    )
+}
+
+/** Tür satırı (Daire, Otomobil …). Almak: işlem sayfasını açar. Satmak: tüm işlemleri birlikte süzer, + ilan verir. */
+function DealNode({ node, mode, selected, onSelect, navigate }) {
+    const single = node.deals.length === 1 ? node.deals[0] : null
+    const slugs = [...new Set(node.deals.map(d => d.slug))].join(",")
+    const active = mode === "sell" && !!selected && (selected === slugs || node.deals.some(d => d.slug === selected))
+    const count = mode === "sell" ? node.deals.reduce((a, d) => a + (d.count || 0), 0) : 0
+    // 2026-11-25: almakta ara işlem sayfası yok — doğrudan formu aç (işlem seçimi formun ilk adımında).
+    const go = () => mode === "sell" ? onSelect(active ? "" : slugs) : navigate(single ? single.to : `/demands/create/${node.slug}`)
+    return (
+        <li>
+            <div className={`group/n flex items-center gap-1 pr-1.5 transition-colors ${active ? "bg-brand-soft" : "hover:bg-gray-50"}`} style={{ paddingLeft: 2 }}>
+                <button type="button" onClick={go} aria-pressed={mode === "sell" ? active : undefined}
+                        title={mode === "sell" ? `${node.name} alış taleplerini göster` : `${node.name} için talep oluştur`}
+                        className="flex-1 min-w-0 min-h-[36px] flex items-center gap-2.5 pl-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-header/40 rounded">
+                    <CategoryIcon slug={node.slug} icon={node.icon} size={13} className={`shrink-0 ${active ? "text-ink" : "text-gray-400 group-hover/n:text-gray-700"}`} />
+                    <span className={`truncate text-body ${active ? "font-semibold text-ink" : "font-medium text-gray-700"}`}>{node.name}</span>
+                    {count > 0 && <span className={`ml-auto shrink-0 rounded-full px-1.5 text-label font-semibold tabular-nums ${active ? "bg-ink text-brand" : "bg-gray-100 text-gray-600"}`}>{count}</span>}
+                </button>
+                {mode === "sell" ? (
+                    <Link to={single ? single.to : dealPageUrl(mode, node)} aria-label={`${node.name}: ilan ver`} title={`${node.name} · ilan ver`}
+                          className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center !text-ink opacity-40 group-hover/n:opacity-100 group-hover/n:bg-brand hover:!bg-brand-hover focus-visible:opacity-100 focus-visible:bg-brand transition-all">
+                        <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
+                    </Link>
+                ) : <ArrowRight size={13} className="shrink-0 mr-2 text-gray-300 group-hover/n:text-ink transition-colors" aria-hidden="true" />}
+                <span className="w-7 shrink-0" aria-hidden="true" />
+            </div>
         </li>
     )
 }
@@ -186,14 +241,26 @@ export default function IntentCategoryCard({ selected: selectedProp, onSelect: o
 
     useEffect(() => {
         let alive = true
-        getCategories().then(t => {
+        // 2026-11-25, Gökay: uzman (satmak modu) yalnızca yetkili olduğu kategorileri görür —
+        // ör. vasıta uzmanı emlak dallarını görmez, yanlış tıklamaların önüne geçilir.
+        // Kaynak: GET /my-portfolio/available-categories (UserCategoryPermission). Liste
+        // alınamazsa ya da boşsa menü eskisi gibi tamamı ile gösterilir.
+        const allowedP = mode === "sell"
+            ? api.get("/my-portfolio/available-categories").then(r => new Set((r.data?.data || []).map(c => c.slug))).catch(() => null)
+            : Promise.resolve(null)
+        Promise.all([getCategories(), allowedP]).then(([t, allowed]) => {
             if (!alive) return
-            const roots = activeOnly(t)
+            const prune = nodes => activeOnly(nodes).flatMap(n => {
+                if (allowed.has(n.slug)) return [n]
+                const kids = prune(n.children)
+                return kids.length ? [{ ...n, children: kids }] : []
+            })
+            const roots = allowed && allowed.size ? prune(t) : activeOnly(t)
             setTree(roots)
             setExpanded(Object.fromEntries(roots.map(r => [r.slug, true])))
         }).catch(() => alive && setTree([]))
         return () => { alive = false }
-    }, [])
+    }, [mode])
     const total = useMemo(() => (tree || []).reduce((a, r) => a + countOf(r, mode), 0), [tree, mode])
     const choose = next => { setTab(next); try { localStorage.setItem(TAB_KEY, next) } catch { /* yok say */ } }
     const toggle = slug => setExpanded(p => ({ ...p, [slug]: !p[slug] }))

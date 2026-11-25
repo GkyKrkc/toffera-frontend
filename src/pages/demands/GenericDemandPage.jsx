@@ -27,6 +27,7 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import {
     Send, Loader2, AlertCircle, Info, ShieldCheck, Sparkles, ChevronRight, ArrowLeft, Tag,
 } from "lucide-react"
+import { findDealNode } from "@/components/widgets/IntentCategoryCard.jsx"
 import { getCategories } from "@/lib/apiCache"
 import { useDemandForm } from "@/pages/demands/_shared/useDemandForm"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
@@ -163,6 +164,9 @@ function GenericDemandPageInner() {
     const [categoryPath, setCategoryPath] = useState([])
     const [categoryLoading, setCategoryLoading] = useState(true)
     const [notFound, setNotFound] = useState(false)
+    // 2026-11-25, Gökay: eski ara sayfadaki işlem seçimi (Satılık / Kiralık …) burada, ilk adımın üstünde.
+    // Yalnızca aynı türün farklı işlem kategorileri varsa (ör. Satılık Müstakil Ev ↔ Kiralık Müstakil Ev).
+    const [dealNode, setDealNode] = useState(null)
 
     useEffect(() => {
         setCategoryLoading(true)
@@ -182,6 +186,8 @@ function GenericDemandPageInner() {
                 // kaldırıldı (bkz. App.jsx), her kategori bu genel formu kullanır.
                 setCategory(found)
                 setCategoryPath(path)
+                const dn = findDealNode(data || [], found.slug, "buy")?.node
+                setDealNode(dn && new Set((dn.deals || []).map(d => d.slug)).size > 1 ? dn : null)
             })
             .catch(() => setNotFound(true))
             .finally(() => setCategoryLoading(false))
@@ -225,6 +231,22 @@ function GenericDemandPageInner() {
     // eski (buton her zaman görünür) davranış birebir korunur.
     const [wizardStepInfo, setWizardStepInfo] = useState({ isWizard: false, currentStep: 1, totalSteps: 1 })
     const isLastWizardStep = !wizardStepInfo.isWizard || wizardStepInfo.currentStep >= wizardStepInfo.totalSteps
+    // 2026-11-25, Gökay: işlem (Satılık / Kiralık …) adım çubuğunun altında, il/konum seçimleriyle
+    // aynı görünümde açılır liste — yalnızca ilk adımda. Seçim değişince o işlemin formu açılır.
+    const dealSelect = dealNode && category && (!isSectionWizard(schema, category?.form_uses_steps) || wizardStepInfo.currentStep === 1) ? (
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-x-4 gap-y-5 mb-1">
+            <div className="flex flex-col gap-1.5 sm:col-span-6">
+                <label htmlFor="deal-select" className="text-meta font-medium text-gray-500">İşlem türü</label>
+                <div className="relative">
+                    <select id="deal-select" value={category.slug} onChange={e => navigate(`/demands/create/${e.target.value}`, { replace: true })}
+                            className="appearance-none cursor-pointer w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20">
+                        {dealNode.deals.map(d => <option key={d.slug} value={d.slug}>{d.label} {dealNode.name}</option>)}
+                    </select>
+                    <ChevronRight size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 rotate-90 text-gray-400 pointer-events-none" aria-hidden="true" />
+                </div>
+            </div>
+        </div>
+    ) : null
 
     // Başlık/açıklama elle (ya da AI ile) düzenlendi mi — bkz. aşağıdaki
     // otomatik başlık efekti. Taslakla birlikte saklandığı için hook'tan önce.
@@ -565,7 +587,7 @@ function GenericDemandPageInner() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields header={selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
+                                <DynamicCategoryFields header={(dealSelect || selection.items.length > 0) ? <>{dealSelect}{selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null}</> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
                             </div>
                         )}
 

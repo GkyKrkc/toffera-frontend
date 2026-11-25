@@ -335,7 +335,8 @@ export default function HomePage() {
     // (Eski geçici test bloğu 2026-10-02 kaldırıldı) animasyon mantığı
     // tek yerde kalsın diye.
     const handlePublished = useCallback((data) => {
-        const catOk   = !selectedCategoryRef.current || data.category?.slug === selectedCategoryRef.current;
+        // 2026-11-25: süzgeç virgülle birden fazla kategori olabilir (menüde "Daire" = satılık + kiralık).
+        const catOk   = !selectedCategoryRef.current || selectedCategoryRef.current.split(",").includes(data.category?.slug);
         const ilOk    = !provinceRef.current || data.features?.il === provinceRef.current.name;
         const ilceOk  = !districtRef.current || data.features?.ilce === districtRef.current.name;
         if (!catOk || !ilOk || !ilceOk) return;
@@ -943,7 +944,7 @@ export default function HomePage() {
                                     demand={d}
                                     rowRef={el => { if (el) rowRefs.current[d.id] = el; else delete rowRefs.current[d.id]; }}
                                 />
-                                {isAdAfter(i, demands.length) && <li className="list-none mb-2"><AdSlot placement="list_inline" variant="banner" il={adCity} category={selectedCategory || undefined} /></li>}
+                                {isAdAfter(i, demands.length) && <li className="list-none mb-2"><AdSlot placement="list_inline" variant="banner" il={adCity} category={selectedCategory ? selectedCategory.split(",")[0] : undefined} /></li>}
                                 </Fragment>
                             ))}
                         </ul>

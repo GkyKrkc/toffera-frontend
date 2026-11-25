@@ -294,7 +294,7 @@ export const WIDGETS = [
 
     // ── 2026-11-13: W01 + W02 birleşik (components/widgets/IntentCategoryCard.jsx). Henüz anasayfada değil.
     { id: "W65", page: "Anasayfa", name: "Al / Sat + kategori menüsü (birleşik)", audience: "all", width: "narrow", file: "components/widgets/IntentCategoryCard.jsx",
-      desc: "W01 ve W02 tek kartta: arduvaz bant ve kayan Almak/Satmak sekmesi; altında kategori ağacı (Vasıta'da Sıfır / 2. El / Kiralık ara katmanı). Almak: kategoriye tıklamak talep formunu açar (alt kategorili satır açılır). Satmak: Tüm Alış Talepleri (talep sayısı, satır listeyi süzer, sarı + ilan verir).",
+      desc: "W01 ve W02 tek kartta: arduvaz bant ve kayan Almak/Satmak sekmesi; altında kategori ağacı (önce tür, sonra işlem: Daire → Satılık / Kiralık, Otomobil → Sıfır / 2. El / Kiralık). Almak: kategoriye tıklamak talep formunu açar (alt kategorili satır açılır). Satmak: Tüm Alış Talepleri (talep sayısı, satır listeyi süzer, sarı + ilan verir).",
       data: "GET /categories (demand_count, listing_count) · Satmak'ta onSelect ile listeyi süzer, Almak'ta /demands/create/<slug>", suggest: "Anasayfa · sol sütun (W01 + W02 yerine)", usedIn: ["Anasayfa · sol sütun (yalnızca uzman hesabına, satış hali)"], preview: () => <IntentCategoryCard /> },
 
     // ── 2026-11-13: kutu kutu kategori seçimi (components/widgets/CategoryTilesWidget.jsx).
@@ -341,6 +341,6 @@ export const WIDGETS = [
 
     // ── 2026-11-17: W65'in yalnızca "Almak istiyorum" hali (IntentCategoryCard buyOnly).
     { id: "W74", page: "Anasayfa", name: "Almak istiyorum (talep oluşturma)", audience: "all", width: "narrow", file: "components/widgets/IntentCategoryCard.jsx",
-      desc: "Sekmesiz tek kart: arduvaz bant, sarı \"Almak istiyorum\" etiketi, kategori ağacı (Vasıta'da Sıfır / 2. El / Kiralık ara katmanı); alt kategoriler açılır, en alt kategori talep formunu açar. Ücretsiz talep oluştur düğmesi.",
+      desc: "Sekmesiz tek kart: arduvaz bant, sarı \"Almak istiyorum\" etiketi, kategori ağacı (önce tür, sonra işlem: Daire → Satılık / Kiralık, Otomobil → Sıfır / 2. El / Kiralık); alt kategoriler açılır, en alt kategori talep formunu açar. Ücretsiz talep oluştur düğmesi.",
       data: "GET /categories · <IntentCategoryCard buyOnly />", suggest: "Anasayfa sol sütun", usedIn: ["Anasayfa · sol sütun (telefonda harita üstü)"], preview: () => <IntentCategoryCard buyOnly /> },
 ]

@@ -340,6 +340,11 @@ export default function PortfolioCategoryFormPage() {
     // formda uyan alanlar doldurulur: alan/metrekare sayı alanı (min_/max_ hariç) ve seçenekleri
     // arasında nitelikle aynı adı taşıyan seçim alanı (ör. "Tarla").
     const isRealEstate = ["emlak", "gayrimenkul"].includes(category?.root_slug)
+    // 2026-11-25 (Gökay): ada/parsel sorgusu yalnızca parselin kendisinin önemli olduğu
+    // kategorilerde (arsa, arazi, tarla, bağ/bahçe, zeytinlik) — daire/işyeri gibi kat
+    // mülkiyetli ilanlarda gösterilmez. Kategori adı ya da slug'ına bakılır.
+    const PARCEL_CATS = /(arsa|arazi|tarla|bag|bağ|bahce|bahçe|zeytin)/i
+    const showParcel = isRealEstate && PARCEL_CATS.test(`${category?.slug || ""} ${category?.name || ""}`)
     const applyParcel = r => {
         const n = s => String(s || "").toLocaleLowerCase("tr-TR").trim()
         const filled = []
@@ -608,7 +613,7 @@ export default function PortfolioCategoryFormPage() {
                             </div>
                         )}
 
-                        {isRealEstate && (!wizardStepInfo.isWizard || wizardStepInfo.currentStep === 1) && (
+                        {showParcel && (!wizardStepInfo.isWizard || wizardStepInfo.currentStep === 1) && (
                             <ParcelLookupWidget onApply={applyParcel} applied={form.features?.tapu_bilgisi || null}
                                                 province={form.features?.il || form.features?.konum?.il} />
                         )}
