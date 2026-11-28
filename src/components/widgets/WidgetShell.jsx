@@ -8,7 +8,7 @@ export function WidgetShell({ icon: Icon, tone = "brand", title, link, aside, ch
     const H = headingLevel
     return (
         <Tag className={`bg-white rounded-lg shadow-sm overflow-hidden flex flex-col ${className}`} aria-label={typeof title === "string" ? title : undefined}>
-            <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+            <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
                 <H className="flex items-center gap-2 text-emph font-semibold text-gray-900 min-w-0">
                     <span className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
                         tone === "slate" ? "bg-header text-white" : "bg-brand text-ink"}`}>
@@ -20,7 +20,7 @@ export function WidgetShell({ icon: Icon, tone = "brand", title, link, aside, ch
                 {link && (
                     <Link to={link.to} className="shrink-0 text-label font-semibold !text-header hover:!text-ink">{link.label}</Link>
                 )}
-            </header>
+            </div>
             <div className={`flex-1 ${bodyClass}`}>{children}</div>
         </Tag>
     )

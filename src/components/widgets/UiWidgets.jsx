@@ -136,7 +136,7 @@ export function ChatWidget({ data }) {
     }
     return (
         <section className="bg-white rounded-lg shadow-sm overflow-hidden flex flex-col h-[440px]" aria-label="Mesajlaşma">
-            <header className={`${darkBg} text-white px-3.5 py-2.5 flex items-center gap-2.5`}>
+            <div className={`${darkBg} text-white px-3.5 py-2.5 flex items-center gap-2.5`}>
                 <span className="relative w-9 h-9 rounded-xl bg-white/10 text-brand flex items-center justify-center text-meta font-extrabold">
                     {d.peer.slice(0, 2).toLocaleUpperCase("tr-TR")}
                     <span className="absolute -right-0.5 -bottom-0.5 w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-header" />
@@ -145,9 +145,9 @@ export function ChatWidget({ data }) {
                     <b className="block text-meta font-semibold">{d.peer}</b>
                     <span className="block text-label text-white/60 truncate">{d.context}</span>
                 </span>
-            </header>
+            </div>
             <ol className="flex-1 overflow-y-auto px-3 py-3 space-y-2 bg-gray-50">
-                <li className="text-center"><span className="text-label text-gray-400 bg-white rounded-full px-2 py-0.5 shadow-sm">Bugün</span></li>
+                <li className="text-center"><span className="text-label text-gray-500 bg-white rounded-full px-2 py-0.5 shadow-sm">Bugün</span></li>
                 {msgs.map((m, i) => (
                     <li key={i} className={`flex ${m.me ? "justify-end" : "justify-start"}`}>
                         <span className={`max-w-[80%] rounded-2xl px-3 py-2 text-meta leading-relaxed shadow-sm ${m.me ? "bg-brand text-ink rounded-br-md" : "bg-white text-gray-800 rounded-bl-md"}`}>
@@ -241,7 +241,7 @@ export function CreditPacksWidget({ data }) {
                         <b className="block text-title font-extrabold text-gray-900 tabular-nums leading-none">{p.n}</b>
                         <span className="text-label text-gray-500">teklif</span>
                         <span className="block mt-1.5 text-meta font-bold text-gray-900 tabular-nums">{TL(p.price)}</span>
-                        <span className="text-label text-gray-400 tabular-nums">tanesi {TL(Math.round(p.price / p.n))}</span>
+                        <span className="text-label text-gray-500 tabular-nums">tanesi {TL(Math.round(p.price / p.n))}</span>
                     </button>
                 ))}
             </div>
@@ -593,7 +593,7 @@ export function DataTableWidget({ rows = ROWS, pageSize = 6 }) {
     const sortBy = key => setSort(s => ({ key, dir: s.key === key && s.dir === "asc" ? "desc" : "asc" }))
     return (
         <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-label="Veri tablosu">
-            <header className="flex flex-wrap items-center gap-2 px-3.5 py-3 border-b border-gray-100">
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-3 border-b border-gray-100">
                 <h3 className="flex items-center gap-2 text-emph font-semibold text-gray-900 mr-auto">
                     <span className="w-7 h-7 rounded-md bg-header text-white flex items-center justify-center"><Table2 size={14} aria-hidden="true" /></span> Talepler
                 </h3>
@@ -607,7 +607,7 @@ export function DataTableWidget({ rows = ROWS, pageSize = 6 }) {
                     {Object.entries(ST).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
                 </select>
                 <button type="button" disabled={!sel.size} className="h-8 px-2.5 rounded-md bg-ink text-white text-label font-bold flex items-center gap-1 disabled:opacity-30"><Download size={12} aria-hidden="true" /> Dışa aktar{sel.size ? ` (${sel.size})` : ""}</button>
-            </header>
+            </div>
             <div className="overflow-x-auto">
                 <table className="w-full text-meta min-w-[680px]">
                     <thead className="bg-gray-50 text-label text-gray-500">

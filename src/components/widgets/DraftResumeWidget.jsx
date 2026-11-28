@@ -109,13 +109,13 @@ export default function DraftResumeWidget({ draft, schema, category, onContinue,
     const card = (inSpot = false) => (
         <section role="status" aria-label="Yarım kalan talebiniz"
                  className={`bg-white rounded-lg overflow-hidden ${inSpot ? "ring-4 ring-brand shadow-2xl" : "shadow-sm w67-pulse"}`}>
-            <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+            <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
                 <h2 className="flex items-center gap-2 text-emph font-semibold text-gray-900">
                     <span className="w-7 h-7 rounded-md bg-brand text-ink flex items-center justify-center shrink-0"><History size={14} strokeWidth={2.25} aria-hidden="true" /></span>
                     Yarım kalan talebiniz
                 </h2>
                 <span className="flex items-center gap-1 text-label text-gray-500 shrink-0"><Clock size={11} aria-hidden="true" />{draftAgeText(draft.savedAt)}</span>
-            </header>
+            </div>
 
             <div className="px-3.5 pb-3.5">
                 {/* Önizleme kartı — talep listesindeki satırın "taslak" hali */}

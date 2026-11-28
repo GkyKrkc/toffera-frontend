@@ -20,7 +20,7 @@ const Btn = ({ to = "#", children, ghost = false, dark = false, className = "" }
 )
 const darkBg = "bg-[linear-gradient(160deg,var(--color-header)_45%,var(--color-header-line)_100%)]"
 const Yes = () => <span className="w-5 h-5 rounded-full bg-green-50 text-green-600 flex items-center justify-center shrink-0"><Check size={11} strokeWidth={3} aria-label="Uyuyor" /></span>
-const No = () => <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center shrink-0"><X size={11} strokeWidth={3} aria-label="Uymuyor" /></span>
+const No = () => <span className="w-5 h-5 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center shrink-0"><X size={11} strokeWidth={3} aria-label="Uymuyor" /></span>
 
 /* ═════════════ TALEP DETAYI ═════════════ */
 
@@ -120,7 +120,7 @@ export function MatchBreakdownWidget({ data }) {
                     <li key={r.label} className="flex items-center gap-2 py-1.5">
                         {r.ok ? <Yes /> : <No />}
                         <span className="flex-1 min-w-0 text-meta text-gray-800">{r.label}{r.note && <span className="text-label text-gray-500"> · {r.note}</span>}</span>
-                        <span className="text-label text-gray-400 tabular-nums">%{r.weight}</span>
+                        <span className="text-label text-gray-500 tabular-nums">%{r.weight}</span>
                     </li>
                 ))}
             </ul>
@@ -142,7 +142,7 @@ export function SellerCardWidget({ data }) {
                 <span className="min-w-0">
                     <b className="block text-emph font-semibold text-gray-900 truncate">{d.name}</b>
                     <span className="block text-label text-gray-500">{d.type} · {d.city}</span>
-                    <span className="block text-label text-gray-400">{d.since}</span>
+                    <span className="block text-label text-gray-500">{d.since}</span>
                 </span>
             </div>
             <ul className="grid grid-cols-3 border-y border-gray-100 divide-x divide-gray-100 text-center">
@@ -178,7 +178,7 @@ export function LoanOfferWidget({ data }) {
                 {["12 ay", "24 ay", "36 ay"].map(v => <span key={v} className="rounded-md bg-gray-100 py-1.5 text-label font-semibold text-gray-700">{v}</span>)}
             </div>
             <Btn className="mt-2.5">Kredi seçeneklerini gör</Btn>
-            <p className="mt-2 text-label text-gray-400">Bütçeniz yalnızca size gösterilir; satıcı bu kartı görmez.</p>
+            <p className="mt-2 text-label text-gray-500">Bütçeniz yalnızca size gösterilir; satıcı bu kartı görmez.</p>
         </WidgetShell>
     )
 }
@@ -248,7 +248,7 @@ export function OnboardingChecklistWidget({ data }) {
                             <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold ${s.done ? "bg-green-600 text-white" : "bg-ink text-brand"}`}>
                                 {s.done ? <Check size={11} strokeWidth={3} aria-hidden="true" /> : i + 1}
                             </span>
-                            <span className={`flex-1 text-meta ${s.done ? "text-gray-400 line-through" : "font-semibold text-gray-900"}`}>{s.label}</span>
+                            <span className={`flex-1 text-meta ${s.done ? "text-gray-600 line-through" : "font-semibold text-gray-900"}`}>{s.label}</span>
                             {!s.done && <ArrowRight size={13} className="text-gray-400" aria-hidden="true" />}
                         </Link>
                     </li>
@@ -293,7 +293,7 @@ export function RecentlyViewedWidget({ data }) {
                                 <span className="block text-meta font-semibold text-gray-900 truncate group-hover:underline">{it.title}</span>
                                 <span className="block text-label text-gray-500">{it.il}</span>
                             </span>
-                            <span className="flex items-center gap-1 text-label text-gray-400 shrink-0"><Clock size={11} aria-hidden="true" />{it.ago}</span>
+                            <span className="flex items-center gap-1 text-label text-gray-500 shrink-0"><Clock size={11} aria-hidden="true" />{it.ago}</span>
                         </Link>
                     </li>
                 ))}

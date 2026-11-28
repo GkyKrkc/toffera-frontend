@@ -93,11 +93,11 @@ export default function LocationPinPicker({ address, onClose, onSaved }) {
                         <h3 className="font-bold text-gray-800 text-emph flex items-center gap-2">
                             <MapPin size={15} className="text-purple-600" /> Tam Konumu İşaretle
                         </h3>
-                        <p className="text-label text-gray-400 font-medium mt-0.5">
+                        <p className="text-label text-gray-500 font-medium mt-0.5">
                             Haritaya tıklayın ya da pin'i sürükleyin — "Galeri/Emlakçı Bul" haritasında bu konumda görüneceksiniz.
                         </p>
                     </div>
-                    <button onClick={onClose} className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                    <button type="button" aria-label="Kapat" onClick={onClose} className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100">
                         <X size={16} />
                     </button>
                 </div>

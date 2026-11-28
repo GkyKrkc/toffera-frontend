@@ -158,7 +158,7 @@ function ListingPopupCard({ listing, href }) {
                         <MapPin size={12} aria-hidden="true" /> {location}
                     </p>
                 )}
-                {listing.approx && <p className="text-label text-gray-400 mt-1">Yaklaşık konum (satıcının adresi)</p>}
+                {listing.approx && <p className="text-label text-gray-500 mt-1">Yaklaşık konum (satıcının adresi)</p>}
                 {href && (
                     <Link to={href} className="mt-2.5 flex items-center justify-center min-h-[36px] rounded-md bg-brand hover:bg-brand-hover !text-ink text-meta font-semibold transition-colors">
                         İlanı incele

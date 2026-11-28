@@ -21,6 +21,13 @@ api.interceptors.request.use(config => {
   // açılış logosu: ilk veriler gelene kadar istekler sayılır (bkz. lib/bootSplash.js)
   config.__tmBoot = true
   bootRequestStart()
+  // 2026-11-27: dosya yüklemelerinde (FormData) varsayılan "application/json" başlığı kaldırılır.
+  // Kalırsa axios FormData'yı JSON'a çevirir, dosya yolda kaybolur ve sunucu "file alanı zorunludur"
+  // der (portföy formundaki dosya alanı bu yüzden yüklenmiyordu). Tarayıcı doğru multipart
+  // başlığını (boundary ile) kendisi koyar.
+  if (typeof FormData !== "undefined" && config.data instanceof FormData) {
+    config.headers.delete?.("Content-Type")
+  }
   const isAbsolute = /^https?:\/\//i.test(config.url || "")
   const isOwnOrigin = !isAbsolute || (typeof window !== "undefined" && config.url.startsWith(window.location.origin))
   if (isOwnOrigin) {

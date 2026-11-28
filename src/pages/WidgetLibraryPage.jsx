@@ -192,7 +192,7 @@ export default function WidgetLibraryPage() {
                             <div className="rounded-lg bg-gray-100 tm-stripes p-4 flex justify-center">
                                 <div className={w.width === "wide" ? "w-full" : "w-full max-w-[300px]"}>{w.preview()}</div>
                             </div>
-                            <p className="text-label text-gray-400 truncate" title={w.data}>{w.file} · {w.data}</p>
+                            <p className="text-label text-gray-500 truncate" title={w.data}>{w.file} · {w.data}</p>
                         </li>
                     ))}
                 </ul>

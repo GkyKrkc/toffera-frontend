@@ -818,13 +818,13 @@ export default function CityDemandsPage() {
                                 paylaşıyor, tek dikey liste halinde. */}
                             {isAdmin && <CollapsibleSection title="Bütçe (₺)">
                                 <div className="flex items-center gap-1.5">
-                                    <input
+                                    <input aria-label="En düşük bütçe"
                                         type="number" placeholder="Min" value={minBudgetDraft}
                                         onChange={e => setMinBudgetDraft(e.target.value)}
                                         className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
                                     />
                                     <span className="text-gray-300 text-meta flex-shrink-0">—</span>
-                                    <input
+                                    <input aria-label="En yüksek bütçe"
                                         type="number" placeholder="Maks" value={maxBudgetDraft}
                                         onChange={e => setMaxBudgetDraft(e.target.value)}
                                         className="w-full min-h-[36px] px-2.5 py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-md text-meta text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-colors placeholder:text-gray-400"
@@ -867,7 +867,7 @@ export default function CityDemandsPage() {
                                         className={`w-full flex items-center gap-2 px-4 py-2 text-body text-left transition-colors ${ilce === name ? "bg-purple-50 text-purple-800 font-semibold" : "text-gray-700 hover:bg-gray-50"}`}>
                                     <MapPin size={13} className={ilce === name ? "text-purple-700" : "text-gray-400"} aria-hidden="true" />
                                     <span className="flex-1 truncate">{name}</span>
-                                    <span className="text-label tabular-nums text-gray-400">{n}</span>
+                                    <span className="text-label tabular-nums text-gray-500">{n}</span>
                                 </button>
                             </li>
                         ))}
@@ -1243,7 +1243,7 @@ export default function CityDemandsPage() {
                                         </button>
                                     ) : (
                                         <Link to="/portfolio"
-                                              className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold transition-colors shadow-sm">
+                                              className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-700 hover:bg-orange-800 !text-white text-body font-semibold transition-colors shadow-sm">
                                             Portföyümü yönet <ChevronRight size={15} />
                                         </Link>
                                     )}
@@ -1265,7 +1265,7 @@ export default function CityDemandsPage() {
                                         ))}
                                     </ul>
                                     <Link to={canSell ? "/portfolio" : user ? "/dashboard" : "/register"}
-                                          className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold transition-colors shadow-sm">
+                                          className="relative mt-4 flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-700 hover:bg-orange-800 !text-white text-body font-semibold transition-colors shadow-sm">
                                         {canSell ? "Portföyümü yönet" : user ? "Panelime git" : "Ücretsiz satıcı ol"} <ChevronRight size={15} />
                                     </Link>
                                 </section>

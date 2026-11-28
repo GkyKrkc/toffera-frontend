@@ -223,7 +223,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
           {statuses.map((s, i) => (
             <div key={s.value} className="flex items-center gap-1">
               <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: statusColor(statuses, i) }} />
-              <span className="text-[8px] font-bold text-slate-500">{s.label}</span>
+              <span className="text-[10px] font-bold text-slate-600">{s.label}</span>
             </div>
           ))}
         </div>
@@ -232,12 +232,12 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
           <table className={`w-full text-meta border-collapse ${readOnly ? "" : "min-w-[380px]"}`}>
             <thead>
               <tr>
-                <th className="text-left font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100">Parça</th>
+                <th className="text-left font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100">Parça</th>
                 {readOnly ? (
-                  <th className="font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
+                  <th className="font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
                 ) : (
                   statuses.map(s => (
-                    <th key={s.value} className="font-semibold text-slate-400 text-[8px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
+                    <th key={s.value} className="font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
                       {s.label}
                     </th>
                   ))
@@ -259,7 +259,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                       <td className="px-1.5 py-1 border-b border-slate-100">
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: statusColor(statuses, currentIdx) }} />
-                          <span className="font-bold whitespace-nowrap" style={{ color: statusColor(statuses, currentIdx) }}>
+                          <span className="font-bold whitespace-nowrap text-slate-800">
                             {statuses[currentIdx]?.label}
                           </span>
                         </span>

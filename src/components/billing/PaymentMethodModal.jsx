@@ -72,7 +72,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                     <p className="text-meta font-bold text-gray-800">
                         {step === "success" ? "Ödeme Talebiniz Alındı" : "Ödeme Yöntemi Seç"}
                     </p>
-                    <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+                    <button type="button" aria-label="Kapat" onClick={onClose} className="text-gray-400 hover:text-gray-600">
                         <X size={16} />
                     </button>
                 </div>
@@ -132,7 +132,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                 </div>
                                 <div>
                                     <label className="text-meta font-semibold text-gray-500">Not (opsiyonel)</label>
-                                    <input value={note} onChange={e => setNote(e.target.value)} maxLength={255}
+                                    <input aria-label="Not (opsiyonel)" value={note} onChange={e => setNote(e.target.value)} maxLength={255}
                                            placeholder="Gönderen adı vb."
                                            className="w-full mt-1 border border-gray-200 rounded-lg px-2.5 py-2 text-meta focus:outline-none focus:border-purple-400" />
                                 </div>
@@ -156,7 +156,7 @@ export default function PaymentMethodModal({ type, code, onClose, onSelectPaytr 
                                 <p className="text-label text-gray-500 font-medium">{result.bank_account.hesap_sahibi}</p>
                                 <div className="flex items-center gap-2 mt-1">
                                     <p className="text-meta font-mono text-gray-700">{result.bank_account.iban}</p>
-                                    <button onClick={() => handleCopyIban(result.bank_account.iban)} className="text-purple-600 hover:text-purple-800">
+                                    <button type="button" aria-label={copied ? "IBAN kopyalandı" : "IBAN kopyala"} onClick={() => handleCopyIban(result.bank_account.iban)} className="text-purple-600 hover:text-purple-800">
                                         {copied ? <Check size={12} /> : <Copy size={12} />}
                                     </button>
                                 </div>

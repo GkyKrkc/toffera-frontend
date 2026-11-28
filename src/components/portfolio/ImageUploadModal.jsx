@@ -6,68 +6,9 @@ import {
 } from "lucide-react"
 import api from "@/lib/axios"
 import { useToast } from "@/components/ui/Toast"
+import ImageStager from "@/components/portfolio/ImageStager"
 
-/**
- * Seçilen resmi tarayıcıda işler:
- *  1) Ortadan 1:1 (kare) oranında kırpar
- *  2) Sağ alt köşeye soluk/yarı saydam bir filigran ekler
- *  3) JPEG'e (kalite 0.85) çevirip File nesnesi olarak döner
- *
- * Portföydeki tüm resimler (vasıta + gayrimenkul) bu tek fonksiyondan
- * geçtiği için filigran hem galericinin kendi galerisinde hem de
- * müşteri tarafındaki vitrin/modal görünümünde aynı şekilde görünür —
- * çünkü filigran dosyanın kendisine gömülüyor, ayrı bir katman değil.
- */
-function processImageForUpload(file, { size = 1600, watermarkText = "teklifmeydani.com" } = {}) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = (e) => {
-            const img = new Image()
-            img.onload = () => {
-                const srcW = img.width
-                const srcH = img.height
-                const side = Math.min(srcW, srcH)
-                const sx = (srcW - side) / 2
-                const sy = (srcH - side) / 2
-
-                const canvas = document.createElement("canvas")
-                canvas.width = size
-                canvas.height = size
-                const ctx = canvas.getContext("2d")
-                ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size)
-
-                // Filigran — sağ alt köşe, soluk/yarı saydam, her boyuttaki
-                // resimde okunaklı olsun diye hafif gölgeli.
-                const fontSize = Math.round(size * 0.032)
-                const padding = Math.round(size * 0.028)
-                ctx.font = `700 ${fontSize}px Arial, sans-serif`
-                ctx.textAlign = "right"
-                ctx.textBaseline = "bottom"
-                ctx.shadowColor = "rgba(0,0,0,0.45)"
-                ctx.shadowBlur = 6
-                ctx.globalAlpha = 0.5
-                ctx.fillStyle = "#ffffff"
-                ctx.fillText(watermarkText, size - padding, size - padding)
-                ctx.globalAlpha = 1
-                ctx.shadowBlur = 0
-
-                canvas.toBlob(
-                    (blob) => {
-                        if (!blob) return reject(new Error("Görsel işlenemedi."))
-                        const newName = file.name.replace(/\.[^.]+$/, "") + ".jpg"
-                        resolve(new File([blob], newName, { type: "image/jpeg" }))
-                    },
-                    "image/jpeg",
-                    0.85
-                )
-            }
-            img.onerror = () => reject(new Error("Görsel yüklenemedi."))
-            img.src = e.target.result
-        }
-        reader.onerror = () => reject(new Error("Dosya okunamadı."))
-        reader.readAsDataURL(file)
-    })
-}
+// Fotoğraf işleme (kırpma/döndürme/filigran): lib/imageProcess.js + ImageStager (2026-11-27)
 
 /**
  * Genel amaçlı resim yükleme / galeri modalı.
@@ -110,14 +51,17 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
         onUpdate?.(next)
     }
 
-    const handleFileChange = async (e) => {
+    // 2026-11-27: seçilen fotoğraflar önce hazırlık penceresine (kırp/döndür) gider; yükleme oradan.
+    const [staged, setStaged] = useState(null)
+    const handleFileChange = (e) => {
         const files = Array.from(e.target.files || [])
-        if (files.length === 0) return
+        if (fileInputRef.current) fileInputRef.current.value = ""
+        if (files.length) setStaged(files)
+    }
+
+    const uploadProcessed = async (processedFiles) => {
         setUploading(true)
         try {
-            // Yüklemeden önce her resmi 1:1 kırp + filigran ekle
-            const processedFiles = await Promise.all(files.map(file => processImageForUpload(file)))
-
             const formData = new FormData()
             processedFiles.forEach(file => formData.append("images[]", file))
 
@@ -126,12 +70,12 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
             })
             const newImages = res.data.images || []
             updateImages([...images, ...newImages])
-            toast({ message: "Fotoğraflar yüklendi." })
-        } catch {
-            toast({ message: "Yükleme başarısız.", type: "error" })
+            toast({ message: res.data.message || "Fotoğraflar yüklendi." })
+            setStaged(null)
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Yükleme başarısız.", type: "error" })
         } finally {
             setUploading(false)
-            if (fileInputRef.current) fileInputRef.current.value = ""
         }
     }
 
@@ -193,7 +137,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         <p className="text-label font-semibold text-purple-700 mb-0.5">Fotoğraf Galerisi</p>
                         <h3 className="text-emph font-bold text-gray-800">{item?.title || "İlan Fotoğrafları"}</h3>
                     </div>
-                    <button onClick={onClose}
+                    <button type="button" aria-label="Kapat" onClick={onClose}
                             className="w-8 h-8 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                         <X size={16} />
                     </button>
@@ -214,7 +158,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         <p className="text-meta font-bold text-gray-600">
                             {uploading ? "Yükleniyor..." : "Fotoğraf eklemek için tıklayın"}
                         </p>
-                        <p className="text-meta text-gray-500 font-medium">PNG, JPG — birden fazla seçebilirsiniz, kare (1:1) kırpılır</p>
+                        <p className="text-meta text-gray-500 font-medium">PNG, JPG — birden fazla seçebilirsiniz; yüklemeden önce kırpıp döndürebilirsiniz</p>
                     </label>
 
                     {images.length > 0 && (
@@ -242,7 +186,7 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                         </div>
                     ) : images.length === 0 ? (
                         <div className="text-center py-10">
-                            <p className="text-meta font-semibold text-gray-400">Henüz fotoğraf yok</p>
+                            <p className="text-meta font-semibold text-gray-500">Henüz fotoğraf yok</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-3 gap-2">
@@ -253,6 +197,12 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                                          className={`relative aspect-square rounded-lg overflow-hidden border bg-gray-50 group transition-all ${
                                              checked ? "border-purple-500 ring-2 ring-purple-200" : "border-gray-200 hover:border-gray-300"
                                          }`}>
+                                        {img.moderation_status && img.moderation_status !== "approved" && (
+                                            <span className={`absolute bottom-1.5 left-1.5 z-10 rounded px-1.5 text-label font-bold ${img.moderation_status === "rejected" ? "bg-red-600 text-white" : "bg-amber-500 text-white"}`}
+                                                  title={img.rejection_reason || "Onaylanınca ilanınızda görünecek"}>
+                                                {img.moderation_status === "rejected" ? "Reddedildi" : "Onay bekliyor"}
+                                            </span>
+                                        )}
                                         <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`}
                                              onClick={() => setLightboxIndex(i)}
                                              loading="lazy"
@@ -265,8 +215,8 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                                             {checked && <CheckSquare size={12} className="text-white" />}
                                         </button>
 
-                                        <button onClick={e => { e.stopPropagation(); handleDeleteSingle(img.id) }}
-                                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/50 hover:bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all">
+                                        <button type="button" aria-label="Fotoğrafı sil" onClick={e => { e.stopPropagation(); handleDeleteSingle(img.id) }}
+                                                className="absolute top-1.5 right-1.5 w-6 h-6 rounded-md bg-black/50 hover:bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all">
                                             <Trash2 size={12} />
                                         </button>
                                     </div>
@@ -289,18 +239,18 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
             {lightboxIndex !== null && images[lightboxIndex] && (
                 <div className="fixed inset-0 z-[110] bg-black/90 flex items-center justify-center p-4"
                      onClick={() => setLightboxIndex(null)}>
-                    <button onClick={() => setLightboxIndex(null)}
+                    <button type="button" aria-label="Büyük görünümü kapat" onClick={() => setLightboxIndex(null)}
                             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                         <X size={20} />
                     </button>
 
                     {images.length > 1 && (
                         <>
-                            <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => (i - 1 + images.length) % images.length) }}
+                            <button type="button" aria-label="Önceki fotoğraf" onClick={e => { e.stopPropagation(); setLightboxIndex(i => (i - 1 + images.length) % images.length) }}
                                     className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                                 <ChevronLeft size={20} />
                             </button>
-                            <button onClick={e => { e.stopPropagation(); setLightboxIndex(i => (i + 1) % images.length) }}
+                            <button type="button" aria-label="Sonraki fotoğraf" onClick={e => { e.stopPropagation(); setLightboxIndex(i => (i + 1) % images.length) }}
                                     className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                                 <ChevronRight size={20} />
                             </button>
@@ -322,6 +272,8 @@ export default function ImageUploadModal({ item, onClose, onUpdate, basePath = "
                     </div>
                 </div>
             )}
+            {/* tıklamalar (React ağacında) arkadaki pencerenin kapatma tıklamasına ulaşmasın */}
+            {staged && <div onClick={e => e.stopPropagation()}><ImageStager files={staged} onCancel={() => setStaged(null)} onConfirm={uploadProcessed} /></div>}
         </div>,
         document.body
     )

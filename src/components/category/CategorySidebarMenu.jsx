@@ -74,7 +74,7 @@ function CategoryMenuItem({ item, onToggle, active, onSelect }) {
                     )}
                     <span className="font-bold text-slate-800 text-body">{item.title}</span>
                 </div>
-                {item.count > 0 && <span className="text-label font-medium text-gray-400">({item.count})</span>}
+                {item.count > 0 && <span className="text-label font-medium text-gray-500">({item.count})</span>}
             </button>
 
             {/* Alt Kategoriler (Akordeon İçeriği) — CategoryAccordionSidebar.jsx

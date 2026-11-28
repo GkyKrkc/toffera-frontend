@@ -4,8 +4,7 @@ import {
     User, MapPin, Shield,
     CheckCircle, Loader2, Phone,
     Building2, Car, Layers, Lock, Eye, EyeOff, Wallet, Sparkles,
-    Landmark, Clock, XCircle
-} from "lucide-react"
+    Landmark, Clock, XCircle, Store} from "lucide-react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
@@ -14,6 +13,7 @@ import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast"
 import { useTurkiyeLocation } from "@/hooks/useTurkiyeLocation"
 import AddressManager from "@/components/account/AddressManager"
+import StoreSettings from "@/components/account/StoreSettings.jsx"
 import api from "@/lib/axios"
 import { AccountWidgets } from "@/components/widgets/Placed.jsx"
 
@@ -29,6 +29,8 @@ const TABS_BUYER = [
 const TABS_AGENT = [
     { key: "profile",  label: "Profil Bilgileri", icon: User   },
     { key: "wallet",   label: "Cüzdanım",         icon: Wallet },
+    { key: "store",    label: "Mağaza Sayfam",     icon: Store }, // 2026-11-28: teklifmeydani.com/satici/…
+    { key: "addresses", label: "Adreslerim",       icon: MapPin }, // 2026-11-28: ilan konumu mağaza adresinden alınır
     { key: "regions",  label: "Radar",             icon: MapPin }, // 2026-10-13: Bölge Takibi → Radar
     { key: "dealer",   label: "Bayilik Başvurusu", icon: Landmark },
     { key: "security", label: "Güvenlik",           icon: Shield },
@@ -41,7 +43,7 @@ function FieldInput({ label, value, onChange, placeholder, type = "text", requir
             <label className="text-meta font-medium text-gray-700">
                 {label} {required && <span className="text-red-500">*</span>}
             </label>
-            <input
+            <input aria-label={label}
                 type={type}
                 value={value}
                 onChange={onChange}
@@ -168,14 +170,14 @@ function WalletTab({ user }) {
                     <div className="relative z-10">
                         <p className="text-label font-semibold text-purple-400 mb-1.5">Aktif Abonelik</p>
                         <h3 className="font-bold text-title text-white mb-1">{user.active_subscription.product_name}</h3>
-                        <p className="text-gray-400 text-meta font-medium mb-4">
+                        <p className="text-gray-500 text-meta font-medium mb-4">
                             {user.active_subscription.ends_at} tarihine kadar geçerli
                         </p>
                         <div className="flex items-center gap-2">
               <span className="text-page font-bold text-white">
                 {user.active_subscription.offer_quota == null ? "∞" : user.active_subscription.offers_remaining}
               </span>
-                            <span className="text-gray-400 text-meta font-bold">
+                            <span className="text-gray-500 text-meta font-bold">
                 {user.active_subscription.offer_quota == null
                     ? "sınırsız teklif hakkı"
                     : `/ ${user.active_subscription.offer_quota} teklif hakkı kaldı`}
@@ -187,9 +189,9 @@ function WalletTab({ user }) {
                         <p className="text-label font-semibold text-amber-400 mb-1.5">Kontör Bakiyesi</p>
                         <div className="flex items-baseline gap-2">
                             <span className="text-3xl font-bold text-white">{user?.credit_balance ?? 0}</span>
-                            <span className="text-gray-400 text-meta font-bold">kontör</span>
+                            <span className="text-gray-500 text-meta font-bold">kontör</span>
                         </div>
-                        <p className="text-gray-400 text-meta font-medium mt-2">Her teklif hakkı 1 kontör harcar.</p>
+                        <p className="text-gray-500 text-meta font-medium mt-2">Her teklif hakkı 1 kontör harcar.</p>
                     </div>
                 )}
             </div>
@@ -200,7 +202,7 @@ function WalletTab({ user }) {
                     <Sparkles size={13} className="text-purple-500" />
                     <p className="text-meta font-bold text-gray-700">Kontör Yükle / Abone Ol</p>
                 </div>
-                <p className="text-label text-gray-400 font-medium mb-3 leading-relaxed">
+                <p className="text-label text-gray-500 font-medium mb-3 leading-relaxed">
                     Ödeme altyapımız yakında aktif olacak. Hazır olduğunda buradan kontör satın alabilir
                     veya abonelik planınızı yükseltebileceksiniz.
                 </p>
@@ -261,14 +263,14 @@ function SecurityTab() {
                 <div key={key} className="flex flex-col gap-1.5">
                     <label className="text-meta font-medium text-gray-700">{label}</label>
                     <div className="relative">
-                        <input
+                        <input aria-label={label}
                             type={show[key] ? "text" : "password"}
                             value={form[key]}
                             onChange={set(key)}
                             placeholder={placeholder}
                             className="w-full pl-3 pr-10 h-10 bg-white border border-gray-300 rounded-lg text-body text-gray-900 outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-200 focus:bg-white placeholder:text-gray-400 transition-colors"
                         />
-                        <button onClick={() => toggleShow(key)} type="button"
+                        <button aria-label={show[key] ? "Şifreyi gizle" : "Şifreyi göster"} onClick={() => toggleShow(key)} type="button"
                                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
                             {show[key] ? <EyeOff size={13} /> : <Eye size={13} />}
                         </button>
@@ -379,7 +381,7 @@ function DealerApplicationTab() {
             <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
                     <label className="text-meta font-medium text-gray-700">İl *</label>
-                    <select
+                    <select aria-label="İl"
                         value={loc.selectedProvince?.id || ""}
                         onChange={e => {
                             const p = loc.provinces.find(p => p.id === Number(e.target.value))
@@ -395,7 +397,7 @@ function DealerApplicationTab() {
 
                 <div className="flex flex-col gap-1.5">
                     <label className="text-meta font-medium text-gray-700">İlçe (opsiyonel)</label>
-                    <select
+                    <select aria-label="İlçe (opsiyonel)"
                         value={loc.selectedDistrict?.id || ""}
                         disabled={!loc.selectedProvince}
                         onChange={e => {
@@ -415,7 +417,7 @@ function DealerApplicationTab() {
 
             <div className="flex flex-col gap-1.5">
                 <label className="text-meta font-medium text-gray-700">Neden bayi olmak istiyorsunuz? *</label>
-                <textarea
+                <textarea aria-label="Neden bayi olmak istiyorsunuz?"
                     value={motivation}
                     onChange={e => setMotivation(e.target.value)}
                     rows={4}
@@ -517,6 +519,7 @@ export default function AccountPage() {
                             {activeTab === "profile"   && <ProfileTab user={userData} onUpdate={setUserData} />}
                             {activeTab === "wallet"    && <WalletTab user={userData} />}
                             {activeTab === "addresses" && <AddressManager />}
+                            {activeTab === "store" && <StoreSettings />}
                             {activeTab === "regions"   && (
                                 // 2026-10-13: Bölge Takibi Radar'a taşındı (kayıtlar aktarıldı) — bkz. RadarPage.jsx.
                                 <div className="py-4">

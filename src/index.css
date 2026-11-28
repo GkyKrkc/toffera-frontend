@@ -99,6 +99,19 @@ body {
    arduvaz rengi + hafif hale (sarı beyaz zeminde zayıf kalıyordu). Katmansız
    kural olduğu için alanlardaki focus:border-purple-* / focus:ring-* sınıflarını ezer. */
 :focus-visible { outline-color: var(--color-header); }
+/* 2026-11-28, Gökay: erişilebilirlik denetimi — bazı düğme/bağlantılarda outline-none yüzünden klavye
+   odağı hiç görünmüyordu; sarı/koyu zeminlerde arduvaz çerçeve de kayboluyordu. Tüm etkileşimli öğelerde
+   siyah çerçeve + sarı hale: hem beyaz hem koyu (header) zeminde görünür. Yalnızca klavye odağında. */
+:where(a, button, summary, [role="button"], [role="tab"], [role="switch"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-ink) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--color-brand);
+}
+/* Hareketi azalt: yanıp sönen/dönen/kayan süslemeler durur (yükleme dönmesi hariç değil, yavaşlar). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .animate-spin { animation-duration: 1.5s !important; animation-iteration-count: infinite !important; }
+}
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 select:focus, textarea:focus {
   border-color: var(--color-header) !important;
@@ -136,3 +149,11 @@ select:focus, textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after { animation: none; transform: none; opacity: 0.35; }
 }
+
+/* 2026-11-25: vitrin halkaları (VitrinStrip.jsx) — sağdaki ilan adı/fiyatı değişirken hafifçe yukarı kayar */
+@keyframes tm-cap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { [class*="animate-[tm-cap"] { animation: none; } }
+/* 2026-11-25: vitrin "asılı fiyat etiketi" (VitrinStrip.jsx) — büyük halka belirir */
+@keyframes tm-vpop { from { opacity: 0; transform: scale(.4) translateX(-50px); } }
+.tm-vpop { animation: tm-vpop .6s cubic-bezier(.3,1.5,.5,1); }
+@media (prefers-reduced-motion: reduce) { .tm-vpop { animation: none; } }

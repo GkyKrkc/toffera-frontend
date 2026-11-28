@@ -635,6 +635,7 @@ export default function HomePage() {
                     DEĞERİ değişti. */}
 
                 <main className={`max-w-site mx-auto w-full px-4 ${HOME_TOP_GAP} pb-6 flex-1`}>
+                    <h1 className="sr-only">Teklif Meydanı — ne almak istediğinizi yazın, satıcılar size teklif versin</h1>
                     {/* 2026-09-05, Gökay: "pankartların gözüktüğü aralığın
                         yüksekliğini biraz artıralım, header ile ana sayfa
                         gövdesi arasında 100px'lik yaklaşık bir boşluk olsun" —
@@ -824,7 +825,7 @@ export default function HomePage() {
                                             className={`-mb-px flex-shrink-0 flex items-center gap-2 pb-3 pt-1 text-emph whitespace-nowrap border-b-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40 rounded-t-sm ${
                                                 active
                                                     ? "border-purple-700 font-semibold text-gray-900"
-                                                    : "border-transparent font-medium text-gray-500 hover:text-gray-900 hover:border-gray-300"
+                                                    : "border-transparent font-medium text-gray-600 hover:text-gray-900 hover:border-gray-300"
                                             }`}
                                         >
                                             {cat.slug && (

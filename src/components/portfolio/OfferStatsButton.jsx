@@ -75,7 +75,7 @@ export default function OfferStatsButton({ item, accent = "purple" }) {
                             <span className="font-bold text-gray-800">{accepted}</span>
                         </div>
                         <div className="flex items-center justify-between text-label px-1 py-1 border-t border-gray-50 pt-2 mt-0.5">
-                            <span className="text-gray-400 font-bold">Toplam Teklif</span>
+                            <span className="text-gray-500 font-bold">Toplam Teklif</span>
                             <span className="font-bold text-gray-700">{total}</span>
                         </div>
                     </div>

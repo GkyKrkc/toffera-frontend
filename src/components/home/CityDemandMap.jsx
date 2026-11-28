@@ -184,6 +184,7 @@ import { normalizeProvinceName } from "@/lib/provinceNames"
 import OfferPlacards, { PLACARDS_ROUND_S } from "@/components/home/OfferPlacards"
 import IntroSlogans, { introTotalS } from "@/components/home/IntroSlogans"
 import useSlogans from "@/hooks/useSlogans"
+import VitrinStrip from "@/components/home/VitrinStrip.jsx"
 import { MapPings, MapExtras, MiniBars, MiniLine, AgentStack, AppDownloadCard, RingIcon, MAP_DEMO, DEMO_PULSE, DEMO_CITIES } from "@/components/home/MapLive.jsx"
 
 // 2026-09-01, Gökay bir "buton tasarımları" showcase HTML'i yükleyip
@@ -681,6 +682,8 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                         sadece `md:order-2`/`md:order-1` çiftini kaldırmak
                         yeterli. */}
                     <div className="w-full md:w-[250px] flex-shrink-0 flex flex-col gap-2 order-2 md:self-stretch">
+                        {/* 2026-11-25, Gökay: vitrinden öne çıkanlar — butonlar bunun altına kaydı. */}
+                        <VitrinStrip />
                         {/* 2026-11-10: canlı sayı + mini grafik. Küçük sayılar güven vermesin diye
                             eşiğin altında eski alt yazı ve ok kalır (bkz. MIN_SHOWN notu). */}
                         <GlassLinkButton icon={Sparkles} color="purple" ring={{ color: "purple", dash: 85, delay: 0 }} label="Vitrin'i Keşfet" subtitle="Satıştaki ilanlar"
@@ -795,7 +798,7 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                         {[["Açık talep", popupStats?.total ?? 0], ["Bugün", popupStats?.today_added ?? 0], ["Tamamlanan", popupStats?.today_completed ?? 0]].map(([l, v]) => (
                                             <div key={l} className="rounded-md bg-gray-100 px-1.5 py-1 text-center">
                                                 <dd className="text-body font-bold text-gray-900 tabular-nums leading-tight">{v}</dd>
-                                                <dt className="text-[10px] text-gray-500 leading-tight">{l}</dt>
+                                                <dt className="text-label text-gray-600 leading-tight">{l}</dt>
                                             </div>
                                         ))}
                                     </dl>

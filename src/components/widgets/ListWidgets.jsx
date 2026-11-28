@@ -42,7 +42,7 @@ function Tabs({ tabs, value, onChange, label }) {
     )
 }
 const Head = ({ icon: Icon, tone = "brand", title, children }) => (
-    <header className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 border-b border-gray-100">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 border-b border-gray-100">
         <h3 className="flex items-center gap-2 text-emph font-semibold text-gray-900">
             <span className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${tone === "slate" ? "bg-header text-white" : "bg-brand text-ink"}`}>
                 <Icon size={14} strokeWidth={2.25} aria-hidden="true" />
@@ -50,7 +50,7 @@ const Head = ({ icon: Icon, tone = "brand", title, children }) => (
             {title}
         </h3>
         {children}
-    </header>
+    </div>
 )
 const Skeleton = () => (
     <ul className="divide-y divide-gray-100" aria-hidden="true">

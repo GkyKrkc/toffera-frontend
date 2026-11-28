@@ -120,7 +120,7 @@ export default function ParcelLookupWidget({ onApply, province, demo = false, ap
 
     return (
         <WidgetShell icon={Landmark} tone="slate" title="Tapu bilgisiyle getir" headingLevel="h3"
-                     aside={side ? null : <span className="text-label text-gray-400">TKGM parsel sorgu</span>}>
+                     aside={side ? null : <span className="text-label text-gray-500">TKGM parsel sorgu</span>}>
             <p className="text-meta text-gray-600 leading-relaxed -mt-0.5 mb-2.5">
                 {side ? "Ada/parsel girin ya da haritada tıklayın." : "Ada ve parsel numarasını yazın ya da haritada parsele tıklayın; alan, nitelik ve konum otomatik gelsin."}
             </p>

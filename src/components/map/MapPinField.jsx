@@ -58,7 +58,7 @@ export default function MapPinField({ value, onChange, province }) {
             <div className="flex items-center justify-between gap-3 mb-1.5">
                 <label className="text-meta font-medium text-gray-700 flex items-center gap-1.5">
                     <MapPin size={13} className="text-gray-400" aria-hidden="true" /> Haritadaki konum
-                    <span className="text-gray-400 font-normal">(isteğe bağlı)</span>
+                    <span className="text-gray-500 font-normal">(isteğe bağlı)</span>
                 </label>
                 {hasPin && (
                     <button type="button" onClick={() => onChange(null)}

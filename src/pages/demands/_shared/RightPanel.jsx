@@ -56,7 +56,7 @@ function ProgressRing({ pct }) {
     )
 }
 
-export default function RightPanel({ summaryTitle = "Talep özeti", summary, checks = [], tips = [] }) {
+export default function RightPanel({ summaryTitle = "Talep özeti", summary, checks = [], tips = [], completeTitle = "Talebinizi tamamlayın", readyTitle = "Talebiniz hazır", readyText = "Tüm bilgiler girildi, gönderebilirsiniz.", pendingText = "Eksikleri tamamladıkça daha çok ve isabetli teklif alırsınız.", tipsTitle = "Eşleşme ipuçları" }) {
     const done = checks.filter(c => c.ok).length
     const pct = checks.length ? Math.round(done / checks.length * 100) : 0
 
@@ -67,21 +67,21 @@ export default function RightPanel({ summaryTitle = "Talep özeti", summary, che
                 yanında maddeler (tamamlanan yeşil + üstü çizili, eksik kalın). */}
             {checks.length > 0 && (
                 <section className="bg-white rounded-lg shadow-sm overflow-hidden" aria-label="Form tamamlanma">
-                    <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+                    <div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
                         <h2 className="flex items-center gap-2 text-emph font-semibold text-gray-900">
                             <span className="w-7 h-7 rounded-md bg-brand text-ink flex items-center justify-center shrink-0">
                                 <ListChecks size={14} strokeWidth={2.25} aria-hidden="true" />
                             </span>
-                            {pct === 100 ? "Talebiniz hazır" : "Talebinizi tamamlayın"}
+                            {pct === 100 ? readyTitle : completeTitle}
                         </h2>
                         <span className="text-label text-gray-500 tabular-nums">{done}/{checks.length}</span>
-                    </header>
+                    </div>
                     <div className="px-3.5 pb-3.5">
                         <div className="flex items-start gap-3">
                             <ProgressRing pct={pct} />
                             <ul className="flex-1 min-w-0 space-y-1 pt-0.5" aria-label="Adımlar">
                                 {checks.map((c, i) => (
-                                    <li key={i} className={`flex items-start gap-1.5 text-label leading-snug ${c.ok ? "text-gray-400 line-through" : "text-gray-800 font-semibold"}`}>
+                                    <li key={i} className={`flex items-start gap-1.5 text-label leading-snug ${c.ok ? "text-gray-600 line-through" : "text-gray-800 font-semibold"}`}>
                                         <span className={`mt-px w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${c.ok ? "bg-green-600 text-white" : "border-2 border-gray-300"}`} aria-hidden="true">
                                             {c.ok && <Check size={8} strokeWidth={4} />}
                                         </span>
@@ -91,7 +91,7 @@ export default function RightPanel({ summaryTitle = "Talep özeti", summary, che
                             </ul>
                         </div>
                         <p className={`mt-2.5 text-label ${pct === 100 ? "flex items-center gap-1.5 font-semibold text-green-700" : "text-gray-500"}`}>
-                            {pct === 100 ? <><CheckCircle2 size={13} aria-hidden="true" /> Tüm bilgiler girildi, gönderebilirsiniz.</> : "Eksikleri tamamladıkça daha çok ve isabetli teklif alırsınız."}
+                            {pct === 100 ? <><CheckCircle2 size={13} aria-hidden="true" /> {readyText}</> : pendingText}
                         </p>
                     </div>
                 </section>
@@ -116,7 +116,7 @@ export default function RightPanel({ summaryTitle = "Talep özeti", summary, che
                 <section className="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="p-4 space-y-2.5">
                         <h2 className="text-body font-semibold text-gray-900 flex items-center gap-2">
-                            <Lightbulb size={15} className="text-amber-500" aria-hidden="true" /> Eşleşme ipuçları
+                            <Lightbulb size={15} className="text-amber-500" aria-hidden="true" /> {tipsTitle}
                         </h2>
                         {tips.map((tip, i) => (
                             <div key={i} className="flex items-start gap-2.5">

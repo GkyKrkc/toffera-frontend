@@ -72,7 +72,7 @@ function FilterSelect({ label, value, options, onChange }) {
         <div className="flex flex-col gap-1">
             {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className="relative">
-                <select value={value || ""} onChange={e => onChange(e.target.value)}
+                <select aria-label={label} value={value || ""} onChange={e => onChange(e.target.value)}
                         className={`w-full appearance-none min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none cursor-pointer transition-all`}>
                     <option value="">Tümü</option>
                     {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -124,10 +124,10 @@ function FilterRange({ label, min, max, onMinChange, onMaxChange }) {
         <div className="flex flex-col gap-1">
             {label && <label className="text-label font-medium text-gray-600">{label}</label>}
             <div className="flex items-center gap-1.5">
-                <input type="number" value={min || ""} onChange={e => onMinChange(e.target.value)} placeholder="Min"
+                <input type="number" aria-label={`${label || ""} en az`} value={min || ""} onChange={e => onMinChange(e.target.value)} placeholder="Min"
                        className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
                 <span className="text-gray-300 text-meta flex-shrink-0">—</span>
-                <input type="number" value={max || ""} onChange={e => onMaxChange(e.target.value)} placeholder="Maks"
+                <input type="number" aria-label={`${label || ""} en çok`} value={max || ""} onChange={e => onMaxChange(e.target.value)} placeholder="Maks"
                        className={`w-full min-h-[36px] px-2.5 py-2 bg-white ${FIELD_BORDER} focus:ring-2 focus:ring-purple-500/20 text-meta text-gray-900 rounded-md outline-none transition-all placeholder:text-gray-400`} />
             </div>
         </div>

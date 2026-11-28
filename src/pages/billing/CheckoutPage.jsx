@@ -1,9 +1,9 @@
 import { useEffect } from "react"
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { useLocation, useNavigate, Link } from "react-router-dom"
 import { ShieldCheck, ArrowLeft } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
-import Breadcrumb from "@/components/ui/Breadcrumb"
 
 // PayTR iFrame API — checkout başlatıldığında backend'den dönen iframe_url
 // (https://www.paytr.com/odeme/guvenli/{token}) burada bir <iframe> içinde
@@ -29,7 +29,7 @@ export default function CheckoutPage() {
             <Header />
 
             <main className={`max-w-[900px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
-                <Breadcrumb items={[{ label: "Abonelik & Kontör", to: returnTo || "/abonelik" }, { label: "Ödeme" }]} />
+                <PageStrip onBack={() => navigate(returnTo || "/abonelik")} backLabel="Abonelik & Kontör" title="Ödeme" />
 
                 <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                     <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">

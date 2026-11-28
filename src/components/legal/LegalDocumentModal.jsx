@@ -54,7 +54,7 @@ export default function LegalDocumentModal({ type, onClose }) {
                             </span>
                         )}
                     </div>
-                    <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-200 text-gray-500 flex-shrink-0">
+                    <button type="button" aria-label="Kapat" onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-200 text-gray-500 flex-shrink-0">
                         <X size={18} />
                     </button>
                 </div>

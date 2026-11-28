@@ -177,7 +177,7 @@ export default function PricingPage() {
                                                     <p className="text-emph font-bold text-gray-800">{plan.name}</p>
                                                     <div className="flex items-baseline gap-1 mt-2 mb-3">
                                                         <span className="text-page font-bold text-gray-800">{formatPrice(plan.price)} ₺</span>
-                                                        <span className="text-label text-gray-400 font-bold">/ay</span>
+                                                        <span className="text-label text-gray-500 font-bold">/ay</span>
                                                     </div>
                                                     <ul className="space-y-2 mb-5 flex-1">
                                                         <li className="flex items-center gap-2 text-meta text-gray-600 font-medium">

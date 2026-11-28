@@ -317,7 +317,7 @@ export default function IntentCategoryCard({ selected: selectedProp, onSelect: o
                     {total > 0 && <span className={`ml-auto rounded-full px-2 py-px text-label font-bold tabular-nums ${allActive ? "bg-ink text-brand" : "bg-gray-100 text-gray-600"}`}>{total}</span>}
                 </button>
                 )}
-                {(c.hint || mode === "sell") && <p className="px-3.5 pt-2 pb-1 flex items-center justify-between text-label text-gray-400">
+                {(c.hint || mode === "sell") && <p className="px-3.5 pt-2 pb-1 flex items-center justify-between text-label text-gray-500">
                     <span>{c.hint}</span>
                     {mode === "sell" && <span className="flex items-center gap-1"><span className="w-3.5 h-3.5 rounded bg-brand text-ink flex items-center justify-center"><Plus size={9} strokeWidth={3.5} aria-hidden="true" /></span>{c.plus}</span>}
                 </p>}

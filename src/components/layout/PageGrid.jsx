@@ -55,9 +55,10 @@ export default function PageGrid({
                     {wrapCenter ? (
                         // 2026-09-29: Anasayfa kartlarıyla (kategori menüsü vb.) aynı —
                         // border yok, rounded-sm → rounded-lg.
-                        <main className={`${XL_COL[centerSpan] || XL_COL[8]} bg-white rounded-lg overflow-hidden shadow-sm`}>
+                        // 2026-11-28: <main> → <section> (sayfanın asıl <main>'i dışta; iç içe main erişilebilirlik hatası)
+                        <section className={`${XL_COL[centerSpan] || XL_COL[8]} bg-white rounded-lg overflow-hidden shadow-sm`}>
                             {center}
-                        </main>
+                        </section>
                     ) : (
                         <div className={XL_COL[centerSpan] || XL_COL[8]}>{center}</div>
                     )}

@@ -7,8 +7,9 @@
 // Başvuru → POST /api/ad-inquiries (backend AdInquiry), admin panelde
 // İçerik Yönetimi › Reklam Başvuruları.
 // ─────────────────────────────────────────────────────────────
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { useState, useEffect } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link, useSearchParams, useNavigate } from "react-router-dom"
 import { Send, Loader2, CheckCircle2, MapPin, Target, BarChart3, LayoutGrid, User, Mail, Building2, AlertCircle } from "lucide-react"
 import { PhoneInput, validatePhone, toPhoneDigits, formatPersonName, validatePersonName, validateEmail } from "@/components/forms/PersonFields.jsx"
 import Header from "@/components/layout/Header"
@@ -47,6 +48,7 @@ const label = "block text-meta font-medium text-gray-700 mb-1.5"
 const iconField = "w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border text-emph text-gray-900 placeholder:text-gray-400 rounded-lg outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
 
 export default function AdvertisePage() {
+    const navigate = useNavigate() // 2026-11-27: sayfa şeridi "Geri dön"
     usePageTitle("Reklam Ver")
     const { user } = useAuth()
     const [params] = useSearchParams()
@@ -104,6 +106,7 @@ export default function AdvertisePage() {
         <div className="min-h-screen flex flex-col">
             <Header />
             <main className={`max-w-[1000px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-12 flex-1`}>
+                <PageStrip onBack={() => navigate(-1)} title="Reklam ver" />
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Tanıtım */}
                     <section className="lg:col-span-5 space-y-4">
@@ -167,7 +170,7 @@ export default function AdvertisePage() {
                                             {errors.name && <p className="text-meta font-medium text-red-600 flex items-center gap-1"><AlertCircle size={11} />{errors.name}</p>}
                                         </div>
                                         <div className="flex flex-col gap-1.5">
-                                            <label htmlFor="ad-company" className="text-meta font-medium text-gray-700">Firma adı <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                            <label htmlFor="ad-company" className="text-meta font-medium text-gray-700">Firma adı <span className="text-gray-500 font-normal">(opsiyonel)</span></label>
                                             <div className="relative">
                                                 <Building2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input id="ad-company" type="text" placeholder="Yıldız Otomotiv" autoComplete="organization" maxLength={150}
@@ -177,7 +180,7 @@ export default function AdvertisePage() {
                                         </div>
                                         <PhoneInput id="ad-phone" required value={form.phone} onChange={v => set("phone", v)} error={errors.phone} />
                                         <div className="flex flex-col gap-1.5">
-                                            <label htmlFor="ad-email" className="text-meta font-medium text-gray-700">E-posta <span className="text-gray-400 font-normal">(opsiyonel)</span></label>
+                                            <label htmlFor="ad-email" className="text-meta font-medium text-gray-700">E-posta <span className="text-gray-500 font-normal">(opsiyonel)</span></label>
                                             <div className="relative">
                                                 <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                                                 <input id="ad-email" type="email" placeholder="ornek@mail.com" autoComplete="email" maxLength={150}

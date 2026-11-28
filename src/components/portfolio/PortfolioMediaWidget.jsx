@@ -101,7 +101,7 @@ export default function PortfolioMediaWidget({
                         {images.length > 0 ? (
                             <div className="grid grid-cols-3 gap-2">
                                 {images.slice(0, 6).map((img, i) => (
-                                    <div key={img.id || i} onClick={() => setShowGallery(true)}
+                                    <div key={img.id || i} onClick={() => setShowGallery(true)} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setShowGallery(true) } }} aria-label={`Fotoğraf ${i + 1} — galeriyi aç`}
                                          className="aspect-square rounded-lg overflow-hidden border border-gray-200 hover:border-gray-300 bg-gray-50 cursor-pointer transition-all">
                                         <img src={getImageUrl(img)} alt={`Fotoğraf ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
                                     </div>

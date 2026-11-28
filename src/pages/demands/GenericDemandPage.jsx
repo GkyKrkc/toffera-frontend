@@ -115,7 +115,7 @@ function SubcategoryPicker({ category, path, search }) {
                 </button>
             )}
             {/* 2026-11-10, Gökay: anasayfadaki "Ne arıyorsunuz?" kutucuklarıyla aynı görünüm (çerçeveli, ortalı başlık). */}
-            <h1 className="text-title font-semibold text-gray-900 text-center">{category.name}: ne arıyorsunuz?</h1>
+            <h2 className="text-title font-semibold text-gray-900 text-center">{category.name}: ne arıyorsunuz?</h2>
             <p className="text-body text-gray-500 mt-1 text-center">Talebinizi doğru satıcılara iletebilmemiz için bir kategori seçin.</p>
             <ul className={`grid grid-cols-1 sm:grid-cols-2 ${children.length > 2 && children.length !== 4 ? "lg:grid-cols-3" : ""} gap-3 mt-5`}>
                 {children.map(ch => {
@@ -235,8 +235,8 @@ function GenericDemandPageInner() {
     // aynı görünümde açılır liste — yalnızca ilk adımda. Seçim değişince o işlemin formu açılır.
     const dealSelect = dealNode && category && (!isSectionWizard(schema, category?.form_uses_steps) || wizardStepInfo.currentStep === 1) ? (
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-x-4 gap-y-5 mb-1">
-            <div className="flex flex-col gap-1.5 sm:col-span-6">
-                <label htmlFor="deal-select" className="text-meta font-medium text-gray-500">İşlem türü</label>
+            <div className="flex flex-col gap-1.5 sm:col-span-12">
+                <label htmlFor="deal-select" className="flex items-center gap-1.5 text-meta font-semibold text-gray-700">İşlem türü</label>
                 <div className="relative">
                     <select id="deal-select" value={category.slug} onChange={e => navigate(`/demands/create/${e.target.value}`, { replace: true })}
                             className="appearance-none cursor-pointer w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20">
@@ -569,7 +569,6 @@ function GenericDemandPageInner() {
                         Adım çubuğu artık kartın en üstünde (bkz. DynamicCategoryFields
                         StepBar); form tamamlanma yüzdesi sağ paneldeki dairesel
                         grafikte (RightPanel.jsx). */}
-                    <h1 className="sr-only">{category.name} Talebi</h1>
 
                     {/* 2026-10-07, Gökay: yarım kalan talep taslağı (bkz. lib/demandDraft.js) —
                         giriş/kayıt sonrası ya da sayfaya sonradan dönülünce. */}
@@ -587,7 +586,7 @@ function GenericDemandPageInner() {
                         {schema.length > 0 && (
                             <div>
                                 {!wizardActive && <SectionHeader>{category.name.toUpperCase()} ÖZELLİKLERİ</SectionHeader>}
-                                <DynamicCategoryFields header={(dealSelect || selection.items.length > 0) ? <>{dealSelect}{selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null}</> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
+                                <DynamicCategoryFields header={(dealSelect || selection.items.length > 0) ? <>{dealSelect}{selection.items.length > 0 ? <SelectionSummary items={selection.items} onChange={selection.showAll} /> : null}</> : null} schema={selection.filterSchema(schema)} values={mergedValues} onChange={mergedOnChange} errors={errors} formId={category.form_id} useSteps={!!category.form_uses_steps} onStepChange={setWizardStepInfo} stepBarFullBleed hideNavOnLastStep onAiGenerate={handleAiGenerate} generatingAi={generatingAi} jumpToStep={jumpToStep} />
                             </div>
                         )}
 
@@ -633,12 +632,21 @@ function GenericDemandPageInner() {
 
                         {isLastWizardStep && (
                             <div className="pt-5 border-t border-gray-100">
-                                <button type="button" onClick={validateAndSubmit} disabled={submitting}
-                                        className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-ink py-3 rounded-lg text-body font-semibold shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-purple-500">
-                                    {submitting
-                                        ? <><Loader2 size={15} className="animate-spin" /> Talep gönderiliyor...</>
-                                        : <><Send size={15} /> Talebi Onaylı Satıcılara Gönder</>}
-                                </button>
+                                {/* 2026-11-28: ilan formuyla aynı son adım satırı — Geri | Gönder */}
+                                <div className="flex items-center gap-3">
+                                    {wizardStepInfo.isWizard && wizardStepInfo.currentStep > 1 && (
+                                        <button type="button" onClick={() => setJumpToStep({ step: wizardStepInfo.currentStep - 1, t: Date.now() })}
+                                                className="flex-shrink-0 flex items-center justify-center gap-1.5 border border-gray-300 hover:border-gray-400 text-gray-700 px-5 min-h-[44px] rounded-lg text-body font-semibold">
+                                            <ArrowLeft size={14} aria-hidden="true" /> Geri
+                                        </button>
+                                    )}
+                                    <button type="button" onClick={validateAndSubmit} disabled={submitting}
+                                            className="flex-1 flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-ink min-h-[44px] rounded-lg text-body font-semibold shadow-sm transition-colors">
+                                        {submitting
+                                            ? <><Loader2 size={15} className="animate-spin" aria-hidden="true" /> Talep gönderiliyor...</>
+                                            : <><Send size={15} aria-hidden="true" /> Talebi Onaylı Satıcılara Gönder</>}
+                                    </button>
+                                </div>
                                 <div className="flex items-start gap-2.5 mt-3 bg-gray-50 border border-gray-200 rounded-md p-3">
                                     <Info size={14} className="text-gray-500 mt-0.5 flex-shrink-0" />
                                     <p className="text-meta text-gray-600 leading-relaxed">

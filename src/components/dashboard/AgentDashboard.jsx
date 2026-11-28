@@ -16,6 +16,7 @@ import { useAuth } from "@/store/AuthContext"
 import api from "@/lib/axios"
 import CategoryIcon from "@/components/category/CategoryIcon.jsx"
 import { SegmentedTabs, EmptyState, primaryBtn } from "@/components/dashboard/BuyerDashboard"
+import { DepositProgress } from "@/components/market/DepositStatusCard.jsx"
 
 const OFFER_STATUS = {
     pending:   { label: "Beklemede",         cls: "bg-amber-50 text-amber-700"   },
@@ -57,7 +58,7 @@ function OfferRow({ offer, onClick }) {
     const badge = moderationBadge || status
 
     return (
-        <div onClick={onClick}
+        <div onClick={onClick} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onClick() } }}
              className={`flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer group transition-colors ${isWon ? "bg-green-50/40" : ""}`}>
             <div className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
                 <CategoryIcon slug={offer.demand?.category?.slug} icon={offer.demand?.category?.icon} size={15} fallback={Tag} />
@@ -65,6 +66,11 @@ function OfferRow({ offer, onClick }) {
             <div className="flex-1 min-w-0">
                 <p className="text-body font-semibold text-gray-900 truncate">{offer.demand?.title || "Talep"}</p>
                 <p className="text-label text-gray-500 mt-0.5">{offer.demand?.category?.name}</p>
+                {/* 2026-11-28: kaporalı teklifte aşamalar (ödeme → genel merkez → opsiyon → satış → aktarım) */}
+                {offer.deposit_status && <DepositProgress offer={offer} className="mt-1.5 max-w-[360px]" />}
+                {offer.deposit_status === "paid" && !offer.seller_sale_confirmed_at && (
+                    <p className="mt-1 text-label font-semibold text-amber-800">Satış gerçekleşince teklif sayfasından onaylayın.</p>
+                )}
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
@@ -97,7 +103,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
     const [offers, setOffers]       = useState([])
     const [summary, setSummary]     = useState(null)
     const [loading, setLoading]     = useState(true)
-    const [activeTab, setActiveTab] = useState("pending")
+    const [activeTab, setActiveTab] = useState(() => { try { return new URLSearchParams(window.location.search).get("liste") === "kapora" ? "deposit" : "pending" } catch { return "pending" } }) // 2026-11-28: /dashboard?liste=kapora
 
     useEffect(() => { fetchOffers() }, [])
 
@@ -112,7 +118,7 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
         finally { setLoading(false) }
     }
 
-    const filtered = offers.filter(o => activeTab === "all" ? true : o.status === activeTab)
+    const filtered = offers.filter(o => activeTab === "all" ? true : activeTab === "deposit" ? !!o.deposit_status : o.status === activeTab)
 
     const stats = summary ? {
         total:    summary.total,
@@ -139,6 +145,8 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
     const offerTabs = [
         { key: "pending",  label: `Beklemede (${stats.pending})` },
         { key: "accepted", label: `Kabul (${stats.accepted})`    },
+        // 2026-11-28: kaporalı teklifler (opsiyon kaporası süreçleri)
+        { key: "deposit", label: `Kapora (${offers.filter(o => o.deposit_status).length})` },
         { key: "all",      label: `Tümü (${stats.total})`        },
         { key: "rejected", label: `Red (${stats.rejected})`      },
     ]
@@ -183,8 +191,10 @@ export default function AgentDashboard({ onGoToMarket, onStatsChange }) {
                 ) : filtered.length === 0 ? (
                     <EmptyState
                         icon={Send}
-                        title="Teklif bulunamadı"
-                        text={activeTab === "pending" ? "Bekleyen teklifiniz yok." : "Bu filtreye ait teklif bulunmuyor."}
+                        title={activeTab === "deposit" ? "Henüz kaporalı opsiyonunuz yok" : "Teklif bulunamadı"}
+                        text={activeTab === "deposit"
+                            ? "Bir alıcı kaporalı teklifinizi kabul ettiğinde ya da vitrin ilanınızı opsiyonladığında kaporanın tüm aşamaları burada görünür. Kapora tutarını portföyünüzdeki ilan düzenleme sayfasından belirleyebilirsiniz."
+                            : activeTab === "pending" ? "Bekleyen teklifiniz yok." : "Bu filtreye ait teklif bulunmuyor."}
                         action={
                             <button onClick={onGoToMarket} className={primaryBtn}>
                                 <Eye size={14} /> Pazaryerini Gör

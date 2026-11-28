@@ -58,7 +58,7 @@ function PasswordField({ label, value, onChange, show, onToggleShow, error, plac
                     onChange={e => onChange(e.target.value)}
                     className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                 />
-                <button type="button" onClick={onToggleShow}
+                <button aria-label={show ? "Şifreyi gizle" : "Şifreyi göster"} type="button" onClick={onToggleShow}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     {show ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
@@ -199,7 +199,7 @@ export default function ForgotPasswordModal({ onClose }) {
                     <h3 className="font-bold text-gray-800 text-emph flex items-center gap-2">
                         <ShieldCheck size={15} className="text-purple-600" /> Şifremi Unuttum
                     </h3>
-                    <button onClick={onClose} className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100">
+                    <button type="button" aria-label="Kapat" onClick={onClose} className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100">
                         <X size={16} />
                     </button>
                 </div>
@@ -244,7 +244,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                         <Phone size={13} className="text-gray-400" />
                                         <span className="text-meta font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                                     </div>
-                                    <input type="tel" inputMode="numeric" placeholder="5XX XXX XX XX"
+                                    <input aria-label="Telefon Numarası" type="tel" inputMode="numeric" placeholder="5XX XXX XX XX"
                                            value={phone}
                                            onChange={e => { const d = e.target.value.replace(/\D/g, ""); if (!d.startsWith("0") && d.length <= 10) setPhone(d) }}
                                            className="w-full pl-16 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
@@ -284,7 +284,7 @@ export default function ForgotPasswordModal({ onClose }) {
                                 <label className="text-meta font-medium text-gray-700">E-posta Adresi</label>
                                 <div className="relative">
                                     <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                    <input type="email" placeholder="ornek@eposta.com" value={email}
+                                    <input aria-label="E-posta Adresi" type="email" placeholder="ornek@eposta.com" value={email}
                                            onChange={e => setEmail(e.target.value)}
                                            className="w-full pl-9 pr-4 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors" />
                                 </div>

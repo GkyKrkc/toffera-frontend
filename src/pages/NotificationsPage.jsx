@@ -52,7 +52,7 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
     const unread = !n.read_at
 
     return (
-        <div onClick={() => onOpen(n)}
+        <div onClick={() => onOpen(n)} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(n) } }}
              className={`flex items-start gap-3 px-4 sm:px-5 py-4 border-b border-gray-100 last:border-0 cursor-pointer group transition-colors ${
                  unread ? "bg-purple-50/40 hover:bg-purple-50/70" : "hover:bg-gray-50"
              }`}>
@@ -180,7 +180,7 @@ export default function NotificationsPage() {
                 <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-xl font-bold text-gray-800">Bildirimler</h1>
-                        <p className="text-gray-400 text-xs font-medium mt-1">
+                        <p className="text-gray-500 text-xs font-medium mt-1">
                             Yeni teklif, talep eşleşmesi ve durum güncellemelerinin tamamı burada.
                         </p>
                     </div>

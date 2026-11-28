@@ -170,7 +170,7 @@ function Stepper({ steps }) {
         <ol className="flex items-center gap-2" aria-label="Adımlar">
             {steps.map((s, i) => (
                 <li key={s} className="flex items-center gap-2 min-w-0">
-                    <span className={`flex items-center gap-1.5 min-w-0 ${i === 0 ? "text-gray-900" : "text-gray-400"}`} aria-current={i === 0 ? "step" : undefined}>
+                    <span className={`flex items-center gap-1.5 min-w-0 ${i === 0 ? "text-gray-900" : "text-gray-600"}`} aria-current={i === 0 ? "step" : undefined}>
                         <span className={`w-5 h-5 rounded-full text-label font-semibold flex items-center justify-center shrink-0 ${i === 0 ? "bg-brand text-ink" : "bg-gray-100 text-gray-500"}`}>{i + 1}</span>
                         <span className={`text-meta font-medium truncate ${i === 0 ? "" : "hidden xl:inline"}`}>{s}</span>
                     </span>
@@ -420,7 +420,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                                         <CategoryIcon slug={ch.slug} icon={ch.icon} size={15} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                         <span className="flex-1 min-w-0 truncate">{ch.name}</span>
                                                                         {avail && avail[ch.id]?.can_add === false && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-md font-normal">hak dolu</span>}
-                                                                        {countOf(ch) && <span className="text-label text-gray-400 tabular-nums font-normal">{countOf(ch)}</span>}
+                                                                        {countOf(ch) && <span className="text-label text-gray-500 tabular-nums font-normal">{countOf(ch)}</span>}
                                                                         {ch.children?.length > 0
                                                                             ? <ChevronRight size={14} className={on ? "text-purple-700" : "text-gray-300"} />
                                                                             : on && <Check size={14} className="text-purple-700" strokeWidth={2.5} />}
@@ -471,7 +471,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                                                 <CategoryIcon slug={ch.slug} icon={ch.icon} size={16} className={on ? "text-purple-700" : "text-gray-400"} />
                                                                 <span className="flex-1 min-w-0 truncate">{ch.name}</span>
                                                                 {full && <span className="text-label text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded-md">hak dolu</span>}
-                                                                {countOf(ch) && <span className="text-label text-gray-400 tabular-nums">{countOf(ch)}</span>}
+                                                                {countOf(ch) && <span className="text-label text-gray-500 tabular-nums">{countOf(ch)}</span>}
                                                                 {on ? <Check size={15} className="text-purple-700" /> : <ChevronRight size={15} className="text-gray-300" />}
                                                             </button>
                                                         </li>
@@ -495,7 +495,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                                         : seller && avail && !steps.complete ? "Seçimleri tamamlayın"
                                         : "Seçiminiz"}
                                 </p>
-                                <p className={`text-body truncate ${isLeaf ? "font-semibold text-gray-900" : "text-gray-400"}`}>
+                                <p className={`text-body truncate ${isLeaf ? "font-semibold text-gray-900" : "text-gray-600"}`}>
                                     {path.length ? [...path.map(n => n.name), ...steps.labels].join(" › ") : "Arayın ya da listeden seçin"}
                                 </p>
                             </div>
@@ -533,7 +533,7 @@ export default function CategorySelectPage({ mode = "demand" }) {
                             </ul>
                             <button type="button" onClick={() => setTipsOpen(true)} className="mt-3 text-body font-semibold text-purple-700 hover:underline">Tümünü gör</button>
                         </div>
-                        <p className="text-meta text-gray-500 px-1">
+                        <p className="text-meta text-gray-600 px-1">
                             {mode === "demand"
                                 ? <>Satıcı mısınız? <Link to="/ilan-ver" className="font-semibold text-purple-700 hover:underline">İlan verin</Link></>
                                 : isAgent ? null : <>Bir şey mi arıyorsunuz? <Link to="/talep-olustur" className="font-semibold text-purple-700 hover:underline">Ücretsiz talep oluşturun</Link></>}

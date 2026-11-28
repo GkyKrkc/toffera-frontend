@@ -72,6 +72,13 @@ Kart içinde ortalı: gri ikon kutusu, `text-emph font-semibold` başlık, `text
 - Bölümler arası `gap-4` / `space-y-4` (sıkı yerde `gap-3`). Grid aralığı `gap-4` ya da `gap-6`.
 - Mobil kenar boşluğu `px-4` (PageMain hallediyor).
 
+## Sayfa şeridi — `<PageStrip onBack backLabel title subtitle>{eylemler}</PageStrip>` (layout/PageStrip.jsx)
+İçerik sayfalarının en üstündeki gri çizgili panel (zemin `.tm-stripes`, `bg-gray-200`, en az 60px). Solda beyaz
+"Geri dön" düğmesi (+ isteğe bağlı başlık/alt satır), sağda sayfaya özel eylemler (`stripButtonClass` beyaz düğmeler,
+bağlantılar). Talep, teklif detayı, vitrin ve il sayfası bunu kullanır; yeni içerik sayfası açılınca da kullanılır.
+Altındaki düzen talep sayfasıyla aynı: dar yan sütun solda (`lg:col-span-3 lg:order-first`, yapışkan), içerik sağda
+(`lg:col-span-9`), kart başlıklarında ikon koyu kutuda (`WidgetShell` / aynı stil).
+
 ## Üst panel — `<TopPanel title badge description actions>` (layout/TopPanel.jsx)
 İl sayfası ve hesap menüsündeki tüm sayfaların en üst satırı: gri `bg-gray-200` + `tm-stripes` (ince beyaz çapraz çizgi, index.css), masaüstünde 60px, alttaki 3/6/3 sütunlarla hizalı. Sol: başlık (önünde rozet/ikon), orta: açıklama ya da arama kutusu, sağ: düğmeler. Hesap sayfaları `PanelHeader` üzerinden kullanır (doğrulanmış hesap = yeşil ShieldCheck rozeti, "Portföyüm" düğmesinde ilan sayısı). "Haritada görüntüle" gibi 60px gri butonlar da `tm-stripes` alır.
 

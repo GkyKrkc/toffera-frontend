@@ -84,7 +84,7 @@ export default function HowItWorksStrip({ className = "", dismissible = true }) 
                             </span>
                         </span>
                         {i < c.steps.length - 1 && (
-                            <span aria-hidden="true" className="hidden sm:flex absolute -right-[13px] top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full bg-white shadow-sm items-center justify-center text-gray-400">
+                            <span aria-hidden="true" className="hidden sm:flex absolute -right-[13px] top-1/2 -translate-y-1/2 z-10 w-5 h-5 rounded-full bg-white shadow-sm items-center justify-center text-gray-500">
                                 <ArrowRight size={11} />
                             </span>
                         )}

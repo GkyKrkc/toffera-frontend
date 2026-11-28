@@ -18,13 +18,18 @@
 // Kabul/Red backend'i: POST /buyer/offers/{id}/accept|reject|review
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react"
-import { useParams, useNavigate } from "react-router-dom"
+import SellerIdentityCard, { sellerKindLabel } from "@/components/market/SellerIdentityCard.jsx"
+import ConfirmBox from "@/components/ui/ConfirmBox.jsx"
+import { useParams, useNavigate, Link } from "react-router-dom"
 import {
     ArrowLeft, CheckCircle, XCircle, ShieldCheck, FileText, Clock, Award, Eye, X, Star, MapPin,
     Heart, History, MessageSquare, Package, Hash, Calendar, Tag, Phone, Download, Check, Minus, Wallet, Store,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
+import PageStrip from "@/components/layout/PageStrip.jsx"
+import ListingQr from "@/components/market/ListingQr.jsx"
+import { SpecRow, Card, getImgSrc, Gallery } from "@/components/market/DetailParts.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import { useAuth } from "@/store/AuthContext"
 import { useToast } from "@/components/ui/Toast.jsx"
@@ -36,6 +41,8 @@ import AdSlot from "@/components/ads/AdSlot.jsx"
 import { startConversation } from "@/hooks/useMessages.js"
 import { OfferWidgets } from "@/components/widgets/Placed.jsx"
 import { optionDaysOf, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
+import { DepositSummary } from "@/components/market/DepositFields.jsx"
+import DepositStatusCard from "@/components/market/DepositStatusCard.jsx"
 
 const formatPrice = val => (val ? Number(val).toLocaleString("tr-TR") + " ₺" : "—")
 const formatDate = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "")
@@ -74,79 +81,8 @@ function humanize(field, value) {
     return opt(value)
 }
 
-function SpecRow({ label, value }) {
-    if (value === null || value === undefined || value === "") return null
-    return (
-        <div className="flex items-start justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
-            <dt className="text-meta text-gray-500">{label}</dt>
-            <dd className="text-body font-medium text-gray-900 text-right">{value}</dd>
-        </div>
-    )
-}
+// SpecRow, Card, getImgSrc, Gallery → components/market/DetailParts.jsx (2026-11-27: vitrin ilan detayı da kullanıyor)
 
-function Card({ title, icon: Icon, right, children, className = "" }) {
-    return (
-        <section className={`bg-white rounded-lg shadow-sm ${className}`}>
-            {title && (
-                <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
-                    <h2 className="text-emph font-semibold text-gray-900 flex items-center gap-2">
-                        {Icon && <Icon size={16} className="text-gray-400" aria-hidden="true" />} {title}
-                    </h2>
-                    {right}
-                </div>
-            )}
-            <div className={title ? "px-5 pb-5" : "p-5"}>{children}</div>
-        </section>
-    )
-}
-
-function getImgSrc(img) {
-    if (!img) return ""
-    if (typeof img === "string") return img
-    return img.url || img.full_url || img.path || img.image_url || ""
-}
-
-function Gallery({ images, onZoom }) {
-    const [active, setActive] = useState(0)
-    const list = (images || []).filter(img => getImgSrc(img))
-    if (!list.length) return (
-        <div className="flex flex-col items-center justify-center aspect-[4/3] bg-gray-50 border border-dashed border-gray-200 rounded-lg">
-            <Eye size={22} className="text-gray-300 mb-2" />
-            <p className="text-meta font-medium text-gray-500">Fotoğraf eklenmemiş</p>
-        </div>
-    )
-    const go = d => setActive(i => (i + d + list.length) % list.length)
-    return (
-        <div className="select-none">
-            <div className="relative bg-gray-900 rounded-lg overflow-hidden group aspect-[4/3]">
-                <button type="button" onClick={() => onZoom(getImgSrc(list[active]))} className="block w-full h-full cursor-zoom-in" aria-label="Fotoğrafı büyüt">
-                    <img src={getImgSrc(list[active])} alt={`Fotoğraf ${active + 1}`} className="w-full h-full object-cover" />
-                </button>
-                {list.length > 1 && <>
-                    <button type="button" onClick={() => go(-1)} aria-label="Önceki fotoğraf"
-                            className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-black/50 hover:bg-black/75 text-white rounded-full flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        <ArrowLeft size={16} />
-                    </button>
-                    <button type="button" onClick={() => go(1)} aria-label="Sonraki fotoğraf"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 bg-black/50 hover:bg-black/75 text-white rounded-full flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        <ArrowLeft size={16} className="rotate-180" />
-                    </button>
-                </>}
-                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/55 text-white text-label font-medium tabular-nums">{active + 1}/{list.length}</span>
-            </div>
-            {list.length > 1 && (
-                <div className="grid grid-cols-5 gap-1.5 mt-2">
-                    {list.slice(0, 10).map((img, i) => (
-                        <button key={i} type="button" onClick={() => setActive(i)} aria-label={`Fotoğraf ${i + 1}`}
-                                className={`aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all ${i === active ? "border-purple-600" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                            <img src={getImgSrc(img)} alt="" loading="lazy" className="w-full h-full object-cover" />
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    )
-}
 
 // ── Ana sayfa ─────────────────────────────────────────────────
 export default function OfferDetailPage() {
@@ -232,7 +168,9 @@ export default function OfferDetailPage() {
     const handleAccept = async () => {
         setProcessing("accept")
         try {
-            await api.post(`/buyer/offers/${offerId}/accept`)
+            const res = await api.post(`/buyer/offers/${offerId}/accept`)
+            // 2026-11-27: kaporalı teklif → ödeme sayfası
+            if (res.data?.deposit_url) { toast({ message: res.data.message }); navigate(res.data.deposit_url); return }
             toast({ message: "Teklif kabul edildi! Ürün sizin için opsiyonlandı." })
             const until = new Date(Date.now() + 7 * 864e5).toISOString()
             setOffer(o => ({ ...o, status: "accepted", option_expires_at: o.option_expires_at || until })); setConfirm(null)
@@ -289,7 +227,7 @@ export default function OfferDetailPage() {
         try {
             await api.post(`/agent/offers/${offerId}/withdraw`)
             toast({ message: "Teklifiniz geri çekildi." })
-            setOffer(o => ({ ...o, status: "withdrawn" }))
+            setOffer(o => ({ ...o, status: "withdrawn" })); setConfirm(null)
             setDemand(d => (d ? { ...d, status: "active" } : d))
         } catch (err) {
             toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" })
@@ -315,7 +253,9 @@ export default function OfferDetailPage() {
     const handleConfirmSale = async () => {
         setProcessing("confirm-sale")
         try {
-            await api.post(`/buyer/offers/${offerId}/confirm-sale`)
+            const res = await api.post(`/buyer/offers/${offerId}/confirm-sale`)
+            // 2026-11-27: kaporalı satışta satıcının da onayı beklenir
+            if (res.data?.waiting_for) { toast({ message: res.data.message }); setOffer(o => ({ ...o, buyer_sale_confirmed_at: new Date().toISOString() })); return }
             toast({ message: "Satış onaylandı." })
             setOffer(o => ({ ...o, sale_confirmed_at: new Date().toISOString(), can_confirm_sale: false }))
             setDemand(d => (d ? { ...d, status: "completed" } : d))
@@ -363,7 +303,7 @@ export default function OfferDetailPage() {
     const specs = specFields.map(f => ({ key: f.key, label: f.label, value: humanize(f, pf[f.key]) })).filter(r => r.value)
     const visualSchema = (offer.component_schema || []).filter(f => f.display_mode === "visual_car" && f.key)
     const sellerName = offer.user?.company_name || offer.user?.name || "Satıcı"
-    const sellerKind = offer.user?.agent_type === "galerici" ? "Galeri" : offer.user?.agent_type === "emlakci" ? "Emlak ofisi" : "Bireysel satıcı"
+    const sellerKind = sellerKindLabel(offer.user?.agent_type)
     const match = offer.match
     const canAct = isOwner && demand?.status === "active"
     const showMobileBar = canAct && !confirm && (isPending || isReviewing) && !isOnHold
@@ -382,17 +322,22 @@ export default function OfferDetailPage() {
         <div className="min-h-screen flex flex-col">
             <Header />
             <div className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} ${showMobileBar ? "pb-24" : "pb-6"} lg:pb-6 flex-1`}>
-                <button onClick={() => navigate(`/market/${demandId}`)}
-                        className="mb-4 inline-flex items-center gap-1.5 text-meta font-medium text-gray-500 hover:text-gray-900 transition-colors">
-                    <ArrowLeft size={14} /> Talebe dön
-                </button>
+                {/* 2026-11-27, Gökay: talep sayfasıyla aynı düzen — sayfa şeridi, ikon kutulu kart başlıkları; yan sütun sağda (Gökay) */}
+                <PageStrip onBack={() => navigate(`/market/${demandId}`)} backLabel="Talebe dön">
+                    {demand?.title && (
+                        <Link to={`/market/${demandId}`} className="min-w-0 max-w-[420px] inline-flex items-center gap-1.5 text-meta font-semibold text-gray-700 hover:text-gray-900 hover:underline">
+                            <Package size={14} className="text-purple-700 shrink-0" aria-hidden="true" />
+                            <span className="truncate">Talep #{demandId} · {demand.title}</span>
+                        </Link>
+                    )}
+                </PageStrip>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* ── ANA SÜTUN ── */}
-                    <div className="lg:col-span-8 space-y-4 min-w-0">
+                    <div className="lg:col-span-9 space-y-4 min-w-0">
                         <section className="bg-white rounded-lg shadow-sm">
                             <div className="p-5 border-b border-gray-100">
-                                <div className="flex items-start justify-between gap-3 mb-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                         <span className="inline-flex items-center gap-1.5 text-meta font-medium text-gray-700 bg-gray-100 rounded-md px-2 py-0.5">
                                             <Tag size={13} className="text-gray-500" /> {offer.portfolio_item?.category?.name || demand?.category?.name || "Teklif"}
@@ -406,29 +351,37 @@ export default function OfferDetailPage() {
                                             <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} /> {status.t}
                                         </span>
                                     </div>
-                                    {canAct && (
-                                        <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
-                                                className="shrink-0 -mt-1 w-9 h-9 rounded-md flex items-center justify-center border border-gray-200 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
-                                                aria-label={offer.is_favorited ? "Favorilerden çıkar" : "Favorilere ekle"} aria-pressed={!!offer.is_favorited}>
-                                            <Heart size={16} className={`text-red-600 ${offer.is_favorited ? "fill-current" : ""}`} />
-                                        </button>
-                                    )}
-                                </div>
-                                <h1 className="text-page font-semibold text-gray-900 leading-snug">{title}</h1>
-                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-meta text-gray-500">
-                                    <span className="inline-flex items-center gap-1.5 tabular-nums"><Hash size={13} className="text-gray-400" />Teklif {offer.id}</span>
-                                    {offer.created_at && <span className="inline-flex items-center gap-1.5"><Calendar size={13} className="text-gray-400" />{formatDate(offer.created_at)}</span>}
-                                    <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" />{timeAgo(offer.created_at)}</span>
-                                    {demand?.title && <span className="inline-flex items-center gap-1.5 min-w-0"><Package size={13} className="text-gray-400 shrink-0" /><span className="truncate max-w-[260px]">Talep: {demand.title}</span></span>}
-                                </div>
-                                <div className="mt-4 inline-flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2.5">
-                                    <Wallet size={18} className="text-gray-500" />
-                                    <div>
-                                        <p className="text-label text-gray-500">Teklif fiyatı</p>
-                                        <p className="text-title font-semibold text-gray-900 tabular-nums">{formatPrice(offer.price)}</p>
-                                        <OptionDaysChip offer={offer} className="mt-1" />
+                                    {/* 2026-11-28, Gökay: vitrin ilan detayıyla aynı — teklif no + tarih + karekod sağda */}
+                                    <div className="flex items-center gap-3 text-meta text-gray-500 shrink-0">
+                                        <span className="flex flex-col items-end leading-tight">
+                                            <span className="inline-flex items-center gap-1 tabular-nums font-semibold text-gray-700"><Hash size={13} className="text-gray-400" />Teklif no {offer.id}</span>
+                                            {offer.created_at && <span className="inline-flex items-center gap-1 mt-0.5"><Calendar size={12} className="text-gray-400" />{formatDate(offer.created_at)}</span>}
+                                        </span>
+                                        <ListingQr url={`${window.location.origin}/market/${demandId}/offers/${offer.id}`} label={`Teklif no ${offer.id} — karekod`} />
+                                        {canAct && (
+                                            <button type="button" onClick={handleToggleFavorite} disabled={processing === "favorite"}
+                                                    className="shrink-0 w-9 h-9 rounded-md flex items-center justify-center border border-gray-200 hover:border-red-300 hover:bg-red-50 transition-colors disabled:opacity-50"
+                                                    aria-label={offer.is_favorited ? "Favorilerden çıkar" : "Favorilere ekle"} aria-pressed={!!offer.is_favorited}>
+                                                <Heart size={16} className={`text-red-600 ${offer.is_favorited ? "fill-current" : ""}`} />
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
+                                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                    <h1 className="text-page font-semibold text-gray-900 leading-snug min-w-0">{title}</h1>
+                                    <p className="text-[28px] leading-none font-black text-[#eab308] tabular-nums tracking-tight shrink-0" aria-label="Teklif fiyatı">{formatPrice(offer.price)}</p>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 mt-2.5 text-meta text-gray-500">
+                                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+                                        <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" />{timeAgo(offer.created_at)}</span>
+                                        {demand?.title && <span className="inline-flex items-center gap-1.5 min-w-0"><Package size={13} className="text-gray-400 shrink-0" /><span className="truncate max-w-[320px]">Talep: {demand.title}</span></span>}
+                                    </span>
+                                    <OptionDaysChip offer={offer} />
+                                </div>
+                                {/* 2026-11-27: kaporalı teklifte alıcıya koşullar (kabulden önce) */}
+                                {isOwner && Number(offer.deposit_amount) > 0 && !offer.deposit_status && (
+                                    <DepositSummary optionDays={optionDaysOf(offer)} depositAmount={offer.deposit_amount} className="mt-3 max-w-xl" />
+                                )}
                                 {isRejected && rejectReasonText && (
                                     <p className="mt-3 text-meta text-gray-600 bg-gray-50 rounded-md px-3 py-2">Teklif kapandı: {rejectReasonText.toLocaleLowerCase("tr-TR")}.</p>
                                 )}
@@ -477,7 +430,7 @@ export default function OfferDetailPage() {
                                         )
                                     })}
                                 </ul>
-                                <p className="text-label text-gray-400 mt-2">{isOwner ? "Talebinizde belirttiğiniz kriterlere göre hesaplanır." : "Alıcının talepte belirttiği kriterlere göre hesaplanır."}</p>
+                                <p className="text-label text-gray-500 mt-2">{isOwner ? "Talebinizde belirttiğiniz kriterlere göre hesaplanır." : "Alıcının talepte belirttiği kriterlere göre hesaplanır."}</p>
                             </Card>
                         )}
 
@@ -585,27 +538,15 @@ export default function OfferDetailPage() {
                     </div>
 
                     {/* ── YAN SÜTUN ── */}
-                    <div className="lg:col-span-4 space-y-3 lg:sticky lg:top-4 self-start">
-                        <section className="bg-white rounded-lg shadow-sm p-4">
-                            <div className="flex items-center gap-3">
-                                <div className="w-11 h-11 rounded-lg bg-brand flex items-center justify-center font-bold text-ink shrink-0">
-                                    {sellerName.charAt(0).toLocaleUpperCase("tr-TR")}
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="font-semibold text-gray-900 text-emph truncate">{sellerName}</p>
-                                    <p className="text-meta text-gray-500 flex items-center gap-1"><Store size={12} /> {sellerKind}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-1.5 text-meta font-medium text-green-700 bg-green-50 px-2.5 py-1.5 rounded-md mt-3">
-                                <ShieldCheck size={13} /> Kimliği ve yetkisi doğrulanmış satıcı
-                            </div>
+                    <div className="lg:col-span-3 space-y-3 lg:sticky lg:top-4 self-start">
+                        <SellerIdentityCard name={sellerName} kind={sellerKind} card={offer.seller_card}>
                             {sellerPhone && (
                                 <a href={`tel:${String(sellerPhone).replace(/[^\d+]/g, "")}`}
                                    className="mt-2 flex items-center justify-center gap-2 min-h-[42px] rounded-lg bg-brand hover:bg-brand-hover text-ink text-body font-semibold transition-colors">
                                     <Phone size={14} /> {isOwner ? "Satıcıyı ara" : "Alıcıyı ara"}: {sellerPhone}
                                 </a>
                             )}
-                        </section>
+                        </SellerIdentityCard>
 
                         {(isOwner || (isAgent && offer.conversation_id)) && (
                             <section id="teklif-islemleri" className="bg-white rounded-lg shadow-sm p-4 scroll-mt-4">
@@ -651,34 +592,16 @@ export default function OfferDetailPage() {
                                         </>
                                     )}
                                     {canAct && confirm === "accept" && (
-                                        <div className="space-y-2">
-                                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                                                <p className="text-body font-semibold text-amber-900 mb-1">Emin misiniz?</p>
-                                                <p className="text-meta text-amber-900 leading-relaxed">
-                                                    Kabul ettiğinizde ürün <strong>{optionDaysOf(offer)} gün</strong> (satıcının belirlediği süre) boyunca sizin için opsiyonlanır, bu talebe gelen diğer teklifler elenir ve satıcıyla iletişim bilgileri karşılıklı paylaşılır. Satış gerçekleşirse bu süre içinde "Satışı onayla" deyin; vazgeçerseniz talebiniz yeniden yayına girer.
-                                                </p>
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <button type="button" onClick={() => setConfirm(null)} disabled={!!processing} className="flex-1 min-h-[40px] text-body font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 rounded-lg">İptal</button>
-                                                <button type="button" onClick={handleAccept} disabled={!!processing} className="flex-1 min-h-[40px] text-body font-semibold text-white bg-green-600 hover:bg-green-700 rounded-lg disabled:opacity-50">
-                                                    {processing === "accept" ? "İşleniyor..." : "Evet, kabul et"}
-                                                </button>
-                                            </div>
-                                        </div>
+                                        <ConfirmBox tone="amber" confirmLabel="Evet, kabul et" cancelLabel="İptal" busy={processing === "accept"}
+                                                    onConfirm={handleAccept} onCancel={() => setConfirm(null)}>
+                                            Kabul ettiğinizde ürün <strong>{optionDaysOf(offer)} gün</strong> (satıcının belirlediği süre) boyunca sizin için opsiyonlanır, bu talebe gelen diğer teklifler elenir ve satıcıyla iletişim bilgileri karşılıklı paylaşılır. Satış gerçekleşirse bu süre içinde "Satışı onayla" deyin; vazgeçerseniz talebiniz yeniden yayına girer.
+                                        </ConfirmBox>
                                     )}
                                     {canAct && confirm === "reject" && (
-                                        <div className="space-y-2">
-                                            <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                                                <p className="text-body font-semibold text-red-900 mb-1">Emin misiniz?</p>
-                                                <p className="text-meta text-red-800">Bu işlem geri alınamaz.</p>
-                                            </div>
-                                            <div className="flex gap-2">
-                                                <button type="button" onClick={() => setConfirm(null)} disabled={!!processing} className="flex-1 min-h-[40px] text-body font-medium text-gray-700 border border-gray-300 hover:bg-gray-50 rounded-lg">Vazgeç</button>
-                                                <button type="button" onClick={handleReject} disabled={!!processing} className="flex-1 min-h-[40px] text-body font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50">
-                                                    {processing === "reject" ? "İşleniyor..." : "Evet, reddet"}
-                                                </button>
-                                            </div>
-                                        </div>
+                                        <ConfirmBox tone="red" confirmLabel="Evet, reddet" busy={processing === "reject"}
+                                                    onConfirm={handleReject} onCancel={() => setConfirm(null)}>
+                                            Bu teklif reddedilir. Bu işlem geri alınamaz.
+                                        </ConfirmBox>
                                     )}
                                     {isOwner && demand?.status === "active" && (isAccepted || isRejected) && (
                                         <p className="text-meta text-gray-600 text-center py-2 bg-gray-50 rounded-lg">
@@ -706,12 +629,17 @@ export default function OfferDetailPage() {
                             </section>
                         )}
 
+                        {/* 2026-11-27: kapora durumu (alıcı: ödeme sayfası; satıcı: satış onayı) */}
+                        {offer.deposit_status && (isOwner || isAgent) && (
+                            <DepositStatusCard offer={offer} side={isOwner ? "buyer" : "seller"} onChange={patch => setOffer(o => ({ ...o, ...patch }))} />
+                        )}
                         {/* 2026-11-17: W17 opsiyon sayacı (alıcı, aktif opsiyon) + W36 ekspertiz (vasıta) + W47 güvenli alışveriş. */}
                         <OfferWidgets offer={offer} isOwner={isOwner} busy={!!processing}
                                       isVehicle={String(demand?.category?.slug || demand?.category_root_slug || "").startsWith("vasita")}
-                                      onConfirm={handleConfirmSale} onEnd={() => setConfirm("end-option")} />
+                                      onConfirm={() => { setConfirm("confirm-sale"); document.getElementById("satis-sureci")?.scrollIntoView({ behavior: "smooth", block: "center" }) }}
+                                      onEnd={() => { setConfirm("end-option"); document.getElementById("satis-sureci")?.scrollIntoView({ behavior: "smooth", block: "center" }) }} />
                         {isAccepted && (isOwner || isAgent) && (
-                            <section className={`rounded-lg shadow-sm p-4 ${isSaleConfirmed ? "bg-green-50 border border-green-200" : "bg-white"}`}>
+                            <section id="satis-sureci" className={`scroll-mt-4 rounded-lg shadow-sm p-4 ${isSaleConfirmed ? "bg-green-50 border border-green-200" : "bg-white"}`}>
                                 <h2 className={`text-body font-semibold mb-2 flex items-center gap-2 ${isSaleConfirmed ? "text-green-800" : "text-gray-900"}`}><Award size={15} /> Satış süreci</h2>
                                 {isSaleConfirmed ? (
                                     <p className="text-body text-green-800 font-medium flex items-center gap-1.5"><CheckCircle size={14} /> Satış tamamlandı, teklif kesinleşti.</p>
@@ -725,23 +653,23 @@ export default function OfferDetailPage() {
                                                 <Clock size={13} className="text-gray-400" /> Opsiyon bitişi: <strong className="tabular-nums">{optionUntil.toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}</strong>
                                             </p>
                                         )}
-                                        <button type="button" onClick={handleConfirmSale} disabled={processing === "confirm-sale"}
-                                                className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white min-h-[42px] rounded-lg text-body font-semibold transition-colors disabled:opacity-50">
-                                            <CheckCircle size={14} /> {processing === "confirm-sale" ? "İşleniyor..." : "Satışı onayla"}
-                                        </button>
-                                        {confirm === "end-option" ? (
-                                            <div className="mt-2 space-y-2">
-                                                <p className="text-meta text-red-800 bg-red-50 border border-red-200 rounded-md px-3 py-2">
-                                                    Ön anlaşmayı sonlandırırsanız ürün satıcıda serbest kalır ve talebiniz yeniden teklif almaya açılır.
-                                                </p>
-                                                <div className="flex gap-2">
-                                                    <button type="button" onClick={() => setConfirm(null)} className="flex-1 min-h-[38px] text-meta font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50">Vazgeç</button>
-                                                    <button type="button" onClick={handleEndOption} disabled={processing === "end-option"} className="flex-1 min-h-[38px] text-meta font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg disabled:opacity-50">
-                                                        {processing === "end-option" ? "İşleniyor..." : "Evet, sonlandır"}
-                                                    </button>
-                                                </div>
-                                            </div>
+                                        {confirm === "confirm-sale" ? (
+                                            <ConfirmBox tone="green" title="Satış gerçekleşti mi?" confirmLabel="Evet, satışı onayla" busy={processing === "confirm-sale"}
+                                                        onConfirm={async () => { await handleConfirmSale(); setConfirm(null) }} onCancel={() => setConfirm(null)}>
+                                                Yalnızca ürün gerçekten el değiştirdiyse onaylayın. Onayladıktan sonra satış kesinleşir ve geri alınamaz.
+                                            </ConfirmBox>
                                         ) : (
+                                            <button type="button" onClick={() => setConfirm("confirm-sale")} disabled={processing === "confirm-sale"}
+                                                    className="w-full flex items-center justify-center gap-2 bg-green-700 hover:bg-green-800 text-white min-h-[44px] rounded-lg text-body font-semibold transition-colors disabled:opacity-50">
+                                                <CheckCircle size={14} aria-hidden="true" /> Satışı onayla
+                                            </button>
+                                        )}
+                                        {confirm === "end-option" ? (
+                                            <ConfirmBox tone="red" className="mt-2" confirmLabel="Evet, sonlandır" busy={processing === "end-option"}
+                                                        onConfirm={handleEndOption} onCancel={() => setConfirm(null)}>
+                                                Ön anlaşmayı sonlandırırsanız ürün satıcıda serbest kalır ve talebiniz yeniden teklif almaya açılır.
+                                            </ConfirmBox>
+                                        ) : confirm !== "confirm-sale" && (
                                             <button type="button" onClick={() => setConfirm("end-option")}
                                                     className="w-full mt-2 flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 min-h-[42px] rounded-lg text-body font-semibold transition-colors">
                                                 <XCircle size={14} /> Anlaşmadan vazgeç
@@ -753,10 +681,17 @@ export default function OfferDetailPage() {
                                         <p className="text-meta text-gray-600 leading-relaxed mb-3">
                                             Bu teklif kabul edildi ama henüz kesinleşmedi. Satış gerçekleşmediyse teklifinizden geri çekilebilirsiniz; talep yeniden yayına girer.
                                         </p>
-                                        <button type="button" onClick={handleWithdraw} disabled={processing === "withdraw"}
-                                                className="w-full flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-600 border border-red-200 min-h-[42px] rounded-lg text-body font-semibold transition-colors disabled:opacity-50">
-                                            <XCircle size={14} /> {processing === "withdraw" ? "İşleniyor..." : "Tekliften vazgeç"}
-                                        </button>
+                                        {confirm === "withdraw" ? (
+                                            <ConfirmBox tone="red" confirmLabel="Evet, vazgeç" cancelLabel="İptal" busy={processing === "withdraw"}
+                                                        onConfirm={handleWithdraw} onCancel={() => setConfirm(null)}>
+                                                Teklifiniz geri çekilir, alıcının talebi yeniden yayına girer. Alıcıya bildirim gider.
+                                            </ConfirmBox>
+                                        ) : (
+                                            <button type="button" onClick={() => setConfirm("withdraw")}
+                                                    className="w-full flex items-center justify-center gap-2 bg-white hover:bg-red-50 text-red-700 border border-red-300 min-h-[44px] rounded-lg text-body font-semibold transition-colors">
+                                                <XCircle size={14} aria-hidden="true" /> Tekliften vazgeç
+                                            </button>
+                                        )}
                                     </>
                                 )}
                             </section>

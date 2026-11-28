@@ -249,6 +249,12 @@ export default function PortfolioPage() {
                                                     {item.district ? ` · ${item.district}` : ""}
                                                 </p>
                                             </div>
+                                            {item.moderation_status === "approved" && (item.revision_submitted_at || item.pending_images_count > 0) && (
+                                                <span className="hidden sm:inline text-label font-medium px-2 py-1 rounded-md shrink-0 bg-amber-50 text-amber-800"
+                                                      title="Değişiklikleriniz onay bekliyor; önceki hali yayında, bu ilanla yeni teklif verilemez.">
+                                                    Değişiklik onayda
+                                                </span>
+                                            )}
                                             {item.moderation_status && item.moderation_status !== "approved" && (
                                                 <span className={`hidden sm:inline text-label font-medium px-2 py-1 rounded-md shrink-0 ${item.moderation_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}
                                                       title={item.moderation_status === "rejected" ? item.moderation_note : undefined}>
@@ -369,7 +375,7 @@ function QuotaCard({ summary }) {
                 </div>
             </dl>
             <div className="p-3 border-t border-gray-100">
-                <Link to="/abonelik" className="flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-600 hover:bg-orange-700 !text-white text-body font-semibold">
+                <Link to="/abonelik" className="flex items-center justify-center gap-1 min-h-[40px] rounded-md bg-orange-700 hover:bg-orange-800 !text-white text-body font-semibold">
                     {plan?.unlimited ? "Paketimi gör" : "Paketi yükselt"} <ChevronRight size={15} />
                 </Link>
             </div>

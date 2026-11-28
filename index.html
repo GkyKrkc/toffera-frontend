@@ -89,10 +89,10 @@
       #tmb-fill{display:block;height:100%;width:0;border-radius:2px;background:#facc15;transition:width .4s cubic-bezier(.22,1,.36,1)}
       /* İlk ziyaret tanıtımı (yalnızca anasayfaya ilk gelişte): ters logo → soru → düzelir → "Artık güç sende!" */
       .tmb-intro .tmb-s0{display:none}
-      .tmb-intro .tmb-logo{transform:rotateX(180deg);animation:tmbIn .5s ease both,tmbFlip 1s cubic-bezier(.34,1.56,.64,1) 3.25s both}
-      .tmb-intro .tmb-logo::after{content:"";position:absolute;inset:-14px -22px;border-radius:18px;background:radial-gradient(closest-side,rgba(250,204,21,.45),transparent);opacity:0;animation:tmbGlow .9s ease-out 3.7s both;pointer-events:none}
-      .tmb-intro .tmb-s1{animation:tmbLine .55s ease .45s both,tmbOut .35s ease 3.2s forwards}
-      .tmb-intro .tmb-s2{color:#facc15;font-size:17px;font-weight:800;animation:tmbLine .55s cubic-bezier(.22,1,.36,1) 3.9s both}
+      .tmb-intro .tmb-logo{transform:rotateX(180deg);animation:tmbIn .5s ease both,tmbFlip 1s cubic-bezier(.34,1.56,.64,1) 5.45s both}
+      .tmb-intro .tmb-logo::after{content:"";position:absolute;inset:-14px -22px;border-radius:18px;background:radial-gradient(closest-side,rgba(250,204,21,.45),transparent);opacity:0;animation:tmbGlow .9s ease-out 5.9s both;pointer-events:none}
+      .tmb-intro .tmb-s1{animation:tmbLine .55s ease .45s both,tmbOut .35s ease 5.4s forwards}
+      .tmb-intro .tmb-s2{color:#facc15;font-size:17px;font-weight:800;animation:tmbLine .55s cubic-bezier(.22,1,.36,1) 6.1s both}
       @keyframes tmbUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
       @keyframes tmbIn{from{opacity:0}to{opacity:1}}
       @keyframes tmbFlip{from{transform:rotateX(180deg)}to{transform:rotateX(0)}}
@@ -110,10 +110,11 @@
         function set(v){p=Math.max(p,Math.min(100,v));if(fill)fill.style.width=p+"%"}
         try{
           var bot=/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent)||navigator.webdriver;
-          if(location.pathname==="/"&&!bot&&!localStorage.getItem("tm_intro_v1")){
+          var force=/[?&]tanitim=1\b/.test(location.search); // test: teklifmeydani.com/?tanitim=1 tanıtımı her seferinde gösterir
+          if(location.pathname==="/"&&!bot&&(force||!localStorage.getItem("tm_intro_v1"))){
             localStorage.setItem("tm_intro_v1","1");
             boot.className="tmb-intro";intro=true;
-            introMs=matchMedia("(prefers-reduced-motion: reduce)").matches?1200:6000;
+            introMs=matchMedia("(prefers-reduced-motion: reduce)").matches?1200:10000;
           }
         }catch(e){}
         // 2026-11-25, Gökay: logo yalnızca tarayıcı açıldıktan sonraki İLK girişte. Aynı oturumda yenileme,

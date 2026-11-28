@@ -115,11 +115,11 @@ function NotificationTab() {
                     </div>
                     <div className="w-14 flex justify-center">
                         {row.noSms
-                            ? <span className="text-[10px] text-gray-400" title="Radar için SMS gönderilmez">—</span>
-                            : <Toggle checked={prefs[row.key]?.sms} onChange={() => toggle(row.key, "sms")} />}
+                            ? <span className="text-label text-gray-600" title="Radar için SMS gönderilmez"><span aria-hidden="true">—</span><span className="sr-only">Radar için SMS gönderilmez</span></span>
+                            : <Toggle label={`${row.label} — SMS`} checked={prefs[row.key]?.sms} onChange={() => toggle(row.key, "sms")} />}
                     </div>
                     <div className="w-14 flex justify-center">
-                        <Toggle checked={prefs[row.key]?.email} onChange={() => toggle(row.key, "email")} />
+                        <Toggle label={`${row.label} — e-posta`} checked={prefs[row.key]?.email} onChange={() => toggle(row.key, "email")} />
                     </div>
                 </div>
             ))}
@@ -131,10 +131,10 @@ function NotificationTab() {
                     <p className="text-meta text-gray-500 font-medium mt-0.5">{LOCKED_ROW.desc}</p>
                 </div>
                 <div className="w-14 flex justify-center">
-                    <Toggle checked={true} onChange={() => {}} disabled />
+                    <Toggle label={`${LOCKED_ROW.label} (her zaman açık)`} checked={true} onChange={() => {}} disabled />
                 </div>
                 <div className="w-14 flex justify-center">
-                    <Toggle checked={true} onChange={() => {}} disabled />
+                    <Toggle label={`${LOCKED_ROW.label} (her zaman açık)`} checked={true} onChange={() => {}} disabled />
                 </div>
             </div>
 
@@ -302,7 +302,7 @@ function PrivacyTab() {
                         Kapalıyken numaranız yalnızca kabul ettiğiniz teklif sahibiyle paylaşılır.
                     </p>
                 </div>
-                <Toggle checked={phoneVisible} onChange={setPhoneVisible} />
+                <Toggle label="Telefon numaramı göster" checked={phoneVisible} onChange={setPhoneVisible} />
             </div>
 
             <div className="flex items-center gap-3 py-2.5">

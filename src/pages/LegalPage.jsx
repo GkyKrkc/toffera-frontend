@@ -10,15 +10,17 @@
 // da kullanılıyor — TEK gerçek kaynak backend'deki LegalDocument modeli,
 // aynı metin admin'de güncellenince burası da otomatik güncel kalır.
 // ─────────────────────────────────────────────────────────────
+import { useNavigate } from "react-router-dom"
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { useEffect, useState } from "react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import Footer from "@/components/layout/Footer"
-import Breadcrumb from "@/components/ui/Breadcrumb"
 import { fetchLegalDocuments } from "@/lib/legalDocuments.js"
 import { FileText, Loader2 } from "lucide-react"
 
 export default function LegalPage() {
+    const navigate = useNavigate() // 2026-11-27: sayfa şeridi "Geri dön"
     const [docs, setDocs] = useState([])
     const [loading, setLoading] = useState(true)
     const [activeType, setActiveType] = useState(null)
@@ -40,16 +42,14 @@ export default function LegalPage() {
             <Header />
             <div className="flex flex-col flex-1 w-full">
                 <main className={`max-w-[900px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
-                    <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "Yasal Metinler" }]} />
-
-                    <h1 className="text-page font-bold text-gray-900 mb-6">Yasal Metinler</h1>
+                    <PageStrip onBack={() => navigate(-1)} title="Yasal Metinler" />
 
                     {loading ? (
                         <div className="flex items-center justify-center py-16 text-gray-400">
                             <Loader2 size={20} className="animate-spin" />
                         </div>
                     ) : docs.length === 0 ? (
-                        <p className="text-body text-gray-400 text-center py-10">Şu anda görüntülenecek bir yasal metin yok.</p>
+                        <p className="text-body text-gray-500 text-center py-10">Şu anda görüntülenecek bir yasal metin yok.</p>
                     ) : (
                         <div className="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-6">
                             {/* SEKME LİSTESİ */}

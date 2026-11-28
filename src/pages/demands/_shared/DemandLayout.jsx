@@ -38,12 +38,15 @@
 import Header from "@/components/layout/Header.jsx"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PageGrid from "@/components/layout/PageGrid.jsx"
-import Breadcrumb from "@/components/ui/Breadcrumb.jsx"
+import PageStrip from "@/components/layout/PageStrip.jsx"
+import { Link, useNavigate } from "react-router-dom"
+import { ChevronRight } from "lucide-react"
 import Footer from "@/components/layout/Footer.jsx"
 
 // showBreadcrumb (2026-09-29, varsayılan true): GenericDemandPage false geçiyor
 // ("en üstteki breadcrumb linklerini kaldır"); diğer kullanımlar değişmedi.
-export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8, showBreadcrumb = true }) {
+export default function DemandLayout({ breadcrumb, left, form, right, panelLabel = "Panelim", panelHref = "/dashboard", centerSpan = 8, showBreadcrumb = true, backHref = "/talep-olustur", backLabel = "Talep Oluştur", onBack, stripBackLabel, stripActions }) {
+    const navigate = useNavigate()
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
@@ -52,13 +55,16 @@ export default function DemandLayout({ breadcrumb, left, form, right, panelLabel
 
                 {/* Breadcrumb — bkz. components/ui/Breadcrumb.jsx (proje genelindeki
                     TEK sabit stil, 2026-08-21 Gökay isteği). */}
-                {showBreadcrumb && (
-                    <Breadcrumb items={[
-                        { label: "Anasayfa", to: "/" },
-                        { label: panelLabel, to: panelHref },
-                        { label: breadcrumb || "Talep Oluştur" },
-                    ]} />
-                )}
+                {/* 2026-11-28, Gökay: diğer sayfalarla aynı üst şerit (PageStrip) — geri dön + başlık + yol. */}
+                <PageStrip onBack={onBack || (() => (window.history.length > 1 ? navigate(-1) : navigate(backHref)))} backLabel={stripBackLabel} title={breadcrumb || "Talep Oluştur"}>
+                    {stripActions || <>
+                    <nav aria-label="Konum" className="hidden sm:flex items-center gap-1.5 min-w-0 text-meta text-gray-600">
+                        <Link to={showBreadcrumb ? panelHref : backHref} className="font-semibold hover:text-gray-900 hover:underline">{showBreadcrumb ? panelLabel : backLabel}</Link>
+                        <ChevronRight size={13} aria-hidden="true" />
+                        <span className="font-semibold text-gray-800 truncate max-w-[280px]">{breadcrumb || "Talep Oluştur"}</span>
+                    </nav>
+                    </>}
+                </PageStrip>
 
                 <PageGrid left={left} center={form} right={right} leftSpan={3} centerSpan={centerSpan} rightSpan={4} />
             </main>

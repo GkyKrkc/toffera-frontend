@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react"
+import { useNavigate } from "react-router-dom"
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { MapContainer, Marker, Popup, ZoomControl, useMap, useMapEvents } from "react-leaflet"
 import MarkerClusterGroup from "@changey/react-leaflet-markercluster"
 import L from "leaflet"
@@ -57,6 +59,7 @@ function MapController({ city, onZoom }) {
 }
 
 export default function DealersMapPage() {
+    const navigate = useNavigate() // 2026-11-27: sayfa şeridi "Geri dön"
     usePageTitle("Galeri / Emlakçı Bul")
     const { data: geojson } = useProvinceGeoJson()
     const [summary, setSummary] = useState([])
@@ -102,20 +105,13 @@ export default function DealersMapPage() {
             <Header />
 
             <main className={`flex-1 max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-8`}>
-                <div className="bg-white rounded-lg shadow-sm p-5 mb-4 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-[20px] font-semibold text-gray-900 flex items-center gap-2">
-                            <Store size={20} className="text-gray-400" aria-hidden="true" /> Galeri / Emlakçı Bul
-                        </h1>
-                        <p className="text-body text-gray-500 mt-1">
-                            Onaylı galeri ve emlak ofislerini haritada bulun. Bir ile tıklayarak işletmelerin konumlarını görün.
-                        </p>
-                    </div>
-                    <div className="bg-gray-100 rounded-md px-3 py-2 min-w-[110px]">
-                        <p className="text-label text-gray-500">Kayıtlı işletme</p>
-                        <p className="text-[16px] font-semibold text-gray-900 tabular-nums">{summaryLoading ? "…" : totalCount.toLocaleString("tr-TR")}</p>
-                    </div>
-                </div>
+                <PageStrip onBack={() => navigate(-1)} title="Galeri / Emlakçı Bul"
+                           subtitle="Onaylı galeri ve emlak ofislerini haritada bulun; bir ile tıklayarak konumlarını görün.">
+                    <span className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md bg-white border border-gray-300 text-meta text-gray-600">
+                        <Store size={14} className="text-purple-700" aria-hidden="true" /> Kayıtlı işletme:
+                        <b className="text-gray-900 tabular-nums">{summaryLoading ? "…" : totalCount.toLocaleString("tr-TR")}</b>
+                    </span>
+                </PageStrip>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                     <div className="lg:col-span-9 relative bg-white rounded-lg shadow-sm overflow-hidden h-[560px]">

@@ -10,7 +10,7 @@ function SelectBox({ label, value, onChange, options, loading, disabled, placeho
                 </label>
             )}
             <div className="relative">
-                <select
+                <select aria-label={label}
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     disabled={disabled || loading}

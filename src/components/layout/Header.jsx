@@ -213,6 +213,12 @@ export default function Header({
   // sayfanın her birine dokunmak gerekirdi) `<main>` etiketini DOM'da arar
   // — proje genelinde her sayfa zaten `<main>` kullanıyor (bkz. HomePage,
   // CityDemandsPage vb.), bu yüzden ek bir değişiklik gerekmiyor.
+  // 2026-11-28: "İçeriğe geç" hedefi gerçekten var olsun (axe skip-link) — sayfanın <main>'i id="icerik" alır.
+  useEffect(() => {
+    const m = document.querySelector("main")
+    if (m && !m.id) m.id = "icerik"
+    if (m && !m.hasAttribute("tabindex")) m.setAttribute("tabindex", "-1")
+  })
   const skipToContent = (e) => {
     e.preventDefault()
     const main = document.querySelector("main")
@@ -224,14 +230,14 @@ export default function Header({
 
   return (
       <>
+      <header className="bg-header border-b border-header-line sticky top-0 z-50 shadow-md">
       <a
-          href="#"
+          href="#icerik"
           onClick={skipToContent}
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-purple-700 focus:font-bold focus:text-sm focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg"
       >
         İçeriğe geç
       </a>
-      <header className="bg-header border-b border-header-line sticky top-0 z-50 shadow-md">
         {/* Logo titreme animasyonu — sadece burada kullanılıyor */}
         <style>{`
         @keyframes logoPulseShake {
@@ -399,7 +405,7 @@ export default function Header({
                                       <MessageSquare size={20} />
                                     </div>
                                     <p className="text-body font-semibold text-gray-500">Henüz konuşma yok</p>
-                                    <p className="text-label text-gray-400 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
+                                    <p className="text-label text-gray-500 mt-0.5">Teklif detayından "Görüşme Başlat" ile başlayabilirsiniz</p>
                                   </div>
                               ) : conversations.map(conv => (
                                   <button
@@ -415,7 +421,7 @@ export default function Header({
                                       <div className="flex justify-between items-start mb-0.5">
                                         <h4 className="font-bold text-gray-800 text-emph truncate pr-2">{conv.other_party?.name}</h4>
                                         {conv.last_message_at && (
-                                            <span className="text-label text-gray-400 whitespace-nowrap">
+                                            <span className="text-label text-gray-500 whitespace-nowrap">
                                               {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
                                             </span>
                                         )}
@@ -486,7 +492,7 @@ export default function Header({
                                       <Bell size={20} />
                                     </div>
                                     <p className="text-body font-semibold text-gray-500">Bildirim yok</p>
-                                    <p className="text-label text-gray-400 mt-0.5">Yeni teklif ve onaylar burada görünür</p>
+                                    <p className="text-label text-gray-500 mt-0.5">Yeni teklif ve onaylar burada görünür</p>
                                   </div>
                               ) : notifs.slice(0, 10).map(notif => {
                                 const isUnread = !notif.read_at
@@ -501,7 +507,7 @@ export default function Header({
                                         {notif.data?.message && (
                                             <p className="text-meta text-gray-500 truncate mt-0.5">{notif.data.message}</p>
                                         )}
-                                        <span className="text-label text-gray-400 mt-1 flex items-center gap-1">
+                                        <span className="text-label text-gray-500 mt-1 flex items-center gap-1">
                                           <Clock size={9} />
                                           {new Date(notif.created_at).toLocaleString("tr-TR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                                         </span>

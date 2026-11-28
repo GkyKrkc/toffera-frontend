@@ -54,7 +54,7 @@ const isInternal = href => href.startsWith("/") && !href.startsWith("//")
 
 function SponsoredLabel() {
     return (
-        <span className="absolute top-1.5 right-1.5 z-10 px-1.5 py-[1px] rounded bg-black/45 text-white text-[9px] font-semibold tracking-wide backdrop-blur-sm pointer-events-none">
+        <span className="absolute top-1.5 right-1.5 z-10 px-1.5 py-[1px] rounded bg-black/45 text-white text-[10px] font-semibold tracking-wide backdrop-blur-sm pointer-events-none">
             Sponsorlu
         </span>
     )
@@ -72,7 +72,7 @@ function HousePromo({ variant, placement, il }) {
             <Link to={to} className={`${BOX} group relative flex flex-col justify-between overflow-hidden rounded-lg p-5 bg-white shadow-sm hover:shadow-md transition-shadow`}>
                 <span className="flex items-center justify-between">
                     <span className="w-10 h-10 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center"><Megaphone size={18} /></span>
-                    <span className="text-label font-medium text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">300×250</span>
+                    <span className="text-label font-medium text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">300×250</span>
                 </span>
                 <span>
                     <span className="block text-title font-bold text-gray-900 leading-snug">Bu alana reklam verebilirsiniz</span>
@@ -203,5 +203,5 @@ export default function AdSlot({ placement, variant = "box", il, category, class
         }
     }
 
-    return <aside ref={ref} aria-label="Sponsorlu alan" className={className}>{content}</aside>
+    return <aside ref={ref} aria-label={`Sponsorlu alan (${placement})`} className={className}>{content}</aside>
 }

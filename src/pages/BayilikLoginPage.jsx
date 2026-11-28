@@ -154,7 +154,7 @@ export default function BayilikLoginPage() {
                                         <Phone size={15} className="text-gray-400" />
                                         <span className="text-emph font-bold text-gray-500 border-r border-gray-200 pr-2 mr-1">0</span>
                                     </div>
-                                    <input
+                                    <input aria-label="Telefon Numarası"
                                         type="tel"
                                         inputMode="numeric"
                                         placeholder="5XX XXX XX XX"
@@ -165,7 +165,7 @@ export default function BayilikLoginPage() {
                                     />
                                     {isPhoneValid && <CheckCircle size={15} className="absolute right-3 text-emerald-500 pointer-events-none" />}
                                 </div>
-                                <p className="text-meta text-gray-400">Sadece bayi ve bayilik personeli hesapları giriş yapabilir.</p>
+                                <p className="text-meta text-gray-500">Sadece bayi ve bayilik personeli hesapları giriş yapabilir.</p>
                             </div>
 
                             <button

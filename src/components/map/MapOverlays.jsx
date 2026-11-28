@@ -79,7 +79,7 @@ export function FilterPanel({ value, onApply, onClose }) {
             <div className="flex items-center gap-2 mb-4">
                 <input type="number" min="0" inputMode="numeric" placeholder="En az" aria-label="En az fiyat" className={input}
                        value={draft.min_price} onChange={e => setDraft(d => ({ ...d, min_price: e.target.value }))} />
-                <span className="text-gray-400">–</span>
+                <span className="text-gray-500">–</span>
                 <input type="number" min="0" inputMode="numeric" placeholder="En fazla" aria-label="En fazla fiyat" className={input}
                        value={draft.max_price} onChange={e => setDraft(d => ({ ...d, max_price: e.target.value }))} />
             </div>

@@ -4,7 +4,6 @@
 //   - MiniBars / MiniLine / AgentStack: sağdaki butonların küçük grafikleri.
 //   - AppDownloadCard: "Mobil uygulamayı indir" (mağaza linkleri yokken "Yakında").
 import { useEffect, useState } from "react"
-import { Smartphone } from "lucide-react"
 import { normalizeProvinceName } from "@/lib/provinceNames"
 
 // GEÇİCİ DEMO (2026-11-10, Gökay: "şimdilik görmek için sahte data ekle") —
@@ -285,7 +284,7 @@ function StoreBadge({ href, top, name, icon }) {
         <>
             {icon}
             <span className="flex flex-col leading-none min-w-0">
-                <span className="text-[9px] opacity-80 truncate">{href ? top : "Yakında"}</span>
+                <span className="text-[10px] opacity-90 truncate">{href ? top : "Yakında"}</span>
                 <span className="text-meta font-semibold mt-0.5 truncate">{name}</span>
             </span>
         </>
@@ -301,14 +300,8 @@ const PlayIcon = <svg width="15" height="16" viewBox="0 0 24 26" aria-hidden="tr
 
 export function AppDownloadCard() {
     return (
-        <section className="bg-white rounded-lg border border-gray-200 p-3" aria-label="Mobil uygulama">
-            <div className="flex items-center gap-2.5 mb-2.5">
-                <span className="w-8 h-8 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center shrink-0"><Smartphone size={16} aria-hidden="true" /></span>
-                <span className="min-w-0">
-                    <span className="block text-meta font-semibold text-gray-900">Mobil uygulamayı indir</span>
-                    <span className="block text-label text-gray-500">Teklifler cebine bildirim olarak gelsin</span>
-                </span>
-            </div>
+        // 2026-11-25, Gökay: başlık ve açıklama kaldırıldı, yalnızca mağaza logoları (vitrin şeridine yer açıldı)
+        <section aria-label="Mobil uygulamayı indir">
             <div className="flex gap-1.5">
                 <StoreBadge href={APP_STORE_URL} top="App Store'dan" name="İndir" icon={AppleIcon} />
                 <StoreBadge href={PLAY_STORE_URL} top="Google Play'den" name="Edinin" icon={PlayIcon} />

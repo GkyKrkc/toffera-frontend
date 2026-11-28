@@ -70,7 +70,7 @@ export default function HeroBanner() {
 
                     <h1 className="text-3xl md:text-5xl font-black text-white leading-tight mb-4 tracking-tight">
                         Sayfa Sayfa İlan Gezme Devri Bitti! <br className="hidden md:block" />
-                        <span className="text-slate-400 font-medium text-2xl md:text-4xl">Aradığınız </span>
+                        <span className="text-slate-500 font-medium text-2xl md:text-4xl">Aradığınız </span>
                         {/* Animasyonlu Kelime */}
                         <span
                             className={`inline-block text-orange-500 transition-all duration-500 ease-in-out transform ${
@@ -79,7 +79,7 @@ export default function HeroBanner() {
                         >
                             {CATEGORIES[currentWordIndex]}
                         </span>
-                        <span className="text-slate-400 font-medium text-2xl md:text-4xl"> İçin</span>
+                        <span className="text-slate-500 font-medium text-2xl md:text-4xl"> İçin</span>
                     </h1>
 
                     <p className="text-slate-300 text-base md:text-lg mb-8 leading-relaxed font-medium">
@@ -116,7 +116,7 @@ export default function HeroBanner() {
                         </div>
                         <div>
                             <h3 className="text-white font-bold mb-1">1. İhtiyacını Yaz, Vakit Kazan</h3>
-                            <p className="text-sm text-slate-400">Saatlerce ilan aramak yerine, tam olarak aradığınız kriterleri sisteme girin.</p>
+                            <p className="text-sm text-slate-500">Saatlerce ilan aramak yerine, tam olarak aradığınız kriterleri sisteme girin.</p>
                         </div>
                     </div>
                     <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700 p-5 rounded-xl flex items-start gap-4 transform transition hover:-translate-y-1 hover:bg-slate-800 hover:border-orange-500/50">
@@ -125,7 +125,7 @@ export default function HeroBanner() {
                         </div>
                         <div>
                             <h3 className="text-white font-bold mb-1">2. Sana Özel Teklifleri Topla</h3>
-                            <p className="text-sm text-slate-400">Onaylı uzmanlar, bayiler veya satıcılar doğrudan sizin talebinize teklif versin.</p>
+                            <p className="text-sm text-slate-500">Onaylı uzmanlar, bayiler veya satıcılar doğrudan sizin talebinize teklif versin.</p>
                         </div>
                     </div>
                     <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700 p-5 rounded-xl flex items-start gap-4 transform transition hover:-translate-y-1 hover:bg-slate-800 hover:border-orange-500/50">
@@ -134,7 +134,7 @@ export default function HeroBanner() {
                         </div>
                         <div>
                             <h3 className="text-white font-bold mb-1">3. Karşılaştır ve Güvenle Anlaş</h3>
-                            <p className="text-sm text-slate-400">Gelen teklifleri bütçe ve güvenilirliğe göre kıyasla, en uygun olanı seç.</p>
+                            <p className="text-sm text-slate-500">Gelen teklifleri bütçe ve güvenilirliğe göre kıyasla, en uygun olanı seç.</p>
                         </div>
                     </div>
                 </div>

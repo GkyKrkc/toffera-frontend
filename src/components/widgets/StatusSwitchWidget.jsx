@@ -32,7 +32,7 @@ export default function StatusSwitchWidget({ value = "", onChange = () => {}, ac
                                 <b className={`text-title font-extrabold tabular-nums leading-none ${on ? "text-brand" : "text-gray-900"}`}>{fmt(n)}</b>
                             </span>
                             <span className={`mt-1.5 block text-meta font-semibold leading-tight ${on ? "text-white" : "text-gray-800"}`}>{label}</span>
-                            <span className={`block text-label leading-tight ${on ? "text-white/60" : "text-gray-500"}`}>{sub}</span>
+                            <span className={`block text-label leading-tight ${on ? "text-white/75" : "text-gray-600"}`}>{sub}</span>
                         </button>
                     )
                 })}

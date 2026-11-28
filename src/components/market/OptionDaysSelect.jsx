@@ -35,7 +35,7 @@ export default function OptionDaysSelect({ value, onChange, compact = false }) {
 export function OptionDaysChip({ offer, className = "" }) {
     return (
         <span title="Teklifi kabul ederseniz ürün bu süre boyunca sizin için ayrılır." className={`inline-flex items-center gap-1 rounded-full bg-brand-soft text-ink text-label font-semibold px-2 py-0.5 tabular-nums ${className}`}>
-            <Timer size={11} aria-hidden="true" /> {optionDaysOf(offer)} gün opsiyon
+            <Timer size={11} aria-hidden="true" /> {optionDaysOf(offer)} gün opsiyon{Number(offer?.deposit_amount) > 0 ? ` · Kapora ${Number(offer.deposit_amount).toLocaleString("tr-TR")} ₺` : ""}
         </span>
     )
 }

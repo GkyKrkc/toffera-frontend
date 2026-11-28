@@ -35,6 +35,8 @@ const GenericDemandPage = lazy(() => import("./pages/demands/GenericDemandPage.j
 const DealSelectPage = lazy(() => import("./pages/DealSelectPage.jsx"))
 const DemandDetailPage = lazy(() => import("./pages/DemandDetailPage.jsx"))
 const OfferDetailPage = lazy(() => import("./pages/OfferDetailPage.jsx"))
+const DepositPaymentPage = lazy(() => import("./pages/DepositPaymentPage.jsx")) // 2026-11-27 kapora ödeme
+const StorePage = lazy(() => import("./pages/StorePage.jsx")) // 2026-11-28 satıcı mağaza sayfası
 const PricingPage = lazy(() => import("./pages/billing/PricingPage.jsx"))
 const CheckoutPage = lazy(() => import("./pages/billing/CheckoutPage.jsx"))
 const PaymentResultPage = lazy(() => import("./pages/billing/PaymentResultPage.jsx"))
@@ -118,6 +120,7 @@ export default function App() {
                     <Route path="/talep-olustur/islem/:slug" element={<DemandCreateRedirect />} />
                     <Route path="/ilan-ver/islem/:slug" element={<DealSelectPage key="sell" mode="sell" />} />
                     <Route path="/yasal-metinler" element={<LegalPage />} />
+                    <Route path="/satici/:slug" element={<StorePage />} />
                     <Route path="/guvenli-eticaret" element={
                         <ComingSoonPage
                             title="Güvenli e-Ticaret (GeT)"
@@ -204,6 +207,7 @@ export default function App() {
                             korusun; eşleşmeyen tüm diğer kategori slug'ları buraya düşer. */}
                         <Route path="/portfolio/:categorySlug" element={<PortfolioPage />} />
                         <Route path="/market/:demandId/offers/:offerId" element={<OfferDetailPage />} />
+                        <Route path="/kapora/:offerId" element={<DepositPaymentPage />} />
                         <Route path="/abonelik" element={<PricingPage />} />
                         <Route path="/odeme/checkout" element={<CheckoutPage />} />
                     </Route>

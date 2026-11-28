@@ -128,7 +128,7 @@ export function DemandResultWidget({ data }) {
                 </div>
                 <div className="mt-1.5 flex justify-between text-label text-gray-500"><span>En düşük</span><span>Kabul edilen ▲</span><span>En yüksek</span></div>
             </div>
-            <p className="mt-2 text-label text-gray-400">Yalnızca kapanmış ve en az 3 teklif almış taleplerde gösterilir.</p>
+            <p className="mt-2 text-label text-gray-500">Yalnızca kapanmış ve en az 3 teklif almış taleplerde gösterilir.</p>
         </WidgetShell>
     )
 }
@@ -267,7 +267,7 @@ export function ProfileCompletionWidget({ data }) {
                 <Ring pct={pct} hot={pct < 100}><b className="text-emph font-extrabold text-gray-900 tabular-nums">%{pct}</b></Ring>
                 <ul className="flex-1 space-y-1">
                     {d.items.map(i => (
-                        <li key={i.label} className={`flex items-center gap-1.5 text-label ${i.done ? "text-gray-400 line-through" : "text-gray-800 font-semibold"}`}>
+                        <li key={i.label} className={`flex items-center gap-1.5 text-label ${i.done ? "text-gray-600 line-through" : "text-gray-800 font-semibold"}`}>
                             <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center shrink-0 ${i.done ? "bg-green-600 text-white" : "border-2 border-gray-300"}`}>{i.done && <Check size={8} strokeWidth={4} aria-hidden="true" />}</span>
                             {i.label}
                         </li>

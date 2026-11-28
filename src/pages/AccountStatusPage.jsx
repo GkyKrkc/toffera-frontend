@@ -178,7 +178,7 @@ export default function AccountStatusPage() {
                                                         </p>
                                                     </div>
                                                     {uploaded ? (
-                                                        <button onClick={() => removeFile(doc.key)} className="text-gray-400 hover:text-red-500 p-1">
+                                                        <button type="button" aria-label="Dosyayı kaldır" onClick={() => removeFile(doc.key)} className="text-gray-400 hover:text-red-500 p-1">
                                                             <X size={14} />
                                                         </button>
                                                     ) : (

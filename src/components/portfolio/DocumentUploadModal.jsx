@@ -90,17 +90,17 @@ function DocumentRow({ doc, checked, onToggle, onDelete, onPreview, deleting }) 
 
             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 {(isImage(doc.mime_type || doc.type) || (doc.mime_type || doc.type) === "application/pdf") && (
-                    <button onClick={() => onPreview(doc)}
+                    <button type="button" aria-label="Belgeyi önizle" onClick={() => onPreview(doc)}
                             className="w-7 h-7 rounded-md bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors">
                         <Eye size={13} />
                     </button>
                 )}
-                <a href={doc.url || doc.path} target="_blank" rel="noopener noreferrer"
+                <a aria-label="Belgeyi indir" href={doc.url || doc.path} target="_blank" rel="noopener noreferrer"
                    className="w-7 h-7 rounded-md bg-gray-100 hover:bg-purple-100 text-gray-500 hover:text-purple-600 flex items-center justify-center transition-colors"
                    onClick={e => e.stopPropagation()}>
                     <Download size={13} />
                 </a>
-                <button onClick={() => onDelete(doc.id)} disabled={deleting}
+                <button type="button" aria-label="Belgeyi sil" onClick={() => onDelete(doc.id)} disabled={deleting}
                         className="w-7 h-7 rounded-md bg-gray-100 hover:bg-red-100 text-gray-500 hover:text-red-600 flex items-center justify-center transition-colors disabled:opacity-40">
                     <Trash2 size={13} />
                 </button>
@@ -216,7 +216,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                         <p className="text-label font-semibold text-purple-700 mb-0.5">Eksper Dökümanları</p>
                         <h3 className="text-emph font-bold text-gray-800">{item?.title || "Belge Yönetimi"}</h3>
                     </div>
-                    <button onClick={onClose}
+                    <button type="button" aria-label="Kapat" onClick={onClose}
                             className="w-8 h-8 rounded-md flex items-center justify-center text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                         <X size={16} />
                     </button>
@@ -273,8 +273,8 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
                             <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center mx-auto mb-3">
                                 <FileText size={20} className="text-gray-300" />
                             </div>
-                            <p className="text-meta font-semibold text-gray-400">Henüz belge yok</p>
-                            <p className="text-label text-gray-400 mt-1">Ekspertiz raporları, tapu, sigorta belgelerini yükleyin.</p>
+                            <p className="text-meta font-semibold text-gray-500">Henüz belge yok</p>
+                            <p className="text-label text-gray-500 mt-1">Ekspertiz raporları, tapu, sigorta belgelerini yükleyin.</p>
                         </div>
                     ) : (
                         <div className="flex flex-col gap-2">
@@ -301,7 +301,7 @@ export default function DocumentUploadModal({ item, onClose, onUpdate, basePath 
             {previewDoc && (
                 <div className="fixed inset-0 z-[110] bg-black/90 flex items-center justify-center p-4"
                      onClick={() => setPreviewDoc(null)}>
-                    <button onClick={() => setPreviewDoc(null)}
+                    <button type="button" aria-label="Önizlemeyi kapat" onClick={() => setPreviewDoc(null)}
                             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors">
                         <X size={20} />
                     </button>

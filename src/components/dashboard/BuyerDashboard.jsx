@@ -16,6 +16,7 @@
 //     çerçeveli buton, iptal nötr ikon butonu (hover'da kırmızı).
 //   - Boş durum / birincil buton: gradyan + BÜYÜK HARF → purple-700 düz buton.
 // ─────────────────────────────────────────────────────────────
+import { DepositProgress } from "@/components/market/DepositStatusCard.jsx"
 import { useState, useEffect } from "react"
 import StatRing from "@/components/ui/StatRing.jsx"
 import { useNavigate } from "react-router-dom"
@@ -66,7 +67,7 @@ export const primaryBtn = "inline-flex items-center gap-1.5 bg-brand hover:bg-br
 function DemandRow({ demand, onCancel, onView }) {
     const status = STATUS_MAP[demand.status] || { label: demand.status, cls: "bg-gray-100 text-gray-500" }
     return (
-        <div onClick={() => onView(demand)}
+        <div onClick={() => onView(demand)} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onView(demand) } }}
              className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 last:border-0 hover:bg-gray-50 cursor-pointer group transition-colors">
             <div className="w-9 h-9 rounded-md bg-gray-100 text-gray-600 flex items-center justify-center flex-shrink-0">
                 <CategoryIcon slug={demand.category?.slug} icon={demand.category?.icon} size={15} fallback={Tag} />
@@ -81,7 +82,16 @@ function DemandRow({ demand, onCancel, onView }) {
                     {demand.max_budget && (
                         <span className="flex items-center gap-1 tabular-nums"><Wallet size={11} className="text-gray-400" />{Number(demand.max_budget).toLocaleString("tr-TR")} ₺</span>
                     )}
+                    {demand.source === "listing" && <span className="font-semibold text-amber-700">Vitrin opsiyonu</span>}
                 </div>
+                {/* 2026-11-28: opsiyon kaporası aşamaları (ödeme → genel merkez → opsiyon → satış → aktarım/iade) */}
+                {demand.deposit_offer && <DepositProgress offer={demand.deposit_offer} className="mt-1.5 max-w-[360px]" />}
+                {demand.deposit_offer?.deposit_status === "awaiting_payment" && (
+                    <p className="mt-1 text-label font-semibold text-amber-800">Aracın sizin için ayrılması için kaporayı ödeyin.</p>
+                )}
+                {demand.deposit_offer?.deposit_status === "paid" && !demand.deposit_offer.buyer_sale_confirmed_at && (
+                    <p className="mt-1 text-label font-semibold text-amber-800">Satış gerçekleşince teklif sayfasından onaylayın.</p>
+                )}
             </div>
             <div className="flex items-center gap-3 flex-shrink-0">
                 <div className="text-right">
@@ -89,7 +99,13 @@ function DemandRow({ demand, onCancel, onView }) {
                     <span className="text-meta text-gray-500">teklif</span>
                 </div>
                 <span className={`text-label font-medium px-2 py-0.5 rounded-md ${status.cls}`}>{status.label}</span>
-                {demand.offers_count > 0 && (
+                {demand.deposit_offer && (
+                    <button onClick={e => { e.stopPropagation(); window.location.assign(`/kapora/${demand.deposit_offer.id}`) }}
+                            className="inline-flex items-center gap-1 text-label font-semibold px-2.5 py-1 rounded-md bg-ink text-brand hover:bg-gray-800 transition-colors">
+                        <Wallet size={12} /> {demand.deposit_offer.deposit_status === "awaiting_payment" ? "Kaporayı öde" : "Kapora"}
+                    </button>
+                )}
+                {demand.offers_count > 0 && !demand.deposit_offer && (
                     <button onClick={e => { e.stopPropagation(); onView(demand) }}
                             className="hidden sm:inline-flex items-center gap-1 text-label font-semibold px-2.5 py-1 rounded-md border border-gray-300 text-gray-700 bg-white hover:border-gray-400 hover:text-gray-900 transition-colors">
                         <Eye size={12} /> Teklifi Gör
@@ -152,7 +168,7 @@ export default function BuyerDashboard() {
     const [demands, setDemands]     = useState([])
     const [summary, setSummary]     = useState(null)
     const [loading, setLoading]     = useState(true)
-    const [activeTab, setActiveTab] = useState("active")
+    const [activeTab, setActiveTab] = useState(() => { try { return new URLSearchParams(window.location.search).get("liste") === "kapora" ? "deposit" : "active" } catch { return "active" } }) // 2026-11-28: /dashboard?liste=kapora
 
     useEffect(() => { fetchDemands() }, [])
 
@@ -183,7 +199,7 @@ export default function BuyerDashboard() {
         finally { setCancelBusy(false) }
     }
 
-    const filtered = demands.filter(d => activeTab === "all" ? true : d.status === activeTab)
+    const filtered = demands.filter(d => activeTab === "all" ? true : activeTab === "deposit" ? !!d.deposit_offer : d.status === activeTab)
 
     const stats = summary ? {
         total:     summary.total,
@@ -227,6 +243,8 @@ export default function BuyerDashboard() {
                         tabs={[
                             { key: "active",    label: "Aktif" },
                             { key: "completed", label: "Tamamlanan" },
+                            // 2026-11-28: opsiyon kaporası süreçleri
+                            { key: "deposit",   label: `Kapora (${demands.filter(d => d.deposit_offer).length})` },
                             { key: "all",       label: "Tümü" },
                         ]}
                     />
@@ -238,8 +256,10 @@ export default function BuyerDashboard() {
                 ) : filtered.length === 0 ? (
                     <EmptyState
                         icon={FileText}
-                        title="Talep bulunamadı"
-                        text={activeTab === "active" ? "Henüz aktif talebiniz yok." : "Bu filtreye ait talep bulunmuyor."}
+                        title={activeTab === "deposit" ? "Henüz opsiyon/kapora işleminiz yok" : "Talep bulunamadı"}
+                        text={activeTab === "deposit"
+                            ? "Vitrinde bir ilanda \"Opsiyonla\" dediğinizde ya da kaporalı bir teklifi kabul ettiğinizde kaporanın tüm aşamaları burada görünür."
+                            : activeTab === "active" ? "Henüz aktif talebiniz yok." : "Bu filtreye ait talep bulunmuyor."}
                         // BUG (2026-09-29): eskiden onCreateDemand → "/demands/create"
                         // idi, böyle bir route YOK (NotFoundPage). Artık Anasayfa'daki
                         // kategori seçtiren "Ücretsiz Talep Oluştur" butonu.

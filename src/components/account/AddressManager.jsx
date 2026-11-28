@@ -98,7 +98,7 @@ function AddressForm({ initial, onSave, onCancel }) {
                     ))}
                 </div>
                 {title === "Diğer" && (
-                    <input
+                    <input aria-label="Adres başlığı"
                         type="text"
                         placeholder="Adres başlığı girin..."
                         value={customTitle}
@@ -114,9 +114,9 @@ function AddressForm({ initial, onSave, onCancel }) {
             {/* Açık adres */}
             <div>
                 <label className="text-meta font-medium text-gray-700 block mb-2">
-                    Açık Adres <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>
+                    Açık Adres <span className="text-gray-500 font-normal normal-case">(opsiyonel)</span>
                 </label>
-                <textarea
+                <textarea aria-label="Açık Adres"
                     value={fullAddress}
                     onChange={e => setFullAddr(e.target.value)}
                     placeholder="Sokak, bina no, daire no..."
@@ -127,10 +127,10 @@ function AddressForm({ initial, onSave, onCancel }) {
 
             {/* Varsayılan toggle */}
             <label className="flex items-center gap-2.5 cursor-pointer group">
-                <div onClick={() => setIsDefault(v => !v)}
+                <button type="button" role="switch" aria-checked={isDefault} aria-label="Varsayılan adres olarak ayarla" onClick={e => { e.preventDefault(); setIsDefault(v => !v) }}
                      className={`w-9 h-5 rounded-full transition-all relative flex-shrink-0 ${isDefault ? "bg-brand" : "bg-gray-200"}`}>
                     <div className={`w-3.5 h-3.5 bg-white rounded-full absolute top-[3px] transition-all shadow-sm ${isDefault ? "left-[19px]" : "left-[3px]"}`} />
-                </div>
+                </button>
                 <span className="text-meta font-bold text-gray-600 group-hover:text-gray-900 transition-colors">
           Varsayılan adres olarak ayarla
         </span>
@@ -212,11 +212,11 @@ function AddressCard({ address, onEdit, onDelete, onSetDefault, onPin, showPinBu
                             <Star size={13} />
                         </button>
                     )}
-                    <button onClick={() => onEdit(address)}
+                    <button aria-label="Adresi düzenle" onClick={() => onEdit(address)}
                             className="p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                         <Edit2 size={13} />
                     </button>
-                    <button onClick={handleDelete} disabled={deleting}
+                    <button aria-label="Adresi sil" onClick={handleDelete} disabled={deleting}
                             className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-50">
                         {deleting ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
                     </button>
@@ -306,7 +306,7 @@ export default function AddressManager() {
             <div className="flex items-center justify-between">
                 <div>
                     <h3 className="font-bold text-gray-800 text-emph">Adreslerim</h3>
-                    <p className="text-meta text-gray-400 font-medium mt-0.5">
+                    <p className="text-meta text-gray-500 font-medium mt-0.5">
                         İlanlarınızda kullanılacak adresler ({addresses.length}/5)
                     </p>
                 </div>
@@ -332,7 +332,7 @@ export default function AddressManager() {
                         <MapPin size={18} className="text-gray-300" />
                     </div>
                     <p className="text-gray-500 text-emph font-bold mb-1">Henüz adres eklenmedi</p>
-                    <p className="text-gray-400 text-meta font-medium">İlanlarınızda kullanmak için adres ekleyin.</p>
+                    <p className="text-gray-500 text-meta font-medium">İlanlarınızda kullanmak için adres ekleyin.</p>
                 </div>
             ) : (
                 <div className="space-y-2.5">

@@ -6,6 +6,7 @@
 // ekranına (/hesap-onay-bekliyor, AccountStatusPage) gider; admin onayına
 // kadar uzman yetkileri kapalıdır. Mevcut talepler ve ilanlar korunur.
 // ─────────────────────────────────────────────────────────────
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { BadgeCheck, Check, FileText, Loader2, Store, ArrowLeft } from "lucide-react"
@@ -57,8 +58,7 @@ export default function UpgradeToAgentPage() {
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
             <PageMain maxWidth="max-w-[760px]">
-                <Link to="/portfolio" className="inline-flex items-center gap-1 text-body font-medium text-gray-500 hover:text-gray-900 mb-3"><ArrowLeft size={14} /> Portföyüm</Link>
-                <h1 className="text-[22px] font-bold text-gray-900 flex items-center gap-2"><BadgeCheck size={22} className="text-orange-600" /> Uzman hesabına geç</h1>
+                <PageStrip onBack={() => navigate("/portfolio")} backLabel="Portföyüm" title="Uzman hesabına geç" />
                 <p className="text-body text-gray-600 mt-1 max-w-xl">Galeri, emlak ofisi ya da bayi iseniz uzman hesabıyla paketinize göre çok sayıda ilan girebilir, alıcıların taleplerine teklif verebilirsiniz.</p>
 
                 {isAgent ? (

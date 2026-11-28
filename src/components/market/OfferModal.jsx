@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast.jsx"
 import { useAuth } from "@/store/AuthContext.jsx"
 import api from "@/lib/axios.js"
 import OptionDaysSelect, { DEFAULT_OPTION_DAYS, optionDaysOf } from "@/components/market/OptionDaysSelect.jsx"
+import { DepositInput } from "@/components/market/DepositFields.jsx"
 
 const STATUS_MAP = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-700 border-green-100" },
@@ -36,9 +37,12 @@ function PortfolioItemRow({ item, checked, onToggle }) {
     const col = similarityColor(similarity)
 
     return (
-        <button type="button" onClick={() => onToggle(item)}
+        // 2026-11-27: onay bekleyen değişikliği olan ilan seçilemez (sunucu da teklifi reddeder).
+        <button type="button" onClick={() => !item.under_review && onToggle(item)} disabled={item.under_review} aria-disabled={item.under_review}
+                title={item.under_review ? "Bu ilandaki değişiklikler onay bekliyor; onaylanana kadar teklifte kullanılamaz." : undefined}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md border text-left transition-all ${
-                    checked ? "border-purple-400 bg-purple-50/60 shadow-sm" : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                    item.under_review ? "border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed"
+                    : checked ? "border-purple-400 bg-purple-50/60 shadow-sm" : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                 }`}>
             <div className={`w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 border-2 transition-colors ${
                 checked ? "border-brand-hover bg-brand" : "border-gray-300 bg-white"
@@ -65,7 +69,7 @@ function PortfolioItemRow({ item, checked, onToggle }) {
                     </p>
                 )}
                 <div className="flex items-center gap-2 mt-0.5">
-                    <p className="text-label text-gray-400">
+                    <p className="text-label text-gray-500">
                         {item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}
                     </p>
                     <div className="w-12 h-1 bg-gray-100 rounded-full overflow-hidden">
@@ -76,7 +80,9 @@ function PortfolioItemRow({ item, checked, onToggle }) {
 
             <div className="flex flex-col items-end gap-1 flex-shrink-0">
                 <span className={`text-label font-bold px-2 py-0.5 rounded-md border ${col.bg} ${col.text}`}>%{similarity} eşleşme</span>
-                <span className={`text-label font-bold px-2 py-0.5 rounded-md border ${status.cls}`}>{status.label}</span>
+                {item.under_review
+                    ? <span className="text-label font-bold px-2 py-0.5 rounded-md border bg-amber-50 text-amber-700 border-amber-200">Değişiklik onay bekliyor</span>
+                    : <span className={`text-label font-bold px-2 py-0.5 rounded-md border ${status.cls}`}>{status.label}</span>}
             </div>
         </button>
     )
@@ -88,7 +94,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     const toast = useToast()
     const isEdit = !!offer
 
-    const [form, setForm] = useState({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
+    const [form, setForm] = useState({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS, deposit_amount: null })
     const [priceEdited, setPriceEdited] = useState(false)
     const [errors, setErrors] = useState({})
     const [loading, setLoading] = useState(false)
@@ -116,11 +122,11 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     useEffect(() => {
         if (!open) return
         if (isEdit) {
-            setForm({ price: String(offer.price ?? ""), message: offer.message || "", option_days: optionDaysOf(offer) })
+            setForm({ price: String(offer.price ?? ""), message: offer.message || "", option_days: optionDaysOf(offer), deposit_amount: offer.deposit_amount != null ? Number(offer.deposit_amount) : null })
             setPriceEdited(true)
             setSelectedIds(offer.portfolio_item_id ? [offer.portfolio_item_id] : [])
         } else {
-            setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
+            setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS, deposit_amount: null })
             setPriceEdited(false)
             setSelectedIds([])
         }
@@ -162,13 +168,14 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                 const garanti = item.features?.garanti_cumlesi || ""
                 desc = [item.description, garanti].filter(Boolean).join("\n\n")
             }
-            setForm(f => ({ ...f, price: String(item.price || ""), message: desc }))
+            // 2026-11-27: portföydeki varsayılan opsiyon günü + kapora teklife gelir (değiştirilebilir)
+            setForm(f => ({ ...f, price: String(item.price || ""), message: desc, option_days: item.option_days || f.option_days, deposit_amount: item.deposit_amount != null ? Number(item.deposit_amount) : null }))
             setPriceEdited(false)
         }
     }
 
     const handleClose = () => {
-        setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS })
+        setForm({ price: "", message: "", option_days: DEFAULT_OPTION_DAYS, deposit_amount: null })
         setErrors({})
         setSelectedIds([])
         setPriceEdited(false)
@@ -221,7 +228,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
             <div className="relative w-full max-w-md bg-white rounded-lg shadow-2xl max-h-[90vh] flex flex-col">
                 <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-gray-100 flex-shrink-0">
                     <h2 className="text-title font-bold text-gray-900">{isEdit ? "Teklifi Düzenle" : "Teklif Ver"}</h2>
-                    <button onClick={handleClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+                    <button type="button" aria-label="Kapat" onClick={handleClose} className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
                         <X size={18} />
                     </button>
                 </div>
@@ -233,9 +240,9 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
 
                         {/* Talep özeti */}
                         <div className="bg-gray-50 rounded-lg p-4">
-                            <p className="text-meta text-gray-400 mb-1">Talep</p>
+                            <p className="text-meta text-gray-500 mb-1">Talep</p>
                             <h3 className="font-medium text-gray-900 text-emph leading-snug">{resolvedDemand.title}</h3>
-                            {resolvedDemand.district && <p className="text-meta text-gray-400 mt-1">{resolvedDemand.district}</p>}
+                            {resolvedDemand.district && <p className="text-meta text-gray-500 mt-1">{resolvedDemand.district}</p>}
                             {resolvedDemand.max_budget && (
                                 <p className="text-meta text-purple-700 font-medium mt-1">
                                     Bütçe: {Number(resolvedDemand.max_budget).toLocaleString("tr-TR")} ₺
@@ -249,7 +256,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                 <label className="text-emph font-medium text-gray-700 flex items-center gap-1.5">
                                     <Package size={14} className="text-gray-400" />
                                     Portföyünüzden Eşleştirin
-                                    <span className="text-gray-400 font-normal text-meta">(opsiyonel)</span>
+                                    <span className="text-gray-500 font-normal text-meta">(opsiyonel)</span>
                                 </label>
                                 {selectedIds.length > 0 && (
                                     <button type="button"
@@ -266,7 +273,7 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                                 </div>
                             ) : portfolioItems.length === 0 ? (
                                 <div className="text-center py-4 px-3 bg-gray-50 border border-gray-100 rounded-lg">
-                                    <p className="text-meta text-gray-400">Bu talebe uygun (marka/model eşleşen), satışta olan portföy kaydınız bulunmuyor.</p>
+                                    <p className="text-meta text-gray-500">Bu talebe uygun (marka/model eşleşen), satışta olan portföy kaydınız bulunmuyor.</p>
                                 </div>
                             ) : (
                                 <div className="flex flex-col gap-1.5">
@@ -283,14 +290,14 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                         {/* Fiyat */}
                         <div className="flex flex-col gap-1">
                             <label className="text-emph font-medium text-gray-700 flex items-center justify-between">
-                                <span>Teklif Fiyatı (₺) <span className="text-gray-400 font-normal text-meta">(opsiyonel)</span></span>
+                                <span>Teklif Fiyatı (₺) <span className="text-gray-500 font-normal text-meta">(opsiyonel)</span></span>
                                 <span className="text-meta text-gray-500 font-normal">
                                     {priceEdited ? "Elle düzenlendi" : selectedIds.length > 0 ? "Portföy fiyatından alındı" : ""}
                                 </span>
                             </label>
                             <div className="relative">
                                 <TrendingUp size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                <input
+                                <input aria-label="Teklif fiyatı (₺)"
                                     type="number" min="0"
                                     placeholder="Portföyden otomatik dolar veya manuel girin"
                                     value={form.price}
@@ -303,12 +310,15 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                         {/* 2026-11-17: satıcı teklifin kaç gün opsiyonlu olduğunu belirler. */}
                         <OptionDaysSelect value={form.option_days} onChange={d => setForm(f => ({ ...f, option_days: d }))} />
 
+                        {/* 2026-11-27: opsiyon kaporası */}
+                        <DepositInput value={form.deposit_amount} price={form.price} optionDays={form.option_days} onChange={v => setForm(f => ({ ...f, deposit_amount: v }))} />
+
                         {/* Mesaj */}
                         <div className="flex flex-col gap-1">
                             <label className="text-emph font-medium text-gray-700">
-                                Mesajınız <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                                Mesajınız <span className="text-gray-500 font-normal">(opsiyonel)</span>
                             </label>
-                            <textarea
+                            <textarea aria-label="Mesajınız (isteğe bağlı)"
                                 value={form.message}
                                 onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                                 placeholder="Araç açıklaması portföyden otomatik dolar..."

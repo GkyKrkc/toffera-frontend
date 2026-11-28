@@ -53,7 +53,7 @@ function DocumentUpload({ file, onChange }) {
                         <p className="text-label font-bold text-green-900 truncate">{file.name}</p>
                         <p className="text-label text-green-600 font-medium">{(file.size / 1024).toFixed(0)} KB · Yüklendi</p>
                     </div>
-                    <button type="button" onClick={() => { onChange(null); if (ref.current) ref.current.value = "" }} className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-green-200 text-green-600 transition-colors"><X size={12} /></button>
+                    <button aria-label="Dosyayı kaldır" type="button" onClick={() => { onChange(null); if (ref.current) ref.current.value = "" }} className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-green-200 text-green-600 transition-colors"><X size={12} /></button>
                 </div>
             )}
             <input ref={ref} type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f && f.size <= 10 * 1024 * 1024) onChange(f) }} />
@@ -160,7 +160,7 @@ export default function RealEstateForm(props) {
                                 formId={formId}
                             />
                             <div className="border-t border-gray-200 pt-3">
-                                <p className="text-meta font-medium text-gray-700 mb-1">Tapu / Ekspertiz Belgesi <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></p>
+                                <p className="text-meta font-medium text-gray-700 mb-1">Tapu / Ekspertiz Belgesi <span className="text-gray-500 font-normal normal-case">(opsiyonel)</span></p>
                                 <DocumentUpload file={uploadFile} onChange={setUploadFile} />
                             </div>
                         </div>

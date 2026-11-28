@@ -8,6 +8,7 @@ import { usePageTitle } from "@/hooks/usePageTitle"
 import PanelHeader from "@/components/dashboard/PanelHeader"
 import BuyerDashboard from "@/components/dashboard/BuyerDashboard"
 import AgentDashboard from "@/components/dashboard/AgentDashboard"
+import DepositsTab from "@/components/dashboard/DepositsTab.jsx"
 import api from "@/lib/axios"
 import {
     markRead as storeMarkRead,
@@ -25,8 +26,7 @@ import {
     ArrowUpRight, ArrowDownRight, HelpCircle, Lightbulb, LayoutDashboard,
     Inbox, XCircle, Target, Check, Trash2, Loader2, CheckCheck, MessageSquare,
     Store, BadgeCheck, Lock, Percent,
-    Radar,
-} from "lucide-react"
+    Radar, Timer} from "lucide-react"
 
 // ─────────────────────────────────────────────────────────────
 // Revizyon (2026-09-29, Gökay: "/dashboard bu sayfanın style benzerliğini
@@ -49,6 +49,8 @@ import {
 
 const TABS = [
     { key: "overview",      label: "Genel Bakış",             icon: LayoutDashboard },
+    // 2026-11-28, Gökay: kaporalı opsiyonlar (alıcı + satıcı) — bkz. DepositsTab
+    { key: "kapora",        label: "Opsiyon & Kapora",         icon: Timer },
     { key: "messages",      label: "Mesajlar",                icon: MessageSquare   },
     { key: "notifications", label: "Bildirimler",              icon: Bell            },
     { key: "guide",         label: "Güvenli İşlem Rehberi",    icon: HelpCircle      },
@@ -76,12 +78,12 @@ function MarketInsightsWidget() {
         <div className="flex items-start justify-between gap-3 py-2.5 border-b border-gray-100 last:border-0">
             <div className="min-w-0">
                 <p className="text-meta font-medium text-gray-600">{label}</p>
-                {hint && <p className="text-label text-gray-400 mt-0.5">{hint}</p>}
+                {hint && <p className="text-label text-gray-500 mt-0.5">{hint}</p>}
             </div>
             <div className="text-right shrink-0">
                 {value != null
                     ? <p className="text-emph font-semibold text-gray-900 tabular-nums">{value}</p>
-                    : <p className="text-meta text-gray-400">Yeterli veri yok</p>}
+                    : <p className="text-meta text-gray-500">Yeterli veri yok</p>}
                 {note && <p className="text-label text-gray-500 mt-0.5 tabular-nums">{note}</p>}
             </div>
         </div>
@@ -179,7 +181,7 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
     const unread = !n.read_at
 
     return (
-        <div onClick={() => onOpen(n)}
+        <div onClick={() => onOpen(n)} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(n) } }}
              className={`flex items-start gap-3 px-5 py-4 border-b border-gray-100 last:border-0 cursor-pointer group transition-colors ${
                  unread ? "bg-purple-50/40 hover:bg-purple-50/70" : "hover:bg-gray-50"
              }`}>
@@ -196,7 +198,7 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
                 <p className="text-meta text-gray-500 leading-relaxed mt-0.5 line-clamp-2">
                     {n.data?.message}
                 </p>
-                <p className="text-label text-gray-400 mt-1">
+                <p className="text-label text-gray-500 mt-1">
                     {timeAgo(n.created_at)}
                 </p>
             </div>
@@ -227,7 +229,7 @@ function NotificationRow({ n, onRead, onDelete, onOpen }) {
 // ekstra bir API çağrısı/Echo bağlantısı açılmıyor, sadece store dinleniyor.
 function ConversationRow({ conv, onOpen }) {
     return (
-        <div onClick={() => onOpen(conv)}
+        <div onClick={() => onOpen(conv)} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(conv) } }}
              className="flex gap-3 px-5 py-4 border-b border-gray-100 last:border-0 hover:bg-gray-50 transition-colors cursor-pointer">
             <div className="w-10 h-10 rounded-full bg-gray-100 flex-shrink-0 flex items-center justify-center text-gray-700 text-emph font-semibold">
                 {(conv.other_party?.name || "?").charAt(0)}
@@ -236,7 +238,7 @@ function ConversationRow({ conv, onOpen }) {
                 <div className="flex justify-between items-start mb-0.5">
                     <h4 className="font-semibold text-gray-900 text-body truncate pr-2">{conv.other_party?.name}</h4>
                     {conv.last_message_at && (
-                        <span className="text-label text-gray-400 whitespace-nowrap">
+                        <span className="text-label text-gray-500 whitespace-nowrap">
                             {new Date(conv.last_message_at).toLocaleDateString("tr-TR", { day: "2-digit", month: "short" })}
                         </span>
                     )}
@@ -422,7 +424,7 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                                     className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-meta font-medium text-gray-700">
                                 Önceki
                             </button>
-                            {start > 1 && <span className="px-1.5 py-1 text-gray-400 text-meta">…</span>}
+                            {start > 1 && <span className="px-1.5 py-1 text-gray-500 text-meta">…</span>}
                             {pageNumbers.map(p => (
                                 <button key={p} onClick={() => setPage(p)}
                                         aria-current={p === meta.current_page ? "page" : undefined}
@@ -434,7 +436,7 @@ function NotificationsTab({ navigate, onUnreadChange }) {
                                     {p}
                                 </button>
                             ))}
-                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-400 text-meta">…</span>}
+                            {end < meta.last_page && <span className="px-1.5 py-1 text-gray-500 text-meta">…</span>}
                             <button onClick={() => setPage(p => Math.min(meta.last_page, p + 1))} disabled={meta.current_page >= meta.last_page}
                                     className="px-2.5 py-1 bg-white border border-gray-300 rounded-md hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-meta font-medium text-gray-700">
                                 Sonraki
@@ -477,7 +479,8 @@ export default function DashboardPage() {
     const { user, isAuthenticated, isAgent, isBuyer, isAdmin, canOffer, loading } = useAuth()
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
-    const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "overview")
+    // ?liste=kapora (eski bağlantı) → Opsiyon & Kapora
+    const [activeTab, setActiveTab] = useState(searchParams.get("tab") || (searchParams.get("liste") === "kapora" ? "kapora" : "overview"))
     const [unreadCount, setUnreadCount] = useState(0)
     const [messagesUnread, setMessagesUnread] = useState(0)
     const [activeConversation, setActiveConversation] = useState(null)
@@ -586,6 +589,7 @@ export default function DashboardPage() {
                                 {activeTab === "overview" && (
                                     <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} canOffer={canOffer} navigate={navigate} />
                                 )}
+                                {activeTab === "kapora" && <DepositsTab />}
                                 {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
                                 {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
                                 {activeTab === "guide" && <GuideTab />}

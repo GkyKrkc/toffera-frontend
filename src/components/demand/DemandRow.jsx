@@ -162,6 +162,8 @@ export default function DemandRow({ demand: d, rowRef, matchPercent, compact = f
         <li
             ref={rowRef}
             onClick={() => navigate(`/market/${d.id}`)}
+            tabIndex={0}
+            onKeyDown={e => { if (e.target === e.currentTarget && e.key === "Enter") navigate(`/market/${d.id}`) }}
             className={`bg-white border border-gray-200 hover:border-gray-300 hover:shadow-md rounded-md shadow-sm mb-2 flex items-center p-2.5 group cursor-pointer gap-3 transition-all duration-200 ${
                 // Geçiş (transition) SADECE kaldırılırken (_removing) ekleniyor —
                 // giriş/mount anında transition class'ı hiç YOK, bu yüzden hiçbir

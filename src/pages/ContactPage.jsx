@@ -9,17 +9,19 @@
 // php). Admin henüz doldurmadıysa alan boş gelir, o alan için "yakında"
 // gösterilir — sahte bir numara UYDURULMUYOR.
 // ─────────────────────────────────────────────────────────────
+import { useNavigate } from "react-router-dom"
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import { useEffect, useState } from "react"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import Footer from "@/components/layout/Footer"
-import Breadcrumb from "@/components/ui/Breadcrumb"
 import { getCompanyInfo } from "@/lib/apiCache"
 import { Phone, Mail, MapPin, Loader2 } from "lucide-react"
 import { SupportConnected } from "@/components/widgets/Placed.jsx"
 
 export default function ContactPage() {
+    const navigate = useNavigate() // 2026-11-27: sayfa şeridi "Geri dön"
     usePageTitle("İletişim")
     const [info, setInfo] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -42,9 +44,7 @@ export default function ContactPage() {
             <Header />
             <div className="flex flex-col flex-1 w-full">
                 <main className={`max-w-[700px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
-                    <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "İletişim" }]} />
-
-                    <h1 className="text-page font-bold text-gray-900">İletişim</h1>
+                    <PageStrip onBack={() => navigate(-1)} title="İletişim" />
                     <p className="text-body text-gray-500 mt-2">
                         Sorularınız için aşağıdaki kanallardan bize ulaşabilirsiniz.
                     </p>

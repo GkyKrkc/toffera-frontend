@@ -117,7 +117,7 @@ function LegalConsentCheckboxes({
                 <span className="text-meta text-gray-600 leading-relaxed">
                     <button type="button" onClick={() => onOpenModal("explicit_consent")}
                             className="text-purple-700 font-bold hover:underline">Açık Rıza Metni</button>
-                    'ni okudum, kabul ediyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                    'ni okudum, kabul ediyorum. <span className="text-gray-500 font-normal">(opsiyonel)</span>
                 </span>
             </label>
 
@@ -129,7 +129,7 @@ function LegalConsentCheckboxes({
                     Kampanya, indirim ve duyurulardan{" "}
                     <button type="button" onClick={() => onOpenModal("commercial_electronic_message")}
                             className="text-purple-700 font-bold hover:underline">ticari elektronik ileti</button>
-                    {" "}yoluyla haberdar olmak istiyorum. <span className="text-gray-400 font-normal">(opsiyonel)</span>
+                    {" "}yoluyla haberdar olmak istiyorum. <span className="text-gray-500 font-normal">(opsiyonel)</span>
                 </span>
             </label>
         </div>
@@ -682,7 +682,7 @@ export default function AuthPage() {
                                 {LOGIN_TABS.map((t, i) => (
                                     <button key={i} onClick={() => { setLoginTab(i); setLoginStep(0); setLoginErrors({}) }}
                                             className={`flex-1 min-h-[36px] text-body font-medium rounded-md transition-colors ${
-                                                loginTab === i ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800"
+                                                loginTab === i ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
                                             }`}>
                                         {t}
                                     </button>
@@ -702,7 +702,7 @@ export default function AuthPage() {
                                         </div>
                                         <div className="relative">
                                             <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            <input
+                                            <input aria-label="Şifre"
                                                 type={loginShowPass ? "text" : "password"}
                                                 name="login-password"
                                                 autoComplete="current-password"
@@ -712,7 +712,7 @@ export default function AuthPage() {
                                                 onKeyDown={e => e.key === "Enter" && handlePasswordLogin()}
                                                 className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                                             />
-                                            <button type="button" onClick={() => setLoginShowPass(v => !v)}
+                                            <button aria-label={loginShowPass ? "Şifreyi gizle" : "Şifreyi göster"} type="button" onClick={() => setLoginShowPass(v => !v)}
                                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                                                 {loginShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                             </button>
@@ -807,7 +807,7 @@ export default function AuthPage() {
                                         </label>
                                         <div className="relative">
                                             <User size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            <input
+                                            <input aria-label="Ad Soyad"
                                                 type="text"
                                                 placeholder="Ahmet Yılmaz"
                                                 value={regForm.name}
@@ -828,11 +828,11 @@ export default function AuthPage() {
 
                                     <div className="flex flex-col gap-1.5">
                                         <label className="text-meta font-medium text-gray-700">
-                                            E-posta {!regGoogleFlow && <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span>}
+                                            E-posta {!regGoogleFlow && <span className="text-gray-500 font-normal normal-case">(opsiyonel)</span>}
                                         </label>
                                         <div className="relative">
                                             <Mail size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                            <input
+                                            <input aria-label="E-posta"
                                                 type="email"
                                                 name="register-email"
                                                 autoComplete="off"
@@ -850,10 +850,10 @@ export default function AuthPage() {
                                     {!regGoogleFlow && (
                                         <>
                                             <div className="flex flex-col gap-1.5">
-                                                <label className="text-meta font-medium text-gray-700">Şifre <span className="text-gray-400 font-normal normal-case">(opsiyonel)</span></label>
+                                                <label className="text-meta font-medium text-gray-700">Şifre <span className="text-gray-500 font-normal normal-case">(opsiyonel)</span></label>
                                                 <div className="relative">
                                                     <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                                    <input
+                                                    <input aria-label="Şifre"
                                                         type={regShowPass ? "text" : "password"}
                                                         name="new-password"
                                                         autoComplete="new-password"
@@ -862,7 +862,7 @@ export default function AuthPage() {
                                                         onChange={e => setRegForm(f => ({ ...f, password: e.target.value }))}
                                                         className="w-full pl-9 pr-10 min-h-[44px] py-2 bg-white border border-gray-300 hover:border-gray-400 rounded-lg text-emph text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-purple-200 focus:border-purple-500 transition-colors"
                                                     />
-                                                    <button type="button" onClick={() => setRegShowPass(v => !v)}
+                                                    <button aria-label={regShowPass ? "Şifreyi gizle" : "Şifreyi göster"} type="button" onClick={() => setRegShowPass(v => !v)}
                                                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                                                         {regShowPass ? <EyeOff size={14} /> : <Eye size={14} />}
                                                     </button>
@@ -876,7 +876,7 @@ export default function AuthPage() {
                                                     <label className="text-meta font-medium text-gray-700">Şifre Tekrar</label>
                                                     <div className="relative">
                                                         <Lock size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                                                        <input
+                                                        <input aria-label="Şifre Tekrar"
                                                             type="password"
                                                             name="new-password-confirm"
                                                             autoComplete="new-password"

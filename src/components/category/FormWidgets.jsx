@@ -484,7 +484,7 @@ function VehiclePriceBenchmarkWidgetCard({ widget, contextValues }) {
                     </div>
                 </div>
             ) : (
-                <p className="text-label text-gray-400 font-medium italic">Bu marka/model için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+                <p className="text-label text-gray-500 font-medium italic">Bu marka/model için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
             )}
         </BenchmarkShell>
     )
@@ -535,7 +535,7 @@ function RealEstatePriceBenchmarkWidgetCard({ widget, categoryId, contextValues 
                     </div>
                 </div>
             ) : (
-                <p className="text-label text-gray-400 font-medium italic">Bu bölge/emlak türü için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
+                <p className="text-label text-gray-500 font-medium italic">Bu bölge/emlak türü için henüz yeterli sayıda tamamlanmış satış kaydı yok.</p>
             )}
         </BenchmarkShell>
     )

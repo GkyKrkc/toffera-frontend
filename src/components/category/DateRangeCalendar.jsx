@@ -95,17 +95,17 @@ export default function DateRangeCalendar({ value, onChange, dateLimit = "none" 
                 className="w-full flex items-center gap-2 px-3 py-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-400 rounded text-xs font-medium outline-none transition-all"
             >
                 <Calendar size={13} className="text-gray-400 flex-shrink-0" />
-                <span className={`truncate ${hasValue ? "text-gray-700 font-bold" : "text-gray-400"}`}>{triggerLabel}</span>
+                <span className={`truncate ${hasValue ? "text-gray-700 font-bold" : "text-gray-500"}`}>{triggerLabel}</span>
             </button>
 
             {open && (
                 <div className="absolute z-20 mt-1 w-full border border-gray-200 rounded-lg p-3 bg-white shadow-lg">
                     <div className="flex items-center justify-between mb-2">
-                        <button type="button" onClick={() => goMonth(-1)} className="p-1 rounded hover:bg-gray-100 text-gray-500 transition-colors">
+                        <button aria-label="Önceki ay" type="button" onClick={() => goMonth(-1)} className="p-1 rounded hover:bg-gray-100 text-gray-500 transition-colors">
                             <ChevronLeft size={14} />
                         </button>
                         <span className="text-xs font-bold text-gray-700">{MONTH_NAMES[viewMonth]} {viewYear}</span>
-                        <button type="button" onClick={() => goMonth(1)} className="p-1 rounded hover:bg-gray-100 text-gray-500 transition-colors">
+                        <button aria-label="Sonraki ay" type="button" onClick={() => goMonth(1)} className="p-1 rounded hover:bg-gray-100 text-gray-500 transition-colors">
                             <ChevronRight size={14} />
                         </button>
                     </div>

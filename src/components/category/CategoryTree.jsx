@@ -42,7 +42,7 @@ const CategoryItem = ({ cat, level = 0 }) => {
     return (
         <li className={`${level === 0 ? 'border-b border-gray-100' : 'border-b border-dotted border-gray-300'}`}>
             <div
-                onClick={handleClick}
+                onClick={handleClick} aria-expanded={hasChildren ? isOpen : undefined} role="button" tabIndex={0} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleClick() } }}
                 style={{ paddingLeft: `${level * 16 + 12}px`, paddingRight: '12px' }}
                 className="group flex flex-col justify-center py-2.5 hover:bg-purple-50 transition-colors cursor-pointer"
             >
@@ -56,7 +56,7 @@ const CategoryItem = ({ cat, level = 0 }) => {
                         <span className={`font-medium text-gray-700 group-hover:text-purple-800 ${level === 0 ? 'text-body' : 'text-meta'}`}>{cat.name}</span>
                         {/* Aktif talep sayısı — bkz. backend DemandController::categories()
                             demand_count (kök: kendi + tüm alt ağacın toplamı). */}
-                        <span className="text-label font-medium text-gray-400">({cat.demand_count ?? 0})</span>
+                        <span className="text-label font-medium text-gray-500">({cat.demand_count ?? 0})</span>
                     </div>
                     {hasChildren && <ChevronRight size={14} className={`text-gray-400 group-hover:text-purple-500 transition-transform duration-200 ${isOpen ? 'rotate-90' : ''}`} />}
                 </div>
@@ -95,7 +95,7 @@ export default function CategoryTree({ title = "Almak İstiyorum" }) {
                         <li key={i} className="h-10 bg-gray-50 skeleton border-b border-gray-100" />
                     ))
                 ) : categories.length === 0 ? (
-                    <li className="p-3 text-label text-gray-400 text-center">Kategori bulunamadı</li>
+                    <li className="p-3 text-label text-gray-500 text-center">Kategori bulunamadı</li>
                 ) : categories.map((cat) => (
                     <CategoryItem key={cat.id} cat={cat} />
                 ))}

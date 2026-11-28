@@ -7,23 +7,23 @@
 // işleyiş) anlatan dürüst bir metin + henüz yazılmamış kurumsal detaylar
 // için "yakında" notu kullanılıyor.
 // ─────────────────────────────────────────────────────────────
+import { useNavigate } from "react-router-dom"
+import PageStrip from "@/components/layout/PageStrip.jsx"
 import Header from "@/components/layout/Header"
 import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import Footer from "@/components/layout/Footer"
-import Breadcrumb from "@/components/ui/Breadcrumb"
 import { Search, Store, ShieldCheck, Users } from "lucide-react"
 
 export default function AboutPage() {
+    const navigate = useNavigate() // 2026-11-27: sayfa şeridi "Geri dön"
     usePageTitle("Hakkımızda")
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
             <Header />
             <div className="flex flex-col flex-1 w-full">
                 <main className={`max-w-[800px] mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-10 flex-1`}>
-                    <Breadcrumb items={[{ label: "Anasayfa", to: "/" }, { label: "Hakkımızda" }]} />
-
-                    <h1 className="text-page font-bold text-gray-900">Hakkımızda</h1>
+                    <PageStrip onBack={() => navigate(-1)} title="Hakkımızda" />
                     <p className="text-body text-gray-500 mt-3 leading-relaxed">
                         Teklif Meydanı, alıcı ile satıcıyı doğrudan karşı karşıya getiren iki yönlü bir
                         teklif platformudur. Bir şey almak isteyen kullanıcılar aradıklarını (araç,
