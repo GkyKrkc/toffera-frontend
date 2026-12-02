@@ -5,11 +5,14 @@ import { fetchConversations, subscribeMessages } from "@/hooks/useMessages.js"
 import ChatView from "@/components/messages/ChatView.jsx"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
+import PanelHeader from "@/components/dashboard/PanelHeader.jsx"
+import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 
 // ─────────────────────────────────────────────────────────────
 // /mesajlar · /mesajlar/:id — Mesajlar (2026-12-02, Gökay: web W1 — üç sütun).
 //   sol: görüşme listesi (ara · Tümü / Okunmamış / Sonlanan) · orta: ChatView · sağ: görüşülen teklif/ilan + satıcı + güvenlik notu
 // Telefonda tek sütun: liste ↔ sohbet. Bildirimlerdeki "yeni mesaj" bağlantısı /mesajlar/{id} açar.
+// 2026-12-03, Gökay: genişlik diğer sayfalarla aynı (max-w-site, 1320px) + üstte gri çizgili panel (PanelHeader).
 // ─────────────────────────────────────────────────────────────
 const money = v => (v == null ? "" : `${Number(v).toLocaleString("tr-TR")} ₺`)
 const when = iso => {
@@ -47,8 +50,9 @@ export default function MessagesPage() {
     return (
         <div className="min-h-screen font-sans text-gray-800 flex flex-col">
         <Header />
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-4 lg:px-6 py-4 lg:py-6">
-            <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_300px] gap-4 h-[calc(100vh-140px)] min-h-[560px]">
+        <main className={`max-w-site mx-auto w-full px-4 ${PAGE_TOP_GAP} pb-6 flex-1`}>
+            <PanelHeader />
+            <div className="grid grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)_280px] gap-4 h-[calc(100vh-265px)] min-h-[520px]">
                 {/* Sol: görüşmeler */}
                 <aside className={`${id ? "hidden lg:flex" : "flex"} flex-col bg-white border border-gray-200 rounded-lg overflow-hidden min-h-0`} aria-label="Görüşmeler">
                     <div className="p-3.5 border-b border-gray-100 space-y-2.5">

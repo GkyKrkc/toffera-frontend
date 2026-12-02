@@ -44,7 +44,11 @@ const Row = ({ children, className = "" }) => <li className={`flex items-center 
 /** W13 Talep süreci. data: { step: 0-3, created_at, expires_in_days, offers } */
 export function DemandTimelineWidget({ data }) {
     const d = data || { step: 1, expires_in_days: 12, offers: 4 }
-    const steps = ["Talep açıldı", "Teklifler geliyor", "Opsiyon (7 gün)", "Sonuçlandı"]
+    // 2026-12-03: opsiyon süresi sabit değil — satıcı teklifte seçer; kabulden sonra gerçek süre/bitiş gösterilir
+    const steps = ["Talep açıldı", "Teklifler geliyor", "Opsiyon", "Sonuçlandı"]
+    const opt = d.option
+    const optLeft = opt?.expires_at ? Math.max(0, Math.ceil((new Date(opt.expires_at) - Date.now()) / 86400000)) : null
+    const optDate = opt?.expires_at ? new Date(opt.expires_at).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : null
     return (
         <WidgetShell icon={Clock} tone="slate" title="Talep süreci">
             <ol className="relative">
@@ -59,7 +63,9 @@ export function DemandTimelineWidget({ data }) {
                             </span>
                             <span className="min-w-0 pt-px">
                                 <span className={`block text-meta ${cur ? "font-bold text-gray-900" : done ? "font-semibold text-gray-700" : "text-gray-400"}`}>{s}</span>
-                                {cur && i === 1 && <span className="block text-label text-gray-500">{d.offers} teklif geldi · {d.expires_in_days} gün kaldı</span>}
+                                {cur && i === 1 && <span className="block text-label text-gray-500">{d.offers ? `${d.offers} teklif geldi` : "Henüz teklif yok"} · {d.expires_in_days} gün kaldı</span>}
+                                {i === 2 && !cur && !done && <span className="block text-label text-gray-400">Kabul edilen teklifte satıcının belirttiği süre</span>}
+                                {cur && i === 2 && opt && <span className="block text-label text-gray-500">{opt.days} gün{optLeft != null ? ` · ${optLeft === 0 ? "bugün bitiyor" : `${optLeft} gün kaldı`}` : ""}{optDate ? ` (${optDate})` : ""}</span>}
                             </span>
                         </li>
                     )

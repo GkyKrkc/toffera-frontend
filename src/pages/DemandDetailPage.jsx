@@ -883,9 +883,11 @@ export default function DemandDetailPage() {
 
                         {/* W13 Talep süreci — açıldı → teklifler → opsiyon → sonuç. */}
                         <DemandTimelineWidget data={{
-                            step: demand.status === "active" ? ((demand.offers_count || 0) > 0 ? 1 : 0) : demand.status === "matched" ? 2 : 3,
+                            // 2026-12-03: "Talep açıldı" her zaman tamamlanmış; açık talepte sıradaki adım teklifler, kapanınca hepsi tamam
+                            step: ["active", "pending"].includes(demand.status) ? 1 : demand.status === "matched" ? 2 : 4,
                             offers: demand.offers_count || 0,
                             expires_in_days: demand.expires_at ? Math.max(0, Math.ceil((new Date(demand.expires_at) - Date.now()) / 86400000)) : 0,
+                            option: demand.option_info,
                         }} />
 
                         {/* 2026-11-17: talep sahibine W32 paylaş (az teklifliyken) + W47 güvenli alışveriş. */}

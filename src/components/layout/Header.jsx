@@ -452,7 +452,7 @@ export default function Header({
                           aria-label={unread > 0 ? `Bildirimler (${unread} okunmamış)` : "Bildirimler"}
                           className={`p-1.5 rounded-full transition-colors relative ${isNotificationsOpen ? "bg-white/15" : "hover:bg-white/15"}`}
                       >
-                        {unread > 0 && <span className="absolute inset-1.5 rounded-full bg-purple-300 opacity-75 animate-ping z-0"></span>}
+                        {/* 2026-12-03, Gökay: okunmamış bildirimde yanıp sönen sarı halka kaldırıldı (tasarımı bozuyordu); sayı rozeti yeterli */}
                         <Bell size={20} className="relative z-10" />
                         {unread > 0 && (
                             <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-label font-bold flex items-center justify-center rounded-full border border-purple-800 shadow-sm z-20">
