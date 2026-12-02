@@ -293,6 +293,8 @@ function attachEcho(echo, updateEchoToken, user) {
     channel.listen(".new.demand", onNewDemand)
     // Mesajlaşma — bkz. backend App\Events\NewMessage.
     channel.listen(".new.message", onNewMessage)
+    // 2026-12-03: mesaj düzeltildi/silindi — bildirim yok, açık sohbet yerinde güncellenir (ChatView)
+    channel.listen(".message.changed", (data) => window.dispatchEvent(new CustomEvent("toffera:message-changed", { detail: data })))
     // Laravel'in standart Notification broadcast mekanizması — TÜM yeni
     // bildirim tiplerini (AppNotification) tek yerden yakalar, özel event
     // adı tanımlamaya gerek kalmaz. Bkz. backend User::receivesBroadcastNotificationsOn()

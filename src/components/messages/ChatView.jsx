@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import {
     ArrowLeft, Ban, Bookmark, ChevronRight, FileText, Flag, Image as ImageIcon, Loader2, Lock, MapPin, MoreVertical,
-    Palette, Plus, Send, Store, Trash2, X, XCircle,
+    Palette, Pencil, Plus, Send, Smile, Store, Trash2, X, XCircle,
 } from "lucide-react"
 import api from "@/lib/axios.js"
 import { useAuth } from "@/store/AuthContext.jsx"
 import { useToast } from "@/components/ui/Toast.jsx"
 import { Modal } from "@/components/ui/Modal.jsx"
 import { fetchConversations, fetchMessages, markConversationRead, sendMessage } from "@/hooks/useMessages.js"
+import { EMOJI_GROUPS } from "@/lib/emojis.js"
 
 // ─────────────────────────────────────────────────────────────
 // ChatView — tek bir görüşmenin sohbet alanı (2026-12-02, Gökay: mesajlaşma v2 · web W1).
@@ -18,6 +19,7 @@ import { fetchConversations, fetchMessages, markConversationRead, sendMessage } 
 //   - hazır sorular (yönetimden) + kişisel kayıtlı hazır cevaplar (düzenlenebilir)
 //   - kişisel sohbet zemini (varsayılan açık gri; web ve mobilde ortak — /me/chat-prefs)
 //   - görüşmeyi sonlandır / yeniden aç, şikayet et (+ isteğe bağlı engelle), engelle / engeli kaldır
+//   - 2026-12-03: kendi mesajını düzelt (15 dk, yazı) / herkesten sil (24 saat) · emoji paneli
 // ─────────────────────────────────────────────────────────────
 
 export const CHAT_BACKGROUNDS = {
@@ -46,13 +48,23 @@ export async function saveChatPrefs(patch) {
 const time = iso => new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
 const money = v => (v == null ? "" : `${Number(v).toLocaleString("tr-TR")} ₺`)
 const errMsg = e => e?.response?.data?.message || "İşlem yapılamadı."
+const EDIT_MS = 15 * 60 * 1000, DELETE_MS = 24 * 3600 * 1000
+const ageMs = m => Date.now() - new Date(m.created_at).getTime()
 
 function Bubble({ msg, mine, dark }) {
     const base = mine
         ? "bg-header text-white rounded-br-sm"
         : `${dark ? "bg-[#3a4054] text-white border-[#4a5068]" : "bg-white text-gray-900 border-gray-200"} border rounded-bl-sm`
-    const meta = <span className={`block text-right text-label mt-0.5 ${mine ? "text-white/60" : dark ? "text-white/50" : "text-gray-400"}`}>{time(msg.created_at)}{mine && msg.read_at ? " · Okundu" : ""}</span>
+    const meta = <span className={`block text-right text-label mt-0.5 ${mine ? "text-white/60" : dark ? "text-white/50" : "text-gray-400"}`}>{msg.edited_at && !msg.removed_at ? "düzenlendi · " : ""}{time(msg.created_at)}{mine && msg.read_at ? " · Okundu" : ""}</span>
     const a = msg.attachment || {}
+    if (msg.removed_at) {
+        return (
+            <div className={`max-w-[75%] rounded-xl px-3.5 py-2 ${base} opacity-80`}>
+                <p className="text-body italic flex items-center gap-1.5"><Ban size={13} aria-hidden="true" /> {mine ? "Bu mesajı sildin" : "Bu mesaj silindi"}</p>
+                {meta}
+            </div>
+        )
+    }
     if (msg.type === "image") {
         return (
             <div className={`max-w-[280px] rounded-xl p-1 ${base} ${msg._optimistic ? "opacity-60" : ""}`}>
@@ -116,7 +128,12 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
     const [report, setReport] = useState({ reason: "fraud", note: "", block: false })
     const [repliesDraft, setRepliesDraft] = useState([])
     const [busy, setBusy] = useState(false)
+    const [editing, setEditing] = useState(null) // düzenlenen mesaj
+    const [msgMenu, setMsgMenu] = useState(null) // açık mesaj menüsünün id'si
+    const [emojiOpen, setEmojiOpen] = useState(false)
+    const [emojiTab, setEmojiTab] = useState(EMOJI_GROUPS[0].key)
     const bottomRef = useRef(null)
+    const inputRef = useRef(null)
     const imgInput = useRef(null)
     const fileInput = useRef(null)
 
@@ -158,6 +175,18 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [conversationId])
 
+    // Karşı taraf bir mesajı düzeltti/sildi → yerinde güncelle (useNotifications → "toffera:message-changed")
+    useEffect(() => {
+        if (!conversationId) return
+        const handler = (e) => {
+            const d = e.detail || {}
+            if (String(d.conversation_id) !== String(conversationId)) return
+            setMessages(prev => prev.map(m => (m.id === d.id ? { ...m, body: d.removed_at ? null : d.body, attachment: d.removed_at ? null : m.attachment, edited_at: d.edited_at, removed_at: d.removed_at } : m)))
+        }
+        window.addEventListener("toffera:message-changed", handler)
+        return () => window.removeEventListener("toffera:message-changed", handler)
+    }, [conversationId])
+
     const canSend = meta ? meta.can_send : true
     const bg = CHAT_BACKGROUNDS[prefs.background] || CHAT_BACKGROUNDS.gray
     const ctx = meta?.context
@@ -169,6 +198,8 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
     const send = async (text, quickMessageId = null) => {
         const t = (text ?? body).trim()
         if (!t || sending || !canSend) return
+        setEmojiOpen(false)
+        if (editing && text == null) { saveEdit(t); return }
         setSending(true); setBody("")
         pushOptimistic({ type: "text", body: t })
         try {
@@ -179,6 +210,33 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
             setMessages(prev => prev.filter(m => !m._optimistic))
             toast({ message: errMsg(e), type: "error" })
         } finally { setSending(false) }
+    }
+
+    const replaceMsg = (m) => setMessages(prev => prev.map(x => (x.id === m.id ? { ...x, ...m } : x)))
+    const startEdit = (m) => { setMsgMenu(null); setEditing(m); setBody(m.body || ""); setTimeout(() => inputRef.current?.focus(), 0) }
+    const cancelEdit = () => { setEditing(null); setBody("") }
+    const saveEdit = async (t) => {
+        setSending(true)
+        try {
+            const r = await api.patch(`/conversations/${conversationId}/messages/${editing.id}`, { body: t })
+            replaceMsg(r.data.data); setEditing(null); setBody(""); fetchConversations({ silent: true })
+            if (r.data.masked) toast({ message: "Telefon/e-posta bilgisi gizlendi — iletişim bilgileri teklif kabul edilince açılır.", type: "info" })
+        } catch (e) { toast({ message: errMsg(e), type: "error" }) } finally { setSending(false) }
+    }
+    const removeMsg = async (m) => {
+        setMsgMenu(null)
+        if (!window.confirm("Bu mesaj iki taraftan da silinsin mi?")) return
+        try {
+            const r = await api.delete(`/conversations/${conversationId}/messages/${m.id}`)
+            replaceMsg(r.data.data); if (editing?.id === m.id) cancelEdit(); fetchConversations({ silent: true })
+        } catch (e) { toast({ message: errMsg(e), type: "error" }) }
+    }
+    const insertEmoji = (em) => {
+        const el = inputRef.current
+        const start = el?.selectionStart ?? body.length, end = el?.selectionEnd ?? body.length
+        const next = body.slice(0, start) + em + body.slice(end)
+        setBody(next)
+        setTimeout(() => { if (el) { el.focus(); el.selectionStart = el.selectionEnd = start + em.length } }, 0)
     }
 
     const upload = async (file) => {
@@ -293,11 +351,30 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
                     <div className="flex justify-center py-10"><Loader2 size={20} className={`animate-spin ${bg.dark ? "text-white/60" : "text-gray-400"}`} /></div>
                 ) : messages.length === 0 ? (
                     <p className={`text-center text-meta py-10 ${bg.dark ? "text-white/70" : "text-gray-500"}`}>Henüz mesaj yok. Aşağıdan hazır bir soru seçebilir ya da kendi mesajınızı yazabilirsiniz.</p>
-                ) : messages.map(m => (
-                    <div key={m.id} className={`flex ${m.sender_id === user?.id ? "justify-end" : "justify-start"}`}>
-                        <Bubble msg={m} mine={m.sender_id === user?.id} dark={bg.dark} />
-                    </div>
-                ))}
+                ) : messages.map(m => {
+                    const mine = m.sender_id === user?.id
+                    const canEdit = mine && canSend && m.type === "text" && !m.removed_at && !m._optimistic && ageMs(m) < EDIT_MS
+                    const canDelete = mine && !m.removed_at && !m._optimistic && ageMs(m) < DELETE_MS
+                    return (
+                        <div key={m.id} className={`group flex items-center gap-1 ${mine ? "justify-end" : "justify-start"}`}>
+                            {(canEdit || canDelete) && (
+                                <div className="relative order-first">
+                                    <button type="button" onClick={() => setMsgMenu(v => (v === m.id ? null : m.id))} aria-label="Mesaj işlemleri" aria-haspopup="menu" aria-expanded={msgMenu === m.id}
+                                            className={`w-7 h-7 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 ${msgMenu === m.id ? "opacity-100" : ""} ${bg.dark ? "text-white/70 hover:bg-white/10" : "text-gray-500 hover:bg-black/5"}`}>
+                                        <MoreVertical size={15} />
+                                    </button>
+                                    {msgMenu === m.id && (
+                                        <div role="menu" className="absolute right-0 top-8 z-30 w-40 bg-white rounded-lg shadow-xl border border-gray-100 py-1" onMouseLeave={() => setMsgMenu(null)}>
+                                            {canEdit && <button role="menuitem" type="button" onClick={() => startEdit(m)} className="w-full flex items-center gap-2 px-3 h-9 text-meta text-gray-800 hover:bg-gray-50"><Pencil size={14} /> Düzenle</button>}
+                                            {canDelete && <button role="menuitem" type="button" onClick={() => removeMsg(m)} className="w-full flex items-center gap-2 px-3 h-9 text-meta text-red-700 hover:bg-red-50"><Trash2 size={14} /> Herkesten sil</button>}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            <Bubble msg={m} mine={mine} dark={bg.dark} />
+                        </div>
+                    )
+                })}
                 <div ref={bottomRef} />
             </div>
 
@@ -315,6 +392,13 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
                             ))}
                         </div>
                     )}
+                    {editing && (
+                        <div className="px-3 pt-2 flex items-center gap-2 border-t border-gray-100">
+                            <Pencil size={13} className="text-header shrink-0" aria-hidden="true" />
+                            <p className="flex-1 min-w-0 text-label text-gray-600 truncate"><b className="text-gray-900">Mesajı düzenliyorsun:</b> {editing.body}</p>
+                            <button type="button" onClick={cancelEdit} className="text-label font-semibold text-header hover:underline">Vazgeç</button>
+                        </div>
+                    )}
                     <div className="p-3 flex items-end gap-2 relative">
                         <div className="relative">
                             <button type="button" onClick={() => setAttachOpen(v => !v)} aria-label="Ek gönder" aria-expanded={attachOpen}
@@ -330,13 +414,33 @@ export default function ChatView({ conversationId, conversationMeta, onBack, onC
                             <input ref={imgInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e => { upload(e.target.files?.[0]); e.target.value = "" }} />
                             <input ref={fileInput} type="file" accept="application/pdf" className="hidden" onChange={e => { upload(e.target.files?.[0]); e.target.value = "" }} />
                         </div>
-                        <textarea aria-label="Mesajınız" value={body} onChange={e => setBody(e.target.value)} rows={1}
-                                  onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send() } }}
+                        <div className="relative">
+                            <button type="button" onClick={() => setEmojiOpen(v => !v)} aria-label="Emoji ekle" aria-expanded={emojiOpen}
+                                    className="w-10 h-10 rounded-lg border border-gray-300 flex items-center justify-center hover:border-gray-400"><Smile size={18} className="text-header" /></button>
+                            {emojiOpen && (
+                                <div className="absolute bottom-12 left-0 z-30 w-[300px] bg-white rounded-lg shadow-xl border border-gray-100" role="dialog" aria-label="Emojiler">
+                                    <div className="flex border-b border-gray-100 px-1" role="tablist">
+                                        {EMOJI_GROUPS.map(g => (
+                                            <button key={g.key} type="button" role="tab" aria-selected={emojiTab === g.key} onClick={() => setEmojiTab(g.key)}
+                                                    className={`flex-1 h-9 text-label font-semibold ${emojiTab === g.key ? "text-gray-900 border-b-2 border-brand" : "text-gray-500 hover:text-gray-800"}`}>{g.label}</button>
+                                        ))}
+                                    </div>
+                                    <div className="grid grid-cols-8 gap-0.5 p-2 max-h-52 overflow-y-auto">
+                                        {(EMOJI_GROUPS.find(g => g.key === emojiTab)?.list || []).map(em => (
+                                            <button key={em} type="button" onClick={() => insertEmoji(em)} aria-label={em}
+                                                    className="h-8 rounded-md text-[20px] leading-none hover:bg-gray-100">{em}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <textarea ref={inputRef} aria-label="Mesajınız" value={body} onChange={e => setBody(e.target.value)} rows={1}
+                                  onKeyDown={e => { if (e.key === "Escape" && editing) { cancelEdit(); return } if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send() } }}
                                   placeholder="Mesaj yaz… (Enter gönderir)"
                                   className="flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2.5 text-body outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 max-h-28" />
                         <button type="button" onClick={() => send()} disabled={sending || !body.trim()} aria-label="Gönder"
                                 className="h-10 px-4 rounded-lg bg-brand hover:bg-brand-hover text-ink font-bold text-meta disabled:opacity-40 flex items-center gap-1.5">
-                            {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} <span className="hidden sm:inline">Gönder</span>
+                            {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} <span className="hidden sm:inline">{editing ? "Kaydet" : "Gönder"}</span>
                         </button>
                     </div>
                 </>
