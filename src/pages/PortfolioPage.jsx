@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import {
-    Plus, Search, X, Edit2, Trash2, Image as ImageIcon, Package, Loader2,
+    Plus, Search, X, Edit2, Trash2, Image as ImageIcon, Package, Loader2, Lock,
     SlidersHorizontal, ChevronRight, User as UserIcon, BadgeCheck, Sparkle, Infinity as InfinityIcon,
 } from "lucide-react"
 import Header from "@/components/layout/Header"
@@ -39,11 +39,17 @@ import useMediaQuery from "@/hooks/useMediaQuery"
 import { getCategories } from "@/lib/apiCache"
 import api from "@/lib/axios"
 
+// 2026-12-03, Gökay: durum çoğunlukla sistemden gelir — "Opsiyonda" alıcı opsiyonlayınca, "Satıldı" satış
+// iki taraflı onaylanınca (opsiyon bitince yeniden "Satışta"). Satıcı elle yalnızca Satışta ↔ Yayında değil
+// ya da "Platform dışında satıldı" seçebilir; opsiyon sürerken / platformda satılmışsa durum kilitlidir.
 const STATUS = {
     available: { label: "Satışta", cls: "bg-green-50 text-green-800" },
-    reserved:  { label: "Rezerve", cls: "bg-amber-50 text-amber-800" },
+    reserved:  { label: "Opsiyonda", cls: "bg-amber-50 text-amber-800" },
     sold:      { label: "Satıldı", cls: "bg-gray-100 text-gray-600" },
+    passive:   { label: "Yayında değil", cls: "bg-gray-100 text-gray-500" },
 }
+const CHOICE_LABEL = { available: "Satışta", sold: "Platform dışında satıldı", passive: "Yayında değil" }
+const shortDate = iso => (iso ? new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) : "")
 
 const isLeaf = n => !(n?.children || []).some(c => c.is_active !== false)
 
@@ -132,6 +138,8 @@ export default function PortfolioPage() {
         }
     }
     const handleStatus = async (item, value) => {
+        if (value === item.status) return
+        if (value === "sold" && !window.confirm(`"${item.title}" platform dışında satıldı olarak işaretlensin mi?\n\nBu ilanla verdiğiniz ve henüz sonuçlanmamış teklifler kapanır, talep sahiplerine bildirilir.`)) return
         try {
             await api.put(`/my-portfolio/${item.id}`, { status: value })
             refresh()
@@ -142,10 +150,10 @@ export default function PortfolioPage() {
 
     const sc = summary?.status_counts || {}
     const statusTabs = (
-        <div className="grid grid-cols-4 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="İlan durumu">
-            {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Rezerve", sc.reserved], ["sold", "Satıldı", sc.sold]].map(([v, label, n]) => (
+        <div className="flex flex-wrap gap-0.5 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="İlan durumu">
+            {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Opsiyonda", sc.reserved], ["sold", "Satıldı", sc.sold], ["passive", "Pasif", sc.passive]].map(([v, label, n]) => (
                 <button key={label} type="button" role="tab" aria-selected={status === v} onClick={() => setStatus(v)}
-                        className={`h-8 flex items-center justify-center gap-1 text-meta font-medium rounded-lg transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
+                        className={`h-8 flex-1 basis-auto px-2 whitespace-nowrap flex items-center justify-center gap-1 text-meta font-medium rounded-lg transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
                     {label}{typeof n === "number" && <span className={`text-label tabular-nums ${status === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
                 </button>
             ))}
@@ -248,6 +256,12 @@ export default function PortfolioPage() {
                                                     {item.category?.name ? ` · ${item.category.name}` : ""}
                                                     {item.district ? ` · ${item.district}` : ""}
                                                 </p>
+                                                {item.status_info?.option && (
+                                                    <Link to={`/market/${item.status_info.option.demand_id}/offers/${item.status_info.option.offer_id}`}
+                                                          className="block text-label font-semibold text-amber-800 mt-0.5 truncate hover:underline">
+                                                        Opsiyonda{item.status_info.option.buyer ? ` · ${item.status_info.option.buyer}` : ""}{item.status_info.option.expires_at ? ` · ${shortDate(item.status_info.option.expires_at)} tarihine kadar` : ""} ›
+                                                    </Link>
+                                                )}
                                             </div>
                                             {item.moderation_status === "approved" && (item.revision_submitted_at || item.pending_images_count > 0) && (
                                                 <span className="hidden sm:inline text-label font-medium px-2 py-1 rounded-md shrink-0 bg-amber-50 text-amber-800"
@@ -261,10 +275,20 @@ export default function PortfolioPage() {
                                                     {item.moderation_status === "rejected" ? "Reddedildi" : "İncelemede"}
                                                 </span>
                                             )}
-                                            <select value={item.status} onChange={e => handleStatus(item, e.target.value)} aria-label="Durum"
-                                                    className={`h-8 text-meta font-medium px-2 rounded-md border-0 outline-none cursor-pointer shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}>
-                                                {Object.entries(STATUS).map(([v, { label }]) => <option key={v} value={v}>{label}</option>)}
-                                            </select>
+                                            {item.status_info?.lock ? (
+                                                <span className={`h-8 inline-flex items-center gap-1 text-meta font-medium px-2 rounded-md shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}
+                                                      title={item.status_info.lock === "option"
+                                                          ? "Bir alıcı bu ilanı opsiyonladı. Durum, opsiyon bitince ya da satış iki taraflı onaylanınca kendiliğinden değişir."
+                                                          : "Bu ilan Teklif Meydanı üzerinden satıldı; durumu değiştirilemez."}>
+                                                    <Lock size={12} aria-hidden="true" /> {STATUS[item.status]?.label || item.status}
+                                                </span>
+                                            ) : (
+                                                <select value={item.status} onChange={e => handleStatus(item, e.target.value)} aria-label="Durum"
+                                                        className={`h-8 text-meta font-medium px-2 rounded-md border-0 outline-none cursor-pointer shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}>
+                                                    <option value={item.status}>{STATUS[item.status]?.label || item.status}</option>
+                                                    {(item.status_info?.allowed || []).map(v => <option key={v} value={v}>{CHOICE_LABEL[v] || v}</option>)}
+                                                </select>
+                                            )}
                                             <div className="hidden sm:flex items-center shrink-0">
                                                 <button onClick={() => setImageItem(item)} aria-label="Fotoğraflar" className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-purple-700 hover:bg-purple-50"><ImageIcon size={15} /></button>
                                                 <Link to={editTo} aria-label="Düzenle" className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-purple-700 hover:bg-purple-50"><Edit2 size={15} /></Link>
