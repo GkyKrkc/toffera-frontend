@@ -22,7 +22,7 @@ import {
     ShieldCheck, Inbox,
     AlertTriangle, X, MessageSquare, Star,
     Calendar, Plus, Pencil, Eye, Sparkles, Tag, Wallet, Hash, Award,
-    FileText, ListChecks, Target, Lightbulb, LayoutList,
+    FileText, ListChecks, Target, Lightbulb, LayoutList, Heart, History,
 } from "lucide-react"
 import { WidgetShell } from "@/components/widgets/WidgetShell.jsx"
 import { DemandTimelineWidget } from "@/components/widgets/PageWidgets.jsx"
@@ -151,7 +151,8 @@ function OfferRow({ offer, demand }) {
                         : "border-gray-200 hover:border-gray-300"
         }`}>
             <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-gray-900 text-body truncate">
+                <span className="font-semibold text-gray-900 text-body truncate flex items-center gap-1">
+                    {offer.is_favorited && <Heart size={12} className="text-red-600 fill-current shrink-0" aria-label="Favori" />}
                     {offer.user?.company_name || offer.user?.name}
                 </span>
                 {trust != null && (
@@ -170,6 +171,13 @@ function OfferRow({ offer, demand }) {
                 <p className="mt-2 flex items-center gap-1.5 bg-red-50 text-red-700 rounded-md px-2 py-1.5 text-meta font-medium">
                     <AlertTriangle size={13} className="shrink-0" /> Ürün başka bir alıcıya satıldı
                 </p>
+            )}
+            {/* 2026-11-28: elenen teklif belirli süre içinde bir kez yeniden değerlendirilebilir (detayda) */}
+            {isRejected && offer.can_reopen && (
+                <button type="button" onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
+                        className="mt-2 w-full text-left flex items-center gap-1.5 bg-amber-50 text-amber-900 rounded-md px-2 py-1.5 text-meta font-semibold hover:bg-amber-100">
+                    <History size={13} className="shrink-0" aria-hidden="true" /> Yeniden değerlendirilebilir
+                </button>
             )}
             {isOnHold && !isSold && (
                 <p className="mt-2 flex items-center gap-1.5 bg-amber-50 text-amber-800 rounded-md px-2 py-1.5 text-meta font-medium">
@@ -385,7 +393,9 @@ export default function DemandDetailPage() {
 
     const visibleOffers = useMemo(() => {
         let list = [...offers]
-        if (offerFilter !== "all") list = list.filter(o => o.status === offerFilter)
+        if (offerFilter === "favorites") list = list.filter(o => o.is_favorited)
+        else if (offerFilter === "pending") list = list.filter(o => ["pending", "reviewing"].includes(o.status))
+        else if (offerFilter !== "all") list = list.filter(o => o.status === offerFilter)
         const trustOf = o => o.seller_card?.trust ?? -1 // puanı olmayanlar sona
         switch (offerSort) {
             case "price_asc": list.sort((a, b) => Number(a.price) - Number(b.price)); break
@@ -627,6 +637,7 @@ export default function DemandDetailPage() {
                                                     { key: "accepted", label: "Kabul Edilen" },
                                                     { key: "rejected", label: "Elenen" },
                                                     { key: "withdrawn", label: "Geri Çekilen" },
+                                                    { key: "favorites", label: "Favoriler" },
                                                 ].map(f => (
                                                     <button key={f.key} type="button" role="tab" aria-selected={offerFilter === f.key} onClick={() => setOfferFilter(f.key)}
                                                             className={`h-7 px-2.5 rounded-md text-label font-semibold whitespace-nowrap transition-colors ${
@@ -697,7 +708,7 @@ export default function DemandDetailPage() {
                                             </span>
                                         )}
                                         <div className="flex items-center gap-1.5 ml-auto">
-                                            {myOffer.status === "pending" && (
+                                            {["pending", "reviewing"].includes(myOffer.status) && (
                                                 <button onClick={() => handleCancelOffer(myOffer.id)} title="Teklifi geri çek"
                                                         className="h-8 px-2.5 flex items-center gap-1 rounded-md text-label font-semibold text-gray-600 hover:text-red-600 border border-gray-200 hover:border-red-200 hover:bg-red-50 transition-colors">
                                                     <XCircle size={13} aria-hidden="true" /> Geri çek

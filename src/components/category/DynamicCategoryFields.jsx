@@ -25,6 +25,7 @@
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
 import { useState, useEffect, useRef, Suspense } from "react"
+import { createPortal } from "react-dom"
 import ImageStager from "@/components/portfolio/ImageStager"
 import { ChevronDown, Loader2, Link2, Wrench, Upload, X, FileText, Info, ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react"
 import api from "@/lib/axios"
@@ -772,18 +773,52 @@ function cascadeStaticOptionsFor(level, ancestorValues) {
 function CheckboxMultiSelect({ options, value, onChange, disabled, loading, placeholder = "Seçin..." }) {
     const [open, setOpen] = useState(false)
     const ref = useRef(null)
+    const btnRef = useRef(null)
+    const panelRef = useRef(null)
+    // 2026-12-02 (Gökay: "mahalle seçimi ilgili divin içinde kalıyor, altında kalıyor"): liste artık kartın
+    // içinde absolute değil, body'ye portal ile fixed konumda açılıyor — üst kartların overflow'u kesemez.
+    // Altta yer yoksa yukarı açılır; kaydırma/yeniden boyutlandırmada butonu izler.
+    const [pos, setPos] = useState(null)
+    // 2026-12-02: uzun listelerde (ör. 141 mahalle) üstte arama kutusu
+    const [q, setQ] = useState("")
+    const searchable = options.length > 10
 
     useEffect(() => {
         if (!open) return
-        const handleClick = e => { if (ref.current && !ref.current.contains(e.target)) setOpen(false) }
+        setQ("")
+        const place = () => {
+            const r = btnRef.current?.getBoundingClientRect()
+            if (!r) return
+            const want = searchable ? 280 : 224, gap = 4
+            const below = window.innerHeight - r.bottom - gap - 8
+            const up = below < Math.min(want, 160) && r.top > below
+            const maxH = Math.max(120, Math.min(want, up ? r.top - gap - 8 : below))
+            setPos({ left: r.left, width: r.width, maxH, ...(up ? { bottom: window.innerHeight - r.top + gap } : { top: r.bottom + gap }) })
+        }
+        place()
+        const handleClick = e => {
+            if (ref.current?.contains(e.target) || panelRef.current?.contains(e.target)) return
+            setOpen(false)
+        }
+        const handleKey = e => { if (e.key === "Escape") setOpen(false) }
         document.addEventListener("mousedown", handleClick)
-        return () => document.removeEventListener("mousedown", handleClick)
+        document.addEventListener("keydown", handleKey)
+        window.addEventListener("scroll", place, true)
+        window.addEventListener("resize", place)
+        return () => {
+            document.removeEventListener("mousedown", handleClick)
+            document.removeEventListener("keydown", handleKey)
+            window.removeEventListener("scroll", place, true)
+            window.removeEventListener("resize", place)
+        }
     }, [open])
 
     const arr = Array.isArray(value) ? value : []
     const toggle = v => onChange(arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v])
 
     const selectedLabels = options.filter(o => arr.includes(o.value)).map(o => o.label)
+    const ql = q.trim().toLocaleLowerCase("tr-TR")
+    const shown = ql ? options.filter(o => String(o.label).toLocaleLowerCase("tr-TR").includes(ql)) : options
     const summary = arr.length === 0
         ? (disabled ? placeholder : loading ? "Yükleniyor..." : "Seçin...")
         : selectedLabels.length <= 2
@@ -793,18 +828,32 @@ function CheckboxMultiSelect({ options, value, onChange, disabled, loading, plac
     return (
         <div ref={ref} className="relative">
             <button
+                ref={btnRef}
                 type="button"
                 disabled={disabled}
+                aria-haspopup="listbox"
+                aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
                 className={`flex items-center justify-between text-left ${fieldInputClass(false)} disabled:opacity-40 disabled:cursor-not-allowed ${disabled ? "" : "cursor-pointer"}`}
             >
                 <span className={`truncate ${arr.length === 0 ? "text-gray-500" : "text-gray-700"}`}>{summary}</span>
                 {loading ? <Loader2 size={11} className="text-gray-400 animate-spin flex-shrink-0 ml-2" /> : <ChevronDown size={11} className="text-gray-400 flex-shrink-0 ml-2" />}
             </button>
-            {open && !disabled && (
-                <div className="absolute z-20 mt-1 w-full max-h-56 overflow-y-auto bg-white border border-gray-200 rounded-md shadow-lg py-1">
+            {open && !disabled && pos && createPortal(
+                <div ref={panelRef} role="listbox" aria-multiselectable="true"
+                     style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxH }}
+                     className="z-[60] flex flex-col bg-white border border-gray-200 rounded-md shadow-lg">
+                    {searchable && (
+                        <div className="p-2 border-b border-gray-100 shrink-0">
+                            <input type="search" autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Ara..."
+                                   aria-label="Seçeneklerde ara"
+                                   className="w-full h-9 px-2.5 bg-white border border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 rounded-md text-meta text-gray-900 outline-none placeholder:text-gray-400" />
+                        </div>
+                    )}
+                    <div className="overflow-y-auto py-1 min-h-0">
                     {options.length === 0 && <p className="px-3 py-2 text-label text-gray-500">Seçenek yok</p>}
-                    {options.map(o => {
+                    {shown.length === 0 && options.length > 0 && <p className="px-3 py-2 text-label text-gray-500">Sonuç yok</p>}
+                    {shown.map(o => {
                         const checked = arr.includes(o.value)
                         return (
                             <label key={o.value} className="flex items-center gap-2.5 min-h-[36px] px-3 py-2 hover:bg-gray-50 cursor-pointer">
@@ -813,7 +862,9 @@ function CheckboxMultiSelect({ options, value, onChange, disabled, loading, plac
                             </label>
                         )
                     })}
-                </div>
+                    </div>
+                </div>,
+                document.body
             )}
             {arr.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">

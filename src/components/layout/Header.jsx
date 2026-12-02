@@ -411,7 +411,7 @@ export default function Header({
                                   <button
                                       key={conv.id}
                                       type="button"
-                                      onClick={() => { setActiveConversation(conv); setIsMessagesOpen(false) }}
+                                      onClick={() => { navigate(`/mesajlar/${conv.id}`); setIsMessagesOpen(false) }}
                                       className="w-full text-left p-4 border-b border-gray-50 hover:bg-purple-50 transition-colors cursor-pointer flex gap-3"
                                   >
                                     <div className="w-10 h-10 rounded-full bg-indigo-100 flex-shrink-0 flex items-center justify-center text-indigo-700 font-bold uppercase">
@@ -435,7 +435,7 @@ export default function Header({
                             </div>
                             {conversations.length > 0 && (
                                 <button type="button" className="w-full p-3 text-center bg-gray-50 border-t border-gray-100 hover:bg-gray-100 transition-colors cursor-pointer"
-                                     onClick={() => { navigate("/dashboard?tab=messages"); setIsMessagesOpen(false) }}>
+                                     onClick={() => { navigate("/mesajlar"); setIsMessagesOpen(false) }}>
                                   <span className="text-emph font-semibold text-purple-700">Tüm Mesajları Gör</span>
                                 </button>
                             )}

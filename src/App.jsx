@@ -22,6 +22,7 @@ const AuthPage = lazy(() => import("./pages/AuthPage.jsx"))
 const ProfileSetupPage = lazy(() => import("./pages/ProfileSetupPage.jsx"))
 const AccountStatusPage = lazy(() => import("./pages/AccountStatusPage.jsx"))
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
+const MessagesPage = lazy(() => import("./pages/MessagesPage.jsx"))
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
 const RadarPage = lazy(() => import("./pages/RadarPage.jsx"))
@@ -177,6 +178,9 @@ export default function App() {
                             RequireAuth.jsx. */}
                         <Route path="/hesap-onay-bekliyor" element={<AccountStatusPage />} />
                         <Route path="/dashboard" element={<DashboardPage />} />
+                        {/* 2026-12-02: Mesajlar (web W1) */}
+                        <Route path="/mesajlar" element={<MessagesPage />} />
+                        <Route path="/mesajlar/:id" element={<MessagesPage />} />
                         <Route path="/account" element={<AccountPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
                         {/* 2026-10-13: Radar — kayıtlı takipler (bkz. RadarPage.jsx) */}

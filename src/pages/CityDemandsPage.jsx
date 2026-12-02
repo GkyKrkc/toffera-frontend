@@ -293,7 +293,9 @@ export default function CityDemandsPage() {
     // `sub.children` veride HAZIR duruyordu, sadece frontend'te hiç
     // gösterilmiyordu (bkz. CategorySidebarMenu.jsx'teki yeni leafItems).
     const [selectedLeafCategory, setSelectedLeafCategory] = useState(() => searchParams.get("yaprak") || "")
-    const effectiveCategorySlug = selectedLeafCategory || selectedSubCategory || selectedCategory
+    // 2026-12-02 (Gökay: "alt kategorilere kadar filtreleme", mobil ile eş): 4. seviye (Konut › Daire/Villa…)
+    const [selectedDeepCategory, setSelectedDeepCategory] = useState(() => searchParams.get("derin") || "")
+    const effectiveCategorySlug = selectedDeepCategory || selectedLeafCategory || selectedSubCategory || selectedCategory
 
     // 2026-08-23, Gökay: sidebar_menu.tsx'teki "expandedItems" state'inin
     // BİREBİR karşılığı — başlangıçta TÜM kökler açık (dosyadaki
@@ -627,6 +629,7 @@ export default function CityDemandsPage() {
             if (selectedCategory) next.set("kategori", selectedCategory)
             if (selectedSubCategory) next.set("alt", selectedSubCategory)
             if (selectedLeafCategory) next.set("yaprak", selectedLeafCategory)
+            if (selectedDeepCategory) next.set("derin", selectedDeepCategory)
             if (minBudget) next.set("min", minBudget)
             if (maxBudget) next.set("max", maxBudget)
             if (search) next.set("ara", search)
@@ -642,12 +645,13 @@ export default function CityDemandsPage() {
 
         return () => clearTimeout(id)
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [il, effectiveCategorySlug, selectedCategory, selectedSubCategory, selectedLeafCategory, sort, minBudget, maxBudget, dynamicFilters, search, page, durum, ilce, son, acil])
+    }, [il, effectiveCategorySlug, selectedCategory, selectedSubCategory, selectedLeafCategory, selectedDeepCategory, sort, minBudget, maxBudget, dynamicFilters, search, page, durum, ilce, son, acil])
 
     const handleCategoryTabClick = (slug) => {
         setSelectedCategory(slug)
         setSelectedSubCategory("") // ana kategori değişince alt kategori seçimi geçersiz
         setSelectedLeafCategory("")
+        setSelectedDeepCategory("")
     }
 
     // Aynı alt kategoriye tekrar tıklanınca seçim kalkar (ana kategoriye döner).
@@ -655,6 +659,7 @@ export default function CityDemandsPage() {
         setSelectedCategory(rootSlug)
         setSelectedSubCategory(prev => prev === slug ? "" : slug)
         setSelectedLeafCategory("") // alt kategori değişince yaprak seçimi geçersiz
+        setSelectedDeepCategory("")
     }
 
     // 2026-08-24, Gökay: referans ekran görüntüsü — "Satılık"a tıklayınca
@@ -665,7 +670,15 @@ export default function CityDemandsPage() {
         setSelectedCategory(rootSlug)
         setSelectedSubCategory(subSlug)
         setSelectedLeafCategory(prev => prev === leafSlug ? "" : leafSlug)
+        setSelectedDeepCategory("")
     }
+    // Seçili yaprağın (ör. Konut) alt kategorileri — liste üstünde seçim satırı olarak
+    const deepOptions = (() => {
+        const root = categoryTabs.find(c => c.slug === selectedCategory)
+        const sub = root?.children?.find(c => c.slug === selectedSubCategory)
+        const leaf = sub?.children?.find(c => c.slug === selectedLeafCategory)
+        return leaf?.children || []
+    })()
 
     // 2026-08-23, Gökay: sidebar_menu.tsx'i besleyen veri — categoryTabs'ı
     // (GET /categories) menuData şekline çevirir: ad eşleşmesiyle ikon/renk
@@ -1000,6 +1013,20 @@ export default function CityDemandsPage() {
                             </aside>
                         )}
                         <div className="lg:col-span-6 min-w-0">
+                                {deepOptions.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5 mb-3" role="group" aria-label="Alt kategori">
+                                        {[{ slug: "", name: "Tümü" }, ...deepOptions].map(c => {
+                                            const on = selectedDeepCategory === c.slug
+                                            return (
+                                                <button key={c.slug || "all"} type="button" aria-pressed={on}
+                                                        onClick={() => { setSelectedDeepCategory(c.slug); setPage(1) }}
+                                                        className={`h-8 px-3 rounded-md text-meta font-semibold border transition-colors ${on ? "bg-header border-header text-white" : "bg-white border-gray-300 text-gray-700 hover:border-gray-400"}`}>
+                                                    {c.name}
+                                                </button>
+                                            )
+                                        })}
+                                    </div>
+                                )}
                                 {/* 2026-10-01, Gökay: breadcrumb kaldırıldı; şehir başlık kartı
                                     sağ sütunun üstüne alındı (sol menüyle aynı hizadan başlar) —
                                     üstte başlık, altta üç büyük sayı kutusu. */}

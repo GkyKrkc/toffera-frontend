@@ -317,8 +317,8 @@ function GlassLinkButton({ icon: Icon, color, label, subtitle, stat, chart, ring
 // karmaşıklık istemiyoruz) SABİT bir boyut varsayılıp konum matematiği
 // buna göre yapılıyor — içerik (başlık + 3 istatistik satırı) bu boyuta
 // zaten rahatça sığıyor.
-const HOVER_POPUP_WIDTH = 208
-const HOVER_POPUP_HEIGHT = 128
+const HOVER_POPUP_WIDTH = 216
+const HOVER_POPUP_HEIGHT = 156
 const HOVER_POPUP_GAP = 10
 
 // Hover edilen ilin (SVG <g> elemanının) container'a göre dikdörtgeni +
@@ -597,7 +597,8 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
             (placardDelay + PLACARDS_ROUND_S + 0.4) * 1000)
         return () => clearTimeout(t)
     }, [round, placardDelay, loopSlogans])
-    const popupStats = hoveredCity ? cityStats?.[hoveredCity] : null
+    // 2026-12-02: popup haritadaki noktalarla aynı kaynağı kullansın (MAP_DEMO açıkken demo veri).
+    const popupStats = hoveredCity ? densityStats?.[hoveredCity] : null
 
     // 2026-09-05, Gökay: "[talep] butonu tamamiyle kaldıralım, pankartları
     // yeniden aktif edelim" — QuickCreateButtons.jsx (ve onunla birlikte
@@ -794,11 +795,18 @@ export default function CityDemandMap({ hoveredCity = null, onHoverCity = () => 
                                         <span className="font-bold text-gray-900 text-body truncate">{hoveredCity}</span>
                                         {hoveredCity === userCity && <span className="ml-auto shrink-0 rounded-full bg-brand text-ink text-[10px] font-bold px-1.5">Sizin iliniz</span>}
                                     </div>
-                                    <dl className="mt-2 grid grid-cols-3 gap-1">
-                                        {[["Açık talep", popupStats?.total ?? 0], ["Bugün", popupStats?.today_added ?? 0], ["Tamamlanan", popupStats?.today_completed ?? 0]].map(([l, v]) => (
-                                            <div key={l} className="rounded-md bg-gray-100 px-1.5 py-1 text-center">
-                                                <dd className="text-body font-bold text-gray-900 tabular-nums leading-tight">{v}</dd>
-                                                <dt className="text-label text-gray-600 leading-tight">{l}</dt>
+                                    {/* 2026-12-02: 3 sütunlu kutularda "Tamamlanan" taşıyordu → satır listesi
+                                        (işaret + etiket solda, sayı sağda); etiketler tam metin. */}
+                                    <dl className="mt-2 divide-y divide-gray-100 rounded-md bg-gray-50 px-2">
+                                        {[
+                                            ["Açık talep", popupStats?.total ?? 0, "bg-header"],
+                                            ["Bugün eklenen", popupStats?.today_added ?? 0, "bg-brand"],
+                                            ["Bugün tamamlanan", popupStats?.today_completed ?? 0, "bg-teal-500"],
+                                        ].map(([l, v, dot]) => (
+                                            <div key={l} className="flex items-center gap-2 py-1">
+                                                <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} aria-hidden="true" />
+                                                <dt className="text-label text-gray-700 whitespace-nowrap">{l}</dt>
+                                                <dd className="ml-auto text-body font-bold text-gray-900 tabular-nums">{v}</dd>
                                             </div>
                                         ))}
                                     </dl>

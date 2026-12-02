@@ -17,7 +17,7 @@
 //   - talebe uyum yüzdesi + kriter dökümü (backend match, PortfolioMatcher).
 // Kabul/Red backend'i: POST /buyer/offers/{id}/accept|reject|review
 // ─────────────────────────────────────────────────────────────
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import SellerIdentityCard, { sellerKindLabel } from "@/components/market/SellerIdentityCard.jsx"
 import ConfirmBox from "@/components/ui/ConfirmBox.jsx"
 import { useParams, useNavigate, Link } from "react-router-dom"
@@ -178,13 +178,46 @@ export default function OfferDetailPage() {
         } catch (err) { toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" }) }
         finally { setProcessing(null) }
     }
-    const handleReject = async () => {
+    // 2026-11-28, Gökay: reddetme 5 sn "Geri al" süresiyle — istek süre dolunca gider (yanlış dokunuşta satıcıya bildirim gitmez).
+    const [undoLeft, setUndoLeft] = useState(0)
+    const undoTimer = useRef(null)
+    const sendReject = async () => {
         setProcessing("reject")
         try {
             await api.post(`/buyer/offers/${offerId}/reject`)
             toast({ message: "Teklif elendi." })
-            setOffer(o => ({ ...o, status: "rejected" })); setConfirm(null)
-        } catch { toast({ message: "İşlem başarısız.", type: "error" }) }
+            setOffer(o => ({ ...o, status: "rejected", can_reopen: true }))
+        } catch (e) { toast({ message: e.response?.data?.message || "İşlem başarısız.", type: "error" }) }
+        finally { setProcessing(null) }
+    }
+    const handleReject = () => {
+        setConfirm(null)
+        setUndoLeft(5)
+        clearInterval(undoTimer.current)
+        undoTimer.current = setInterval(() => setUndoLeft(n => {
+            if (n <= 1) { clearInterval(undoTimer.current); sendReject(); return 0 }
+            return n - 1
+        }), 1000)
+    }
+    const undoReject = () => { clearInterval(undoTimer.current); setUndoLeft(0); toast({ message: "Reddetme geri alındı." }) }
+    useEffect(() => () => clearInterval(undoTimer.current), [])
+    // Elenen teklifi yeniden değerlendirmeye al (bir kez, yönetimin belirlediği gün içinde)
+    const handleCancelMine = async () => {
+        setProcessing("cancel")
+        try {
+            const r = await api.post(`/agent/offers/${offerId}/cancel`)
+            toast({ message: r.data.message })
+            navigate(`/market/${demandId}`)
+        } catch (e) { toast({ message: e.response?.data?.message || "İşlem başarısız.", type: "error" }); setConfirm(null) }
+        finally { setProcessing(null) }
+    }
+    const handleReopen = async () => {
+        setProcessing("reopen")
+        try {
+            const r = await api.post(`/buyer/offers/${offerId}/reopen`)
+            toast({ message: r.data.message })
+            setOffer(o => ({ ...o, status: "reviewing", can_reopen: false })); setConfirm(null)
+        } catch (e) { toast({ message: e.response?.data?.message || "İşlem başarısız.", type: "error" }); setConfirm(null) }
         finally { setProcessing(null) }
     }
     const handleEvaluate = async () => {
@@ -306,7 +339,7 @@ export default function OfferDetailPage() {
     const sellerKind = sellerKindLabel(offer.user?.agent_type)
     const match = offer.match
     const canAct = isOwner && demand?.status === "active"
-    const showMobileBar = canAct && !confirm && (isPending || isReviewing) && !isOnHold
+    const showMobileBar = canAct && !confirm && (isPending || isReviewing) && !isOnHold && undoLeft === 0
     const sellerPhone = isOwner ? offer.user?.phone : demand?.user?.phone
     const severity = !hasDamageData ? "bos" : degisenler.length ? "agir" : boyalilar.length ? "orta" : "yok"
     const sevMeta = {
@@ -552,7 +585,7 @@ export default function OfferDetailPage() {
                             <section id="teklif-islemleri" className="bg-white rounded-lg shadow-sm p-4 scroll-mt-4">
                                 <h2 className="text-body font-semibold text-gray-900 mb-3">İşlemler</h2>
                                 <div className="space-y-2">
-                                    {canAct && !confirm && (
+                                    {canAct && !confirm && undoLeft === 0 && (
                                         <>
                                             {isOnHold && (
                                                 <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg bg-amber-50 border border-amber-200" role="status">
@@ -603,6 +636,26 @@ export default function OfferDetailPage() {
                                             Bu teklif reddedilir. Bu işlem geri alınamaz.
                                         </ConfirmBox>
                                     )}
+                                    {undoLeft > 0 && (
+                                        <div role="status" className="flex items-center justify-between gap-2 rounded-lg bg-gray-900 text-white px-3 py-2.5">
+                                            <span className="text-meta">Teklif eleniyor… <b className="tabular-nums">{undoLeft}</b></span>
+                                            <button type="button" onClick={undoReject} className="h-8 px-3 rounded-md bg-brand text-ink text-meta font-bold">Geri al</button>
+                                        </div>
+                                    )}
+                                    {isOwner && isRejected && offer.can_reopen && undoLeft === 0 && (confirm === "reopen" ? (
+                                        <ConfirmBox tone="amber" title="Yeniden değerlendirilsin mi?" confirmLabel="Evet, yeniden değerlendir" busy={processing === "reopen"}
+                                                    onConfirm={handleReopen} onCancel={() => setConfirm(null)}>
+                                            Teklif tekrar "değerlendirmede" olur ve satıcıya bildirim gider. Her teklif yalnızca bir kez geri alınabilir.
+                                        </ConfirmBox>
+                                    ) : (
+                                        <button type="button" onClick={() => setConfirm("reopen")} className={`${actionBtn} border-amber-200 hover:bg-amber-50`}>
+                                            <span className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-amber-50"><History size={16} className="text-amber-700" aria-hidden="true" /></span>
+                                            <span className="min-w-0">
+                                                <span className="block text-body font-semibold text-gray-900">Yeniden değerlendir</span>
+                                                <span className="block text-meta text-gray-600">Elemeden {offer.reopen_days || 7} gün içinde, bir kez</span>
+                                            </span>
+                                        </button>
+                                    ))}
                                     {isOwner && demand?.status === "active" && (isAccepted || isRejected) && (
                                         <p className="text-meta text-gray-600 text-center py-2 bg-gray-50 rounded-lg">
                                             {isAccepted ? "Bu teklif kabul edildi." : (rejectReasonText ? `Teklif kapandı: ${rejectReasonText.toLocaleLowerCase("tr-TR")}.` : "Bu teklif elendi.")}
@@ -693,6 +746,26 @@ export default function OfferDetailPage() {
                                             </button>
                                         )}
                                     </>
+                                )}
+                            </section>
+                        )}
+
+                        {/* 2026-11-28: satıcı, karar verilmeden (bekleyen / değerlendirmedeki) teklifini düzenleyebilir ya da geri çekebilir */}
+                        {isAgent && offer.can_cancel && (
+                            <section className="bg-white rounded-lg shadow-sm p-4 space-y-2" aria-labelledby="teklifim-baslik">
+                                <h2 id="teklifim-baslik" className="text-body font-semibold text-gray-900">Teklifiniz</h2>
+                                <p className="text-meta text-gray-600">{offer.status === "reviewing" ? "Alıcı teklifinizi değerlendiriyor." : "Alıcının kararı bekleniyor."} {offer.status === "reviewing" ? " Bu aşamada teklif düzenlenemez, ancak geri çekebilirsiniz." : " Karar verilmeden teklifinizi düzenleyebilir ya da geri çekebilirsiniz."}</p>
+                                {confirm === "cancel" ? (
+                                    <ConfirmBox tone="red" title="Teklif geri çekilsin mi?" confirmLabel="Evet, geri çek" busy={processing === "cancel"}
+                                                onConfirm={handleCancelMine} onCancel={() => setConfirm(null)}>
+                                        Teklifiniz silinir ve alıcıya bildirim gider. Kullandığınız teklif hakkı hesabınıza iade edilir.
+                                    </ConfirmBox>
+                                ) : (
+                                    <div className="flex gap-2">
+                                        {/* değerlendirmedeki teklif sunucuda güncellenemez (OfferController::update) */}
+                                        {offer.status === "pending" && <button type="button" onClick={() => setEditingOffer(true)} className="flex-1 min-h-[44px] rounded-lg bg-brand hover:bg-brand-hover text-ink text-body font-semibold">Düzenle</button>}
+                                        <button type="button" onClick={() => setConfirm("cancel")} className="flex-1 min-h-[44px] rounded-lg border border-red-300 text-red-700 hover:bg-red-50 text-body font-semibold">Teklifi geri çek</button>
+                                    </div>
                                 )}
                             </section>
                         )}

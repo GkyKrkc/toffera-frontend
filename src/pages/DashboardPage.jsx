@@ -590,7 +590,7 @@ export default function DashboardPage() {
                                     <OverviewTab isBuyer={isBuyer} isAgent={isAgent} isAdmin={isAdmin} canOffer={canOffer} navigate={navigate} />
                                 )}
                                 {activeTab === "kapora" && <DepositsTab />}
-                                {activeTab === "messages" && <MessagesTab onOpenConversation={setActiveConversation} />}
+                                {activeTab === "messages" && <MessagesTab onOpenConversation={c => navigate(`/mesajlar/${c.id}`)} />}
                                 {activeTab === "notifications" && <NotificationsTab navigate={navigate} onUnreadChange={setUnreadCount} />}
                                 {activeTab === "guide" && <GuideTab />}
                             </div>

@@ -32,12 +32,13 @@
 // taşıyan bölümleri de AYNI görsel dilde (başlık + chevron + ayraç)
 // gösterebilsin diye — bu bölümler şemadan gelmediği için DynamicFilterPanel
 // içine alınmadı, sadece görsel kabuk paylaşılıyor.
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import api from "@/lib/axios"
 import { ChevronDown, ChevronUp, SlidersHorizontal, X, Check } from "lucide-react"
 import { isFieldVisible } from "./DynamicCategoryFields"
 import { normalizeOptions } from "./optionUtils.js"
 
-const FILTERABLE_TYPES = ["select", "radio", "checkbox", "multiselect", "number", "toggle"]
+const FILTERABLE_TYPES = ["select", "radio", "checkbox", "multiselect", "number", "toggle", "brand", "model"]
 
 // 2026-08-21, Gökay: ekran görüntüsü — "form elemanlarının etrafında
 // dotted şeklinde border olsun, şık bir tasarım olsun". Proje genelinde
@@ -152,7 +153,36 @@ function FilterToggle({ label, value, onChange }) {
     )
 }
 
-function renderField(field, values, setKey) {
+// 2026-12-02 (Gökay: "marka, model, km, yıl aralığı; webde de aynısı"): marka/model, ilan formunun da kullandığı
+// araç servisinden (/car2) gelir; model listesi seçili markaya göre yüklenir, marka değişince model sıfırlanır.
+function FilterCarSelect({ field, values, setKey, setMany }) {
+    const [options, setOptions] = useState([])
+    const brand = field.type === "model" ? values[field.depends_on || "marka"] : null
+    useEffect(() => {
+        let alive = true
+        if (field.type === "model" && !brand) { setOptions([]); return }
+        const params = { vehicle_type: field.vehicle_type, ...(brand ? { brand } : {}) }
+        api.get(field.type === "brand" ? "/car2/brands" : "/car2/models", { params })
+            .then(r => { if (alive) setOptions((r.data || []).filter(o => o.name !== "Diğer").map(o => ({ value: o.name, label: o.name }))) })
+            .catch(() => { if (alive) setOptions([]) })
+        return () => { alive = false }
+    }, [field.type, field.vehicle_type, brand])
+    if (field.type === "model" && !brand) {
+        return (
+            <div className="flex flex-col gap-1">
+                <label className="text-label font-medium text-gray-600">{field.label}</label>
+                <p className="text-meta text-gray-500 min-h-[36px] flex items-center">Önce marka seçin</p>
+            </div>
+        )
+    }
+    return <FilterSelect label={field.label} value={values[field.key]} options={options}
+                         onChange={v => (field.type === "brand" ? setMany({ [field.key]: v, model: "" }) : setKey(field.key, v))} />
+}
+
+function renderField(field, values, setKey, setMany) {
+    if (field.type === "brand" || field.type === "model") {
+        return <FilterCarSelect key={field.key} field={field} values={values} setKey={setKey} setMany={setMany} />
+    }
     if (field.type === "select" || field.type === "radio") {
         return <FilterSelect key={field.key} label={field.label} value={values[field.key]}
                               options={normalizeOptions(field.options)} onChange={v => setKey(field.key, v)} />
@@ -227,6 +257,7 @@ export default function DynamicFilterPanel({ schema = [], values = {}, onChange,
         }
         onChange(next)
     }
+    const setMany = (obj) => onChange({ ...values, ...obj })
     const clearAll = () => onChange({})
     const activeCount = countActiveFilters(values)
 
@@ -270,9 +301,9 @@ export default function DynamicFilterPanel({ schema = [], values = {}, onChange,
             )}
             <div className="flex flex-col">
                 {sections.map(section => (
-                    <CollapsibleSection key={section.name} title={section.name}>
+                    <CollapsibleSection key={section.name} title={section.name} defaultOpen={section.name !== "Detaylar"}>
                         <div className="flex flex-col gap-3">
-                            {section.fields.map(field => renderField(field, values, setKey))}
+                            {section.fields.map(field => renderField(field, values, setKey, setMany))}
                         </div>
                     </CollapsibleSection>
                 ))}
