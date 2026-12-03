@@ -85,7 +85,7 @@ export default function PortfolioPage() {
 
     const fetchItems = useCallback((p = 1) => {
         setLoading(true)
-        api.get("/my-portfolio", { params: { page: p, per_page: 20, ...(categorySlug ? { category: categorySlug } : {}), ...(status ? { status } : {}), ...(search ? { search } : {}) } })
+        api.get("/my-portfolio", { params: { page: p, per_page: 20, ...(categorySlug ? { category: categorySlug } : {}), ...(status === "archived" ? { archived: 1 } : status ? { status } : {}), ...(search ? { search } : {}) } })
             .then(r => {
                 const data = r.data.data || []
                 setItems(prev => p === 1 ? data : [...prev, ...data])
@@ -127,14 +127,24 @@ export default function PortfolioPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [summary, node?.id, tree])
 
+    // 2026-12-03, Gökay: işlem görmüş ilan (teklif/satış/yazışma) silinmez, arşive alınır — sunucu karar verir
     const handleDelete = async (item) => {
-        if (!window.confirm(`"${item.title}" silinsin mi?`)) return
+        if (!window.confirm(`"${item.title}" silinsin mi?\n\nBu ilan bir teklif, satış ya da yazışmada kullanıldıysa silinmez, arşive alınır; kayıtları korunur.`)) return
         try {
-            await api.delete(`/my-portfolio/${item.id}`)
-            toast({ message: "İlan silindi." })
+            const r = await api.delete(`/my-portfolio/${item.id}`)
+            toast({ message: r.data?.archived ? r.data.message : "İlan silindi." })
             refresh()
         } catch (err) {
             toast({ message: err.response?.data?.message || "Silinemedi.", type: "error" })
+        }
+    }
+    const handleUnarchive = async (item) => {
+        try {
+            const r = await api.post(`/my-portfolio/${item.id}/unarchive`)
+            toast({ message: r.data?.message || "Arşivden çıkarıldı." })
+            refresh()
+        } catch (err) {
+            toast({ message: err.response?.data?.message || "Geri alınamadı.", type: "error" })
         }
     }
     const handleStatus = async (item, value) => {
@@ -151,7 +161,7 @@ export default function PortfolioPage() {
     const sc = summary?.status_counts || {}
     const statusTabs = (
         <div className="flex flex-wrap gap-0.5 bg-gray-100 rounded-md p-0.5" role="tablist" aria-label="İlan durumu">
-            {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Opsiyonda", sc.reserved], ["sold", "Satıldı", sc.sold], ["passive", "Pasif", sc.passive]].map(([v, label, n]) => (
+            {[["", "Tümü", sc.total], ["available", "Satışta", sc.available], ["reserved", "Opsiyonda", sc.reserved], ["sold", "Satıldı", sc.sold], ["passive", "Pasif", sc.passive], ["archived", "Arşiv", sc.archived]].map(([v, label, n]) => (
                 <button key={label} type="button" role="tab" aria-selected={status === v} onClick={() => setStatus(v)}
                         className={`h-8 flex-1 basis-auto px-2 whitespace-nowrap flex items-center justify-center gap-1 text-meta font-medium rounded-lg transition-colors ${status === v ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"}`}>
                     {label}{typeof n === "number" && <span className={`text-label tabular-nums ${status === v ? "text-purple-700" : "text-gray-500"}`}>{n}</span>}
@@ -243,14 +253,18 @@ export default function PortfolioPage() {
                             <ul className="flex flex-col">
                                 {items.map(item => {
                                     const editTo = `/portfolio/${item.category?.slug || categorySlug}/${item.id}/edit`
+                                    // 2026-12-03, Gökay: karta tıklayınca ilanın kendisi açılır (düzenleme için ayrı düğme var).
+                                    // Vitrinde görünmeyen ilan (onayda, satıldı, yayında değil, arşiv) yalnızca düzenleme sayfasından görülebilir.
+                                    const isPublic = item.moderation_status === "approved" && !item.archived_at && ["available", "reserved"].includes(item.status)
+                                    const viewTo = isPublic ? `/vitrin?ilan=${item.id}` : editTo
                                     const cover = item.images?.[0]?.url || item.features?.fotograflar?.[0]?.url
                                     return (
                                         <li key={item.id} className="bg-white border border-gray-200 rounded-md mb-2 flex items-center gap-3 p-2.5 hover:shadow-sm transition-shadow">
-                                            <Link to={editTo} className="relative w-12 h-12 shrink-0 rounded-md bg-gray-100 flex items-center justify-center overflow-hidden" aria-label={`${item.title} düzenle`}>
+                                            <Link to={viewTo} className="relative w-12 h-12 shrink-0 rounded-md bg-gray-100 flex items-center justify-center overflow-hidden" aria-label={isPublic ? `${item.title} ilanını aç` : `${item.title} düzenle`}>
                                                 {cover ? <img src={cover} alt="" loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={16} className="text-gray-300" />}
                                             </Link>
                                             <div className="flex-1 min-w-0">
-                                                <Link to={editTo} className="block text-body font-semibold text-gray-900 truncate hover:text-purple-700">{item.title}</Link>
+                                                <Link to={viewTo} className="block text-body font-semibold text-gray-900 truncate hover:text-purple-700">{item.title}</Link>
                                                 <p className="text-label text-gray-500 mt-0.5 truncate tabular-nums">
                                                     {item.price ? `${Number(item.price).toLocaleString("tr-TR")} ₺` : "Fiyat yok"}
                                                     {item.category?.name ? ` · ${item.category.name}` : ""}
@@ -275,7 +289,14 @@ export default function PortfolioPage() {
                                                     {item.moderation_status === "rejected" ? "Reddedildi" : "İncelemede"}
                                                 </span>
                                             )}
-                                            {item.status_info?.lock ? (
+                                            {item.archived_at ? (
+                                                <>
+                                                    <span className="h-8 inline-flex items-center text-meta font-medium px-2 rounded-md shrink-0 bg-gray-100 text-gray-600"
+                                                          title="İşlem gördüğü için silinmek yerine arşive alındı; teklif ve yazışma kayıtları korunuyor.">Arşivde</span>
+                                                    <button type="button" onClick={() => handleUnarchive(item)}
+                                                            className="h-8 px-3 rounded-md border border-gray-300 hover:border-gray-400 text-meta font-semibold text-gray-700 shrink-0">Geri al</button>
+                                                </>
+                                            ) : item.status_info?.lock ? (
                                                 <span className={`h-8 inline-flex items-center gap-1 text-meta font-medium px-2 rounded-md shrink-0 ${STATUS[item.status]?.cls || "bg-gray-100 text-gray-600"}`}
                                                       title={item.status_info.lock === "option"
                                                           ? "Bir alıcı bu ilanı opsiyonladı. Durum, opsiyon bitince ya da satış iki taraflı onaylanınca kendiliğinden değişir."
@@ -289,13 +310,13 @@ export default function PortfolioPage() {
                                                     {(item.status_info?.allowed || []).map(v => <option key={v} value={v}>{CHOICE_LABEL[v] || v}</option>)}
                                                 </select>
                                             )}
-                                            <div className="hidden sm:flex items-center shrink-0">
+                                            {!item.archived_at && <div className="hidden sm:flex items-center shrink-0">
                                                 <button onClick={() => setImageItem(item)} aria-label="Fotoğraflar" className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-purple-700 hover:bg-purple-50"><ImageIcon size={15} /></button>
                                                 <Link to={editTo} aria-label="Düzenle" className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-purple-700 hover:bg-purple-50"><Edit2 size={15} /></Link>
                                                 <button onClick={() => handleDelete(item)} aria-label="Sil" className="w-8 h-8 flex items-center justify-center rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50"><Trash2 size={15} /></button>
                                                 <OfferStatsButton item={item} accent="purple" />
-                                            </div>
-                                            <button onClick={() => handleDelete(item)} aria-label="Sil" className="sm:hidden w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-red-600 shrink-0"><Trash2 size={15} /></button>
+                                            </div>}
+                                            {!item.archived_at && <button onClick={() => handleDelete(item)} aria-label="Sil" className="sm:hidden w-8 h-8 flex items-center justify-center rounded-md text-gray-400 hover:text-red-600 shrink-0"><Trash2 size={15} /></button>}
                                         </li>
                                     )
                                 })}

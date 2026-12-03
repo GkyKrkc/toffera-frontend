@@ -28,6 +28,7 @@ import PageStrip, { stripButtonClass } from "@/components/layout/PageStrip.jsx"
 import { SpecRow, Card, Gallery } from "@/components/market/DetailParts.jsx"
 import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
 import { DepositSummary } from "@/components/market/DepositFields.jsx"
+import ListingBidBox from "@/components/market/ListingBidBox.jsx"
 import ListingQr from "@/components/market/ListingQr.jsx"
 import FormWidgets from "@/components/category/FormWidgets"
 import DynamicFilterPanel, { CollapsibleSection } from "@/components/category/DynamicFilterPanel"
@@ -594,16 +595,18 @@ function VitrinDetail({ item, categoryTree, isAgent, isAuthenticated, navigate, 
 
                     {/* 2026-11-28, Gökay: vitrinden opsiyonla — satıcı kapora belirlediyse. Kabul → kapora ödeme →
                         genel merkez onayı → araç X gün tekliflere kapalı → iki taraflı satış onayı (kapora fiyattan düşülür). */}
+                    {/* 2026-12-03, Gökay: fiyat teklifi (pazarlık) — bireysel alıcı da satıcı da verebilir */}
+                    <ListingBidBox item={item} isAuthenticated={isAuthenticated} navigate={navigate} />
                     {/* 2026-11-28: kart her zaman görünür; düğme yalnızca alıcı + kaporalı + müsait ilanda etkin */}
                     {(() => {
                         const hasDeposit = Number(item.deposit_amount) > 0
                         const available = item.item_status === "available"
-                        const canOption = !item.is_mine && !isAgent && hasDeposit && available
+                        // 2026-12-03, Gökay: satıcı da başka satıcının ilanını opsiyonlayabilir (galerici galericiden alır)
+                        const canOption = !item.is_mine && hasDeposit && available
                         const note = item.is_mine
                             ? (hasDeposit ? "Alıcılar bu düğmeyle ilanınızı opsiyonlayabilir." : "Bu düğmenin alıcılar için çalışması için ilanınıza opsiyon kaporası girin.")
                             : !available ? (item.item_status === "sold" ? "Bu araç satıldı." : "Bu araç şu an başka bir alıcı için opsiyonlu.")
-                            : !hasDeposit ? "Satıcı bu ilan için opsiyon kaporası belirlemedi. Satıcıya mesaj yazabilirsiniz."
-                            : isAgent ? "Uzman hesabıyla opsiyon yapılamaz." : null
+                            : !hasDeposit ? "Satıcı bu ilan için opsiyon kaporası belirlemedi. Satıcıya mesaj yazabilirsiniz." : null
                         return (
                             <section className="bg-white rounded-lg shadow-sm p-4">
                                 <button type="button" onClick={() => canOption && setConfirmOption(true)} disabled={!canOption || optionBusy} aria-disabled={!canOption}
@@ -637,8 +640,8 @@ function VitrinDetail({ item, categoryTree, isAgent, isAuthenticated, navigate, 
                         </section>
                     )}
 
-                    {/* Uzman hesabı talep oluşturmaz (2026-10-15). */}
-                    {!isAgent && (
+                    {/* Uzman hesabı talep oluşturmaz (2026-10-15); kendi ilanında da gösterilmez (2026-12-03). */}
+                    {!isAgent && !item.is_mine && (
                         <section className="bg-white rounded-lg shadow-sm p-4">
                             <button type="button"
                                     onClick={() => navigate(item.category_slug ? `/demands/create/${item.category_slug}` : "/talep-olustur")}

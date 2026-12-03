@@ -1,12 +1,13 @@
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
-  Package, Lock, CreditCard, Landmark, ShieldAlert, ShieldCheck, ChevronRight, Radar,
+  Package, Lock, CreditCard, Landmark, ShieldAlert, ShieldCheck, ChevronRight, Radar, HandCoins,
 } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
+import SiteMenu from "@/components/layout/SiteMenu.jsx"
 import { takePendingRadar, createRadar } from "@/lib/radar"
 import { useAuth } from "@/store/AuthContext"
 import {
@@ -21,7 +22,8 @@ import ConversationPanel from "@/components/messages/ConversationPanel.jsx"
  * (HomePage, AccountPage, ileride MarketPage vb.) kullanılacak.
  *
  * Props:
- * - showCategoryMenuToggle: sol üstte kategori sidebar'ını açıp kapatan
+ * - (2026-12-03) showCategoryMenuToggle / isMobileMenuOpen / onMobileMenuToggle artık kullanılmıyor: ☰ her sayfada SiteMenu açar.
+ * - showCategoryMenuToggle (eski): sol üstte kategori sidebar'ını açıp kapatan
  *   hamburger butonunu gösterir. Sadece bu sidebar'a sahip sayfalarda
  *   (şu an: HomePage) true geçilmeli.
  * - isMobileMenuOpen / onMobileMenuToggle: yukarıdaki hamburger'ın state'i,
@@ -34,7 +36,11 @@ export default function Header({
                                  isMobileMenuOpen = false,
                                  onMobileMenuToggle = () => {},
                                  onLogoClick,
+                                 onMenuCategory, // 2026-12-03: ☰ menüsünde kategoriye dokununca (anasayfa kendi listesini süzer)
                                }) {
+  // 2026-12-03, Gökay (Öneri 1): telefonda/tablette ☰ her sayfada site menüsünü açar (mobil uygulamadaki yan menü)
+  const [siteMenuOpen, setSiteMenuOpen] = useState(false)
+  const closeSiteMenu = useCallback(() => setSiteMenuOpen(false), [])
   const navigate = useNavigate()
   const { user, isAuthenticated, isAgent, isAdmin, logout, needsAgentApproval } = useAuth()
   const radarToast = useToast()
@@ -263,16 +269,14 @@ export default function Header({
                 telefonda küçülüyor, boşluklar daralıyor (390px'te sağdaki
                 butonlar ekrandan taşıyordu). */}
             <div className="flex items-center gap-2 sm:gap-3 lg:w-64 flex-shrink-0 min-w-0">
-              {showCategoryMenuToggle && (
-                  <button
-                      className="lg:hidden w-9 h-9 -ml-1.5 flex items-center justify-center text-white hover:bg-white/15 rounded-full transition-colors"
-                      onClick={onMobileMenuToggle}
-                      aria-label={isMobileMenuOpen ? "Menüyü kapat" : "Kategori menüsünü aç"}
-                      aria-expanded={!!isMobileMenuOpen}
-                  >
-                    {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-                  </button>
-              )}
+              <button
+                  className="lg:hidden w-9 h-9 -ml-1.5 flex items-center justify-center text-white hover:bg-white/15 rounded-full transition-colors"
+                  onClick={() => setSiteMenuOpen(v => !v)}
+                  aria-label={siteMenuOpen ? "Menüyü kapat" : "Menüyü aç"}
+                  aria-expanded={siteMenuOpen}
+              >
+                {siteMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
               {/* 2026-10-03, Gökay: zarf yerine "teklif balonları" ikonu — arkada
                   sarı balon (talep, "..." bekleyen yanıt), önde beyaz→lila balon
                   (₺ teklif): alıcı ile satıcının buluştuğu yer. Sarı #facc15
@@ -575,6 +579,13 @@ export default function Header({
                                 <ShieldCheck size={16} className="text-gray-400" /> Güven karnem
                               </Link>
                               <Link
+                                  to="/fiyat-teklifleri"
+                                  onClick={() => setIsAccountOpen(false)}
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                              >
+                                <HandCoins size={16} className="text-gray-400" /> Fiyat teklifleri
+                              </Link>
+                              <Link
                                   to="/abonelik"
                                   onClick={() => setIsAccountOpen(false)}
                                   className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
@@ -706,6 +717,7 @@ export default function Header({
             />
         )}
       </header>
+      <SiteMenu open={siteMenuOpen} onClose={closeSiteMenu} unreadNotifications={unread} unreadMessages={unreadMessages} onCategory={onMenuCategory} />
       {/* 2026-11-09, Gökay: header altındaki slogan şeridi kaldırıldı. */}
       </>
   )

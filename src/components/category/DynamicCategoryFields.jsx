@@ -24,6 +24,7 @@
 // onChange: (key, value) => void
 // errors:  { [key]: "hata metni" }
 // ─────────────────────────────────────────────────────────────
+import { fieldLimitError, dateBounds, UPPERCASE_KEYS } from "@/lib/fieldLimits"
 import { useState, useEffect, useRef, Suspense } from "react"
 import { createPortal } from "react-dom"
 import ImageStager from "@/components/portfolio/ImageStager"
@@ -1113,7 +1114,7 @@ function ComponentStatusField({ field, val, onChange, err }) {
                     {field.required && <span className="text-red-500 text-meta">*</span>}
                     <HelpIcon text={field.help_text} />
                 </div>
-                <VehicleDamageMap parts={parts} statuses={statuses} value={value} onSet={set} />
+                <VehicleDamageMap parts={parts} statuses={statuses} value={value} onSet={set} onResetAll={() => onChange(field.key, {})} />
                 {err && <p role="alert" className="text-meta text-red-600 font-medium">{err}</p>}
             </div>
         )
@@ -1234,6 +1235,11 @@ function EquipmentGroupsField({ field, val, onChange, err }) {
     )
 }
 
+function isImageFile(f) {
+    const src = `${f?.mime || f?.type || ""} ${f?.name || ""} ${f?.url || ""}`.toLowerCase()
+    return /image\//.test(src) || /\.(jpe?g|png|webp|gif|heic|heif)(\?|\s|$)/.test(src)
+}
+
 function formatSize(bytes) {
     if (!bytes) return ""
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
@@ -1351,7 +1357,23 @@ function FileField({ field, val, onChange, err, formId }) {
                 </label>
             )}
 
-            {files.length > 0 && (
+            {/* 2026-12-03, Gökay: görseller liste değil küçük kareler */}
+            {files.length > 0 && files.every(f => isImageFile(f)) && (
+                <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    {files.map((f, i) => (
+                        <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-gray-200 bg-gray-50 group">
+                            <a href={f.url} target="_blank" rel="noreferrer" title={f.name} className="block w-full h-full">
+                                <img src={f.url} alt={f.name || `Görsel ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                            </a>
+                            <button aria-label={`${f.name || "Görseli"} kaldır`} type="button" onClick={() => removeAt(i)}
+                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-white/90 shadow flex items-center justify-center text-red-600 hover:bg-white">
+                                <X size={13} />
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+            {files.length > 0 && !files.every(f => isImageFile(f)) && (
                 <div className="flex flex-col gap-1.5">
                     {files.map((f, i) => (
                         <div key={i} className="flex items-center gap-2 px-2.5 py-2 bg-gray-50 border border-gray-200 rounded-md">
@@ -1374,7 +1396,8 @@ function FileField({ field, val, onChange, err, formId }) {
 
 function renderField(field, values, onChange, errors, formId, onAiGenerate, generatingAi) {
     const val = values[field.key]
-    const err = errors[field.key]
+    // 2026-12-03: sunucu hatası yoksa anında sınır/biçim uyarısı (km, m², tarih, plaka…)
+    const err = errors[field.key] || fieldLimitError(field, val, values)
     const options = normalizeOptions(field.options)
 
     if (field.type === "cascade") {
@@ -1532,7 +1555,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
             <div key={field.key} className="flex flex-col gap-1.5 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={labelIcon(field)} helpText={field.help_text} style={fieldLabelStyle(field)} />
                 <input aria-label={field.label} aria-invalid={err ? true : undefined} type="date" value={val || ""} onChange={e => onChange(field.key, e.target.value)}
-                       className={fieldInputClass(err)} />
+                       min={dateBounds(field.key).min} max={dateBounds(field.key).max} className={fieldInputClass(err)} />
                 {err && <p role="alert" className="text-meta text-red-600 font-medium">{err}</p>}
             </div>
         )
@@ -1778,7 +1801,9 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
     // kullanıcı isterse elle üzerine yazıp değiştirebilir (sadece Plaka
     // TEKRAR değişirse üzerine yazılır, bkz. handleTextChange).
     const provinceTarget = field.plate_province_target
-    const handleTextChange = v => {
+    const handleTextChange = raw => {
+        // 2026-12-03: plaka / şasi büyük harfe çevrilir
+        const v = UPPERCASE_KEYS.has(field.key) ? raw.toLocaleUpperCase("tr-TR") : raw
         onChange(field.key, v)
         if (provinceTarget) {
             const province = provinceFromPlate(v)

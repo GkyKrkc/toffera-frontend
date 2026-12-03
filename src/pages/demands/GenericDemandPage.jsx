@@ -22,6 +22,7 @@
 // eşik istemek gereksiz bulundu (bkz. backend DynamicForm model
 // dokümanı).
 // ─────────────────────────────────────────────────────────────
+import { fieldLimitError } from "@/lib/fieldLimits"
 import { useState, useEffect, useMemo } from "react"
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"
 import {
@@ -424,6 +425,8 @@ function GenericDemandPageInner() {
             const empty = !dynamicFieldHasValue(field, val)
             if (empty) e[field.key] = `${field.label} zorunludur.`
         })
+        // 2026-12-03: sınır/biçim
+        visibleStatSchema.forEach(field => { const le = !e[field.key] && fieldLimitError(field, mergedValues[field.key], mergedValues); if (le) e[field.key] = le })
         if (!title.trim()) e.title = "Talep başlığı boş bırakılamaz."
         if (budgetEnabled && (!maxBudget || Number(maxBudget) <= 0)) { e.maxBudget = "Maksimum bütçe girilmelidir."; e.max_budget = "Maksimum bütçe girilmelidir." }
         if (!duration.expires_at) e.duration = "İlan süresi seçiniz."

@@ -580,18 +580,8 @@ export default function HomePage() {
         }
       `}</style>
 
-            <Header
-                showCategoryMenuToggle
-                isMobileMenuOpen={isMobileMenuOpen}
-                onMobileMenuToggle={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            />
-
-            {!isDesktop && (
-                <MobileDrawer open={isMobileMenuOpen} onClose={closeMobileMenu} title="Kategoriler">
-                    <CategoryAccordionSidebar selected={selectedCategory}
-                                              onSelect={slug => { handleCategoryTabClick(slug); closeMobileMenu() }} />
-                </MobileDrawer>
-            )}
+            {/* 2026-12-03: telefonda ☰ artık site menüsünü açar (Header › SiteMenu); kategoriye dokununca bu sayfanın listesi süzülür */}
+            <Header onMenuCategory={handleCategoryTabClick} />
 
             {/* Anasayfa tanıtım/onboarding turu — 2026-08-20, Gökay: "hepsini
                 yapalım gerektiğinde bunu adminden kapatabilelim". Görünür bir

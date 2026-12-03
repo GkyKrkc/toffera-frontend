@@ -54,6 +54,7 @@
 // açıklaması; kayıttan sonra "şu an ilanınıza uyan N talep" ekranı ve
 // "Benzerini ekle" (aynı özelliklerle yeni form).
 // ─────────────────────────────────────────────────────────────
+import { fieldLimitError } from "@/lib/fieldLimits"
 import DepositFields from "@/components/market/DepositFields.jsx"
 import DemandLayout from "@/pages/demands/_shared/DemandLayout"
 import RightPanel from "@/pages/demands/_shared/RightPanel"
@@ -449,7 +450,11 @@ export default function PortfolioCategoryFormPage() {
             if (!field.required) return
             if (!dynamicFieldHasValue(field, mergedValues[field.key])) e[field.key] = `${field.label} zorunludur.`
         })
+        // 2026-12-03: sınır/biçim (eksi km, geçersiz plaka, m² aralığı…)
+        visibleStatSchema.forEach(field => { const le = !e[field.key] && fieldLimitError(field, mergedValues[field.key], mergedValues); if (le) e[field.key] = le })
         if (!hasSystemTitle && !form.title.trim()) e.title = "Başlık boş bırakılamaz."
+        // 2026-12-03, Gökay: kapora zorunlu
+        if (!(Number(form.deposit_amount) > 0)) e.deposit_amount = "Opsiyon kaporası zorunludur."
 
         setErrors(e)
         if (Object.keys(e).length > 0) {
@@ -714,8 +719,9 @@ export default function PortfolioCategoryFormPage() {
 
                                 {/* 2026-11-27: varsayılan opsiyon günü + kapora (teklif verirken otomatik gelir) */}
                                 <DepositFields optionDays={form.option_days} depositAmount={form.deposit_amount} price={form.price}
-                                               hint="Bu ilanla teklif verirken varsayılan olarak gelir; her teklifte değiştirebilirsiniz. Kapora isteğe bağlıdır."
-                                               onChange={v => setForm(f => ({ ...f, ...v }))} />
+                                               hint="Bu ilanla teklif verirken varsayılan olarak gelir; her teklifte değiştirebilirsiniz. Kapora zorunludur."
+                                               required error={errors.deposit_amount}
+                                               onChange={v => { setForm(f => ({ ...f, ...v })); if (errors.deposit_amount) setErrors(p => { const n = { ...p }; delete n.deposit_amount; return n }) }} />
 
                                 <div className="pt-4 border-t border-gray-100 flex items-center gap-3">
                                     {/* Son adımda tek düğme satırı: Geri (önceki adım) | Yayınla */}

@@ -24,6 +24,7 @@
 // Formu değiştirmek → form.jsx | Sol widget → left.jsx | Sağ özet → right.jsx
 // İş mantığı / API → burası ve _shared/useDemandForm.js
 // ─────────────────────────────────────────────────────────────
+import { fieldLimitError } from "@/lib/fieldLimits"
 import { useState, useEffect, useRef } from "react"
 import { useSearchParams } from "react-router-dom"
 import Header from "@/components/layout/Header"
@@ -223,6 +224,10 @@ export default function VehicleDemandPage() {
                 if (!dynamicFieldHasValue(field, features[field.key])) e[field.key] = `${field.label} zorunludur.`
             })
         }
+        // 2026-12-03: bu adımdaki alanların sınır/biçim kontrolü
+        ;(step === 1 ? step1Schema : step === 2 ? step2Schema : []).filter(field => isFieldVisible(field, features)).forEach(field => {
+            const le = !e[field.key] && fieldLimitError(field, features[field.key], features); if (le) e[field.key] = le
+        })
         if (step === 3) {
             if (budgetEnabled && hasSystemBudget && (!maxBudget || Number(maxBudget) <= 0)) { e.maxBudget = "Maksimum bütçe girilmelidir."; e.max_budget = "Maksimum bütçe girilmelidir." }
             if (!duration.expires_at) e.duration = "İlan süresi seçiniz."

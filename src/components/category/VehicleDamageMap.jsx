@@ -1,4 +1,6 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { Check } from "lucide-react"
 import vehicleMoldImg from "./assets/vehicle-mold.png"
 
 // Görsel Araç Hasar Haritası — "Parça/Bileşen Durumu" (component_status) alan
@@ -70,6 +72,29 @@ const SHARED_ZONES = [
   },
 ]
 
+// 2026-12-03, Gökay: ön cam / arka cam — tıklayınca "Orijinal" ↔ "Orijinal değişim" (cam değişimi
+// boya/değişen sayılmaz; yalnızca bilgi). Değer aynı objede: { on_cam: "orijinal_degisim" }.
+export const GLASS_PARTS = [
+  { key: "on_cam", label: "Ön Cam", d: "M 121.5 91 L 187 104.5 L 187 165.5 L 121.5 179.5 C 118.5 158 118.5 112 121.5 91 z", marker: [154, 135] },
+  { key: "arka_cam", label: "Arka Cam", d: "M 238.5 104 L 277.5 93 C 281 115 281 156 277.5 177.5 L 238.5 166 z", marker: [258, 135] },
+]
+export const GLASS_STATES = [
+  { value: "orijinal", label: "Orijinal" },
+  { value: "orijinal_degisim", label: "Orijinal değişim" },
+]
+const GLASS_COLOR = "#34d399"
+
+function GlassZone({ part, value, onToggle, readOnly }) {
+  const changed = value[part.key] === "orijinal_degisim"
+  return (
+    <path d={part.d} onClick={readOnly ? undefined : e => { e.stopPropagation(); onToggle(part.key) }}
+          style={{ fill: changed ? GLASS_COLOR : "transparent", fillOpacity: 0.6 }}
+          className={`transition-colors ${readOnly ? "" : "cursor-pointer hover:stroke-slate-500 hover:stroke-[1.5]"} stroke-transparent`}>
+      <title>{part.label}: {changed ? "Orijinal değişim" : "Orijinal"}{readOnly ? "" : " (değiştirmek için tıklayın)"}</title>
+    </path>
+  )
+}
+
 // Taraf başına 4'er zon (çamurluk/kapı/kapı/çamurluk) — car.svg path12-15,
 // TEK bir gerçek yandan-görünüm şeridi. "role" ile parça anahtarının SOL_
 // ya da SAĞ_ öneki dışındaki kısmı eşleşir.
@@ -110,9 +135,9 @@ function findPart(keys, parts) {
   return parts.find(p => keys.includes(p.key)) || null
 }
 
-function Marker({ cx, cy, active, onClick }) {
+function Marker({ cx, cy, active, onClick, onContextMenu }) {
   return (
-    <g onClick={onClick} className="cursor-pointer">
+    <g onClick={onClick} onContextMenu={onContextMenu} className="cursor-pointer">
       <circle cx={cx} cy={cy} r="6.5" className={`transition-colors ${active ? "fill-white stroke-[#5a189a]" : "fill-white stroke-blue-400 hover:stroke-[#5a189a]"}`} strokeWidth="1.5" />
       <line x1={cx - 3} y1={cy} x2={cx + 3} y2={cy} className={active ? "stroke-[#5a189a]" : "stroke-blue-400"} strokeWidth="1.5" />
       <line x1={cx} y1={cy - 3} x2={cx} y2={cy + 3} className={active ? "stroke-[#5a189a]" : "stroke-blue-400"} strokeWidth="1.5" />
@@ -120,19 +145,22 @@ function Marker({ cx, cy, active, onClick }) {
   )
 }
 
-function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneClick, readOnly }) {
+function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneClick, onZoneMenu, readOnly }) {
   const part = findPart(zoneKeys, parts)
   if (!part) return null
   const defaultVal = statuses[0]?.value
   const current = value[part.key] || defaultVal
   const idx = Math.max(0, statuses.findIndex(s => s.value === current))
   const isActive = activeKey === part.key
+  // 2026-12-03, Gökay: tıklayınca (sağ tık da olur) parçanın durum menüsü açılır
+  const ctx = readOnly || !onZoneMenu ? undefined : e => { e.preventDefault(); e.stopPropagation(); onZoneMenu(part.key, e.clientX, e.clientY) }
   return (
     <>
       <path
         d={d}
         fillRule="evenodd"
-        onClick={readOnly ? undefined : () => onZoneClick(part.key)}
+        onClick={ctx}
+        onContextMenu={ctx}
         style={{ fill: idx === 0 ? "transparent" : statusColor(statuses, idx), fillOpacity: idx === 0 ? 1 : 0.7 }}
         className={`transition-colors ${readOnly ? "" : "cursor-pointer"} ${
           isActive && !readOnly ? "stroke-[#5a189a] stroke-[2]" : `stroke-transparent ${readOnly ? "" : "hover:stroke-slate-500 hover:stroke-[1.5]"}`
@@ -140,25 +168,35 @@ function Zone({ zoneKeys, d, marker, parts, statuses, value, activeKey, onZoneCl
       >
         <title>{part.label}</title>
       </path>
-      {!readOnly && <Marker cx={marker[0]} cy={marker[1]} active={isActive} onClick={() => onZoneClick(part.key)} />}
+      {!readOnly && <Marker cx={marker[0]} cy={marker[1]} active={isActive} onClick={ctx} onContextMenu={ctx} />}
     </>
   )
 }
 
-export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet, readOnly = false }) {
+export default function VehicleDamageMap({ parts = [], statuses = [], value = {}, onSet, onResetAll, readOnly = false }) {
   const [activeKey, setActiveKey] = useState(null)
+  const [menu, setMenu] = useState(null) // { key, x, y }
   const defaultVal = statuses[0]?.value
+  const openMenu = (key, x, y) => { setActiveKey(key); setMenu({ key, x, y }) }
 
   if (!parts.length || !statuses.length) return null
 
-  const allOriginal = parts.every(p => (value[p.key] || defaultVal) === defaultVal)
+  const allOriginal = parts.every(p => (value[p.key] || defaultVal) === defaultVal) && GLASS_PARTS.every(g => value[g.key] !== "orijinal_degisim")
+  // 2026-12-03: tek seferde sıfırlanır (eskiden her parça için ayrı onSet → yalnız sonuncusu kalıyordu)
   const markAllOriginal = () => {
     if (readOnly || allOriginal) return
-    parts.forEach(p => onSet(p.key, defaultVal))
+    if (onResetAll) onResetAll()
+    else [...parts, ...GLASS_PARTS].forEach(p => onSet(p.key, defaultVal))
   }
+  const toggleGlass = key => onSet(key, value[key] === "orijinal_degisim" ? defaultVal : "orijinal_degisim")
 
+  const menuPart = menu && parts.find(p => p.key === menu.key)
   return (
     <div className="flex flex-col md:flex-row gap-5">
+      {menuPart && !readOnly && (
+        <PartMenu part={menuPart} x={menu.x} y={menu.y} statuses={statuses} current={value[menuPart.key] || defaultVal}
+                  onPick={v => { onSet(menuPart.key, v); setMenu(null) }} onClose={() => setMenu(null)} />
+      )}
       <div className="relative w-full md:w-[228px] shrink-0 mx-auto md:mx-0">
         <svg viewBox={ROTATED_VIEWBOX} className="w-full h-auto block">
           <g transform={`translate(${ORIGINAL_HEIGHT},0) rotate(90)`}>
@@ -175,9 +213,12 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                 value={value}
                 activeKey={activeKey}
                 onZoneClick={setActiveKey}
+                onZoneMenu={openMenu}
                 readOnly={readOnly}
               />
             ))}
+
+            {GLASS_PARTS.map(g => <GlassZone key={g.key} part={g} value={value} onToggle={toggleGlass} readOnly={readOnly} />)}
 
             {/* Sol taraf — olduğu gibi (aynalanmadan). */}
             {SIDE_SHAPES.map((z, i) => (
@@ -191,6 +232,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                 value={value}
                 activeKey={activeKey}
                 onZoneClick={setActiveKey}
+                onZoneMenu={openMenu}
                 readOnly={readOnly}
               />
             ))}
@@ -210,12 +252,14 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                   value={value}
                   activeKey={activeKey}
                   onZoneClick={setActiveKey}
+                  onZoneMenu={openMenu}
                   readOnly={readOnly}
                 />
               ))}
             </g>
           </g>
         </svg>
+        {!readOnly && <p className="mt-1.5 text-[11px] text-slate-500 text-center">Parçaya tıklayıp durumunu seç; camlarda tıklamak orijinal / orijinal değişim arasında geçer.</p>}
       </div>
 
       <div className="flex-1 min-w-0">
@@ -226,18 +270,29 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
               <span className="text-[10px] font-bold text-slate-600">{s.label}</span>
             </div>
           ))}
+          <div className="flex items-center gap-1">
+            <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: GLASS_COLOR }} />
+            <span className="text-[10px] font-bold text-slate-600">Cam: orijinal değişim</span>
+          </div>
         </div>
 
-        <div className="overflow-x-auto -mx-1">
-          <table className={`w-full text-meta border-collapse ${readOnly ? "" : "min-w-[380px]"}`}>
+        {/* 2026-12-03, Gökay: yatay kaydırma yok — tablo genişliğe tam sığar, yazılar küçük */}
+        <div>
+          <table className="w-full table-fixed text-[11px] border-collapse">
+            {!readOnly && (
+              <colgroup>
+                <col style={{ width: "34%" }} />
+                {statuses.map(s => <col key={s.value} />)}
+              </colgroup>
+            )}
             <thead>
               <tr>
-                <th className="text-left font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100">Parça</th>
+                <th className="text-left font-semibold text-slate-600 text-[10px] px-1 py-1 border-b border-slate-100">Parça</th>
                 {readOnly ? (
-                  <th className="font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
+                  <th className="font-semibold text-slate-600 text-[10px] px-1 py-1 border-b border-slate-100 text-left whitespace-nowrap">Durum</th>
                 ) : (
                   statuses.map(s => (
-                    <th key={s.value} className="font-semibold text-slate-600 text-[10px] px-1.5 py-1 border-b border-slate-100 text-center whitespace-nowrap">
+                    <th key={s.value} className="font-semibold text-slate-600 text-[9px] leading-tight px-0.5 py-1 border-b border-slate-100 text-center align-bottom break-words">
                       {s.label}
                     </th>
                   ))
@@ -252,11 +307,12 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                   <tr
                     key={p.key}
                     onClick={readOnly ? undefined : () => setActiveKey(p.key)}
+                    onContextMenu={readOnly ? undefined : e => { e.preventDefault(); openMenu(p.key, e.clientX, e.clientY) }}
                     className={`transition-colors ${readOnly ? "" : "cursor-pointer"} ${activeKey === p.key && !readOnly ? "bg-purple-50" : !readOnly ? "hover:bg-slate-50" : ""}`}
                   >
-                    <td className="px-1.5 py-1 border-b border-slate-100 font-bold text-slate-700 whitespace-nowrap">{p.label}</td>
+                    <td className="px-1 py-1 border-b border-slate-100 font-bold text-slate-700 leading-tight break-words">{p.label}</td>
                     {readOnly ? (
-                      <td className="px-1.5 py-1 border-b border-slate-100">
+                      <td className="px-1 py-1 border-b border-slate-100">
                         <span className="inline-flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: statusColor(statuses, currentIdx) }} />
                           <span className="font-bold whitespace-nowrap text-slate-800">
@@ -268,7 +324,7 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                       statuses.map((s, i) => {
                         const selected = current === s.value
                         return (
-                          <td key={s.value} className="px-1.5 py-1 border-b border-slate-100 text-center">
+                          <td key={s.value} className="px-0.5 py-1 border-b border-slate-100 text-center">
                             <button
                               type="button"
                               title={s.label}
@@ -284,6 +340,36 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
                         )
                       })
                     )}
+                  </tr>
+                )
+              })}
+              {GLASS_PARTS.map(g => {
+                const changed = value[g.key] === "orijinal_degisim"
+                if (readOnly && !changed) return null
+                return (
+                  <tr key={g.key}>
+                    <td className="px-1 py-1 border-b border-slate-100 font-bold text-slate-700 leading-tight">{g.label}</td>
+                    <td colSpan={readOnly ? 1 : statuses.length} className="px-1 py-1 border-b border-slate-100">
+                      {readOnly ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: GLASS_COLOR }} />
+                          <span className="font-bold text-slate-800">Orijinal değişim</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-md bg-slate-100 p-0.5" role="radiogroup" aria-label={g.label}>
+                          {GLASS_STATES.map(st => {
+                            const on = (st.value === "orijinal_degisim") === changed
+                            return (
+                              <button key={st.value} type="button" role="radio" aria-checked={on}
+                                      onClick={() => onSet(g.key, st.value === "orijinal" ? defaultVal : st.value)}
+                                      className={`px-2 h-6 rounded text-[10px] font-semibold ${on ? "bg-white shadow text-slate-900" : "text-slate-500"}`}>
+                                {st.label}
+                              </button>
+                            )
+                          })}
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 )
               })}
@@ -304,5 +390,62 @@ export default function VehicleDamageMap({ parts = [], statuses = [], value = {}
         )}
       </div>
     </div>
+  )
+}
+
+// 2026-12-03, Gökay: sağ tık menüsü — fare konumunda açılır, ekran dışına taşmaz;
+// dışarı tıklayınca, Esc'e basınca, sayfa kayınca kapanır. Ok tuşlarıyla gezilebilir.
+function PartMenu({ part, x, y, statuses, current, onPick, onClose }) {
+  const ref = useRef(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  const [pos, setPos] = useState({ left: x, top: y })
+  useEffect(() => {
+    const close = () => closeRef.current()
+    const el = ref.current
+    if (el) {
+      const r = el.getBoundingClientRect()
+      setPos({ left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)), top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)) })
+      el.querySelector("button[aria-checked='true']")?.focus() || el.querySelector("button")?.focus()
+    }
+    const down = e => { if (!ref.current?.contains(e.target)) close() }
+    const key = e => {
+      if (e.key === "Escape") close()
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault()
+        const btns = [...(ref.current?.querySelectorAll("button") || [])]
+        const i = btns.indexOf(document.activeElement)
+        btns[(i + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length]?.focus()
+      }
+    }
+    window.addEventListener("mousedown", down)
+    window.addEventListener("keydown", key)
+    window.addEventListener("scroll", close, true)
+    window.addEventListener("resize", close)
+    return () => {
+      window.removeEventListener("mousedown", down)
+      window.removeEventListener("keydown", key)
+      window.removeEventListener("scroll", close, true)
+      window.removeEventListener("resize", close)
+    }
+  }, [x, y])
+  return createPortal(
+    <div ref={ref} role="menu" aria-label={`${part.label} durumu`} onContextMenu={e => e.preventDefault()}
+         className="fixed z-[1000] min-w-[190px] bg-white rounded-lg border border-gray-200 shadow-xl py-1.5"
+         style={{ left: pos.left, top: pos.top }}>
+      <p className="px-3 pt-0.5 pb-1.5 text-meta font-semibold text-gray-900 border-b border-gray-100">{part.label}</p>
+      {statuses.map((st, i) => {
+        const on = current === st.value
+        return (
+          <button key={st.value} type="button" role="menuitemradio" aria-checked={on} onClick={() => onPick(st.value)}
+                  className={`w-full flex items-center gap-2.5 px-3 h-9 text-left text-body outline-none hover:bg-gray-50 focus:bg-gray-100 ${on ? "font-semibold text-gray-900" : "text-gray-700"}`}>
+            <span className="w-3 h-3 rounded-full shrink-0 border border-black/10" style={{ backgroundColor: statusColor(statuses, i) }} aria-hidden="true" />
+            <span className="flex-1">{st.label}</span>
+            {on && <Check size={14} className="text-gray-900" aria-hidden="true" />}
+          </button>
+        )
+      })}
+    </div>,
+    document.body
   )
 }

@@ -183,6 +183,12 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
     }
 
     const submit = async () => {
+        // 2026-12-03, Gökay: opsiyon kaporası zorunlu
+        if (!(Number(form.deposit_amount) > 0)) {
+            setErrors({ deposit_amount: ["Opsiyon kaporası zorunludur."] })
+            toast({ message: "Opsiyon kaporası zorunludur.", type: "error" })
+            return
+        }
         setErrors({}); setLoading(true)
         const payload = { ...form, portfolio_item_id: selectedIds[0] || null }
         try {
@@ -311,7 +317,8 @@ export default function OfferModal({ open, onClose, demand, offer, onSuccess }) 
                         <OptionDaysSelect value={form.option_days} onChange={d => setForm(f => ({ ...f, option_days: d }))} />
 
                         {/* 2026-11-27: opsiyon kaporası */}
-                        <DepositInput value={form.deposit_amount} price={form.price} optionDays={form.option_days} onChange={v => setForm(f => ({ ...f, deposit_amount: v }))} />
+                        <DepositInput value={form.deposit_amount} price={form.price} optionDays={form.option_days} error={[].concat(errors.deposit_amount || [])[0]}
+                                      onChange={v => { setForm(f => ({ ...f, deposit_amount: v })); if (errors.deposit_amount) setErrors(p => { const n = { ...p }; delete n.deposit_amount; return n }) }} />
 
                         {/* Mesaj */}
                         <div className="flex flex-col gap-1">

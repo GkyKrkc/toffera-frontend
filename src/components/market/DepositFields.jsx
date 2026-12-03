@@ -19,7 +19,7 @@ const fmt = v => (digits(v) ? Number(digits(v)).toLocaleString("tr-TR") : "")
 /**
  * @param {{ optionDays, depositAmount, onChange: ({option_days, deposit_amount}) => void, price?, title?, hint? }} props
  */
-export default function DepositFields({ optionDays, depositAmount, onChange, price, title = "Opsiyon ve kapora", hint }) {
+export default function DepositFields({ optionDays, depositAmount, onChange, price, title = "Opsiyon ve kapora", hint, required = false, error }) {
     const fee = useDepositFee()
     const dep = Number(digits(depositAmount)) || 0
     const pr = Number(digits(price)) || 0
@@ -40,16 +40,17 @@ export default function DepositFields({ optionDays, depositAmount, onChange, pri
                     </select>
                 </label>
                 <label className="flex flex-col gap-1">
-                    <span className="text-meta font-semibold text-gray-700 flex items-center gap-1.5"><Wallet size={14} aria-hidden="true" /> Opsiyon kaporası</span>
+                    <span className="text-meta font-semibold text-gray-700 flex items-center gap-1.5"><Wallet size={14} aria-hidden="true" /> Opsiyon kaporası{required && <span className="text-red-600">*</span>}</span>
                     <span className="relative">
-                        <input inputMode="numeric" value={fmt(depositAmount)} placeholder="Kapora yok"
+                        <input inputMode="numeric" value={fmt(depositAmount)} placeholder={required ? "Kapora tutarı" : "Kapora yok"} aria-required={required || undefined} aria-invalid={error ? true : undefined}
                                onChange={e => onChange({ option_days: optionDays, deposit_amount: digits(e.target.value) ? Number(digits(e.target.value)) : null })}
-                               className={`w-full h-10 pl-3 pr-8 bg-white border rounded-md text-body text-gray-900 tabular-nums outline-none focus:ring-2 ${tooHigh ? "border-red-400 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-purple-500/20"}`} />
+                               className={`w-full h-10 pl-3 pr-8 bg-white border rounded-md text-body text-gray-900 tabular-nums outline-none focus:ring-2 ${tooHigh || error ? "border-red-400 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-purple-500/20"}`} />
                         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-meta text-gray-500">₺</span>
                     </span>
                 </label>
             </div>
             {tooHigh && <p className="text-meta text-red-600 mt-1.5">Kapora fiyattan büyük olamaz.</p>}
+            {error && !tooHigh && <p role="alert" className="text-meta text-red-600 mt-1.5">{error}</p>}
             {dep > 0 && !tooHigh && (
                 <ul className="mt-3 text-meta text-gray-600 space-y-1 list-disc pl-5">
                     <li>Alıcı kabul edince kapora ({dep.toLocaleString("tr-TR")} ₺) Teklif Meydanı hesabına ödenir; genel merkez onayından sonra araç {optionDays || 7} gün tekliflere kapanır.</li>
@@ -111,7 +112,7 @@ export function OptionDepositCard({ price, optionDays, depositAmount, className 
 }
 
 /** Teklif penceresinde (opsiyon süresi seçiminin altında) yalnızca kapora alanı + koşullar. */
-export function DepositInput({ value, onChange, price, optionDays }) {
+export function DepositInput({ value, onChange, price, optionDays, error }) {
     const fee = useDepositFee()
     const dep = Number(digits(value)) || 0
     const pr = Number(digits(price)) || 0
@@ -119,16 +120,17 @@ export function DepositInput({ value, onChange, price, optionDays }) {
     return (
         <div className="flex flex-col gap-1">
             <label className="text-emph font-medium text-gray-700 flex items-center gap-1.5" htmlFor="offer-deposit">
-                <Wallet size={14} className="text-gray-400" aria-hidden="true" /> Opsiyon kaporası <span className="text-meta font-normal text-gray-500">(isteğe bağlı)</span>
+                <Wallet size={14} className="text-gray-400" aria-hidden="true" /> Opsiyon kaporası <span className="text-red-600">*</span>
             </label>
             <span className="relative">
-                <input id="offer-deposit" inputMode="numeric" value={fmt(value)} placeholder="Kapora yok"
+                <input id="offer-deposit" inputMode="numeric" value={fmt(value)} placeholder="Kapora tutarı" aria-required="true" aria-invalid={error ? true : undefined}
                        onChange={e => onChange(digits(e.target.value) ? Number(digits(e.target.value)) : null)}
-                       className={`w-full pl-3 pr-8 py-2.5 border rounded-lg text-emph font-semibold text-gray-900 tabular-nums outline-none focus:ring-2 placeholder:font-normal placeholder:text-gray-400 ${tooHigh ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-purple-400 focus:border-purple-400"}`} />
+                       className={`w-full pl-3 pr-8 py-2.5 border rounded-lg text-emph font-semibold text-gray-900 tabular-nums outline-none focus:ring-2 placeholder:font-normal placeholder:text-gray-400 ${tooHigh || error ? "border-red-400 focus:ring-red-400" : "border-gray-300 focus:ring-purple-400 focus:border-purple-400"}`} />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-meta text-gray-500">₺</span>
             </span>
             {tooHigh
                 ? <p className="text-meta text-red-600">Kapora teklif fiyatından büyük olamaz.</p>
+                : error ? <p role="alert" className="text-meta text-red-600">{error}</p>
                 : dep > 0 && (
                     <p className="text-meta text-gray-500 leading-snug">
                         Alıcı kabul edince {dep.toLocaleString("tr-TR")} ₺ kaporayı Teklif Meydanı hesabına öder; onaydan sonra araç {optionDays || 7} gün tekliflere kapanır.
