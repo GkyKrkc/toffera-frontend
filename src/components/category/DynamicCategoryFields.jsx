@@ -637,7 +637,7 @@ const labelIcon = field => (ICON_TYPES.includes(field.type) ? field.icon : null)
 function FieldLabel({ label, required, icon, helpText, style, htmlFor }) {
     const Icon = icon ? fieldIconComponent(icon) : null
     return (
-        <label htmlFor={htmlFor} className={`flex items-center gap-1.5 text-meta font-semibold text-gray-700 ${htmlFor ? "cursor-pointer" : ""}`} style={style}>
+        <label htmlFor={htmlFor} className={`flex items-center gap-1.5 text-[13px] font-semibold text-[#41475d] ${htmlFor ? "cursor-pointer" : ""}`} style={style}>
             {Icon && (
                 <Suspense fallback={null}>
                     <Icon size={12} className="text-gray-400 flex-shrink-0" />
@@ -695,10 +695,54 @@ function formatTRPhone(d) {
 //     8px; etiket–alan arası 4 → 6px (seçim gruplarında 8px) — etiket kendi
 //     alanına, alanlar arası boşluktan (20px) belirgin şekilde daha yakın
 //     (WCAG 1.3.1 görsel ilişki). Aç/kapa ve × butonlarına erişilebilir ad.
+// 2026-12-03, Gökay: sade form elemanları (mobil talep formuyla aynı dil) — beyaz zemin, ince gri çerçeve,
+// 44px yükseklik; odakta siyah çerçeve + sarı halka, hatada kırmızı çerçeve.
 function fieldInputClass(hasError) {
-    return `w-full min-h-[40px] px-3 py-2.5 bg-white border text-meta text-gray-900 rounded-md outline-none transition-colors placeholder:text-gray-400 ${
-        hasError ? "border-red-400 focus:ring-2 focus:ring-red-500/20" : "border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+    return `w-full min-h-[44px] px-3.5 py-2.5 bg-white border text-body text-gray-900 rounded-lg outline-none transition-colors placeholder:text-gray-500 ${
+        hasError ? "border-red-500 border-2 focus:ring-2 focus:ring-red-500/20" : "border-[#d6dbe3] hover:border-gray-400 focus:border-ink focus:ring-2 focus:ring-brand/60"
     }`
+}
+
+// 2–3 kısa seçenek: gri iz üstünde beyaz seçili parça
+function SegmentGroup({ label, options, value, onPick }) {
+    return (
+        <div role="radiogroup" aria-label={label} className="flex rounded-lg bg-[#e4e7ec] p-[3px]">
+            {options.map(o => {
+                const on = value === o.value
+                return (
+                    <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onPick(o.value)}
+                            className={`flex-1 min-h-[40px] px-2 rounded-md text-body transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ink ${on ? "bg-white shadow-sm font-bold text-ink" : "font-medium text-[#41475d] hover:text-ink"}`}>
+                        {o.label}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
+// 4 seçenek: beyaz kart içinde radyo listesi
+function RadioList({ label, options, value, onPick }) {
+    return (
+        <div role="radiogroup" aria-label={label} className="rounded-lg border border-[#d6dbe3] bg-white overflow-hidden">
+            {options.map((o, i) => {
+                const on = value === o.value
+                return (
+                    <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onPick(o.value)}
+                            className={`w-full flex items-center gap-3 min-h-[44px] px-3.5 text-left text-body outline-none hover:bg-gray-50 focus-visible:bg-gray-100 ${i > 0 ? "border-t border-[#eef0f3]" : ""} ${on ? "font-semibold text-ink" : "text-gray-800"}`}>
+                        <span className={`w-5 h-5 rounded-full shrink-0 ${on ? "border-[6px] border-ink" : "border-2 border-[#9aa1ad]"}`} aria-hidden="true" />
+                        {o.label}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
+// Seçim alanı görünümü (mobil ile aynı kural): 2–3 kısa seçenek → segment · 4 → radyo listesi · fazlası → açılır liste
+function choiceMode(options) {
+    if (options.length <= 3 && options.every(o => String(o.label).length <= 12)) return "segment"
+    if (options.length <= 4) return "radio"
+    return "select"
 }
 
 // options: normalizeOptions() ile geçirilmiş [{value,label}] listesi —
@@ -1054,7 +1098,7 @@ function CascadeField({ field, val, onChange, err }) {
                                 {loading ? (
                                     <Loader2 size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 animate-spin pointer-events-none" />
                                 ) : (
-                                    <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                                    <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#41475d] pointer-events-none" />
                                 )}
                             </div>
                         </div>
@@ -1472,7 +1516,18 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
         )
     }
 
-    if (field.type === "select") {
+    if ((field.type === "select" || field.type === "radio") && options.length && choiceMode(options) !== "select") {
+        const Comp = choiceMode(options) === "segment" ? SegmentGroup : RadioList
+        return (
+            <div key={field.key} className="flex flex-col gap-1.5 text-left">
+                <FieldLabel label={field.label} required={field.required} icon={labelIcon(field)} helpText={field.help_text} style={fieldLabelStyle(field)} />
+                <Comp label={field.label} options={options} value={val} onPick={v => onChange(field.key, v)} />
+                {err && <p role="alert" className="text-meta text-red-600 font-medium">{err}</p>}
+            </div>
+        )
+    }
+
+    if (field.type === "select" || field.type === "radio") {
         return (
             <div key={field.key} className="flex flex-col gap-1.5 text-left">
                 <FieldLabel label={field.label} required={field.required} icon={labelIcon(field)} helpText={field.help_text} style={fieldLabelStyle(field)} />
@@ -1482,7 +1537,7 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                         <option value="">{field.placeholder || "Seçin..."}</option>
                         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
-                    <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                    <ChevronDown size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#41475d] pointer-events-none" />
                 </div>
                 {err && <p role="alert" className="text-meta text-red-600 font-medium">{err}</p>}
             </div>
@@ -1539,9 +1594,10 @@ function renderField(field, values, onChange, errors, formId, onAiGenerate, gene
                 {/* 2026-11-28: etikete tıklamak da anahtarı değiştirir (önceden yalnızca anahtar çalışıyordu). */}
                 <button type="button" id={`tg-${field.key}`} onClick={() => onChange(field.key, !val)}
                         role="switch" aria-checked={!!val}
-                        className="p-[3px] -m-[3px] rounded-full flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-purple-500/40">
-                    <span className={`block w-8 h-[18px] rounded-full transition-colors relative ${val ? "bg-brand" : "bg-gray-300"}`}>
-                        <span className={`absolute top-0.5 w-3.5 h-3.5 bg-white rounded-full transition-all ${val ? "left-[16px]" : "left-0.5"}`} />
+                        className="p-[3px] -m-[3px] rounded-full flex-shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ink">
+                    {/* 2026-12-03: sade anahtar — açık: siyah iz + sarı top, kapalı: gri iz + beyaz top */}
+                    <span className={`block w-10 h-6 rounded-full transition-colors relative ${val ? "bg-ink" : "bg-[#d6dbe3]"}`}>
+                        <span className={`absolute top-[3px] w-[18px] h-[18px] rounded-full shadow transition-all ${val ? "left-[19px] bg-brand" : "left-[3px] bg-white"}`} />
                     </span>
                 </button>
                 <FieldLabel htmlFor={`tg-${field.key}`} label={field.label} required={field.required} icon={labelIcon(field)} helpText={field.help_text} style={fieldLabelStyle(field)} />

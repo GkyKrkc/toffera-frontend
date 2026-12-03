@@ -470,6 +470,32 @@ export default function DemandDetailPage() {
                     {/* ── SOL 8 ── */}
                     <div className="lg:col-span-9 space-y-4">
 
+                        {/* 2026-12-03, Gökay: talep sahibine onay durumu kartı (mobil talep detayıyla aynı) */}
+                        {isOwner && demand.moderation_status && demand.moderation_status !== "approved" && (
+                            demand.moderation_status === "rejected" ? (
+                                <div className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-4" role="status">
+                                    <span className="w-10 h-10 rounded-md bg-red-100 flex items-center justify-center shrink-0"><AlertCircle size={20} className="text-red-800" aria-hidden="true" /></span>
+                                    <div className="min-w-0">
+                                        <p className="text-emph font-semibold text-gray-900">Talebin yayına alınmadı</p>
+                                        {demand.moderation_note && <p className="text-body text-gray-700 mt-0.5">Gerekçe: {demand.moderation_note}</p>}
+                                        <p className="text-body text-gray-700 mt-0.5">Gerekçeye göre düzenleyip yeni bir talep oluşturabilirsin.</p>
+                                        {demand.category?.slug && (
+                                            <Link to={`/demands/create/${demand.category.slug}`} className="mt-2.5 inline-flex items-center h-9 px-3.5 rounded-lg bg-ink !text-white text-body font-semibold">Yeni talep oluştur</Link>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4" role="status">
+                                    <span className="w-10 h-10 rounded-md bg-amber-200 flex items-center justify-center shrink-0"><Clock size={20} className="text-amber-900" aria-hidden="true" /></span>
+                                    <div className="min-w-0">
+                                        <p className="text-emph font-semibold text-gray-900">Talebin onay bekliyor</p>
+                                        <p className="text-body text-gray-700 mt-0.5">Ekibimiz talebini kısa bir kontrolden geçiriyor. Onaylanınca yayına çıkar, uygun satıcılara bildirim gider ve teklifler burada görünür.</p>
+                                        {demand.created_at && <p className="text-meta font-medium text-amber-900 mt-1">Gönderildi: {formatDateTime(demand.created_at)}</p>}
+                                    </div>
+                                </div>
+                            )
+                        )}
+
                         <div className="bg-white rounded-lg shadow-sm overflow-hidden">
                             {/* 2026-09-30: başlık bölgesi — gri şerit + BÜYÜK HARF başlık yerine
                                 normal yazılı büyük başlık, kategori/konum etiketleri, talep no /
@@ -489,10 +515,17 @@ export default function DemandDetailPage() {
                                             <MapPin size={13} className="text-gray-500" /> {locationShort}
                                         </span>
                                     )}
+                                    {isOwner && demand.moderation_status && demand.moderation_status !== "approved" ? (
+                                        <span className={`inline-flex items-center gap-1.5 text-meta font-medium rounded-md px-2 py-0.5 ${demand.moderation_status === "rejected" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-800"}`}>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${demand.moderation_status === "rejected" ? "bg-red-500" : "bg-amber-500"}`} />
+                                            {demand.moderation_status === "rejected" ? "Onaylanmadı" : "Onay bekliyor"}
+                                        </span>
+                                    ) : (
                                     <span className={`inline-flex items-center gap-1.5 text-meta font-medium rounded-md px-2 py-0.5 ${demand.status === "active" ? "bg-green-50 text-green-700" : "bg-gray-100 text-gray-600"}`}>
                                         <span className={`w-1.5 h-1.5 rounded-full ${demand.status === "active" ? "bg-green-500" : "bg-gray-400"}`} />
                                         {demand.status === "active" ? "Aktif" : demand.status === "matched" ? "Ön anlaşma" : demand.status === "completed" ? "Tamamlandı" : demand.status === "expired" ? "Süresi doldu" : "Kapalı"}
                                     </span>
+                                    )}
                                 </div>
                                     <ShareButtons variant="menu" className="shrink-0 -mt-1"
                                         // Botlar için talebe özel önizleme (og:title "… arıyorum"); insanlar /market/{id}'ye yönlenir.
