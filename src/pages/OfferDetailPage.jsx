@@ -410,7 +410,11 @@ export default function OfferDetailPage() {
                                 </div>
                                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 mt-2.5 text-meta text-gray-500">
                                     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+                                        {/* 2026-12-03: mobil teklif detayı alt satırı ile aynı — satıcı · uzaklık · zaman (+ uyum) */}
+                                        {isOwner && <span className="inline-flex items-center gap-1.5 font-semibold text-gray-700"><Store size={13} className="text-gray-400" />{sellerName}</span>}
+                                        {offer.distance_km != null && <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="text-gray-400" />{offer.distance_km < 5 ? "Aynı il" : `${offer.distance_km} km`}</span>}
                                         <span className="inline-flex items-center gap-1.5"><Clock size={13} className="text-gray-400" />{timeAgo(offer.created_at)}</span>
+                                        {offer.match?.percent != null && <span className="inline-flex items-center rounded-full bg-header text-white text-label font-bold px-2 py-0.5">%{offer.match.percent} uyum</span>}
                                         {demand?.title && <span className="inline-flex items-center gap-1.5 min-w-0"><Package size={13} className="text-gray-400 shrink-0" /><span className="truncate max-w-[320px]">Talep: {demand.title}</span></span>}
                                     </span>
                                     <OptionDaysChip offer={offer} />
