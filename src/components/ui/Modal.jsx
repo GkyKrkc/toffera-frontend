@@ -80,6 +80,7 @@ export function Modal({ open, onClose, title, children, size = "md", className }
     lg: "max-w-lg",
     xl: "max-w-xl",
     "2xl": "max-w-2xl",
+    "5xl": "max-w-5xl", // 2026-12-03: teklif karşılaştırma tablosu
   }
 
   return (

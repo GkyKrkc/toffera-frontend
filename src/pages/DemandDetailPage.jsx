@@ -41,7 +41,7 @@ import OfferModal from "@/components/market/OfferModal"
 import api from "@/lib/axios"
 import { DemandOwnerWidgets } from "@/components/widgets/Placed.jsx"
 import OptionDaysSelect, { DEFAULT_OPTION_DAYS, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
-import { TrustBadge } from "@/components/trust/Trust.jsx"
+import IncomingOffers from "@/components/market/IncomingOffers.jsx"
 
 // ── Yardımcılar ───────────────────────────────────────────────
 function timeAgo(dateStr) {
@@ -132,70 +132,6 @@ function matchColor(pct) {
     return { text: "text-gray-500", bg: "bg-gray-50 border-gray-200", bar: "bg-gray-300" }
 }
 
-// ── Teklif Satır Kartı (talep sahibine görünür) ────────────────
-// 2026-10-02: yeni tasarım dili + opsiyon durumu ("başka alıcı opsiyonladı").
-function OfferRow({ offer, demand }) {
-    const navigate = useNavigate()
-    const isAccepted = offer.status === "accepted"
-    const isRejected = offer.status === "rejected"
-    const isSold = offer.portfolio_item?.status === "sold"
-    const isOnHold = !!offer.on_hold_since && !isAccepted && !isRejected
-    // 2026-11-28: güven puanı karne hazırlanınca gelir (seller_card.trust); veri yokken uydurma %100 gösterilmez
-    const card = offer.seller_card
-
-    return (
-        <div className={`bg-white border rounded-lg p-3 transition-colors ${
-            isAccepted ? "border-green-400 ring-1 ring-green-100"
-                : isRejected ? "border-gray-200 opacity-60"
-                    : isOnHold ? "border-amber-300"
-                        : "border-gray-200 hover:border-gray-300"
-        }`}>
-            <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-gray-900 text-body truncate flex items-center gap-1">
-                    {offer.is_favorited && <Heart size={12} className="text-red-600 fill-current shrink-0" aria-label="Favori" />}
-                    {offer.user?.company_name || offer.user?.name}
-                </span>
-                {/* 2026-12-03: güven karnesi rozeti (M3) — % / Yeni satıcı + yıldız; dokununca mağaza karnesi */}
-                <TrustBadge info={card?.trust_info} to={card?.store_url} />
-            </div>
-            {card?.trust_info?.backouts >= 2 && <p className="mt-1 text-label text-amber-900 bg-amber-50 rounded px-2 py-1">Bu satıcı son 12 ayda kabul edilen {card.trust_info.backouts} teklifinden vazgeçti.</p>}
-            <p className="text-meta text-gray-600 mt-0.5 flex flex-wrap items-center gap-x-1.5">
-                <span>{offer.user?.agent_type ? "Kurumsal satıcı" : "Bireysel satıcı"}</span>
-                {card && <span>· {card.active_listings} aktif ilan · {card.sold} satış{card.member_since ? ` · ${card.member_since}'den beri üye` : ""}</span>}
-                {card?.store_url && <Link to={card.store_url} className="font-semibold text-gray-900 underline underline-offset-2 hover:text-ink">Firma sayfası</Link>}
-            </p>
-
-            {isSold && !isAccepted && (
-                <p className="mt-2 flex items-center gap-1.5 bg-red-50 text-red-700 rounded-md px-2 py-1.5 text-meta font-medium">
-                    <AlertTriangle size={13} className="shrink-0" /> Ürün başka bir alıcıya satıldı
-                </p>
-            )}
-            {/* 2026-11-28: elenen teklif belirli süre içinde bir kez yeniden değerlendirilebilir (detayda) */}
-            {isRejected && offer.can_reopen && (
-                <button type="button" onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
-                        className="mt-2 w-full text-left flex items-center gap-1.5 bg-amber-50 text-amber-900 rounded-md px-2 py-1.5 text-meta font-semibold hover:bg-amber-100">
-                    <History size={13} className="shrink-0" aria-hidden="true" /> Yeniden değerlendirilebilir
-                </button>
-            )}
-            {isOnHold && !isSold && (
-                <p className="mt-2 flex items-center gap-1.5 bg-amber-50 text-amber-800 rounded-md px-2 py-1.5 text-meta font-medium">
-                    <Clock size={13} className="shrink-0" /> Başka bir alıcı opsiyonladı
-                </p>
-            )}
-
-            <div className="flex items-center justify-between gap-2 mt-2">
-                <p className={`text-emph font-semibold tabular-nums ${isAccepted ? "text-green-700" : "text-gray-900"}`}>
-                    {formatPrice(offer.price)}
-                </p>
-                <OptionDaysChip offer={offer} />
-                <button onClick={() => navigate(`/market/${demand.id}/offers/${offer.id}`)}
-                        className="min-h-[32px] px-3 bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-meta font-medium rounded-md flex items-center gap-1.5 transition-colors shrink-0">
-                    <Eye size={13} /> Detay
-                </button>
-            </div>
-        </div>
-    )
-}
 
 // ── Sonuç kutusu (kapanmış talepler, 2026-10-02) ───────────────
 // Kurallar backend'de (Demand::outcomeSummary): istatistik ≥3 teklifte,
@@ -300,8 +236,6 @@ export default function DemandDetailPage() {
     const [myOffer, setMyOffer] = useState(null)
     const [loading, setLoading] = useState(true)
     const [editingMyOffer, setEditingMyOffer] = useState(false)
-    const [offerSort, setOfferSort] = useState("price_asc")
-    const [offerFilter, setOfferFilter] = useState("all")
 
     // "Portföyümdeki İlanlar ile Eşleştir" — 2026-08-26, Gökay: sağdaki
     // statik "Aranan Araç/Gayrimenkul Teknik Özellikleri" kartı kaldırıldı,
@@ -389,22 +323,6 @@ export default function DemandDetailPage() {
     const locationShort = [locationText, ...mahalleler.slice(0, 2)].filter(Boolean).join(", ")
         + (mahalleler.length > 2 ? ` +${mahalleler.length - 2}` : "")
 
-    const visibleOffers = useMemo(() => {
-        let list = [...offers]
-        if (offerFilter === "favorites") list = list.filter(o => o.is_favorited)
-        else if (offerFilter === "pending") list = list.filter(o => ["pending", "reviewing"].includes(o.status))
-        else if (offerFilter !== "all") list = list.filter(o => o.status === offerFilter)
-        const trustOf = o => o.seller_card?.trust ?? -1 // puanı olmayanlar sona
-        switch (offerSort) {
-            case "price_asc": list.sort((a, b) => Number(a.price) - Number(b.price)); break
-            case "price_desc": list.sort((a, b) => Number(b.price) - Number(a.price)); break
-            case "trust_desc": list.sort((a, b) => trustOf(b) - trustOf(a)); break
-            case "date_new": list.sort((a, b) => new Date(b.created_at) - new Date(a.created_at)); break
-            case "date_old": list.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); break
-            default: break
-        }
-        return list
-    }, [offers, offerSort, offerFilter])
 
     // Kategori bazlı teklif YETKİSİ (capability) — artık backend'den geliyor
     // (bkz. DemandController::show → CategoryAccessService::hasOfferCapability).
@@ -427,12 +345,13 @@ export default function DemandDetailPage() {
             .finally(() => setLoading(false))
     }, [id, navigate])
 
+    const loadOffers = () => api.get(`/buyer/demands/${id}/offers`)
+        .then(res => setOffers(res.data.data || res.data || []))
+        .catch(() => setOffers([]))
     useEffect(() => {
         if (!demand || !isOwner) return
-        api.get(`/buyer/demands/${id}/offers`)
-            .then(res => setOffers(res.data.data || res.data || []))
-            .catch(() => setOffers([]))
-    }, [demand, isOwner, id])
+        loadOffers()
+    }, [demand, isOwner, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
         if (!demand || !isAgent || isOwner) return
@@ -627,56 +546,9 @@ export default function DemandDetailPage() {
                                 {isOwner && (
                                     <WidgetShell icon={Send} title="Gelen teklifler" headingLevel="h2"
                                                  aside={<span className="rounded-full bg-ink text-brand text-label font-bold px-2 py-px tabular-nums">{offers.length}</span>}>
-                                        <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-                                            <div role="tablist" aria-label="Teklif durumu" className="flex items-center gap-0.5 p-0.5 rounded-lg bg-gray-100 flex-wrap">
-                                                {[
-                                                    { key: "all", label: "Tümü" },
-                                                    { key: "pending", label: "Değerlendirmede" },
-                                                    { key: "accepted", label: "Kabul Edilen" },
-                                                    { key: "rejected", label: "Elenen" },
-                                                    { key: "withdrawn", label: "Geri Çekilen" },
-                                                    { key: "favorites", label: "Favoriler" },
-                                                ].map(f => (
-                                                    <button key={f.key} type="button" role="tab" aria-selected={offerFilter === f.key} onClick={() => setOfferFilter(f.key)}
-                                                            className={`h-7 px-2.5 rounded-md text-label font-semibold whitespace-nowrap transition-colors ${
-                                                                offerFilter === f.key ? "bg-header text-white shadow-sm" : "text-gray-600 hover:text-ink"
-                                                            }`}>
-                                                        {f.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <select value={offerSort} onChange={e => setOfferSort(e.target.value)}
-                                                    aria-label="Teklif sıralaması"
-                                                    className="h-8 text-meta text-gray-700 bg-white border border-gray-200 rounded-md px-2 outline-none cursor-pointer focus:border-header">
-                                                <option value="price_asc">Fiyat: Düşükten Yükseğe</option>
-                                                <option value="price_desc">Fiyat: Yüksekten Düşüğe</option>
-                                                <option value="trust_desc">Firma Güvenilirliği</option>
-                                                <option value="date_new">Tarih: En Yeni</option>
-                                                <option value="date_old">Tarih: En Eski</option>
-                                            </select>
-                                        </div>
-                                        {offers.length === 0 ? (
-                                            <div className="text-center py-6">
-                                                <div className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2">
-                                                    <Inbox className="text-gray-400" size={18} />
-                                                </div>
-                                                <p className="text-meta font-bold text-gray-700">Henüz teklif iletilmemiş</p>
-                                                <p className="text-meta text-gray-500 font-medium mt-1">
-                                                    Bu talep için şu an herhangi bir teklif bulunmuyor.<br />Yeni teklifler geldiğinde burada listeleyeceğiz.
-                                                </p>
-                                            </div>
-                                        ) : visibleOffers.length === 0 ? (
-                                            <div className="text-center py-6">
-                                                <div className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2">
-                                                    <Inbox className="text-gray-400" size={18} />
-                                                </div>
-                                                <p className="text-meta font-bold text-gray-700">Bu filtreye uyan teklif yok</p>
-                                            </div>
-                                        ) : (
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[600px] overflow-y-auto">
-                                                {visibleOffers.map(offer => <OfferRow key={offer.id} offer={offer} demand={demand} />)}
-                                            </div>
-                                        )}
+                                        {/* 2026-12-03, Gökay: mobil "Gelen teklifler" ekranının web karşılığı — bkz. IncomingOffers.jsx */}
+                                        <IncomingOffers demand={demand} offers={offers} setOffers={setOffers} reload={loadOffers}
+                                                        budget={canSeeBudget ? demand.max_budget : null} schema={categorySchema} />
                                     </WidgetShell>
                                 )}
 
