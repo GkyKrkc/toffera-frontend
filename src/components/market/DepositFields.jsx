@@ -80,6 +80,36 @@ export function DepositSummary({ optionDays, depositAmount, className = "" }) {
     )
 }
 
+/**
+ * 2026-12-03, Gökay: teklif detayında kabulden ÖNCE "Opsiyon ve kapora" kartı (mobil teklif detayının web karşılığı):
+ * üç kutu (opsiyon günü · kapora · satışta kalan / fiyat) + numaralı adımlar.
+ */
+export function OptionDepositCard({ price, optionDays, depositAmount, className = "" }) {
+    const fee = useDepositFee()
+    const dep = Number(depositAmount) || 0
+    const tl = v => `${Number(v).toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ₺`
+    const steps = dep > 0
+        ? ["Opsiyonla: ürün senin için ayrılır, diğer teklifler elenir.", "Kaporayı Teklif Meydanı hesabına öde; genel merkez onaylar.", "Satış olunca iki taraf onaylar, kapora fiyattan düşülür.", "Satıcı vazgeçerse kaporanın tamamı iade edilir."]
+        : ["Kabul et: ürün senin için ayrılır, diğer teklifler elenir.", "İletişim bilgileri karşılıklı açılır.", "Satış olunca \"Satışı onayla\" de."]
+    return (
+        <section className={`rounded-lg border border-amber-200 bg-amber-50 p-4 ${className}`} aria-labelledby="opsiyon-kapora">
+            <h2 id="opsiyon-kapora" className="text-body font-semibold text-gray-900 flex items-center gap-1.5"><ShieldCheck size={15} className="text-amber-700" aria-hidden="true" /> Opsiyon ve kapora</h2>
+            <dl className="mt-3 grid grid-cols-3 gap-2">
+                {[["Opsiyon", `${optionDays || 7} gün`], ["Kapora", dep > 0 ? tl(dep) : "Yok"], [dep > 0 ? "Satışta kalan" : "Fiyat", tl(Math.max(0, Number(price) - dep))]].map(([l, v]) => (
+                    <div key={l} className="rounded-md bg-white border border-amber-100 px-2.5 py-2">
+                        <dt className="text-label text-gray-500">{l}</dt>
+                        <dd className="text-emph font-bold text-gray-900 tabular-nums">{v}</dd>
+                    </div>
+                ))}
+            </dl>
+            <ol className="mt-3 space-y-1 text-meta text-amber-900">
+                {steps.map((x, i) => <li key={i} className="flex gap-2"><span className="font-bold tabular-nums">{i + 1}.</span><span>{x}</span></li>)}
+            </ol>
+            {dep > 0 && <p className="mt-2 text-label text-amber-800">Kaporayı ödedikten sonra sen vazgeçersen %{fee} kesinti yapılır.</p>}
+        </section>
+    )
+}
+
 /** Teklif penceresinde (opsiyon süresi seçiminin altında) yalnızca kapora alanı + koşullar. */
 export function DepositInput({ value, onChange, price, optionDays }) {
     const fee = useDepositFee()

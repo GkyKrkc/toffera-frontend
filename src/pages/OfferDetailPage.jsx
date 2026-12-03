@@ -41,7 +41,7 @@ import AdSlot from "@/components/ads/AdSlot.jsx"
 import { startConversation } from "@/hooks/useMessages.js"
 import { OfferWidgets } from "@/components/widgets/Placed.jsx"
 import { optionDaysOf, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
-import { DepositSummary } from "@/components/market/DepositFields.jsx"
+import { OptionDepositCard } from "@/components/market/DepositFields.jsx"
 import DepositStatusCard from "@/components/market/DepositStatusCard.jsx"
 import { ReviewForm } from "@/components/trust/Trust.jsx"
 
@@ -140,6 +140,7 @@ export default function OfferDetailPage() {
     const isAgent = user?.id === offer?.user_id
     const isPending = offer?.status === "pending"
     const isReviewing = offer?.status === "reviewing"
+    const hasDeposit = Number(offer?.deposit_amount) > 0 // 2026-12-03: kaporalı teklifte "Opsiyonla · X ₺"
     const isAccepted = offer?.status === "accepted"
     const isRejected = offer?.status === "rejected"
     const isWithdrawn = offer?.status === "withdrawn"
@@ -414,9 +415,9 @@ export default function OfferDetailPage() {
                                     </span>
                                     <OptionDaysChip offer={offer} />
                                 </div>
-                                {/* 2026-11-27: kaporalı teklifte alıcıya koşullar (kabulden önce) */}
-                                {isOwner && Number(offer.deposit_amount) > 0 && !offer.deposit_status && (
-                                    <DepositSummary optionDays={optionDaysOf(offer)} depositAmount={offer.deposit_amount} className="mt-3 max-w-xl" />
+                                {/* 2026-12-03: kabulden önce "Opsiyon ve kapora" kartı (mobil ile aynı) — kaporasız teklifte de */}
+                                {isOwner && (isPending || isReviewing) && !offer.deposit_status && (
+                                    <OptionDepositCard price={offer.price} optionDays={optionDaysOf(offer)} depositAmount={offer.deposit_amount} className="mt-3 max-w-2xl" />
                                 )}
                                 {isRejected && rejectReasonText && (
                                     <p className="mt-3 text-meta text-gray-600 bg-gray-50 rounded-md px-3 py-2">Teklif kapandı: {rejectReasonText.toLocaleLowerCase("tr-TR")}.</p>
@@ -604,8 +605,8 @@ export default function OfferDetailPage() {
                                                 <button type="button" onClick={() => setConfirm("accept")} className={`${actionBtn} border-gray-200 hover:border-green-300 hover:bg-green-50`}>
                                                     <span className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 bg-green-50"><CheckCircle size={16} className="text-green-600" /></span>
                                                     <span className="min-w-0">
-                                                        <span className="block text-body font-semibold text-gray-900">Teklifi kabul et</span>
-                                                        <span className="block text-meta text-gray-500">Ürün {optionDaysOf(offer)} gün sizin için opsiyonlanır</span>
+                                                        <span className="block text-body font-semibold text-gray-900">{hasDeposit ? `Opsiyonla · ${formatPrice(offer.deposit_amount)}` : "Teklifi kabul et"}</span>
+                                                        <span className="block text-meta text-gray-500">Ürün {optionDaysOf(offer)} gün senin için ayrılır{hasDeposit ? ", ardından kaporayı ödersin" : ""}</span>
                                                     </span>
                                                 </button>
                                             )}
@@ -630,15 +631,17 @@ export default function OfferDetailPage() {
                                         </>
                                     )}
                                     {canAct && confirm === "accept" && (
-                                        <ConfirmBox tone="amber" confirmLabel="Evet, kabul et" cancelLabel="İptal" busy={processing === "accept"}
+                                        <ConfirmBox tone="amber" confirmLabel={hasDeposit ? "Opsiyonla" : "Kabul et"} cancelLabel="Vazgeç" busy={processing === "accept"}
                                                     onConfirm={handleAccept} onCancel={() => setConfirm(null)}>
-                                            Kabul ettiğinizde ürün <strong>{optionDaysOf(offer)} gün</strong> (satıcının belirlediği süre) boyunca sizin için opsiyonlanır, bu talebe gelen diğer teklifler elenir ve satıcıyla iletişim bilgileri karşılıklı paylaşılır. Satış gerçekleşirse bu süre içinde "Satışı onayla" deyin; vazgeçerseniz talebiniz yeniden yayına girer.
+                                            {/* 2026-12-03: onay metni mobil ile aynı */}
+                                            Ürün <strong>{optionDaysOf(offer)} gün</strong> senin için ayrılır, bu talebe gelen diğer teklifler elenir ve iletişim bilgileri karşılıklı paylaşılır.
+                                            {hasDeposit && <> Sonraki adım: <strong>{formatPrice(offer.deposit_amount)}</strong> kaporayı Teklif Meydanı hesabına ödersin; satış olunca fiyattan düşülür.</>}
                                         </ConfirmBox>
                                     )}
                                     {canAct && confirm === "reject" && (
-                                        <ConfirmBox tone="red" confirmLabel="Evet, reddet" busy={processing === "reject"}
+                                        <ConfirmBox tone="red" confirmLabel="Reddet" cancelLabel="Vazgeç" busy={processing === "reject"}
                                                     onConfirm={handleReject} onCancel={() => setConfirm(null)}>
-                                            Bu teklif reddedilir. Bu işlem geri alınamaz.
+                                            <strong>{formatPrice(offer.price)}</strong> teklif elenecek. 5 saniye içinde geri alabilirsin.
                                         </ConfirmBox>
                                     )}
                                     {undoLeft > 0 && (
@@ -809,7 +812,7 @@ export default function OfferDetailPage() {
                     <button type="button" onClick={() => { setConfirm("reject"); document.getElementById("teklif-islemleri")?.scrollIntoView({ behavior: "smooth" }) }}
                             className="flex-1 min-h-[44px] rounded-lg border border-gray-300 text-body font-semibold text-gray-700">Reddet</button>
                     <button type="button" onClick={() => { setConfirm("accept"); document.getElementById("teklif-islemleri")?.scrollIntoView({ behavior: "smooth" }) }}
-                            className="flex-[2] min-h-[44px] rounded-lg bg-green-600 text-white text-body font-semibold">Kabul et · {formatPrice(offer.price)}</button>
+                            className="flex-[2] min-h-[44px] rounded-lg bg-green-600 text-white text-body font-semibold">{hasDeposit ? `Opsiyonla · ${formatPrice(offer.deposit_amount)}` : `Kabul et · ${formatPrice(offer.price)}`}</button>
                 </div>
             )}
 
