@@ -41,6 +41,7 @@ import OfferModal from "@/components/market/OfferModal"
 import api from "@/lib/axios"
 import { DemandOwnerWidgets } from "@/components/widgets/Placed.jsx"
 import OptionDaysSelect, { DEFAULT_OPTION_DAYS, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
+import { TrustBadge } from "@/components/trust/Trust.jsx"
 
 // ── Yardımcılar ───────────────────────────────────────────────
 function timeAgo(dateStr) {
@@ -141,7 +142,6 @@ function OfferRow({ offer, demand }) {
     const isOnHold = !!offer.on_hold_since && !isAccepted && !isRejected
     // 2026-11-28: güven puanı karne hazırlanınca gelir (seller_card.trust); veri yokken uydurma %100 gösterilmez
     const card = offer.seller_card
-    const trust = card?.trust
 
     return (
         <div className={`bg-white border rounded-lg p-3 transition-colors ${
@@ -155,12 +155,10 @@ function OfferRow({ offer, demand }) {
                     {offer.is_favorited && <Heart size={12} className="text-red-600 fill-current shrink-0" aria-label="Favori" />}
                     {offer.user?.company_name || offer.user?.name}
                 </span>
-                {trust != null && (
-                    <span className="text-label font-medium text-green-800 bg-green-50 rounded-lg px-1.5 py-0.5 flex items-center gap-1 shrink-0">
-                        <ShieldCheck size={11} aria-hidden="true" /> <span className="sr-only">Güven puanı</span> %{trust}
-                    </span>
-                )}
+                {/* 2026-12-03: güven karnesi rozeti (M3) — % / Yeni satıcı + yıldız; dokununca mağaza karnesi */}
+                <TrustBadge info={card?.trust_info} to={card?.store_url} />
             </div>
+            {card?.trust_info?.backouts >= 2 && <p className="mt-1 text-label text-amber-900 bg-amber-50 rounded px-2 py-1">Bu satıcı son 12 ayda kabul edilen {card.trust_info.backouts} teklifinden vazgeçti.</p>}
             <p className="text-meta text-gray-600 mt-0.5 flex flex-wrap items-center gap-x-1.5">
                 <span>{offer.user?.agent_type ? "Kurumsal satıcı" : "Bireysel satıcı"}</span>
                 {card && <span>· {card.active_listings} aktif ilan · {card.sold} satış{card.member_since ? ` · ${card.member_since}'den beri üye` : ""}</span>}

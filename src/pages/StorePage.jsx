@@ -1,6 +1,6 @@
 // 2026-11-28, Gökay: satıcı mağaza sayfası — teklifmeydani.com/satici/:slug. "Küçük bir web sayfası gibi":
 // kapak, logo, hakkımızda, iş iletişim bilgileri, konum, sosyal medya, istatistikler ve vitrindeki ilanları.
-// Güven yüzdesi şimdilik yer tutucu (karne sonraki iş — satışlar, şikayetler vb.).
+// 2026-12-03: güven karnesi (tasarım A) ve alıcı değerlendirmeleri (tasarım C) — bkz. components/trust/Trust.jsx
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { BadgeCheck, Building2, Calendar, Globe, Instagram, Facebook, Youtube, Mail, MapPin, MessageCircle, Package, Phone, ShieldCheck, Store, Twitter, Loader2 } from "lucide-react"
@@ -10,6 +10,7 @@ import { PAGE_TOP_GAP } from "@/components/layout/PageMain.jsx"
 import PageStrip from "@/components/layout/PageStrip.jsx"
 import { Card } from "@/components/market/DetailParts.jsx"
 import ShareButtons from "@/components/ui/ShareButtons.jsx"
+import { ReviewsSection, TrustCard } from "@/components/trust/Trust.jsx"
 import { usePageTitle } from "@/hooks/usePageTitle"
 import api from "@/lib/axios"
 
@@ -80,6 +81,7 @@ export default function StorePage() {
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                             <div className="lg:col-span-9 space-y-4 min-w-0">
+                                <TrustCard trust={s.trust} />
                                 {s.about && (
                                     <Card title="Hakkımızda" icon={Store}>
                                         <p className="text-body text-gray-700 leading-relaxed whitespace-pre-line">{s.about}</p>
@@ -107,15 +109,10 @@ export default function StorePage() {
                                         </div>
                                     )}
                                 </Card>
+                                <ReviewsSection slug={s.slug} rating={s.trust?.rating} />
                             </div>
 
                             <div className="lg:col-span-3 space-y-3 lg:sticky lg:top-4 self-start">
-                                {/* Güven yüzdesi — karne hazırlanınca dolacak (satış, şikayet, vazgeçme…) */}
-                                <section className="bg-white rounded-lg shadow-sm p-4">
-                                    <p className="text-meta font-semibold text-gray-700 flex items-center gap-1.5"><ShieldCheck size={14} className="text-green-600" /> Güven karnesi</p>
-                                    <p className="mt-2 text-title font-bold text-gray-500">Yakında</p>
-                                    <p className="text-label text-gray-500 mt-1 leading-snug">Tamamlanan satışlar, şikayetler ve alıcı değerlendirmelerinden oluşan güven puanı çok yakında burada.</p>
-                                </section>
 
                                 {(s.contact?.phone || s.contact?.email || s.social?.whatsapp) && (
                                     <section className="bg-white rounded-lg shadow-sm p-4 space-y-2">

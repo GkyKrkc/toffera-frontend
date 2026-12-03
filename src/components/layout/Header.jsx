@@ -4,7 +4,7 @@ import {
   Search, PlusCircle, MessageSquare, Bell, Menu, X, Circle,
   LayoutDashboard, LogOut, User, ChevronDown, Settings,
   Building2, Car, Layers, Shield, Volume2, VolumeX, CheckCheck, Clock, Briefcase,
-  Package, Lock, CreditCard, Landmark, ShieldAlert, ChevronRight, Radar,
+  Package, Lock, CreditCard, Landmark, ShieldAlert, ShieldCheck, ChevronRight, Radar,
 } from "lucide-react"
 import { useToast } from "@/components/ui/Toast"
 import { takePendingRadar, createRadar } from "@/lib/radar"
@@ -566,6 +566,13 @@ export default function Header({
                                   className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
                               >
                                 <Package size={16} className="text-gray-400" /> Portföyüm
+                              </Link>
+                              <Link
+                                  to="/guven-karnem"
+                                  onClick={() => setIsAccountOpen(false)}
+                                  className="w-full text-left px-4 py-2.5 text-emph hover:bg-purple-50 hover:text-purple-700 transition-colors flex items-center gap-3"
+                              >
+                                <ShieldCheck size={16} className="text-gray-400" /> Güven karnem
                               </Link>
                               <Link
                                   to="/abonelik"

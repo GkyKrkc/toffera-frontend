@@ -43,6 +43,7 @@ import { OfferWidgets } from "@/components/widgets/Placed.jsx"
 import { optionDaysOf, OptionDaysChip } from "@/components/market/OptionDaysSelect.jsx"
 import { DepositSummary } from "@/components/market/DepositFields.jsx"
 import DepositStatusCard from "@/components/market/DepositStatusCard.jsx"
+import { ReviewForm } from "@/components/trust/Trust.jsx"
 
 const formatPrice = val => (val ? Number(val).toLocaleString("tr-TR") + " ₺" : "—")
 const formatDate = d => (d ? new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "")
@@ -292,6 +293,8 @@ export default function OfferDetailPage() {
             toast({ message: "Satış onaylandı." })
             setOffer(o => ({ ...o, sale_confirmed_at: new Date().toISOString(), can_confirm_sale: false }))
             setDemand(d => (d ? { ...d, status: "completed" } : d))
+            // 2026-12-03: satış kesinleşti → satıcıya puan formu (can_review) için teklifi yeniden çek
+            api.get(`/buyer/offers/${offerId}`).then(r => setOffer(o => ({ ...o, ...(r.data?.data || r.data) }))).catch(() => {})
         } catch (err) {
             toast({ message: err.response?.data?.message || "İşlem başarısız.", type: "error" })
         } finally { setProcessing(null) }
@@ -572,6 +575,8 @@ export default function OfferDetailPage() {
 
                     {/* ── YAN SÜTUN ── */}
                     <div className="lg:col-span-3 space-y-3 lg:sticky lg:top-4 self-start">
+                        {/* 2026-12-03: satış sonrası satıcıya puan (güven karnesi) — bildirimden #degerlendir ile gelinir */}
+                        {isOwner && <ReviewForm offer={offer} sellerName={sellerName} onDone={rev => setOffer(o => ({ ...o, my_review: rev, can_review: false }))} />}
                         <SellerIdentityCard name={sellerName} kind={sellerKind} card={offer.seller_card}>
                             {sellerPhone && (
                                 <a href={`tel:${String(sellerPhone).replace(/[^\d+]/g, "")}`}

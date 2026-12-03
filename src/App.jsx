@@ -23,6 +23,7 @@ const ProfileSetupPage = lazy(() => import("./pages/ProfileSetupPage.jsx"))
 const AccountStatusPage = lazy(() => import("./pages/AccountStatusPage.jsx"))
 const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"))
 const MessagesPage = lazy(() => import("./pages/MessagesPage.jsx"))
+const TrustPage = lazy(() => import("./pages/TrustPage.jsx")) // 2026-12-03 güven karnem
 const AccountPage = lazy(() => import("./pages/AccountPage.jsx"))
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"))
 const RadarPage = lazy(() => import("./pages/RadarPage.jsx"))
@@ -180,6 +181,7 @@ export default function App() {
                         <Route path="/dashboard" element={<DashboardPage />} />
                         {/* 2026-12-02: Mesajlar (web W1) */}
                         <Route path="/mesajlar" element={<MessagesPage />} />
+                        <Route path="/guven-karnem" element={<TrustPage />} />
                         <Route path="/mesajlar/:id" element={<MessagesPage />} />
                         <Route path="/account" element={<AccountPage />} />
                         <Route path="/settings" element={<SettingsPage />} />
